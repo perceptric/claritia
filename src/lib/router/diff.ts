@@ -4,7 +4,7 @@ import { ruleWords, type FieldDef } from "./conditions.ts";
 import { minutesWords } from "./explain.ts";
 import { defaultSla, type Method, type RouterBody, type Sla } from "./types.ts";
 
-const METHOD_WORDS: Record<Method, string> = { rr: "take turns", weighted: "some get more", load: "fewest meetings first" };
+const METHOD_WORDS: Record<Method, string> = { rr: "round robin", weighted: "weighted", load: "fewest meetings first" };
 
 export type Change = { sign: "+" | "-" | "~"; text: string };
 
@@ -17,22 +17,22 @@ export function diffBodies(from: RouterBody | null, to: RouterBody, o: { names?:
   if (!from) return [{ sign: "+", text: "First version" }];
 
   const flags: [string, boolean, boolean][] = [
-    ["Filter out junk", from.spam.on, to.spam.on],
-    ["Throwaway email check", from.spam.disposable, to.spam.disposable],
-    ["Fake name check", from.spam.fakeName, to.spam.fakeName],
-    ["Too many fills check", from.spam.tooMany, to.spam.tooMany],
+    ["Spam filter", from.spam.on, to.spam.on],
+    ["Disposable email check", from.spam.disposable, to.spam.disposable],
+    ["Invalid name check", from.spam.fakeName, to.spam.fakeName],
+    ["Submission limit check", from.spam.tooMany, to.spam.tooMany],
     ["Personal email check", from.spam.freeMail, to.spam.freeMail],
     ["Same company, same owner", from.account.on, to.account.on],
     ["Opportunity owner first", from.account.oppFirst, to.account.oppFirst],
     ["Set the company owner", from.account.setCompanyOwner, to.account.setCompanyOwner],
-    ["Keep their owner", from.keep.on, to.keep.on],
+    ["Existing owner", from.keep.on, to.keep.on],
     ["Rules", from.rules.on, to.rules.on],
   ];
   for (const [label, a, b] of flags) if (a !== b) out.push({ sign: "~", text: `${label} ${onOff(a)} → ${onOff(b)}` });
-  if (from.spam.maxPerHour !== to.spam.maxPerHour) out.push({ sign: "~", text: `Fills an hour before holding ${from.spam.maxPerHour} → ${to.spam.maxPerHour}` });
+  if (from.spam.maxPerHour !== to.spam.maxPerHour) out.push({ sign: "~", text: `Hourly submission limit ${from.spam.maxPerHour} → ${to.spam.maxPerHour}` });
   if (from.keep.whenOut !== to.keep.whenOut) {
-    const w = { keep: "wait for them", backup: "whoever covers", route: "send on to a team" } as const;
-    out.push({ sign: "~", text: `When their owner is away: ${w[from.keep.whenOut]} → ${w[to.keep.whenOut]}` });
+    const w = { keep: "wait for the owner", backup: "assign to backup", route: "reroute to a team" } as const;
+    out.push({ sign: "~", text: `When the owner is unavailable: ${w[from.keep.whenOut]} → ${w[to.keep.whenOut]}` });
   }
 
   const qName = (b: RouterBody, id: string) => b.queues.find((q) => q.id === id)?.name ?? "a removed queue";
@@ -95,7 +95,7 @@ export function diffBodies(from: RouterBody | null, to: RouterBody, o: { names?:
   for (const x of from.segments ?? []) if (!(to.segments ?? []).some((y) => y.id === x.id)) out.push({ sign: "-", text: `Company type ${x.name}` });
 
   const slaWords = (x: Sla) =>
-    !x.on ? "off" : `${minutesWords(x.minutes)}, then ${x.next === "route" ? "someone else" : x.next === "manager" ? `${x.manager ? who(x.manager) : "the manager"}` : "a reminder"}${x.nudge ? `, reminder at ${minutesWords(x.nudge)}` : ""}`;
+    !x.on ? "off" : `${minutesWords(x.minutes)}, then ${x.next === "route" ? "another user" : x.next === "manager" ? `${x.manager ? who(x.manager) : "the manager"}` : "a reminder"}${x.nudge ? `, reminder at ${minutesWords(x.nudge)}` : ""}`;
   const sa = slaWords(from.sla ?? defaultSla());
   const sb = slaWords(to.sla ?? defaultSla());
   if (sa !== sb) out.push({ sign: "~", text: `Follow-up time ${sa} → ${sb}` });

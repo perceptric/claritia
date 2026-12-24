@@ -65,13 +65,13 @@ export async function POST(request: Request) {
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", NOT_FOUND);
   const ws = b.workspaceId as string;
   const text = typeof b.text === "string" ? b.text.trim().slice(0, TEXT_MAX) : "";
-  if (!text) return bad("Say who should get it.");
+  if (!text) return bad("Describe the recipients.");
   const checked = b.rule ? checkRule(b.rule) : null;
   const rule: Rule | null = checked && "rule" in checked ? checked.rule : null;
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", SERVER);
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) return bad("The AI isn't set up on the server (ANTHROPIC_API_KEY).", NO_AI);
+  if (!apiKey) return bad("The AI isn't configured on the server (ANTHROPIC_API_KEY).", NO_AI);
 
   try {
     const choices = await loadChoices(db, ws);

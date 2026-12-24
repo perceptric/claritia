@@ -64,7 +64,7 @@ export async function sendText(
       signal: AbortSignal.timeout(15_000),
     });
   } catch (e) {
-    return { status: "unknown", error: (e as Error).name === "TimeoutError" ? "No answer from Twilio within 15 seconds." : "Couldn't reach Twilio." };
+    return { status: "unknown", error: (e as Error).name === "TimeoutError" ? "No response from Twilio within 15 seconds." : "Couldn't reach Twilio." };
   }
   const j = (await res.json().catch(() => ({}))) as { sid?: string; from?: string; code?: number; message?: string };
   if (res.ok && j.sid) return { status: "sent", sid: j.sid, from: wa ? from : (j.from ?? from) };

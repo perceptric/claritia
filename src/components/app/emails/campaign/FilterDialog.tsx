@@ -163,14 +163,14 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
       title="Choose recipients"
       label="Recipients"
       size="wide"
-      stage={<PeoplePicture title="Recipients" count={people === null ? undefined : `${n(people)} ${people === 1 ? "person" : "people"}`} rows={[]} />}
+      stage={<PeoplePicture title="Recipients" count={people === null ? undefined : `${n(people)} ${people === 1 ? "contact" : "contacts"}`} rows={[]} />}
       onClose={onClose}
       sub={
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {byTia ? <AiTag /> : null}
           {people === null ? null : (
             <span className="tabular-nums" aria-live="polite">
-              <b className="font-semibold text-ink">{n(people)}</b> {people === 1 ? "person" : "people"}
+              <b className="font-semibold text-ink">{n(people)}</b> {people === 1 ? "contact" : "contacts"}
             </span>
           )}
         </span>
@@ -178,7 +178,7 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
       footer={
         <>
           <Button onClick={use} disabled={!!problem}>
-            Use this filter
+            Apply filter
           </Button>
           <span className="min-w-0 pl-1 text-[13px] break-words text-muted">{problem || count.error}</span>
         </>
@@ -195,8 +195,8 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
             >
               <div className="flex min-w-0 items-center gap-2 pl-1.5">
                 <AiMark working={asking} />
-                <input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={TEXT_MAX} placeholder="Describe who gets it" aria-label="Describe who gets it" className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
-                <IconButton type="submit" label="Write the filter" disabled={!ask.trim() || asking}>
+                <input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={TEXT_MAX} placeholder="Describe the recipients" aria-label="Describe the recipients" className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+                <IconButton type="submit" label="Create filter" disabled={!ask.trim() || asking}>
                   <ArrowRight size={15} />
                 </IconButton>
               </div>
@@ -214,19 +214,19 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
               </Button>
               {leave.length ? null : (
                 <Button variant="plain" size="sm" onClick={() => addGroup(true)} disabled={rule.groups.length >= MAX_GROUPS}>
-                  <Plus size={13} /> Leave some out
+                  <Plus size={13} /> Exclude contacts
                 </Button>
               )}
             </div>
             {leave.length ? (
               <div className="flex min-w-0 flex-col gap-2.5">
-                <Divider word="Leave these out" />
+                <Divider word="Exclude" />
                 {leave.map(groupBox)}
               </div>
             ) : null}
           </div>
-          <aside aria-label="Add a condition" className="flex min-w-0 flex-col">
-            <h3 className="text-[13px] font-semibold text-ink">Add a condition</h3>
+          <aside aria-label="Add condition" className="flex min-w-0 flex-col">
+            <h3 className="text-[13px] font-semibold text-ink">Add condition</h3>
             {CAMPAIGN_KINDS.map((grp) => (
               <div key={grp.group} className="flex flex-col">
                 <span className="mt-3.5 mb-1.5 text-[12px] font-medium text-muted">{grp.group}</span>
@@ -287,7 +287,7 @@ function GroupBox({
     <section
       onPointerDownCapture={onPick}
       onFocusCapture={onPick}
-      aria-label={group.exclude ? "Leave these out" : "Conditions"}
+      aria-label={group.exclude ? "Exclude" : "Conditions"}
       className={`flex min-w-0 flex-col gap-1.5 rounded-[10px] bg-paper p-2 transition-shadow duration-[150ms] ${picked ? "shadow-[0_0_0_1px_var(--color-line-strong)]" : "shadow-rest"}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">

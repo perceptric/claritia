@@ -33,9 +33,9 @@ export async function POST(request: Request) {
   if (!ws) return bad("Workspace not found.", NOT_FOUND);
   const role = await roleIn(auth, ws, { fresh: true });
   if (!role) return bad("Workspace not found.", NOT_FOUND);
-  if (role !== "owner") return bad("Only owners can connect payments.", FORBIDDEN);
+  if (role !== "owner") return bad("Only workspace owners can connect payments.", FORBIDDEN);
   const db = serviceClient();
-  if (!db) return bad("Payments aren't set up on the server.", UNAVAILABLE);
+  if (!db) return bad("Payments aren't available on the server.", UNAVAILABLE);
   const rpc = (fn: string, args: Record<string, unknown>) => db.rpc(fn, args);
   if (body.action === "disconnect") {
     try {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
   const stripe = stripeClient();
-  if (!stripe) return bad("Payments aren't set up on the server.", UNAVAILABLE);
+  if (!stripe) return bad("Payments aren't available on the server.", UNAVAILABLE);
   const { data: acct } = await db.from("payment_accounts").select("stripe_account").eq("workspace_id", ws).maybeSingle();
   const account = (acct as { stripe_account: string } | null)?.stripe_account ?? null;
   try {
@@ -54,6 +54,6 @@ export async function POST(request: Request) {
     if (body.action === "refresh") return Response.json({ ready: account ? await refreshAccount(rpc, stripe, ws, account) : false });
     return bad("Bad request.");
   } catch {
-    return bad("Stripe didn't answer. Try again in a moment.", BAD_GATEWAY);
+    return bad("Stripe didn't respond. Try again in a moment.", BAD_GATEWAY);
   }
 }

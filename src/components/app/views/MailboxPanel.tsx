@@ -45,7 +45,7 @@ export function MailboxPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "sessio
     }
   };
   const disconnect = async (b: Mailbox) => {
-    if (!(await askConfirm(`Stop sending from ${b.email}`, { body: "Your emails go from your team's address again.", ok: "Disconnect", danger: true }))) return;
+    if (!(await askConfirm(`Stop sending from ${b.email}`, { body: "Your emails will be sent from your team's address.", ok: "Disconnect", danger: true }))) return;
     setError("");
     setBusy("disconnect");
     try {
@@ -92,7 +92,7 @@ export function MailboxPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "sessio
   };
   return (
     <Panel className="overflow-hidden">
-      <CardHead label="Email from you">
+      <CardHead label="Personal sending address">
         {back && b?.status === "ok" ? (
           <Badge tone="green" dot>
             {`${p?.name ?? "Mailbox"} connected`}

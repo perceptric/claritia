@@ -11,13 +11,13 @@ export type CheckReason = "ok" | "shared_inbox" | "syntax" | "disposable" | "typ
 
 /** Words for each reason, for the person sheet. */
 export const REASON_TEXT: Readonly<Record<CheckReason, string>> = {
-  ok: "The domain takes mail",
-  shared_inbox: "A shared inbox: a team reads it",
+  ok: "The domain accepts email",
+  shared_inbox: "Role-based address, read by a team",
   syntax: "Not an email address",
-  disposable: "A throwaway address",
+  disposable: "Disposable address",
   typo: "A misspelled domain",
   no_mail: "The domain has no mail server",
-  null_mx: "The domain takes no mail",
+  null_mx: "The domain doesn't accept email",
   no_domain: "The domain doesn't exist",
 };
 

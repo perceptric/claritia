@@ -225,7 +225,7 @@ export function LayerTree({
           ]
         : []),
       { label: "Duplicate", run: () => onDuplicate(id) },
-      { label: hide === "desktop" ? "Show on phones" : "Hide on phones", run: () => onHide(id, "phone") },
+      { label: hide === "desktop" ? "Show on mobile" : "Hide on mobile", run: () => onHide(id, "phone") },
       { label: hide === "phone" ? "Show on desktop" : "Hide on desktop", run: () => onHide(id, "desktop") },
       { label: "Delete", danger: true, run: () => onDelete(id) },
     ];

@@ -428,9 +428,9 @@ export function Sidebar(p: SidebarProps) {
           <button
             type="button"
             aria-label={
-              pinned ? "Collapse the sidebar" : "Keep the sidebar open"
+              pinned ? "Collapse sidebar" : "Pin sidebar"
             }
-            title={pinned ? "Collapse the sidebar" : "Keep the sidebar open"}
+            title={pinned ? "Collapse sidebar" : "Pin sidebar"}
             aria-expanded={pinned}
             onClick={toggleRail}
             className={`press rounded-full p-2 text-muted hover:bg-hover hover:text-ink ${wideScreen && wide ? "block" : "hidden"}`}
@@ -583,8 +583,8 @@ function NavLink({
       {dot ? (
         <span
           role="img"
-          aria-label="Needs a step"
-          title="Needs a step"
+          aria-label="Action required"
+          title="Action required"
           className={`ml-auto size-1.5 shrink-0 rounded-full bg-butter ${md("md:hidden")}`}
         />
       ) : null}

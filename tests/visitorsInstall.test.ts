@@ -81,7 +81,7 @@ test("Tia reports each planned step in the past tense once it's done", () => {
   assert.equal(doneText("Add the tag to app/layout.tsx"), "Added the tag to app/layout.tsx");
   assert.equal(doneText("Publish Acme"), "Published Acme");
   assert.equal(doneText("Leave checkout untouched"), "Left checkout untouched");
-  assert.equal(doneText("Turn it on with your site key"), "Turned it on with your site key");
+  assert.equal(doneText("Activate it with your site key"), "Activated it with your site key");
   assert.equal(doneText("Connected to GitHub"), "Connected to GitHub");
 });
 
@@ -96,6 +96,6 @@ test("the site's name and icon come from its home page, as full https addresses"
     { name: "Fernway", icon: "https://cdn.fernway.io/t.png" },
   );
   // No icon named: the site's favicon. Never an http address.
-  assert.deepEqual(siteFace(`<title>Plain</title><link rel="icon" href="http://plain.dev/i.png">`, "https://plain.dev/"), { name: "Plain", icon: "https://plain.dev/favicon.ico" });
+  assert.deepEqual(siteFace(`<title>Default</title><link rel="icon" href="http://plain.dev/i.png">`, "https://plain.dev/"), { name: "Default", icon: "https://plain.dev/favicon.ico" });
   assert.deepEqual(siteFace("", "https://empty.dev/"), { name: "", icon: "https://empty.dev/favicon.ico" });
 });

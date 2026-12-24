@@ -49,7 +49,7 @@ export const LINK_FORM = "#form";
 export const BLOCK_KINDS: { type: BlockType; label: string }[] = [
   { type: "hero", label: "Hero" },
   { type: "text", label: "Text" },
-  { type: "picture", label: "Picture" },
+  { type: "picture", label: "Image" },
   { type: "points", label: "Three points" },
   { type: "quote", label: "Quote" },
   { type: "form", label: "Form" },
@@ -138,20 +138,20 @@ export function readDoc(raw: unknown): PageDoc {
 }
 
 const DEFAULTS: { [K in BlockType]: () => Omit<BlockOf<K>, "id"> } = {
-  hero: () => ({ type: "hero", heading: "Say what you offer in a few words", line: "One line on who it's for and how it helps.", button: "Get started", link: LINK_FORM }),
-  text: () => ({ type: "text", heading: "", body: "Tell people more about what you do. Keep it short and clear." }),
+  hero: () => ({ type: "hero", heading: "Describe your offer", line: "One line on who it's for and how it helps.", button: "Get started", link: LINK_FORM }),
+  text: () => ({ type: "text", heading: "", body: "Add a short description of your product or service." }),
   picture: () => ({ type: "picture", url: "", alt: "", caption: "" }),
   points: () => ({
     type: "points",
-    heading: "Why people pick us",
+    heading: "Why customers choose us",
     points: [
-      { title: "Quick to start", body: "Say how fast people get going." },
-      { title: "Made for you", body: "Say who it's for." },
-      { title: "Here to help", body: "Say how you support them." },
+      { title: "Quick to start", body: "Describe your setup time." },
+      { title: "Built for your business", body: "Describe your audience." },
+      { title: "Here to help", body: "Describe your support." },
     ],
   }),
   quote: () => ({ type: "quote", quote: "Add a short quote from a happy customer.", name: "Their name", role: "Their role" }),
-  form: () => ({ type: "form", heading: "Get in touch", line: "", formId: "" }),
+  form: () => ({ type: "form", heading: "Contact us", line: "", formId: "" }),
   button: () => ({ type: "button", label: "Learn more", link: "" }),
   footer: () => ({ type: "footer", text: "" }),
 };
@@ -187,15 +187,15 @@ export function checkDoc(doc: PageDoc): Problem[] {
   if (doc.blocks.length === 0) return [{ id: "", text: "Add a block before you publish." }];
   const hasForm = doc.blocks.some((b) => b.type === "form");
   const linkProblem = (link: Link) => {
-    if (link === LINK_FORM && !hasForm) return "This button goes to a form. Add a form block.";
+    if (link === LINK_FORM && !hasForm) return "This button links to a form. Add a form block.";
     return "";
   };
   const one = (b: Block): string => {
     if (b.type === "hero" && !b.heading.trim()) return "Add a heading.";
     if (b.type === "hero") return b.button.trim() ? linkProblem(b.link) : "";
-    if (b.type === "picture") return b.url ? "" : "Add a picture or remove this block.";
-    if (b.type === "form") return b.formId ? "" : "Pick a form for this block.";
-    if (b.type === "button") return b.label.trim() && b.link ? linkProblem(b.link) : "Add the button's words and where it goes.";
+    if (b.type === "picture") return b.url ? "" : "Add an image or remove this block.";
+    if (b.type === "form") return b.formId ? "" : "Select a form for this block.";
+    if (b.type === "button") return b.label.trim() && b.link ? linkProblem(b.link) : "Add the button text and destination.";
     if (b.type === "quote") return b.quote.trim() ? "" : "Add the quote.";
     return "";
   };

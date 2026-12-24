@@ -74,11 +74,11 @@ export function formValues(form: ContactForm, custom: CustomField[], ctx: { own_
       if (v && !countryCode(v)) return { error: "Enter a country name or its 2-letter code." };
       values.country = v ? countryCode(v) : null;
     } else if (k === "lifecycle") {
-      if (v && !LIFECYCLE_SET.has(v)) return { error: "Pick a lifecycle stage." };
+      if (v && !LIFECYCLE_SET.has(v)) return { error: "Select a lifecycle stage." };
       values.lifecycle = v || null;
     } else if (k === "website") {
       const d = v ? cleanDomain(v)?.domain : null;
-      if (v && !d) return { error: "Enter a website like acme.com." };
+      if (v && !d) return { error: "Enter a website, such as acme.com." };
       values.company_domain = d ?? null;
     } else if (k === "company") {
       values.company_name = v.slice(0, LIMITS.company) || null;
@@ -96,7 +96,7 @@ export function formValues(form: ContactForm, custom: CustomField[], ctx: { own_
         continue;
       }
       const v = customValue(f, String(raw));
-      if (v === undefined) return { error: `${f.label}: ${f.type === "number" ? "enter a number" : f.type === "date" ? "enter a date like 2026-03-31" : f.type === "checkbox" ? "enter yes or no" : "pick one of its values"}.` };
+      if (v === undefined) return { error: `${f.label}: ${f.type === "number" ? "enter a number" : f.type === "date" ? "enter a date, such as 2026-03-31" : f.type === "checkbox" ? "enter yes or no" : "select one of its values"}.` };
       fields[key] = v;
     }
     values.fields = fields;
@@ -107,7 +107,7 @@ export function formValues(form: ContactForm, custom: CustomField[], ctx: { own_
 /** A new contact from the add form, as one contacts_upsert row. */
 export function newContact(form: ContactForm, custom: CustomField[], ctx: { own_domains?: string[]; partner_domains?: string[] } = {}): { contact: ContactInput } | { error: string } {
   if (!form.email?.trim()) return { error: "Enter an email." };
-  if (form.basis && !BASES.some((b) => b.value === form.basis)) return { error: "Pick the email consent." };
+  if (form.basis && !BASES.some((b) => b.value === form.basis)) return { error: "Select the email consent." };
   const r = formValues(form, custom, ctx);
   if ("error" in r) return r;
   const v = r.values as Record<string, string | null | Record<string, unknown>>;

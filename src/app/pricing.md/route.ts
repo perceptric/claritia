@@ -21,7 +21,7 @@ ${row("Emails", (p) => `${amount(p.sends)}${p.id === "trial" ? ` in ${TRIAL_DAYS
 ${row("AI credits", (p) => `${amount(p.aiCredits)}${p.id === "trial" ? ` in ${TRIAL_DAYS} days` : "/month"}`)} Custom |
 ${row("Form submissions", (p) => (p.submissions === null ? "Unlimited" : `${amount(p.submissions)}${p.id === "trial" ? ` in ${TRIAL_DAYS} days` : "/month"}`))} Unlimited |
 ${row("Social accounts", (p) => String(p.socials))} Custom |
-${row("Teammates", () => "Unlimited")} Unlimited |
+${row("Team members", () => "Unlimited")} Unlimited |
 
 - The free trial lasts ${TRIAL_DAYS} days and needs no card. When it ends, sending waits, Tia stops and new social posts stop until you pick a plan. Forms keep saving every answer.
 - Extra email packs on any paid plan: ${PACKS.map((p) => `+${amount(p.sends)} emails for ${money(p.monthly)}/month`).join(", ")}.

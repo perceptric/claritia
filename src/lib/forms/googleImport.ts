@@ -77,7 +77,7 @@ export function importGoogleForm(f: GoogleForm): Imported {
     add(`<div class="q">${lab(`q_${n}`, "Email")}<input class="field" id="q_${n}" name="${n}" type="email" placeholder="you@company.com" autocomplete="email" data-cl-save="email" required>${err(n)}</div>`);
     questions++;
   }
-  if (f.settings?.quizSettings?.isQuiz) notes.push("This was a quiz: its answer key and points weren't copied.");
+  if (f.settings?.quizSettings?.isQuiz) notes.push("This form was a quiz. Its answer key and points weren't imported.");
 
   const question = (label: string, q: Question, d?: string) => {
     const n = named(label);
@@ -165,7 +165,7 @@ export function importGoogleForm(f: GoogleForm): Imported {
 
 /** What Google's API answered, in words: a form the person can't open, or one that isn't there. */
 export function googleError(status: number, message?: string): string {
-  if (status === 403) return "Your Google account can't open that form. Sign in with the account that owns it, or ask its owner to add you as an editor.";
+  if (status === 403) return "Your Google account can't access this form. Sign in with the account that owns it, or ask its owner to add you as an editor.";
   if (status === 404) return "That Google Form isn't there. Paste the link from the form's edit page.";
   if (status === 401) return "Sign in to Google again.";
   return `Google answered ${status}${message ? `: ${message}` : ""}.`;

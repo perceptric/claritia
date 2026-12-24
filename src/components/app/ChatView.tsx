@@ -16,10 +16,10 @@ import { TiaAvatar } from "./Tia";
 import { IconButton, Page, type ViewProps } from "./ui";
 
 const IDEAS = [
-  "How did my last campaign do?",
+  "Summarize my last campaign's performance",
   "Build a signup form for my email list",
   "Write a welcome email for new customers",
-  "Which forms got the most fills this month?",
+  "Rank my forms by submissions this month",
 ];
 
 export function ChatView({ session, ws, id, navigate }: ViewProps) {
@@ -97,7 +97,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
               <>
                 <TiaAvatar size={112} />
                 <h2 className="text-[28px] leading-[34px] font-bold tracking-[-0.035em] break-words text-ink">
-                  Give Tia a task
+                  Assign a task to Tia
                 </h2>
                 <TiaInput
                   t={t}

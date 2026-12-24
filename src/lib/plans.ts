@@ -94,14 +94,14 @@ export type Feature = keyof typeof FEATURES;
 const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   signatures: { name: "Signatures", many: true },
   form_payments: { name: "Payments on forms", many: true },
-  no_badge: { name: "Removing the Claritia badge" },
-  partial: { name: "Partial answers", many: true },
-  link_domain: { name: "Your own domain" },
-  routing: { name: "Routing by answer" },
+  no_badge: { name: "Badge removal" },
+  partial: { name: "Partial submissions", many: true },
+  link_domain: { name: "Custom domain" },
+  routing: { name: "Conditional routing" },
   integrations: { name: "Integrations", many: true },
   salesforce: { name: "Salesforce" },
   tracking_domain: { name: "A custom tracking domain" },
-  inbox_health: { name: "Inbox health" },
+  inbox_health: { name: "Deliverability" },
 };
 
 /** The one line for a locked feature: "Signatures are on Growth and up.", "Salesforce is on Scale." */

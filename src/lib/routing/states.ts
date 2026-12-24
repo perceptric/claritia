@@ -62,6 +62,6 @@ export const VISITOR = {
   assigned: "Thanks — we've received your request.",
   noSlots: "Thanks. Someone from our team will contact you to arrange a time.",
   slow: "Your details are saved. We're finishing your request.",
-  taken: "That time was just taken. Please choose another.",
+  taken: "That time is no longer available. Please choose another.",
   unknown: "We're confirming your meeting. Please keep this page open.",
 } as const;

@@ -103,7 +103,7 @@ const SnippetField = ({ spec, value, onChange, snippets }: FieldProps) => (
       options={(snippets ?? []).filter((x) => x.kind === "block").map((x) => ({ value: x.id, label: x.name }))}
       onChange={onChange}
       ariaLabel={spec.label}
-      placeholder="Pick a snippet"
+      placeholder="Select a snippet"
     />
   </Field>
 );
@@ -123,8 +123,8 @@ const VALUE_OPS: { value: EmailCond["op"]; label: string }[] = [
   { value: "is", label: "is" },
   { value: "is_not", label: "isn't" },
   { value: "contains", label: "has" },
-  { value: "is_set", label: "is known" },
-  { value: "is_not_set", label: "is unknown" },
+  { value: "is_set", label: "has a value" },
+  { value: "is_not_set", label: "has no value" },
 ];
 const TAG_OPS: { value: EmailCond["op"]; label: string }[] = [
   { value: "contains", label: "has" },
@@ -192,9 +192,9 @@ function CellsField({ spec, value, onChange }: FieldProps) {
               </button>
             ) : null}
           </div>
-          <Input aria-label="Picture address" placeholder="Picture address (https://)" value={c.image ?? ""} onChange={(e) => set(i, { image: e.target.value.trim() })} />
+          <Input aria-label="Image URL" placeholder="Image URL (https://)" value={c.image ?? ""} onChange={(e) => set(i, { image: e.target.value.trim() })} />
           <Input aria-label="Link" placeholder="Link (https://)" value={c.url ?? ""} onChange={(e) => set(i, { url: e.target.value.trim() })} />
-          <textarea aria-label="Words" rows={CELL_ROWS} className={BOX} value={toText(c.html ?? "")} onChange={(e) => set(i, { html: toHtml(e.target.value) })} />
+          <textarea aria-label="Text" rows={CELL_ROWS} className={BOX} value={toText(c.html ?? "")} onChange={(e) => set(i, { html: toHtml(e.target.value) })} />
         </fieldset>
       ))}
       {cells.length < spec.max ? (

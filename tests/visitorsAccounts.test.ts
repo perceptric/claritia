@@ -97,7 +97,7 @@ test("reading lots of pages alone never looks like buying", () => {
   );
   // Thirty visits on one day: only the page reading counts, and it stops at its cap.
   assert.ok(scoreOf(many, NOW).score <= 10);
-  assert.notEqual(stageOf(scoreOf(many, NOW).score), "Ready to buy");
+  assert.notEqual(stageOf(scoreOf(many, NOW).score), "High intent");
 });
 
 test("asking for a demo after pricing and a return visit is ready to buy", () => {
@@ -114,25 +114,25 @@ test("asking for a demo after pricing and a return visit is ready to buy", () =>
   ];
   const s = scoreOf(touches, NOW);
   assert.ok(s.score >= READY, `got ${s.score}`);
-  assert.equal(s.reasons[0]!.label, "Asked for a demo");
+  assert.equal(s.reasons[0]!.label, "Requested a demo");
   const ms = milestonesOf(touches).map((m) => m.label);
   assert.deepEqual(
     ms,
-    ["First visit", "Engaged", "Became known", "Ready to buy"].filter((l) =>
+    ["First visit", "Engaged", "Identified", "High intent"].filter((l) =>
       ms.includes(l),
     ),
   );
-  assert.ok(ms.includes("Ready to buy") && ms.includes("Became known"));
+  assert.ok(ms.includes("High intent") && ms.includes("Identified"));
 });
 
-test("people come only from their own form fills, never from a visit alone", () => {
+test("people come only from their own form submissions, never from a visit alone", () => {
   for (const a of buildAccounts(visitsFor(30), NOW)) {
     const named = new Set(
       a.touches.filter((t) => t.kind === "form").map((t) => t.who),
     );
     assert.ok(a.people.length > 0 || named.size === 0);
     for (const p of a.people)
-      assert.ok(named.has(p.name), `${p.name} at ${a.name} never filled a form`);
+      assert.ok(named.has(p.name), `${p.name} at ${a.name} never submitted a form`);
   }
 });
 

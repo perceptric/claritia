@@ -39,12 +39,12 @@ const ENDPOINT = {
   id: "0c3a…", url: "https://example.com/hooks/claritia", description: "Our app", events: ["person.created", "person.unsubscribed"],
   active: true, off_reason: null, failures_in_row: 0, secret_hint: "whsec_…a1b2", created_at: "2026-12-15T10:00:00Z",
 };
-const ID = (what: string): ApiParam => ({ name: "id", in: "path", type: "string", required: true, description: `The ${what}'s id.` });
+const ID = (what: string): ApiParam => ({ name: "id", in: "path", type: "string", required: true, description: `The ${what}'s ID.` });
 const PAGE: ApiParam[] = [
-  { name: "cursor", in: "query", type: "string", description: "The next_cursor of the page before." },
+  { name: "cursor", in: "query", type: "string", description: "The next_cursor from the previous page." },
   { name: "limit", in: "query", type: "integer", description: "1 to 100." },
 ];
-const IDEMPOTENCY: ApiParam = { name: "Idempotency-Key", in: "header", type: "string", description: "The same key within 24 hours answers the first call and does nothing more." };
+const IDEMPOTENCY: ApiParam = { name: "Idempotency-Key", in: "header", type: "string", description: "Repeating a key within 24 hours returns the original response without another send." };
 
 export const API_ROUTES: ApiRoute[] = [
   // Emails
@@ -52,20 +52,20 @@ export const API_ROUTES: ApiRoute[] = [
     method: "POST", path: "/api/v1/emails/send", group: "Emails", scope: "emails:send", summary: "Send a transactional email",
     params: [IDEMPOTENCY],
     body: [
-      { name: "email", type: "string", required: true, description: "The email's ID, from its row in Emails › Workflows." },
-      { name: "to", type: "string", required: true, description: "One address." },
+      { name: "email", type: "string", required: true, description: "The email's ID, from Emails › Workflows." },
+      { name: "to", type: "string", required: true, description: "The recipient's email address." },
       { name: "data", type: "object", description: "The values the email uses, as {{name}}. Up to 50." },
-      { name: "subject", type: "string", description: "Up to 255 characters. Left out, the email's own." },
+      { name: "subject", type: "string", description: "Up to 255 characters. Defaults to the email's subject." },
       { name: "preheader", type: "string", description: "Up to 255 characters." },
-      { name: "reply_to", type: "string", description: "Where replies go, for this send." },
+      { name: "reply_to", type: "string", description: "The reply-to address for this send." },
       { name: "cc", type: "array", description: "Up to 5 addresses." },
       { name: "bcc", type: "array", description: "Up to 5 addresses." },
-      { name: "attachments", type: "array", description: "Up to 5 files and 10 MB in all: { filename, content } with base64 content, or { filename, url }." },
-      { name: "tags", type: "array", description: "Up to 5 { name, value } pairs, to find sends by." },
+      { name: "attachments", type: "array", description: "Up to 5 files and 10 MB in total: { filename, content } with base64 content, or { filename, url }." },
+      { name: "tags", type: "array", description: "Up to 5 { name, value } pairs for filtering sends." },
       { name: "headers", type: "object", description: "Up to 10 headers starting with X-." },
       { name: "scheduled_at", type: "string", description: "ISO time, up to 7 days ahead." },
-      { name: "fields", type: "object", description: "Saved onto the person." },
-      { name: "add_contact", type: "boolean", description: "Add the person when they aren't in Audiences, with no marketing consent. Default false." },
+      { name: "fields", type: "object", description: "Values saved to the contact." },
+      { name: "add_contact", type: "boolean", description: "Create the contact if it doesn't exist, without marketing consent. Default false." },
       { name: "idempotency_key", type: "string", description: "The same as the Idempotency-Key header." },
     ],
     example: { email: "order-receipt", to: "ana@example.com", data: { order: "1042", total: "$18" }, idempotency_key: "order-1042" },
@@ -73,8 +73,8 @@ export const API_ROUTES: ApiRoute[] = [
     errors: ["missing_data", "email_not_found", "invalid_fields", "domain_not_verified", "test_domain_only", "no_sender", "transactional_paused", "transactional_plan_ended", "daily_limit_exceeded", "transactional_quota_exceeded", "idempotency_in_progress"],
   },
   {
-    method: "POST", path: "/api/v1/emails/send-batch", group: "Emails", scope: "emails:send", summary: "Send up to 100 in one call",
-    body: [{ name: "emails", type: "array", required: true, description: "Up to 100 sends, each shaped like POST /api/v1/emails/send. The answer lists each one's result in the same order." }],
+    method: "POST", path: "/api/v1/emails/send-batch", group: "Emails", scope: "emails:send", summary: "Send up to 100 emails in one request",
+    body: [{ name: "emails", type: "array", required: true, description: "Up to 100 sends, each using the POST /api/v1/emails/send format. The response lists results in the same order." }],
     example: { emails: [{ email: "order-receipt", to: "ana@example.com", data: { order: "1042" }, idempotency_key: "order-1042" }] },
     answer: { status: HTTP.accepted, example: { data: [SEND_ANSWER] } },
     errors: ["invalid_fields", "batch_too_large"],
@@ -83,20 +83,20 @@ export const API_ROUTES: ApiRoute[] = [
     method: "GET", path: "/api/v1/emails/sends", group: "Emails", scope: "emails:read", summary: "List sends, newest first",
     params: [
       { name: "email", in: "query", type: "string", description: "The email's ID." },
-      { name: "to", in: "query", type: "string", description: "One address." },
+      { name: "to", in: "query", type: "string", description: "The recipient's email address." },
       { name: "status", in: "query", type: "string", description: "queued, sending, sent, delivered, opened, clicked, suppressed, canceled, bounced, complained or failed." },
       { name: "since", in: "query", type: "string", description: "ISO time." },
       ...PAGE,
     ],
     answer: { status: HTTP.ok, example: { data: [SEND_STATE], next_cursor: null } },
   },
-  { method: "GET", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:read", summary: "Read one send, with its data and events", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
-  { method: "DELETE", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:send", summary: "Cancel a send that hasn't gone yet", params: [ID("send")], answer: { status: HTTP.ok, example: { id: SEND_ANSWER.id, status: "canceled" } } },
-  { method: "GET", path: "/api/v1/emails/{id}", group: "Emails", scope: "emails:read", summary: "Read one send (older address)", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
+  { method: "GET", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:read", summary: "Retrieve a send, with its data and events", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
+  { method: "DELETE", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:send", summary: "Cancel a queued send", params: [ID("send")], answer: { status: HTTP.ok, example: { id: SEND_ANSWER.id, status: "canceled" } } },
+  { method: "GET", path: "/api/v1/emails/{id}", group: "Emails", scope: "emails:read", summary: "Retrieve a send (legacy endpoint)", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
   {
     method: "GET", path: "/api/v1/suppressions", group: "Emails", scope: "people:read", summary: "List blocked addresses",
     params: [
-      { name: "cursor", in: "query", type: "string", description: "The next_cursor of the page before." },
+      { name: "cursor", in: "query", type: "string", description: "The next_cursor from the previous page." },
       { name: "limit", in: "query", type: "integer", description: "1 to 500." },
     ],
     answer: { status: HTTP.ok, example: { data: [{ email: "ana@example.com", reason: "bounced", source: "provider", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
@@ -108,23 +108,23 @@ export const API_ROUTES: ApiRoute[] = [
   },
   {
     method: "DELETE", path: "/api/v1/suppressions", group: "Emails", scope: "people:write", summary: "Unblock an address",
-    params: [{ name: "email", in: "query", type: "string", required: true, description: "The address to unblock. An unsubscribe stays." }],
+    params: [{ name: "email", in: "query", type: "string", required: true, description: "The address to unblock. Unsubscribes aren't affected." }],
     answer: { status: HTTP.ok, example: { removed: 1 } },
   },
   // Events
   {
-    method: "POST", path: "/api/v1/events", group: "Events", scope: "events:write", summary: "Send an event that starts workflows",
+    method: "POST", path: "/api/v1/events", group: "Events", scope: "events:write", summary: "Send an event to start workflows",
     params: [IDEMPOTENCY],
     body: [
-      { name: "event", type: "string", required: true, description: "Its name: letters, numbers, dots, dashes and underscores." },
-      { name: "email", type: "string", required: true, description: "The person's email." },
-      { name: "properties", type: "object", description: "Values workflows can test and emails can use as {{event.name}}." },
-      { name: "fields", type: "object", description: "Saved onto the person." },
-      { name: "add_contact", type: "boolean", description: "Add the person when they aren't in Audiences. A transactional workflow doesn't need them there. Default false." },
-      { name: "reply_to", type: "string", description: "Transactional workflows: where replies to the first email go." },
+      { name: "event", type: "string", required: true, description: "The event name. Letters, numbers, dots, dashes and underscores." },
+      { name: "email", type: "string", required: true, description: "The contact's email." },
+      { name: "properties", type: "object", description: "Values available in workflow conditions, and in emails as {{event.name}}." },
+      { name: "fields", type: "object", description: "Values saved to the contact." },
+      { name: "add_contact", type: "boolean", description: "Create the contact if it doesn't exist. Not required for transactional workflows. Default false." },
+      { name: "reply_to", type: "string", description: "Transactional workflows: the reply-to address of the first email." },
       { name: "cc", type: "array", description: "Transactional workflows: up to 5 addresses." },
       { name: "bcc", type: "array", description: "Transactional workflows: up to 5 addresses." },
-      { name: "attachments", type: "array", description: "Transactional workflows: up to 5 files and 10 MB in all, as in a send." },
+      { name: "attachments", type: "array", description: "Transactional workflows: up to 5 files and 10 MB in total, as in a send." },
       { name: "tags", type: "array", description: "Transactional workflows: up to 5 { name, value } pairs." },
       { name: "headers", type: "object", description: "Transactional workflows: up to 10 headers starting with X-." },
       { name: "scheduled_at", type: "string", description: "Transactional workflows: ISO time, up to 7 days ahead." },
@@ -135,13 +135,13 @@ export const API_ROUTES: ApiRoute[] = [
     errors: ["person_not_found", "invalid_event", "missing_data", "workflow_paused", "transactional_only", "no_sender", "transactional_paused", "transactional_quota_exceeded"],
   },
   {
-    method: "GET", path: "/api/v1/events", group: "Forms and workflows", scope: null, summary: "Last form fills or routing results, for app triggers",
+    method: "GET", path: "/api/v1/events", group: "Forms and workflows", scope: null, summary: "List recent form submissions or routing results, for app triggers",
     params: [
       { name: "event", in: "query", type: "string", description: "form.submitted or lead.routed." },
-      { name: "form", in: "query", type: "string", description: "One form's id." },
-      { name: "email", in: "query", type: "string", description: "One person's email." },
+      { name: "form", in: "query", type: "string", description: "Filter by form ID." },
+      { name: "email", in: "query", type: "string", description: "Filter by contact email." },
       { name: "limit", in: "query", type: "integer", description: "1 to 100." },
-      { name: "sample", in: "query", type: "boolean", description: "1: a made-up item when there are none yet." },
+      { name: "sample", in: "query", type: "boolean", description: "1 returns a sample item when there are no results." },
     ],
     answer: { status: HTTP.ok, example: { items: [] } },
   },
@@ -150,82 +150,82 @@ export const API_ROUTES: ApiRoute[] = [
   {
     method: "POST", path: "/api/v1/webhooks", group: "Webhooks", scope: "webhooks:write", summary: "Add a webhook endpoint",
     body: [
-      { name: "url", type: "string", required: true, description: "An https address." },
-      { name: "events", type: "array", required: true, description: "The events it gets." },
+      { name: "url", type: "string", required: true, description: "An https URL." },
+      { name: "events", type: "array", required: true, description: "The events to receive." },
       { name: "description", type: "string", description: "Up to 120 characters." },
     ],
     example: { url: "https://example.com/hooks/claritia", events: ["person.created", "person.unsubscribed"] },
     answer: { status: HTTP.created, example: { ...ENDPOINT, secret: "whsec_…" } },
     errors: ["invalid_endpoint", "unknown_event", "too_many_endpoints"],
   },
-  { method: "GET", path: "/api/v1/webhooks/{id}", group: "Webhooks", scope: "webhooks:read", summary: "Read a webhook endpoint", params: [ID("endpoint")], answer: { status: HTTP.ok, example: ENDPOINT } },
+  { method: "GET", path: "/api/v1/webhooks/{id}", group: "Webhooks", scope: "webhooks:read", summary: "Retrieve a webhook endpoint", params: [ID("endpoint")], answer: { status: HTTP.ok, example: ENDPOINT } },
   {
-    method: "PATCH", path: "/api/v1/webhooks/{id}", group: "Webhooks", scope: "webhooks:write", summary: "Change a webhook endpoint",
+    method: "PATCH", path: "/api/v1/webhooks/{id}", group: "Webhooks", scope: "webhooks:write", summary: "Update a webhook endpoint",
     params: [ID("endpoint")],
     body: [
-      { name: "url", type: "string", description: "A new address. The secret stays." },
-      { name: "events", type: "array", description: "The events it gets." },
+      { name: "url", type: "string", description: "A new URL. The signing secret doesn't change." },
+      { name: "events", type: "array", description: "The events to receive." },
       { name: "description", type: "string", description: "Up to 120 characters." },
-      { name: "active", type: "boolean", description: "On or off. Turning it on starts its failure count again." },
-      { name: "roll_secret", type: "boolean", description: "true: a new secret, in the answer once. The old one stops at once." },
+      { name: "active", type: "boolean", description: "Whether the endpoint is enabled. Enabling it resets the failure count." },
+      { name: "roll_secret", type: "boolean", description: "true generates a new secret, returned once. The previous secret stops working immediately." },
     ],
     answer: { status: HTTP.ok, example: ENDPOINT },
   },
   { method: "DELETE", path: "/api/v1/webhooks/{id}", group: "Webhooks", scope: "webhooks:write", summary: "Delete a webhook endpoint", params: [ID("endpoint")], answer: { status: HTTP.ok, example: { id: "0c3a…", deleted: true } } },
   {
-    method: "GET", path: "/api/v1/webhook-events", group: "Webhooks", scope: "webhooks:read", summary: "Webhook sends of the last 30 days",
+    method: "GET", path: "/api/v1/webhook-events", group: "Webhooks", scope: "webhooks:read", summary: "List webhook deliveries from the last 30 days",
     params: [
-      { name: "endpoint", in: "query", type: "string", description: "One endpoint's id." },
+      { name: "endpoint", in: "query", type: "string", description: "Filter by endpoint ID." },
       { name: "status", in: "query", type: "string", description: "pending, retrying, done or failed." },
       ...PAGE,
     ],
     answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "person.created", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
   },
   {
-    method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: null, summary: "Subscribe an app's hook (Zapier, Make, Activepieces)",
+    method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: null, summary: "Subscribe an app webhook (Zapier, Make, Activepieces)",
     body: [
-      { name: "url", type: "string", required: true, description: "The app's https address." },
+      { name: "url", type: "string", required: true, description: "The app's https URL." },
       { name: "event", type: "string", required: true, description: "form.submitted or lead.routed." },
-      { name: "form", type: "string", description: "Only this form's fills." },
+      { name: "form", type: "string", description: "Limit to submissions from this form." },
     ],
     answer: { status: HTTP.created, example: { id: "1b2c…", secret: "whsec_…", events: ["form.submitted"], forms: [] } },
   },
-  { method: "DELETE", path: "/api/v1/hooks/{id}", group: "Webhooks", scope: null, summary: "Unsubscribe an app's hook", params: [ID("hook")], answer: { status: HTTP.ok, example: { removed: true } } },
+  { method: "DELETE", path: "/api/v1/hooks/{id}", group: "Webhooks", scope: null, summary: "Unsubscribe an app webhook", params: [ID("hook")], answer: { status: HTTP.ok, example: { removed: true } } },
   // Logs
   {
-    method: "GET", path: "/api/v1/request-logs", group: "Logs", scope: "reports:read", summary: "API calls of the last 30 days",
+    method: "GET", path: "/api/v1/request-logs", group: "Logs", scope: "reports:read", summary: "List API requests from the last 30 days",
     params: [
       { name: "status", in: "query", type: "string", description: "2xx, 4xx or 5xx." },
-      { name: "key", in: "query", type: "string", description: "One key's id." },
+      { name: "key", in: "query", type: "string", description: "Filter by key ID." },
       ...PAGE,
     ],
     answer: { status: HTTP.ok, example: { data: [{ id: 1, method: "POST", route: "/api/v1/events", status: HTTP.accepted, ms: EXAMPLE_MS, request_id: "req_…", key_name: "Production", key_prefix: "clr_ab12", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
   },
   // Forms and workflows
   { method: "GET", path: "/api/v1/forms", group: "Forms and workflows", scope: null, summary: "List forms", answer: { status: HTTP.ok, example: { forms: [{ id: "…", name: "Contact us", status: "live" }] } } },
-  { method: "GET", path: "/api/v1/workflows", group: "Forms and workflows", scope: null, summary: "List live workflows", answer: { status: HTTP.ok, example: { workflows: [{ id: "…", name: "Trial ending" }] } } },
+  { method: "GET", path: "/api/v1/workflows", group: "Forms and workflows", scope: null, summary: "List published workflows", answer: { status: HTTP.ok, example: { workflows: [{ id: "…", name: "Trial ending" }] } } },
   {
-    method: "POST", path: "/api/v1/workflows/{id}/contacts", group: "Forms and workflows", scope: null, summary: "Add a person to a live workflow",
+    method: "POST", path: "/api/v1/workflows/{id}/contacts", group: "Forms and workflows", scope: null, summary: "Enroll a contact in a published workflow",
     params: [ID("workflow")],
     body: [
-      { name: "email", type: "string", required: true, description: "The person's email." },
-      { name: "first_name", type: "string", description: "Their first name." },
-      { name: "last_name", type: "string", description: "Their last name." },
+      { name: "email", type: "string", required: true, description: "The contact's email." },
+      { name: "first_name", type: "string", description: "The contact's first name." },
+      { name: "last_name", type: "string", description: "The contact's last name." },
     ],
     answer: { status: HTTP.ok, example: { added: true, contact_id: "5d1e…" } },
   },
   // Account
-  { method: "GET", path: "/api/v1/me", group: "Account", scope: null, summary: "The key's workspace", answer: { status: HTTP.ok, example: { workspace: { id: "…", name: "Acme" }, app: null } } },
-  { method: "GET", path: "/api/v1/openapi.json", group: "Account", scope: null, open: true, summary: "This description, as OpenAPI 3.1", answer: { status: HTTP.ok, example: { openapi: "3.1.0" } } },
+  { method: "GET", path: "/api/v1/me", group: "Account", scope: null, summary: "Retrieve the workspace for this key", answer: { status: HTTP.ok, example: { workspace: { id: "…", name: "Acme" }, app: null } } },
+  { method: "GET", path: "/api/v1/openapi.json", group: "Account", scope: null, open: true, summary: "This specification in OpenAPI 3.1 format", answer: { status: HTTP.ok, example: { openapi: "3.1.0" } } },
   // Testing (the original product)
-  { method: "GET", path: "/api/v1/projects", group: "Testing", scope: null, summary: "Projects and their environments", answer: { status: HTTP.ok, example: { projects: [] } } },
-  { method: "GET", path: "/api/v1/tests", group: "Testing", scope: null, summary: "A project's tests", params: [{ name: "project", in: "query", type: "string", description: "The project's id or name." }], answer: { status: HTTP.ok, example: { tests: [] } } },
+  { method: "GET", path: "/api/v1/projects", group: "Testing", scope: null, summary: "List projects and environments", answer: { status: HTTP.ok, example: { projects: [] } } },
+  { method: "GET", path: "/api/v1/tests", group: "Testing", scope: null, summary: "List tests in a project", params: [{ name: "project", in: "query", type: "string", description: "The project's id or name." }], answer: { status: HTTP.ok, example: { tests: [] } } },
   {
     method: "POST", path: "/api/v1/tests", group: "Testing", scope: null, summary: "Save a recorded test",
     body: [
       { name: "project", type: "string", required: true, description: "The project's id or name." },
       { name: "name", type: "string", required: true, description: "The test's name." },
-      { name: "steps", type: "array", required: true, description: "Its steps." },
+      { name: "steps", type: "array", required: true, description: "The test's steps." },
     ],
     answer: { status: HTTP.created, example: { id: "…" } },
   },
@@ -234,23 +234,23 @@ export const API_ROUTES: ApiRoute[] = [
     body: [
       { name: "project", type: "string", required: true, description: "The project's id or name." },
       { name: "tests", type: "array", description: "Test ids or names." },
-      { name: "base_url", type: "string", description: "Run on another address." },
+      { name: "base_url", type: "string", description: "The URL to test." },
     ],
     answer: { status: HTTP.created, example: { runs: [] } },
   },
-  { method: "GET", path: "/api/v1/runs", group: "Testing", scope: null, summary: "Where runs stand", params: [{ name: "ids", in: "query", type: "string", required: true, description: "Run ids, comma separated." }], answer: { status: HTTP.ok, example: { done: true, runs: [] } } },
+  { method: "GET", path: "/api/v1/runs", group: "Testing", scope: null, summary: "List run statuses", params: [{ name: "ids", in: "query", type: "string", required: true, description: "Run ids, comma separated." }], answer: { status: HTTP.ok, example: { done: true, runs: [] } } },
 ];
 
 /** The error codes every route can answer. */
 export const SHARED_ERRORS: { status: number; type: string; code: string; when: string }[] = [
   { status: HTTP.bad, type: "invalid_request_error", code: "invalid_json", when: "The body isn't a JSON object." },
   { status: HTTP.unauthorized, type: "authentication_error", code: "invalid_key", when: "The key is missing, wrong or revoked." },
-  { status: HTTP.unauthorized, type: "authentication_error", code: "key_expired", when: "The key ran out." },
-  { status: HTTP.forbidden, type: "permission_error", code: "permission_denied", when: "The key doesn't have the scope." },
-  { status: HTTP.notFound, type: "not_found_error", code: "not_found", when: "Nothing has that id." },
-  { status: HTTP.conflict, type: "conflict_error", code: "idempotency_in_progress", when: "The first call with this key is still running." },
-  { status: HTTP.tooMany, type: "rate_limit_error", code: "rate_limited", when: "Too many calls. Wait for Retry-After." },
-  { status: HTTP.server, type: "api_error", code: "server_error", when: "Something went wrong on our side. Try again." },
+  { status: HTTP.unauthorized, type: "authentication_error", code: "key_expired", when: "The key has expired." },
+  { status: HTTP.forbidden, type: "permission_error", code: "permission_denied", when: "The key doesn't have the required scope." },
+  { status: HTTP.notFound, type: "not_found_error", code: "not_found", when: "No resource has this ID." },
+  { status: HTTP.conflict, type: "conflict_error", code: "idempotency_in_progress", when: "The original request with this key is still in progress." },
+  { status: HTTP.tooMany, type: "rate_limit_error", code: "rate_limited", when: "Too many requests. Wait for the Retry-After period." },
+  { status: HTTP.server, type: "api_error", code: "server_error", when: "An internal error occurred. Try again." },
 ];
 
 /** Every route's key: "POST /api/v1/emails/send". */

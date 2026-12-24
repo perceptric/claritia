@@ -138,8 +138,8 @@ export function ColorPicker({ value, inUse, vars, used, onPick }: { value: strin
         {drop ? (
           <button
             type="button"
-            aria-label="Pick from the screen"
-            title="Pick from the screen"
+            aria-label="Select from screen"
+            title="Select from screen"
             onClick={() =>
               void new drop()
                 .open()
@@ -156,7 +156,7 @@ export function ColorPicker({ value, inUse, vars, used, onPick }: { value: strin
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Track label="Hue" value={hsva.h} max={360} text={`${Math.round(hsva.h)}°`} onChange={(h) => go({ h })} thumb={`hsl(${hsva.h} 100% 50%)`} background="linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))" />
-          <Track label="See-through" value={Math.round(hsva.a * 100)} max={100} text={`${Math.round(hsva.a * 100)}%`} onChange={(a) => go({ a: a / 100 })} thumb={solid} background={`linear-gradient(to right, transparent, ${solid}), ${CHECKER}`} />
+          <Track label="Opacity" value={Math.round(hsva.a * 100)} max={100} text={`${Math.round(hsva.a * 100)}%`} onChange={(a) => go({ a: a / 100 })} thumb={solid} background={`linear-gradient(to right, transparent, ${solid}), ${CHECKER}`} />
         </div>
       </div>
       <div className="flex items-center gap-1.5">
@@ -172,7 +172,7 @@ export function ColorPicker({ value, inUse, vars, used, onPick }: { value: strin
         <span className="w-12 text-right text-[12px] text-muted tabular-nums">{Math.round(hsva.a * 100)}%</span>
       </div>
       {brand.length ? <Swatches label="Brand" items={brand.map((v) => ({ key: v.id, name: v.name, color: v.value, on: inUse === `$${v.id}`, value: `$${v.id}` }))} onPick={(v) => onPick(v, false)} /> : null}
-      {others.length ? <Swatches label="In this email" items={others.map((c) => ({ key: c, name: c, color: c, on: !inUse && sameColor(c, value), value: c }))} onPick={(v) => onPick(v, false)} /> : null}
+      {others.length ? <Swatches label="Used in this email" items={others.map((c) => ({ key: c, name: c, color: c, on: !inUse && sameColor(c, value), value: c }))} onPick={(v) => onPick(v, false)} /> : null}
     </div>
   );
 }
@@ -248,7 +248,7 @@ export function GradientEditor({ value, vars, used, onChange }: { value: Gradien
       <div className="px-1.5 pb-2">
         <div
           ref={bar}
-          title={value.stops.length < MAX_STOPS ? "Click to add a color" : undefined}
+          title={value.stops.length < MAX_STOPS ? "Select to add a color" : undefined}
           onPointerDown={(ev) => {
             if (ev.button !== 0 || value.stops.length >= MAX_STOPS) return;
             const r = ev.currentTarget.getBoundingClientRect();
@@ -291,7 +291,7 @@ export function GradientEditor({ value, vars, used, onChange }: { value: Gradien
         </button>
       </div>
       <div className="flex items-center gap-1.5">
-        <Seg<Gradient["kind"]> label="Gradient" value={value.kind} options={[{ value: "linear", label: "Straight" }, { value: "radial", label: "Round" }]} onChange={(kind) => onChange({ ...value, kind }, false)} />
+        <Seg<Gradient["kind"]> label="Gradient" value={value.kind} options={[{ value: "linear", label: "Linear" }, { value: "radial", label: "Radial" }]} onChange={(kind) => onChange({ ...value, kind }, false)} />
         {value.kind === "linear" ? <Angle value={value.angle} onChange={(angle) => onChange({ ...value, angle }, true)} /> : null}
       </div>
     </div>
@@ -381,8 +381,8 @@ export function ShadowEditor({ value, vars, used, onChange }: { value: Shadow[];
           <div className="flex h-7">
             <Seg<string> label="Side" value={s.inset ? "in" : "out"} options={[{ value: "out", label: "Outside" }, { value: "in", label: "Inside" }]} onChange={(v) => put(i, { inset: v === "in" }, false)} />
           </div>
-          {slide(i, "Across", "x", -40, 40)}
-          {slide(i, "Down", "y", -40, 40)}
+          {slide(i, "X offset", "x", -40, 40)}
+          {slide(i, "Y offset", "y", -40, 40)}
           {slide(i, "Blur", "blur", 0, 80)}
           {slide(i, "Spread", "spread", -20, 40)}
         </div>
@@ -390,7 +390,7 @@ export function ShadowEditor({ value, vars, used, onChange }: { value: Shadow[];
       {value.length && value.length < MAX_SHADOWS ? (
         <button type="button" onClick={() => onChange([...value, { inset: false, x: 0, y: 1, blur: 2, spread: 0, color: "rgba(0, 0, 0, 0.1)" }], false)} className="flex items-center gap-1 self-start rounded-sm px-1.5 py-1 text-[12px] font-medium text-muted hover:bg-hover hover:text-ink">
           <Plus size={12} />
-          Another shadow
+          Add shadow
         </button>
       ) : null}
     </div>

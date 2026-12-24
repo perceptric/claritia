@@ -255,9 +255,9 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
   try {
     u = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
   } catch {
-    throw new ScanBlocked("That isn't a site address.");
+    throw new ScanBlocked("Enter a valid website URL.");
   }
-  if (!/^https?:$/.test(u.protocol) || u.username) throw new ScanBlocked("That isn't a site address.");
+  if (!/^https?:$/.test(u.protocol) || u.username) throw new ScanBlocked("Enter a valid website URL.");
   if (!opts.allowPrivate && (await hostIsPrivate(u.hostname))) throw new ScanBlocked("That address is on a private network.");
   const browser = await pw.chromium.launch({ headless: true, executablePath: opts.chromiumPath || undefined, args: ["--disable-dev-shm-usage"] });
   const timeout = opts.timeoutMs ?? 25_000;
@@ -307,7 +307,7 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
       if (shot) read.shots.push({ url: at, type: "image/jpeg", data: Buffer.from(shot).toString("base64") });
     };
     const home = await visit(u.href);
-    if (home.blocked) throw new ScanBlocked("The site turned the scan away. Set the colors and font in Design.");
+    if (home.blocked) throw new ScanBlocked("The website blocked the import. Set the colors and font in Design.");
     const pages = [page.url()];
     // The page most likely to hold a form: contact or demo first.
     // The brand reader goes to pricing, contact or about from the nav; the plain scan wants the form page.

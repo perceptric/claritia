@@ -168,7 +168,7 @@ test("flaky forms: a condition with no show-if words, a missing field, a long co
   });
   const c = formToPage(form);
   // Text matching can't be said in a show-if: the question shows always, and the note says so.
-  assert.ok(c.lost.some((l) => /Why: shows always/.test(l)), c.lost.join("; "));
+  assert.ok(c.lost.some((l) => /Why: always displayed/.test(l)), c.lost.join("; "));
   assert.match(c.html, /data-cl-show-if="pick == &quot;it's&quot;"/, "a value with a quote is wrapped in the other quote");
   asPage(form);
 });

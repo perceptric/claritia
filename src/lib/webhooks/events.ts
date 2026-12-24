@@ -14,7 +14,7 @@ export const EVENT_LABEL: Record<WebhookEvent, string> = {
 };
 
 /** The events in the groups the endpoint dialog shows. */
-export const EVENT_GROUPS: { id: "person"; label: string; events: readonly WebhookEvent[] }[] = [{ id: "person", label: "People", events: PERSON_EVENTS }];
+export const EVENT_GROUPS: { id: "person"; label: string; events: readonly WebhookEvent[] }[] = [{ id: "person", label: "Contacts", events: PERSON_EVENTS }];
 
 export const isEvent = (v: unknown): v is WebhookEvent => typeof v === "string" && (WEBHOOK_EVENTS as readonly string[]).includes(v);
 

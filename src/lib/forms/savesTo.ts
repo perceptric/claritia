@@ -24,20 +24,20 @@ const CUSTOM_ACCEPTS: Partial<Record<FieldType, FieldKind[]>> = {
 };
 
 const TAKES: Partial<Record<FieldKind, string>> = {
-  number: "Takes a number",
-  currency: "Takes a number",
-  percent: "Takes a number",
-  rating: "Takes 1 to 5",
-  date: "Takes a date",
-  datetime: "Takes a date",
-  checkbox: "Takes yes or no",
-  select: "Takes one of its options",
-  multi_select: "Takes several options",
-  email: "Takes an email",
-  phone: "Takes a phone number",
-  url: "Takes a link",
-  user: "Takes a teammate",
-  relation: "Takes a linked record",
+  number: "Accepts a number",
+  currency: "Accepts a number",
+  percent: "Accepts a number",
+  rating: "Accepts 1 to 5",
+  date: "Accepts a date",
+  datetime: "Accepts a date",
+  checkbox: "Accepts yes or no",
+  select: "Accepts one of its options",
+  multi_select: "Accepts multiple options",
+  email: "Accepts an email address",
+  phone: "Accepts a phone number",
+  url: "Accepts a URL",
+  user: "Accepts a team member",
+  relation: "Accepts a linked record",
 };
 
 /** The custom field types a new field for this form field can take, best first. */
@@ -46,9 +46,9 @@ export const customKindsFor = (type: FieldType): FieldKind[] => CUSTOM_ACCEPTS[t
 /** Why a field of this type can't fill the custom field, or null when it can. */
 export function customFit(field: Pick<Field, "type" | "rating">, c: Pick<CustomField, "type">): string | null {
   const ok = CUSTOM_ACCEPTS[field.type];
-  if (!ok) return "Saves nothing";
-  if (!ok.includes(c.type)) return TAKES[c.type] ?? "Takes text";
-  if (c.type === "rating" && (field.rating?.scale ?? 5) > 5) return "Takes 1 to 5";
+  if (!ok) return "Doesn't save data";
+  if (!ok.includes(c.type)) return TAKES[c.type] ?? "Accepts text";
+  if (c.type === "rating" && (field.rating?.scale ?? 5) > 5) return "Accepts 1 to 5";
   return null;
 }
 

@@ -73,7 +73,7 @@ test("a text shows the answers in it, and an empty one leaves no stray comma", (
   assert.equal(pipeText("Thanks, {first_name}!", { first_name: "Ana" }), "Thanks, Ana!");
   assert.equal(pipeText("Thanks, {first_name}!", { first_name: "" }), "Thanks!");
   assert.equal(pipeText("What do you want to fix, {name}?", { name: "" }), "What do you want to fix?");
-  assert.equal(pipeText("You picked {tools}.", { tools: ["Typeform", "Sheets"] }), "You picked Typeform, Sheets.");
+  assert.equal(pipeText("You selected {tools}.", { tools: ["Typeform", "Sheets"] }), "You selected Typeform, Sheets.");
   assert.equal(pipeText("Hi {unknown}", { name: "x" }), "Hi {unknown}", "a name the form doesn't have stays as written");
 });
 

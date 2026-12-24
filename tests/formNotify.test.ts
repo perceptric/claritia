@@ -114,7 +114,7 @@ test("sites: subdomains count, other sites and a missing origin don't", () => {
   assert.equal(siteAllowed(undefined, null), true);
 });
 
-test("submit: free mail refused when blocked, off-site and over-limit fills held as spam", () => {
+test("submit: free mail refused when blocked, off-site and over-limit submissions held as spam", () => {
   const f = body({ spam: { minSeconds: 0, turnstile: false, blockFree: true, sites: ["acme.com"] } });
   const emailId = f.steps[0]!.fields[0]!.id;
   const raw = { v: 1, key: "k".repeat(20), version: 1, ms: 5000, answers: { [emailId]: "maya@gmail.com" } };
@@ -137,12 +137,12 @@ test("emails: the alert lists answers in order and escapes them; the reply has n
   assert.ok(a.text.includes("Size: 51-200") && a.text.includes("Routed to Sam."));
   const r = replyEmail({ reply: { ...DEFAULT_REPLY, on: true }, lead: { first_name: "" }, form: "Audit", sender: "Sam Lee" });
   assert.equal(r.subject, "Thanks, there");
-  assert.ok(!r.text.includes("Pick a time"));
+  assert.ok(!r.text.includes("Select a time"));
   assert.equal(replyGoes({ ...DEFAULT_REPLY, on: true }, "m@gmail.com", "free"), false);
   assert.equal(replyGoes({ ...DEFAULT_REPLY, on: true, workOnly: false }, "m@gmail.com", "free"), true);
 });
 
-test("form_notify sends each teammate's alert and the reply once, from the routed rep", async () => {
+test("form_notify sends each team member's alert and the reply once, from the routed rep", async () => {
   const h = harness(info());
   await h.go();
   assert.deepEqual(h.mails.map((m) => m.to).sort(), ["maya@linear.app", "sam@perceptric.com", "vincent@perceptric.com"]);
@@ -231,7 +231,7 @@ test("two workers holding the same job (a lost lease) send each alert once", asy
   assert.deepEqual(h.mails.map((m) => m.to).sort(), ["maya@linear.app", "sam@perceptric.com", "vincent@perceptric.com"]);
 });
 
-test("the teammates' alerts go in one Resend batch; a 'not now' gives every claim back for the retry", async () => {
+test("the team members' alerts go in one Resend batch; a 'not now' gives every claim back for the retry", async () => {
   const batches: string[][] = [];
   let fail = true;
   const batcher = {

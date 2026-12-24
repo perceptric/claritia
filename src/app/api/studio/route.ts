@@ -97,7 +97,7 @@ function lines(run: (send: (o: unknown) => void) => Promise<void>): Response {
         await run(send);
       } catch (e) {
         console.error(`studio: ${(e as Error).message}`);
-        send({ error: "Tia didn't finish. Try again." });
+        send({ error: "Tia couldn't complete the request. Try again." });
       } finally {
         clearInterval(beat);
         try {
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
 
   if (b.mode === "confirm" || b.mode === "scan") {
     const host = hostOf(String(b.url ?? ""));
-    if (!host) return bad("Enter the site's address, like acme.com.");
+    if (!host) return bad("Enter the site's URL, such as acme.com.");
     // A site the workspace already has keeps its brand: read again, never a second copy.
     const { data: had } = await db.from("brand_kits").select("id, source_url").eq("workspace_id", ws);
     const same = ((had ?? []) as { id: string; source_url: string | null }[]).find((k) => k.source_url && hostOf(k.source_url) === host);
@@ -172,13 +172,13 @@ export async function POST(request: Request) {
     const id = typeof c.id === "string" && isUuid(c.id) ? c.id : "";
     if (!id) return bad("The chat can't be read.");
     const body = c.body && typeof c.body === "object" ? (c.body as Record<string, unknown>) : {};
-    if (JSON.stringify(body).length > 1_900_000) return bad("This chat is too long to save. Start a new chat for big changes.");
+    if (JSON.stringify(body).length > 1_900_000) return bad("This chat is too long to save. Start a new chat for larger changes.");
     const kit = typeof c.brandId === "string" && isUuid(c.brandId) ? c.brandId : null;
     const form = typeof c.formId === "string" && isUuid(c.formId) ? c.formId : null;
     if (kit && !(await db.from("brand_kits").select("id").eq("id", kit).eq("workspace_id", ws).maybeSingle()).data) return bad("Brand not found.", 404);
     if (form && !(await db.from("forms").select("id").eq("id", form).eq("workspace_id", ws).maybeSingle()).data) return bad("Form not found.", 404);
     const had = await db.from("form_chats").select("workspace_id").eq("id", id).maybeSingle();
-    if (had.error) return Response.json({ error: "Chats aren't set up on this server yet.", missing: true }, { status: 503 });
+    if (had.error) return Response.json({ error: "Chats aren't available on this server.", missing: true }, { status: 503 });
     if (had.data && (had.data as { workspace_id: string }).workspace_id !== ws) return bad("Chat not found.", 404);
     const state = ["new", "draft", "live", "changed"].includes(c.state as string) ? (c.state as string) : "draft";
     const row = { id, workspace_id: ws, form_id: form, brand_kit_id: kit, name: String(c.name ?? "").trim().slice(0, 120) || "New form", state, body, updated_at: new Date().toISOString() };
@@ -192,7 +192,7 @@ export async function POST(request: Request) {
     const css = typeof b.css === "string" ? b.css.slice(0, 200_000) : "";
     if (!kitId || !css.trim()) return bad("Brand not found.", 404);
     const up = await db.from("brand_kits").update({ studio_css: css }).eq("id", kitId).eq("workspace_id", ws);
-    if (up.error) return Response.json({ error: "Brand CSS isn't kept on this server yet.", missing: true }, { status: 503 });
+    if (up.error) return Response.json({ error: "Brand CSS isn't available on this server.", missing: true }, { status: 503 });
     return Response.json({ ok: true });
   }
 
@@ -201,7 +201,7 @@ export async function POST(request: Request) {
     const profile = readProfile(b.profile);
     if (!kitId || !profile) return bad("Brand not found.", 404);
     const up = await db.from("brand_kits").update({ studio_profile: profile }).eq("id", kitId).eq("workspace_id", ws);
-    if (up.error) return Response.json({ error: "The brand's industry isn't kept on this server yet.", missing: true }, { status: 503 });
+    if (up.error) return Response.json({ error: "Brand industry isn't available on this server.", missing: true }, { status: 503 });
     return Response.json({ ok: true });
   }
 
@@ -209,7 +209,7 @@ export async function POST(request: Request) {
     const id = typeof b.id === "string" && isUuid(b.id) ? b.id : "";
     if (!id) return bad("Chat not found.", 404);
     const del = await db.from("form_chats").delete().eq("id", id).eq("workspace_id", ws);
-    if (del.error) return Response.json({ error: "Chats aren't set up on this server yet.", missing: true }, { status: 503 });
+    if (del.error) return Response.json({ error: "Chats aren't available on this server.", missing: true }, { status: 503 });
     return Response.json({ ok: true });
   }
 
@@ -221,12 +221,12 @@ export async function POST(request: Request) {
     const chatId = typeof t.chatId === "string" && isUuid(t.chatId) ? t.chatId : "";
     if (!id || !chatId) return bad("The chat can't be read.");
     const chat = await db.from("form_chats").select("workspace_id").eq("id", chatId).maybeSingle();
-    if (chat.error) return Response.json({ error: "Chats aren't set up on this server yet.", missing: true }, { status: 503 });
+    if (chat.error) return Response.json({ error: "Chats aren't available on this server.", missing: true }, { status: 503 });
     if (!chat.data || (chat.data as { workspace_id: string }).workspace_id !== ws) return bad("Form not found.", 404);
     const messages = cleanMessages(t.messages);
     const title = cleanTitle(t.title) || titleFrom(messages);
     const had = await db.from("studio_threads").select("workspace_id, form_chat_id").eq("id", id).maybeSingle();
-    if (had.error) return Response.json({ error: "Chats aren't kept one by one on this server yet.", missing: true }, { status: 503 });
+    if (had.error) return Response.json({ error: "Saved chats aren't available on this server.", missing: true }, { status: 503 });
     const row = had.data as { workspace_id: string; form_chat_id: string } | null;
     if (row && (row.workspace_id !== ws || row.form_chat_id !== chatId)) return bad("Chat not found.", 404);
     const now = new Date().toISOString();
@@ -242,7 +242,7 @@ export async function POST(request: Request) {
     const id = typeof b.id === "string" && isUuid(b.id) ? b.id : "";
     if (!id) return bad("Chat not found.", 404);
     const del = await db.from("studio_threads").delete().eq("id", id).eq("workspace_id", ws);
-    if (del.error) return Response.json({ error: "Chats aren't kept one by one on this server yet.", missing: true }, { status: 503 });
+    if (del.error) return Response.json({ error: "Saved chats aren't available on this server.", missing: true }, { status: 503 });
     return Response.json({ ok: true });
   }
 
@@ -255,7 +255,7 @@ export async function POST(request: Request) {
     const { data: row } = await db.from("forms").select("id, draft, kind").eq("id", formId).eq("workspace_id", ws).maybeSingle();
     const had = row as { id: string; draft: Record<string, unknown> | null; kind: string | null } | null;
     if (!had?.draft) return bad("Form not found.", 404);
-    if (had.kind === "captured" || had.draft.capture) return bad("This form is your site's own; it has no page to build.");
+    if (had.kind === "captured" || had.draft.capture) return bad("This form is hosted on your website and has no page to edit.");
     const r = await persistStudio(db, formId);
     if (r.error) return bad(r.error, 400);
     if (r.live) forgetPublic(formId);
@@ -330,7 +330,7 @@ export async function POST(request: Request) {
         const css = tag(out.text, "brand_css");
         return { result: css ? { css, say: tag(out.text, "say") ?? "", profile: readProfile(tag(out.text, "profile")) } : null, model: STUDIO_MODEL, usage, keep: !!css };
       });
-      if (!r.result) return send({ error: `Couldn't read ${k.name}'s look. Try again.` });
+      if (!r.result) return send({ error: `${k.name}'s brand couldn't be loaded. Try again.` });
       // Readable at the source: the brand's text colors pass on its backgrounds (docs/studio-v2-plan.md Part 16).
       r.result.css = readableCssText(r.result.css);
       // Kept on the brand (112), so every chat and teammate shares it. Before 112, the page keeps it.
@@ -357,12 +357,12 @@ export async function POST(request: Request) {
       if (!/^[A-Za-z0-9+/=]+$/.test(data)) return bad(`${name} couldn't be read.`);
       const size = Math.floor((data.length * 3) / 4);
       if (IMAGE_TYPES.has(type)) {
-        if (size > MAX_IMAGE) return bad(`${name} is over 5 MB. Attach a smaller picture.`);
+        if (size > MAX_IMAGE) return bad(`${name} exceeds 5 MB. Attach a smaller image.`);
         files.push({ type: "image", source: { type: "base64", media_type: type, data } });
       } else if (type === "application/pdf") {
-        if (size > MAX_PDF) return bad(`${name} is over 10 MB. Attach a smaller PDF.`);
+        if (size > MAX_PDF) return bad(`${name} exceeds 10 MB. Attach a smaller PDF.`);
         files.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data }, title: name });
-      } else return bad(`${name} isn't a picture or a PDF.`);
+      } else return bad(`${name} isn't an image or a PDF.`);
     }
     const messages: Msg[] = turns.map((t, i) => (i === turns.length - 1 && files.length ? { role: t.role, content: [...files, { type: "text", text: t.content }] } : t));
     // A change to a built form needs little thinking; a first build, a file to read or a big ask gets more.
@@ -373,7 +373,7 @@ export async function POST(request: Request) {
         if (out.stop === "refusal") return { result: null, model: STUDIO_MODEL, usage: out.usage, keep: false };
         return { result: { text: out.text, cut: out.stop === "max_tokens" }, model: STUDIO_MODEL, usage: out.usage, keep: out.stop !== "max_tokens" };
       });
-      if (!r.result) return send({ error: "Tia couldn't answer that. Try saying it another way." });
+      if (!r.result) return send({ error: "Tia couldn't complete this request. Try rephrasing it." });
       // From the cache: the whole answer at once.
       if (r.cached) send({ t: r.result.text });
       send({ done: r.result.text, cut: r.result.cut });

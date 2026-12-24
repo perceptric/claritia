@@ -225,7 +225,7 @@ export function WorkflowEditor({
     const inside = w && "yes" in w.step ? w.step.yes.length + w.step.no.length : w && "a" in w.step ? w.step.a.length + w.step.b.length : 0;
     if (
       inside &&
-      !(await askConfirm("Delete this step and the steps inside it", {
+      !(await askConfirm("Delete this step and its nested steps", {
         ok: "Delete",
         danger: true,
       }))
@@ -254,7 +254,7 @@ export function WorkflowEditor({
     if (
       status === "paused" &&
       !(await askConfirm("Pause this workflow", {
-        body: "People in it stay where they are until you resume.",
+        body: "Enrolled contacts hold their position until you resume.",
         ok: "Pause",
       }))
     )
@@ -276,7 +276,7 @@ export function WorkflowEditor({
   const del = async () => {
     if (
       !(await askConfirm(`Delete ${name || "this workflow"}`, {
-        body: "Its history goes too.",
+        body: "Its run history is also deleted.",
         ok: "Delete",
         danger: true,
       }))
@@ -301,7 +301,7 @@ export function WorkflowEditor({
     try {
       const now = await setFlow({ sb, session, id, on, formDraft, stale: changed });
       patch?.((d) => ({ ...d, wf: { ...d.wf, status: now } }));
-      toast(!on ? "Off. Nothing is sent" : formDraft ? "Starts when you publish the form" : "On");
+      toast(!on ? "Workflow off. No emails are sent" : formDraft ? "Activates when the form is published" : "On");
       invalidate(`workflows:${ws.id}`);
       await reload();
     } catch (e) {
@@ -349,7 +349,7 @@ export function WorkflowEditor({
   const copyToDraft = async (v: Version) => {
     if (
       !(await askConfirm(`Copy v${v.version} to the draft`, {
-        body: "It replaces the draft. Undo brings it back.",
+        body: "This replaces the current draft. You can undo this action.",
         ok: "Copy",
       }))
     )
@@ -465,7 +465,7 @@ export function WorkflowEditor({
     >
       <div className="flex h-full min-h-0 flex-col">
         {saveState === "conflict" ? (
-          <Bar text="This workflow was changed in another tab or by a teammate. Your latest edit isn't saved.">
+          <Bar text="This workflow was updated in another tab or by another user. Your latest edit isn't saved.">
             <Button
               variant="ghost"
               size="sm"
@@ -483,7 +483,7 @@ export function WorkflowEditor({
                 void reload();
               }}
             >
-              Use the newer version
+              Use latest version
             </Button>
           </Bar>
         ) : viewing ? (

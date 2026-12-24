@@ -14,13 +14,13 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const { user } = auth;
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
-  if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan)) return Response.json({ error: "Pick a plan." }, { status: 400 });
+  if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan)) return Response.json({ error: "Select a plan." }, { status: 400 });
   const plan = body.plan;
   const interval = isInterval(body.interval) ? body.interval : "month";
 
   const stripe = stripeClient();
   const admin = serviceClient();
-  if (!stripe || !admin) return Response.json({ error: "Billing isn't set up yet." }, { status: 503 });
+  if (!stripe || !admin) return Response.json({ error: "Billing isn't configured yet." }, { status: 503 });
 
   // One Stripe customer per workspace, made on the first checkout. Read with the role; used only for the owner.
   const [role, { data: billing }] = await Promise.all([

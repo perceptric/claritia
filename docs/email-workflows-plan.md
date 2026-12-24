@@ -16,7 +16,7 @@ and each meeting type gets its own meeting workflows when it's made.
 - A rail of folders on the left: Workflows (everything), each folder with its count and menu (Rename, Move up, Move
   down, Delete), No folder, and New folder. On a phone the rail is a Select above the table.
 - Tabs All, Live, Scheduled, Paused and Drafts, and a search over names and what starts each one.
-- Columns: Workflow, Starts when (the trigger, or "Sends once" / "Sent once, <date>"), Status, Emails, Sent, Opened,
+- Columns: Workflow, Trigger (the trigger, or "Sends once" / "Sent once, <date>"), Status, Emails, Sent, Opened,
   Clicked (opens and clicks from bots don't count), Changed, and a menu.
 - Row menu: Open, Rename (`workflow_rename`, `email_rename`), Duplicate (`workflow_duplicate`, `email_duplicate`; not
   for meeting workflows), Move to folder (`workflow_set_folder`, `email_set_folder`), Send a test (one-time sends),

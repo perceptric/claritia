@@ -75,10 +75,10 @@ export function spamSignals(body: RouterBody, f: Facts): { signals: SpamSignal[]
 }
 
 export const SIGNAL_WORDS: Record<SpamSignal, string> = {
-  disposable: "Throwaway email",
+  disposable: "Disposable email",
   blocked: "Blocked",
-  fake_name: "Fake name",
-  too_many: "Too many fills",
+  fake_name: "Invalid name",
+  too_many: "Too many submissions",
   free_mail: "Personal email",
   rule: "A rule held it",
 };

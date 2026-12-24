@@ -39,7 +39,7 @@ test("a piece and a task keep their own fields", () => {
   assert.equal(i.kind, "social");
   assert.equal(i.goes_out, "2026-11-27T14:00:00.000Z");
   assert.equal(i.app, undefined);
-  assert.deepEqual(cleanTask({ text: "Pick a speaker", done: true, due: "2026-11-10" }), { text: "Pick a speaker", done: true, due: "2026-11-10" });
+  assert.deepEqual(cleanTask({ text: "Select a speaker", done: true, due: "2026-11-10" }), { text: "Select a speaker", done: true, due: "2026-11-10" });
 });
 
 test("a piece's link carries the campaign's tags", () => {

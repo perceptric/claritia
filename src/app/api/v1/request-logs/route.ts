@@ -16,7 +16,7 @@ async function get(request: Request) {
   if (key && !isUuid(key)) return apiError(c.rid, 404, "not_found", "Key not found.");
   const limit = limitOf(q, 100);
   const { data, error } = await c.sb.rpc("api_requests_page", { p_ws: c.workspaceId, p_class: status, p_key: key, p_before: before, p_limit: limit });
-  if (error) return apiError(c.rid, 500, "server_error", "Couldn't read the log. Try again.");
+  if (error) return apiError(c.rid, 500, "server_error", "The log couldn't be loaded. Try again.");
   const rows = (data ?? []) as { created_at: string }[];
   return Response.json({ data: rows, next_cursor: rows.length === limit ? rows[rows.length - 1]!.created_at : null });
 }

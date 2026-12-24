@@ -98,7 +98,7 @@ export function FormTemplatePage({
   const facts: [string, string][] = [
     ["For", industryLabel(t.industry)],
     ["Questions", String(questions)],
-    ["Comes with", kitWorkflows(t).length ? "A follow-up workflow, as a draft" : "The form"],
+    ["Includes", kitWorkflows(t).length ? "A draft follow-up workflow" : "The form"],
   ];
 
   return (
@@ -115,7 +115,7 @@ export function FormTemplatePage({
       onClose={() => !busy && onClose()}
       footer={
         <Button icon={<Plus size={14} />} onClick={() => void use()} busy={busy}>
-          {busy ? "Making it…" : "Use template"}
+          {busy ? "Creating…" : "Use template"}
         </Button>
       }
     >
@@ -128,15 +128,15 @@ export function FormTemplatePage({
         ))}
       </dl>
       <div className="flex flex-col gap-5">
-        <Field label="Look">
+        <Field label="Appearance">
           <Select<string>
-            ariaLabel="Look"
+            ariaLabel="Style"
             className={SELECT}
             value={kit || look.kind !== "kit" ? keyOf(look) : "plain"}
             options={[
               ...THEMES.map((th) => ({ value: `style:${th.id}`, label: `${th.name} style`, hint: th.mood, group: "Styles", icon: <StyleSwatch id={th.id} /> })),
               ...kits.map((k) => ({ value: `kit:${k.id}`, label: k.name, group: "Brand kits" })),
-              { value: "plain", label: "Plain", group: "Other" },
+              { value: "plain", label: "Default", group: "Other" },
             ]}
             onChange={pick}
           />

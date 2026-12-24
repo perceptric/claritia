@@ -106,7 +106,7 @@ export function TxTest({ sb, session, ws, workflowId, body, step, kits, navigate
         </ul>
       ) : null}
       <div className="flex min-w-0 flex-col gap-2">
-        <span className="text-[14px] font-medium [overflow-wrap:anywhere] text-ink">{fillData(step.email.subject, data) || "No subject yet"}</span>
+        <span className="text-[14px] font-medium [overflow-wrap:anywhere] text-ink">{fillData(step.email.subject, data) || "No subject"}</span>
         <Mail row={{ doc, status: "draft", html: "" }} kits={kits} data={data} title="The email" />
       </div>
     </div>

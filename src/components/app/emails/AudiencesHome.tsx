@@ -58,7 +58,7 @@ const KIND_ICON: Record<AudienceItem["kind"], React.ReactNode> = { list: <ListIc
 
 /** Asks Tia for a segment's rule from a sentence; null when the box was left empty. */
 export async function ruleFromTia(session: ViewProps["session"], ws: string, start: Rule | null): Promise<Rule | null> {
-  const text = (await askText("Describe who's in it", { picture: "people", placeholder: "Opened an email in the last 30 days and tagged vip", ok: "Ask Tia" }))?.trim();
+  const text = (await askText("Describe the audience", { picture: "people", placeholder: "Opened an email in the last 30 days and tagged vip", ok: "Ask Tia" }))?.trim();
   if (!text) return null;
   const r = await postJson<{ rule: Rule | null }>(session, "/api/emails/rule", { workspaceId: ws, text: text.slice(0, TIA_MAX), rule: start, today: isoDay(new Date()) });
   return r.rule ?? emptyRule();
@@ -90,7 +90,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   };
   const open = (v: AudienceView) => navigate("emails", audienceViewId(v));
   const makeList = async () => {
-    const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
+    const name = (await askText("List name", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
     if (!name) return null;
     const id = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
     changed();
@@ -108,7 +108,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const newFolder = () =>
     run(async () => {
-      const name = (await askText("Name the folder", { placeholder: "Customers", ok: "Create" }))?.trim();
+      const name = (await askText("Folder name", { placeholder: "Customers", ok: "Create" }))?.trim();
       if (!name) return;
       must(await sb.rpc("audience_folder_save", { p_ws: ws.id, p_id: null, p_name: name }));
       changed();
@@ -213,7 +213,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const rename = (i: AudienceItem) =>
     run(async () => {
-      const name = (await askText(i.kind === "list" ? "Rename the list" : "Rename the segment", { picture: "list", initial: i.name, ok: "Save" }))?.trim();
+      const name = (await askText(i.kind === "list" ? "Rename list" : "Rename segment", { picture: "list", initial: i.name, ok: "Save" }))?.trim();
       if (!name || name === i.name) return;
       if (i.kind === "list") must(await sb.rpc("list_save", { p_ws: ws.id, p_id: i.id, p_name: name }));
       else {
@@ -224,7 +224,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const remove = (i: AudienceItem) =>
     run(async () => {
-      const body = i.kind === "list" ? "The people stay; only the list goes." : "Emails already sent to it stay as they are.";
+      const body = i.kind === "list" ? "The list is deleted. Its contacts are kept." : "Emails already sent to it stay as they are.";
       if (!(await askConfirm(`Delete ${i.name}`, { body, ok: "Delete", danger: true }))) return;
       if (i.kind === "list") must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: i.id }));
       else must(await sb.rpc("audience_segment_delete", { p_ws: ws.id, p_id: i.id }));
@@ -233,14 +233,14 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const renameFolder = (f: Folder) =>
     run(async () => {
-      const name = (await askText("Rename the folder", { initial: f.name, ok: "Save" }))?.trim();
+      const name = (await askText("Rename folder", { initial: f.name, ok: "Save" }))?.trim();
       if (!name || name === f.name) return;
       must(await sb.rpc("audience_folder_save", { p_ws: ws.id, p_id: f.id, p_name: name }));
       changed();
     });
   const deleteFolder = (f: Folder, has: boolean) =>
     run(async () => {
-      if (!(await askConfirm(`Delete ${f.name}`, { body: has ? "What's in it stays, outside any folder." : undefined, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${f.name}`, { body: has ? "The folder is deleted. Its contents are kept." : undefined, ok: "Delete", danger: true }))) return;
       must(await sb.rpc("audience_folder_delete", { p_ws: ws.id, p_id: f.id }));
       changed();
     });
@@ -252,7 +252,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   const rowMenu = (i: AudienceItem) => [
     { label: "Rename", run: () => void rename(i) },
     ...o.folders.filter((f) => f.id !== i.folder_id).map((f) => ({ label: `Move to ${f.name}`, run: () => void moveTo([key(i)], f.id) })),
-    i.folder_id ? { label: "Take out of the folder", run: () => void moveTo([key(i)], null) } : null,
+    i.folder_id ? { label: "Remove from folder", run: () => void moveTo([key(i)], null) } : null,
     { label: "Delete", danger: true, run: () => void remove(i) },
   ];
 
@@ -291,7 +291,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
         <Td>
           {ready ? null : (
             <span onClick={(e) => e.stopPropagation()} className="flex">
-              <Checkbox on={picked.has(k)} label={`Pick ${i.name}`} onChange={() => toggle(k, setPicked)} />
+              <Checkbox on={picked.has(k)} label={`Select ${i.name}`} onChange={() => toggle(k, setPicked)} />
             </span>
           )}
         </Td>
@@ -345,7 +345,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     <tr data-audience="Everyone" className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => open("everyone")}>
       <Td>{null}</Td>
       <Td className="py-2 whitespace-normal">{nameCell(<Users size={ICON} />, "Everyone", "/emails/audiences/everyone", () => open("everyone"))}</Td>
-      <Td className="text-muted">All people</Td>
+      <Td className="text-muted">All contacts</Td>
       <Td className="text-right tabular-nums">{n(o.everyone)}</Td>
       <Td>
         <span className="text-faint">None</span>
@@ -361,11 +361,11 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
         <thead>
           <tr>
             <Th className="w-10">
-              <Checkbox on={allPicked} label="Pick every audience shown" onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map(key)))} />
+              <Checkbox on={allPicked} label="Select all audiences" onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map(key)))} />
             </Th>
             <Th>Name</Th>
             <Th>Type</Th>
-            <Th className="text-right">People</Th>
+            <Th className="text-right">Contacts</Th>
             <Th>Ads</Th>
             <Th>Updated</Th>
             <Th className="w-12">
@@ -399,7 +399,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
         ))}
         {groups.ready.length ? (
           <tbody>
-            {folderLine("ready", "Ready-made", groups.ready.length, null)}
+            {folderLine("ready", "Prebuilt", groups.ready.length, null)}
             {shut.has("ready") ? null : groups.ready.map(row)}
           </tbody>
         ) : null}
@@ -417,7 +417,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
         </Button>
       }
     >
-      {q.trim() ? `No audience fits “${q.trim()}”.` : "None here yet."}
+      {q.trim() ? `No audiences match “${q.trim()}”.` : "No items yet."}
     </Empty>
   );
 
@@ -439,9 +439,9 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
           <PickedBar count={picked.size} onClear={() => setPicked(new Set())}>
             {o.folders.length ? (
               <Select<string>
-                ariaLabel="Move to a folder"
+                ariaLabel="Move to folder"
                 value=""
-                placeholder="Move to a folder"
+                placeholder="Move to folder"
                 plainPlaceholder
                 onChange={(fid) => void moveTo([...picked], fid)}
                 options={o.folders.map((f) => ({ value: f.id, label: f.name }))}

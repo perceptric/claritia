@@ -105,24 +105,24 @@ export type RoutedView = { lead: string; company: string | null; from: string | 
 
 /** To a rep when the router gives them a lead, or to the owners when no one could take it (docs/router.md 3.8). */
 export function leadRoutedEmail(v: RoutedView): MailParts {
-  const title = v.unassigned ? `A lead needs an owner: ${v.lead}` : `New lead: ${v.lead}${v.company ? `, ${v.company}` : ""}`;
+  const title = v.unassigned ? `Lead awaiting assignment: ${v.lead}` : `New lead: ${v.lead}${v.company ? `, ${v.company}` : ""}`;
   return {
     subject: title,
     ...render({
       preheader: v.why,
       heading: title,
-      blocks: [{ rows: [["Company", v.company ?? ""], ["From", v.from ?? ""], ["Why", v.why]] }, { buttons: [{ label: v.unassigned ? "Assign" : "Open lead", url: v.link, primary: true }] }],
+      blocks: [{ rows: [["Company", v.company ?? ""], ["From", v.from ?? ""], ["Reason", v.why]] }, { buttons: [{ label: v.unassigned ? "Assign" : "Open lead", url: v.link, primary: true }] }],
     }),
   };
 }
 
 /** A response-time nudge to the rep, or the note that the time ran out (docs/router.md Part 17). */
 export function slaEmail(v: { lead: string; company: string | null; left: string | null; link: string }): MailParts {
-  const title = v.left ? `${v.lead} is waiting: ${v.left} left` : `${v.lead} waited past the response time`;
+  const title = v.left ? `${v.lead} is waiting: ${v.left} remaining` : `${v.lead} exceeded the response time`;
   return {
     subject: title,
     ...render({
-      preheader: v.left ? "Open the lead and reach out." : "Reach out now.",
+      preheader: v.left ? "Open the lead and contact them." : "Contact them now.",
       heading: title,
       blocks: [{ rows: [["Company", v.company ?? ""]] }, { buttons: [{ label: "Open lead", url: v.link, primary: true }] }],
     }),

@@ -29,7 +29,7 @@ test("every style is a stylesheet the cleaner keeps whole, known again by its fi
     // A form is only the form: plain white behind it, with no page color, stage, pattern, drawing, card or shadow. Color
     // and pattern belong to its fields, choices and button.
     assert.ok(css.includes("--brand-bg:#ffffff") && css.includes("--brand-surface:#ffffff"), `${th.id} has nothing behind the form`);
-    assert.ok(!/url\(/.test(css.replace(/^@import[^\n]*$/m, "")), `${th.id} has no picture`);
+    assert.ok(!/url\(/.test(css.replace(/^@import[^\n]*$/m, "")), `${th.id} has no image`);
     assert.ok(!/(^|[\s,{}])(\.page|\.page\.page|\.page \.form-card)(::before|::after)?\{[^}]*(background|box-shadow|::)/.test(LOOKS[th.id]!), `${th.id} puts nothing behind the form`);
     assert.ok(!/var\(--brand-[234]\)/.test(LOOKS[th.id]!) || (th.more?.length ?? 0) >= Math.max(...[...LOOKS[th.id]!.matchAll(/var\(--brand-([234])\)/g)].map((m) => Number(m[1]))) - 1, `${th.id} sets every extra color its look uses`);
     assert.match(css, /\.page\.page\{[^}]*background:var\(--brand-bg\)/, `${th.id} colors the whole page`);
@@ -102,7 +102,7 @@ function fakes(kitCss: string | null = null) {
   return { sb, db, made };
 }
 
-test("Use template makes the form in the style picked, the template's own, a brand or plain", async () => {
+test("Use template makes the form in the style selected, the template's own, a brand or plain", async () => {
   const t = templateById("agency.project-inquiry") ?? TEMPLATES[0]!;
   const ws = "00000000-0000-4000-8000-000000000001";
   // The style picked on the website.

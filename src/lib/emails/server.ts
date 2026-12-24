@@ -88,6 +88,6 @@ async function loadSnippets(db: SupabaseClient, ws: string, doc: EmailDoc): Prom
   const ids = snippetIds(doc);
   if (!ids.length) return { rows: new Map() };
   const { data, error } = await db.rpc("snippets_for", { p_ws: ws, p_ids: ids });
-  if (error) return { error: "The email's snippets didn't load. Try again." };
+  if (error) return { error: "The email's snippets couldn't be loaded. Try again." };
   return { rows: new Map(((data ?? []) as SnippetRow[]).map((r) => [r.id, r])) };
 }

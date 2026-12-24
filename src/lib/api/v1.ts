@@ -19,7 +19,7 @@ export async function keyed(request: Request, scope: Scope, perMinute = PER_MINU
   if ("denied" in c) return c;
   const no = requireScope(c, scope, { shape: "v2", requestId: rid });
   if (no) return { denied: no };
-  if (!allowed(`v1:${c.keyId}`, perMinute)) return { denied: v2Error("rate_limit_error", "rate_limited", "Too many calls. Wait a minute.", { requestId: rid, headers: { "retry-after": String(MINUTE_S) } }) };
+  if (!allowed(`v1:${c.keyId}`, perMinute)) return { denied: v2Error("rate_limit_error", "rate_limited", "Too many requests. Wait a minute.", { requestId: rid, headers: { "retry-after": String(MINUTE_S) } }) };
   return { ...c, rid };
 }
 

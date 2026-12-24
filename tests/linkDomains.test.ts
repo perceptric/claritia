@@ -51,7 +51,7 @@ test("a domain a team may add: a subdomain of its own registered domain", () => 
   assert.match(hostnameProblem("www.acme.com", SITE)!, /subdomain/);
   assert.match(hostnameProblem("evil.tryclaritia.com", SITE)!, /not tryclaritia.com/);
   assert.match(hostnameProblem("forms.acme", SITE)!, /subdomain|domain/);
-  assert.match(hostnameProblem("not a domain", SITE)!, /isn't a domain/);
+  assert.match(hostnameProblem("not a domain", SITE)!, /valid domain/);
   assert.match(hostnameProblem("x.claritia-web.fly.dev", SITE)!, /own domain/);
 });
 
@@ -122,10 +122,10 @@ test("the CNAME target and the plain line for a domain that isn't serving", () =
   process.env.LINK_DOMAIN_TARGET = "edge.tryclaritia.com";
   assert.equal(linkTarget(), "edge.tryclaritia.com");
   delete process.env.TRAEFIK_PROVIDER_KEY;
-  assert.match(domainError("go.acme.com", "app.tryclaritia.com", false, false)!, /CNAME for go.acme.com doesn't point at app.tryclaritia.com/);
-  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /Secure links aren't set up on this server yet/);
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", false, false)!, /CNAME record for go.acme.com doesn't point to app.tryclaritia.com/);
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /SSL certificates aren't available on this server yet/);
   process.env.TRAEFIK_PROVIDER_KEY = "k".repeat(40);
-  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /Waiting for the secure link/);
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /Waiting for the SSL certificate/);
   assert.equal(domainError("go.acme.com", "app.tryclaritia.com", true, true), null);
   process.env.LINK_DOMAIN_TARGET = before.target ?? "";
   if (before.target === undefined) delete process.env.LINK_DOMAIN_TARGET;
@@ -190,7 +190,7 @@ test("the proxy on a workspace subdomain: its links, and 'not found' for the app
   const form = await at("https://acme.tryclaritia.com/demo-request?utm_source=x");
   assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).pathname, "/lp/acme/demo-request");
   assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).search, "?utm_source=x");
-  assert.equal((await at("https://acme.tryclaritia.com/book/demo")).status, 404, "booking pages are gone");
+  assert.equal((await at("https://acme.tryclaritia.com/book/demo")).status, 404, "booking pages no longer exist");
   assert.equal((await at("https://acme.tryclaritia.com/settings/team")).status, 404, "never the app");
   const app = await at("https://app.tryclaritia.com/settings");
   assert.equal(app.headers.get("x-middleware-rewrite"), null, "the app's host as before");

@@ -120,7 +120,7 @@ test("R12 a free email with no trusted company: no company, no owner inferred", 
   assert.equal(e.trace.rules.matched?.name, "US enterprise");
 });
 
-test("R13 several plausible companies: review with the reason, no account picked", () => {
+test("R13 several plausible companies: review with the reason, no account selected", () => {
   const e = evaluate(policy(), maya({ companyOwner: ANA, companyMatch: { kind: "ambiguous", count: 3 } }));
   assert.deepEqual([e.state, e.trace.checks.reason, e.trace.distribution.suggested], ["held_for_review", "multiple_companies", null]);
   assert.match(explain(e.decision, maya()).map((l) => l.parts.join("")).join(" "), /3 companies could be/);
@@ -321,7 +321,7 @@ test("T05 publish validation blocks a backup that is a destination it would back
   b.backup = { kind: "user", id: VIN };
   assert.deepEqual(validatePolicy(b, ctx()).errors, []);
   b.review = { owner: null };
-  assert.ok(validatePolicy(b, ctx()).errors.some((e) => /reviews/.test(e.text)));
+  assert.ok(validatePolicy(b, ctx()).errors.some((e) => /reviewer/.test(e.text)));
   const out = policy();
   out.rules.list[0]!.then = "user";
   out.rules.list[0]!.user = LEE;

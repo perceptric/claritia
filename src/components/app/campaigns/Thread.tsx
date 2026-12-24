@@ -71,7 +71,7 @@ function Composer({ team, onSend, busy }: { team: Teammate[]; onSend: (text: str
         className="min-h-[60px] w-full resize-y rounded-md bg-card px-3 py-2 text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
       />
       {picks.length ? (
-        <ul role="listbox" aria-label="People" className="absolute top-full left-0 z-20 mt-1 w-56 overflow-hidden rounded-lg bg-card py-1 shadow-rest">
+        <ul role="listbox" aria-label="Team members" className="absolute top-full left-0 z-20 mt-1 w-56 overflow-hidden rounded-lg bg-card py-1 shadow-rest">
           {picks.map((p) => (
             <li key={p.id}>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(p); }} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-hover">
@@ -125,7 +125,7 @@ export function Comments({ sb, ws, plan, target, targetId, me, team, onTia }: { 
               <Face id={c.author} emails={emails} />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-[12px]">
-                  <span className="font-medium text-ink">{c.author ? shortName(emails[c.author] ?? "Someone") : "Tia"}</span>
+                  <span className="font-medium text-ink">{c.author ? shortName(emails[c.author] ?? "A team member") : "Tia"}</span>
                   <span className="text-faint">{timeAgo(c.created_at)}</span>
                   <span className="flex-1" />
                   <button type="button" aria-label={c.resolved_at ? "Reopen" : "Resolve"} title={c.resolved_at ? "Reopen" : "Resolve"} onClick={() => void act(() => resolveComment(sb, c.id, !c.resolved_at))} className="press rounded-sm p-1 text-muted hover:bg-hover hover:text-ink">
@@ -149,7 +149,7 @@ export function Comments({ sb, ws, plan, target, targetId, me, team, onTia }: { 
 }
 
 const WHAT: Record<string, string> = {
-  created: "made the campaign",
+  created: "created the campaign",
   renamed: "renamed",
   status: "moved",
   assigned: "assigned",
@@ -158,7 +158,7 @@ const WHAT: Record<string, string> = {
   reopened: "reopened",
   deleted: "deleted",
   approved: "approved",
-  sent_back: "sent back",
+  sent_back: "requested changes to",
   commented: "commented on",
   doc_added: "added the doc",
   added_task: "added the task",
@@ -168,7 +168,7 @@ const statusWords = (v: unknown) => (typeof v === "string" && v in TASK_STATUS_L
 
 /** One line of activity: who, what, which, and where it went. */
 export function activityLine(a: Activity, emails: Record<string, string>): string {
-  const who = a.actor ? shortName(emails[a.actor] ?? "Someone") : "Tia";
+  const who = a.actor ? shortName(emails[a.actor] ?? "A team member") : "Tia";
   const d = a.detail;
   const title = String(d.title ?? d.to ?? "");
   const to = a.what === "status" && d.to ? ` to ${statusWords(d.to)}` : "";

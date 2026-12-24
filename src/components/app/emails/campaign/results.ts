@@ -23,7 +23,7 @@ const num = (x: number) => x.toLocaleString("en-US");
 /** A share as a percent with one decimal: 48.1. Nothing out of nothing is 0. */
 export const rate = (part: number, whole: number) => (whole ? Math.round((part / whole) * PER_MILLE) / TENTHS : 0);
 
-const people = (x: number) => `${num(x)} ${x === 1 ? "person" : "people"}`;
+const people = (x: number) => `${num(x)} ${x === 1 ? "contact" : "contacts"}`;
 
 /** The strip: Sent as a count, the rest as rates beside their counts. Opens, clicks and unsubscribes are out of what
  *  was delivered (or sent, before any delivery is known). */
@@ -35,7 +35,7 @@ export function statCells(c: Counts): StatCell[] {
     { label: "Opened", value: `${rate(c.opened, base)}%`, note: people(c.opened) },
     { label: "Clicked", value: `${rate(c.clicked, base)}%`, note: people(c.clicked) },
     { label: "Unsubscribed", value: `${rate(c.unsubscribed, base)}%`, note: people(c.unsubscribed) },
-    { label: "Filled a form", value: num(c.forms), note: "" },
+    { label: "Submitted a form", value: num(c.forms), note: "" },
   ];
   return cells;
 }

@@ -10,7 +10,7 @@ test("only an owner's key sends, with a subject, to someone, and at most 500 peo
   assert.match(campaignGuard({ ...ok, role: "admin" })!, /owner/);
   assert.match(campaignGuard({ ...ok, role: null })!, /owner/);
   assert.match(campaignGuard({ ...ok, subject: "  " })!, /subject/);
-  assert.match(campaignGuard({ ...ok, ready: 0 })!, /No one/);
+  assert.match(campaignGuard({ ...ok, ready: 0 })!, /No contacts/);
   assert.equal(campaignGuard({ ...ok, ready: AGENT_SEND_LIMIT }), null);
   assert.equal(campaignGuard({ ...ok, ready: AGENT_SEND_LIMIT + 1 }), "confirm");
 });

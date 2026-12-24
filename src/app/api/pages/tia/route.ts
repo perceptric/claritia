@@ -48,13 +48,13 @@ async function ask(apiKey: string, content: string, effort: "low" | "medium") {
     system: PAGE_SYSTEM,
     messages: [{ role: "user", content }],
   });
-  if (res.stop_reason === "refusal") throw new UserError("Tia can't write that. Try other words.");
-  if (res.stop_reason === "max_tokens") throw new UserError("That page came out too long. Ask for less.");
+  if (res.stop_reason === "refusal") throw new UserError("Tia couldn't complete this request. Try rephrasing it.");
+  if (res.stop_reason === "max_tokens") throw new UserError("The page is too long. Request a shorter version.");
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   try {
     return { result: JSON.parse(text) as unknown, model: PAGE_MODEL, usage: usageOf(res.usage) };
   } catch {
-    throw new UserError("Tia's answer couldn't be read. Try again.");
+    throw new UserError("Tia's response couldn't be read. Try again.");
   }
 }
 
@@ -70,8 +70,8 @@ export async function POST(request: Request) {
   try {
     if (b.mode === "write") {
       const about = typeof b.about === "string" ? b.about.trim() : "";
-      if (!about) return bad("Say what the page is for.");
-      if (about.length > ABOUT_MAX) return bad("Keep it to one line.");
+      if (!about) return bad("Describe the page.");
+      if (about.length > ABOUT_MAX) return bad("Use a single line.");
       const save = async (name: string, doc: unknown, written: boolean) => {
         const { data, error } = await auth.sb.rpc("landing_page_save", { p_ws: ws, p_id: null, p_name: name || about.slice(0, NAME_FALLBACK_MAX), p_slug: null, p_doc: doc });
         if (error) throw dbError(error);
@@ -81,20 +81,20 @@ export async function POST(request: Request) {
       const c = await contextFor(auth, ws);
       const r = await cachedStep(rpc, ws, "page_write", hashKey(PAGE_MODEL, "page-write-1", about, c), () => ask(apiKey, writeMessage(about, c), "medium"));
       const page = readAnswer(r.result, null, c);
-      if (page.doc.blocks.length === 0) return bad("Tia didn't write a page. Try again.", BAD_GATEWAY);
+      if (page.doc.blocks.length === 0) return bad("Tia couldn't write the page. Try again.", BAD_GATEWAY);
       return await save(page.name, page.doc, true);
     }
     if (b.mode === "change") {
       const said = typeof b.ask === "string" ? b.ask.trim() : "";
-      if (!said) return bad("Say what to change.");
-      if (said.length > ASK_MAX) return bad("Ask for less at a time.");
-      if (!apiKey || !db) return bad("Tia isn't set up on this server.", NO_SERVICE);
+      if (!said) return bad("Describe the change.");
+      if (said.length > ASK_MAX) return bad("Request a smaller change.");
+      if (!apiKey || !db) return bad("Tia isn't configured on this server.", NO_SERVICE);
       const doc = readDoc(b.doc);
       const picked = typeof b.picked === "string" ? b.picked : "";
       const c = await contextFor(auth, ws);
       const r = await cachedStep(rpc, ws, "page_change", hashKey(PAGE_MODEL, "page-change-1", said, doc, picked, c), () => ask(apiKey, changeMessage(said, doc, picked, c), "low"));
       const page = readAnswer(r.result, doc, c);
-      if (page.doc.blocks.length === 0) return bad("Tia didn't change the page. Try other words.", BAD_GATEWAY);
+      if (page.doc.blocks.length === 0) return bad("Tia couldn't update the page. Try rephrasing the request.", BAD_GATEWAY);
       return Response.json({ doc: page.doc, say: page.say });
     }
     return bad("Unknown request.");

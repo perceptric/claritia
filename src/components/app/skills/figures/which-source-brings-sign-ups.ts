@@ -1,4 +1,4 @@
-// Best sign-up sources: four short source cylinders in a row across the back of a plate, each with a dashed
+// Top sign-up sources: four short source cylinders in a row across the back of a plate, each with a dashed
 // channel converging on one round basin at the front. The source the pointer picks runs: dots travel its channel and
 // drop into the basin, and the basin's level rises by that source's share; the dots move only while it is picked. At
 // rest the channels are still, the level sits low and search, the source that brings the most, is the bright mark.

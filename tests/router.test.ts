@@ -137,9 +137,9 @@ test("engine: the first matching rule picks the queue; round robin by count, the
   const text = plain(d, f);
   assert.match(text, /Skipped "Enterprise": company size is more than 1000 \(it's 51-200\)/);
   assert.match(text, /"US mid-market" matched/);
-  assert.match(text, /US mid-market, take turns\. Lee Park had 3 of the last 10\./);
-  assert.equal(pathWords(d), "Rule: US mid-market → take turns");
-  assert.match(plain(decide(body(), facts()), facts()), /Lee Park takes the queue's first lead\./, "a new queue reads plainly");
+  assert.match(text, /US mid-market, round robin\. Lee Park had 3 of the last 10\./);
+  assert.equal(pathWords(d), "Rule: US mid-market → round robin");
+  assert.match(plain(decide(body(), facts()), facts()), /Lee Park receives the team's first lead\./, "a new queue reads plainly");
 });
 
 test("engine: paused, out, caps and hours are skipped, with the reason kept", () => {
@@ -201,7 +201,7 @@ test("explain: every step reads as a sentence, with links for names", () => {
   const company = { id: "co1", name: "Acme", domain: "acme.com", owner: null, ownerCrm: null, oppOwner: null, oppName: null };
   const f = facts({ company });
   const lines = explain(decide(body(), f), f);
-  assert.deepEqual(lines.map((l) => [l.title, l.mark]), [["Filter out junk", "ok"], ["Same company, same owner", "skip"], ["Keep their owner", "skip"], ["Who gets which leads", "ok"], ["Team", "ok"]]);
+  assert.deepEqual(lines.map((l) => [l.title, l.mark]), [["Spam filter", "ok"], ["Same company, same owner", "skip"], ["Keep their owner", "skip"], ["Assignment rules", "ok"], ["Team", "ok"]]);
   assert.ok(lines[3]!.parts.some((p) => typeof p !== "string" && p.kind === "rule" && p.id === "r_us"));
   assert.ok(lines[4]!.more?.length === 2, "the other reps fold under the queue line");
 });
@@ -214,7 +214,7 @@ test("check: any input becomes a valid body; problems point at their cards", () 
   assert.equal(clean.fallback, null);
   const members = new Set([LEE, ANA]);
   const ps = problems(clean, { members });
-  assert.deepEqual(ps.map((p) => p.text), ["Pick a fallback"]);
+  assert.deepEqual(ps.map((p) => p.text), ["Select a fallback"]);
   const b = body();
   b.queues[1]!.members = [];
   b.rules.list[1]!.conds.push({ field: "company.size", op: "gt" });
@@ -234,7 +234,7 @@ test("diff: changes between versions in words", () => {
   const names = { [LEE]: "Lee Park", [SAM]: "Sam Lee" };
   const t = diffBodies(a, b, { names }).map((c) => `${c.sign} ${c.text}`);
   assert.ok(t.includes(`+ Rule "EMEA" (3rd) → Enterprise`));
-  assert.ok(t.includes("~ US mid-market: take turns → some get more"));
+  assert.ok(t.includes("~ US mid-market: round robin → weighted"));
   assert.ok(t.includes("~ Lee Park weight 1 → 2 in US mid-market"));
   assert.ok(t.includes("~ Fallback: Sam Lee → Lee Park"));
   assert.deepEqual(diffBodies(a, structuredClone(a)), []);
@@ -243,7 +243,7 @@ test("diff: changes between versions in words", () => {
 test("templates: each one is valid once reps and a fallback are set; today's routing moves over", () => {
   const tr = fromTemplate("territories", { regions: ["North America", "DACH"] });
   assert.deepEqual(tr.rules.list.map((r) => r.name), ["North America", "DACH"]);
-  assert.deepEqual(problems(tr, { members: new Set() }).map((p) => p.text), ["North America has no team members", "DACH has no team members", "Pick a fallback"]);
+  assert.deepEqual(problems(tr, { members: new Set() }).map((p) => p.text), ["North America has no team members", "DACH has no team members", "Select a fallback"]);
   const rr = fromTemplate("round_robin", { reps: [LEE, ANA] });
   assert.deepEqual(problems(rr, { members: new Set([LEE, ANA]) }), []);
   const d = decide(rr, facts());
@@ -299,7 +299,7 @@ test("response time: a rep who let the lead wait is skipped everywhere, and neve
   assert.equal(decide(b, f3).result.kind, "unassigned");
   // The line that says why the lead moved reads first.
   const lines = plain({ ...d2, steps: [{ step: "sla", ok: false, user: LEE, minutes: 60 }, ...d2.steps] }, f2);
-  assert.match(lines.split("\n")[0]!, /^✗ Follow-up time: Lee Park didn't act within 1 hour\. Passed on\.$/);
+  assert.match(lines.split("\n")[0]!, /^✗ Follow-up time: Lee Park didn't respond within 1 hour\. Reassigned\.$/);
   assert.match(pathWords({ ...d2, steps: [{ step: "sla", ok: false, user: LEE, minutes: 60 }, ...d2.steps] }), /^Passed on\. Rule: /);
   assert.equal(whyNot(b, f2, d2, LEE).why, "passed");
   // Settings kept in range; a nudge at or after the deadline is dropped.
@@ -309,5 +309,5 @@ test("response time: a rep who let the lead wait is skipped everywhere, and neve
   // Manager missing or gone stops publishing.
   const m = { ...body(), sla: { on: true, minutes: 60, nudge: null, next: "manager" as const, manager: null } };
   assert.ok(problems(m, { members: new Set([LEE, ANA, RAJ, SAM]) }).some((p) => p.where.kind === "sla"));
-  assert.deepEqual(diffBodies(body(), { ...body(), sla: { on: true, minutes: 30, nudge: 10, next: "route", manager: null } }).at(-1), { sign: "~", text: "Follow-up time off → 30 minutes, then someone else, reminder at 10 minutes" });
+  assert.deepEqual(diffBodies(body(), { ...body(), sla: { on: true, minutes: 30, nudge: 10, next: "route", manager: null } }).at(-1), { sign: "~", text: "Follow-up time off → 30 minutes, then another user, reminder at 10 minutes" });
 });

@@ -30,7 +30,7 @@ const ok = (j: unknown = {}) => new Response(JSON.stringify(j), { status: 200, h
 const ctx = (kind: string, values: Record<string, string>, fetcher: typeof fetch) => makeCtx({ source: src(kind), creds: { type: "key", values }, fetcher, sleep: async () => {} });
 const ev: AnalyticsEvent = { id: SUB, name: "Form Submitted", userId: "ada@acme.com", at: "2026-11-06T12:00:00.000Z", props: { form_name: "Book a demo", answers: { Company: "Acme" } }, traits: { first_name: "Ada", company: "Acme" } };
 
-test("four tools, registered, in Settings › Integrations with keys, taking fills", () => {
+test("four tools, registered, in Settings › Integrations with keys, taking submissions", () => {
   assert.deepEqual(ANALYTICS.map((c) => c.kind), ["segment", "posthog", "mixpanel", "amplitude"]);
   for (const c of ANALYTICS) {
     assert.equal(connectorFor(c.kind), c);
@@ -44,7 +44,7 @@ test("four tools, registered, in Settings › Integrations with keys, taking fil
   assert.equal(insertIdOf("run1:s1").length, 32);
 });
 
-test("Segment: identify then track, with basic auth and the fill's id as messageId", async () => {
+test("Segment: identify then track, with basic auth and the submission's id as messageId", async () => {
   const n = net([ok({ success: true })]);
   await segment.event!(ctx("segment", { write_key: "wk" }, n.fetcher), ev);
   assert.deepEqual(n.calls.map((c) => c.url), ["https://api.segment.io/v1/identify", "https://api.segment.io/v1/track"]);
@@ -101,7 +101,7 @@ function delivery(kind: string, values: Record<string, string>) {
   return { t, rpc };
 }
 
-test("a fill's event: the fill's id, the email as the id, where it came from, and the same id on a repeat", async () => {
+test("a submission's event: the submission's id, the email as the id, where it came from, and the same id on a repeat", async () => {
   const { t, rpc } = delivery("amplitude", { api_key: "ak" });
   const e = fillEvent(t);
   assert.deepEqual([e.id, e.name, e.userId], [SUB, "Form Submitted", "ada@acme.com"]);
@@ -130,7 +130,7 @@ test("flaky: a wrong key stops with what to do; a 503 that stays down tries agai
 });
 
 test("the workflow step: needs a tool and a name, and survives a save", () => {
-  assert.deepEqual(stepProblems({ id: "e1", kind: "event", source: "", name: " " }), ["Pick Segment, PostHog, Mixpanel or Amplitude", "Name the event"]);
+  assert.deepEqual(stepProblems({ id: "e1", kind: "event", source: "", name: " " }), ["Select Segment, PostHog, Mixpanel or Amplitude", "Enter the event name"]);
   assert.deepEqual(stepProblems({ id: "e1", kind: "event", source: "s1", name: "Meeting Booked" }), []);
   const b = cleanBody({ trigger: { kind: "form", forms: [] }, steps: [{ id: "e1", kind: "event", source: "s1", name: " Meeting Booked " }], goals: [], entry: { mode: "once", gapDays: 30 } });
   assert.deepEqual(b.steps[0], { id: "e1", kind: "event", source: "s1", name: "Meeting Booked" });

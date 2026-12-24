@@ -48,7 +48,7 @@ export function CampaignPage(props: ViewProps & { emailId: string; tab?: Campaig
   if (!row.data)
     return (
       <Page title="Campaign" back={back}>
-        <ErrorNote message="This email is gone." />
+        <ErrorNote message="This email no longer exists." />
       </Page>
     );
   return <Loaded key={`${row.data.id}:${row.data.status}`} {...props} row={row.data} reload={row.reload} />;
@@ -85,7 +85,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
       return;
     }
     if (error.message.includes("Changed elsewhere")) {
-      toast("Someone else changed this email. Showing their copy.");
+      toast("Another user updated this email. Showing the latest version.");
       reload();
       return;
     }
@@ -172,7 +172,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
     if (ready.problem) return void toast({ text: ready.problem, tone: "error" });
     const people = preview.data?.ready ?? 0;
     const at = sendAtOf(setup, now);
-    const words = at ? `Schedule for ${n(people)} ${people === 1 ? "person" : "people"} on ${at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : `Send to ${n(people)} ${people === 1 ? "person" : "people"} now`;
+    const words = at ? `Schedule for ${n(people)} ${people === 1 ? "contact" : "contacts"} on ${at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : `Send to ${n(people)} ${people === 1 ? "contact" : "contacts"} now`;
     if (!(await askConfirm(words, { ok: at ? "Schedule" : "Send now" }))) return;
     setBusy("send");
     try {
@@ -203,7 +203,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
     setBusy("test");
     try {
       await postJson(session, "/api/email/test", { workspaceId: ws.id, subject, doc: { ...doc, settings: { ...doc.settings, preheader } } });
-      toast("Test sent to your inbox");
+      toast("Test email sent");
     } catch (e) {
       toast({ text: errorText(e), tone: "error" });
     } finally {

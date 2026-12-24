@@ -97,7 +97,7 @@ test("before the plans migration the step runs as before; a broken count refuses
   assert.equal(model, 0);
 });
 
-test("fills past Free's cap are hidden this month, and show from the 1st", () => {
+test("submissions past Free's cap are hidden this month, and show from the 1st", () => {
   const now = new Date("2026-11-20T12:00:00Z");
   const fill = { id: "s1", created_at: "2026-11-03T09:00:00Z", over_cap: true, values: { email: "a@b.co" }, hidden: { page: "/x" }, contacts: { email: "a@b.co" } };
   assert.equal(hiddenFill(fill, now), true);

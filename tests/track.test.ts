@@ -177,13 +177,13 @@ function world(o: { meta?: (Response | Error)[]; ads?: (Response | Error)[]; tak
 const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200, headers: { "content-type": "application/json" } });
 const down = () => new Response("down", { status: 503 });
 
-test("flaky: Meta down for a while is tried again with the same event id; Google Ads takes the fill once", async () => {
+test("flaky: Meta down for a while is tried again with the same event id; Google Ads takes the submission once", async () => {
   const w = world({ meta: [down(), down(), down(), down(), ok({ events_received: 1 })], ads: [ok({})] });
   await assert.rejects(trackOnce(w.rpc, w.d, SUB, "submit"), "four 503s in a row go back to the jobs queue");
   const r = await trackOnce(w.rpc, w.d, SUB, "submit");
   assert.deepEqual(r, { meta: { status: "done" }, ads: { status: "done" } });
   const metaBodies = w.sent.filter((s) => s.url.includes("graph.facebook.com")).map((s) => JSON.parse(s.body).data[0].event_id);
-  assert.ok(metaBodies.length >= 2 && metaBodies.every((id: string) => id === SUB), "every try carries the fill's id");
+  assert.ok(metaBodies.length >= 2 && metaBodies.every((id: string) => id === SUB), "every try carries the submission's id");
   const adsCall = w.sent.find((s) => s.url.includes("googleads"))!;
   assert.match(adsCall.url, /customers\/1234567890:uploadClickConversions$/);
   assert.equal(JSON.parse(adsCall.body).conversions[0].orderId, SUB);
@@ -205,10 +205,10 @@ test("a booking sends only Meta's Schedule; no click id, no connection or no ser
   assert.deepEqual(r, { meta: { status: "done" } });
   assert.equal(JSON.parse(b.sent[0]!.body).data[0].event_name, "Schedule");
   const noClick = world({ take: { submission: { ...take().submission, hidden: {} }, track: { upload: { customer: "1234567890", action: "42" } } } });
-  assert.deepEqual(await trackOnce(noClick.rpc, noClick.d, SUB, "submit"), { ads: { status: "skipped", reason: "No Google click id on this fill." } });
+  assert.deepEqual(await trackOnce(noClick.rpc, noClick.d, SUB, "submit"), { ads: { status: "skipped", reason: "No Google click id on this submission." } });
   const noSource = world({ take: { ads_source: null, track: { upload: { customer: "1234567890", action: "42" } } } });
   assert.equal((await trackOnce(noSource.rpc, noSource.d, SUB, "submit")).ads?.status, "skipped");
   const noToken = world({ take: { track: { upload: { customer: "1234567890", action: "42" } } } });
-  assert.match(((await trackOnce(noToken.rpc, { ...noToken.d, developerToken: () => "" }, SUB, "submit")).ads as { reason: string }).reason, /isn't set up/);
+  assert.match(((await trackOnce(noToken.rpc, { ...noToken.d, developerToken: () => "" }, SUB, "submit")).ads as { reason: string }).reason, /isn't configured/);
   assert.equal(noClick.sent.length + noSource.sent.length + noToken.sent.length, 0);
 });

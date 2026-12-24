@@ -28,7 +28,7 @@ export function AudienceAds({ sb, ws, list, owner, navigate }: { sb: ViewProps["
   if (!d) return data.error ? <ErrorNote message={data.error} onRetry={data.reload} className="m-4" /> : <Loading />;
 
   const unlink = async (a: Audience) => {
-    const ok = await askConfirm("Stop sending this list", { body: `The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
+    const ok = await askConfirm("Stop syncing this list", { body: `The audience remains in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
     if (!ok) return;
     setError("");
     try {
@@ -105,7 +105,7 @@ function PlatformCard({
       ) : null}
       {connected && owner && accounts.length && !links.length ? (
         <Button size="sm" variant="ghost" onClick={onLink}>
-          Send this list
+          Sync this list
         </Button>
       ) : null}
     </div>
@@ -138,7 +138,7 @@ function PlatformCard({
                   </div>
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <dt className="text-[12px] text-muted">Synced</dt>
-                    <dd className="text-[13px] text-body">{a.synced_at ? timeAgo(a.synced_at) : "Not yet"}</dd>
+                    <dd className="text-[13px] text-body">{a.synced_at ? timeAgo(a.synced_at) : "Not synced"}</dd>
                   </div>
                 </dl>
                 {a.error ? <p className="min-w-0 text-[13px] break-words text-body">{a.error}</p> : null}

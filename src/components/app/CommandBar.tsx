@@ -16,7 +16,7 @@ export type Command = {
 };
 
 /** ⌘K: a floating search, mounted while open; results slide in, arrows and Enter pick one. */
-export function CommandBar({ onClose, commands, placeholder = "Go to a page or find a chat" }: { onClose: () => void; commands: Command[]; placeholder?: string }) {
+export function CommandBar({ onClose, commands, placeholder = "Search pages and chats" }: { onClose: () => void; commands: Command[]; placeholder?: string }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);

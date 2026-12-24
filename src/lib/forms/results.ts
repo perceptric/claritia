@@ -96,7 +96,7 @@ export type ExportFill = { id: string; created_at: string; values: Record<string
 /** The CSV's two header rows (labels, then the keys, for importing back) and one fill's cells. */
 export function csvHead(cols: Column[]): string[][] {
   return [
-    ["Sent at", "Fill", ...cols.map((c) => c.label), ...META_KEYS],
+    ["Submitted at", "Submission ID", ...cols.map((c) => c.label), ...META_KEYS],
     ["created_at", "id", ...cols.map((c) => c.key), ...META_KEYS],
   ];
 }

@@ -43,7 +43,7 @@ test("a send's timeline: in order, clicks with their link, and no opens by a mai
   assert.deepEqual(steps.map((s) => s.label), ["Queued", "Sent", "Delivered", "Opened", "Clicked"]);
   assert.equal(steps.at(-1)!.note, "https://example.com/o");
   assert.ok(!timeline(send({ first_open_at: "2026-12-22T10:00:05Z", bot_open: true }), [{ id: 3, kind: "opened", data: null, at: "2026-12-22T10:00:05Z" }], NOW).some((s) => s.label === "Opened"));
-  assert.deepEqual(timeline(send({ status: "queued", sent_at: null, delivered_at: null, send_after: "2026-12-23T09:00:00Z" }), [], NOW), [{ key: "queued", label: "Goes out", at: "2026-12-23T09:00:00Z" }]);
+  assert.deepEqual(timeline(send({ status: "queued", sent_at: null, delivered_at: null, send_after: "2026-12-23T09:00:00Z" }), [], NOW), [{ key: "queued", label: "Scheduled for", at: "2026-12-23T09:00:00Z" }]);
 });
 
 test("data is here for 30 days, unless the email hides it", () => {
@@ -60,10 +60,10 @@ test("limits: the tag's color, the month's and the day's line", () => {
   assert.equal(usageTone({ ...u, sends: 8000 }), "amber");
   assert.equal(usageTone({ ...u, today: 1000, day_cap: 1000 }), "red");
   assert.equal(monthLine(u, "Growth"), "Growth");
-  assert.equal(monthLine({ ...u, sends: 10_000 }, "Growth"), "Full. New sends are refused until January 1.");
+  assert.equal(monthLine({ ...u, sends: 10_000 }, "Growth"), "Limit reached. New sends are rejected until January 1.");
   assert.equal(monthLine({ ...u, open: false }, "Free trial"), "The free trial has ended.");
   assert.equal(dayLine({ today: 3, day_cap: 1000, next_day_cap: 2000 }), "Rises to 2,000 next week");
-  assert.equal(dayLine({ today: 1000, day_cap: 1000, next_day_cap: 2000 }), "Full. Opens again at midnight UTC.");
+  assert.equal(dayLine({ today: 1000, day_cap: 1000, next_day_cap: 2000 }), "Limit reached. Resets at midnight UTC.");
   assert.equal(pct(31, 200), "15.5%");
   assert.equal(pct(0, 0), "–");
 });
@@ -96,6 +96,6 @@ test("a domain's lines: what's missing, what uses it, what removing it stops", (
   assert.equal(missingLine(domain({ records: [rec("dkim1", "missing"), rec("dkim2", "missing"), rec("mx", "missing")] })), "The DKIM and MX records are missing.");
   assert.equal(usedBy(domain({ emails: [{ id: "1", name: "A" }], campaigns: true })), "1 email, Campaigns");
   assert.equal(removeLine(domain({ emails: [{ id: "1", name: "A" }, { id: "2", name: "B" }] })), "2 emails send from it and will stop.");
-  assert.equal(removeLine(domain()), "Emails from this domain stop at once.");
+  assert.equal(removeLine(domain()), "Emails from this domain will stop immediately.");
   assert.equal(recordsText([rec("spf", "missing")]), "TXT\tspf.x.com\tv");
 });

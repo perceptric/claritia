@@ -76,7 +76,7 @@ test("Google Docs: the text written once, each style kept, a tag split across ru
   assert.equal(missing.size, 0);
 });
 
-test("Google Docs: a new doc named for the form and person, marked with the fill, written; a retry finds it; a gone template", async () => {
+test("Google Docs: a new doc named for the form and person, marked with the submission, written; a retry finds it; a gone template", async () => {
   let made = false;
   const n = net((c) => {
     if (c.url.includes("/documents/tpl")) return json(TEMPLATE);
@@ -96,12 +96,12 @@ test("Google Docs: a new doc named for the form and person, marked with the fill
   assert.equal((again as { externalId: string }).externalId, "new1");
   assert.ok(!n.calls.slice(before).some((x) => x.method === "POST"), "no second doc, nothing written twice");
   const gone = net(() => json({ error: { message: "Requested entity was not found." } }, 404));
-  await assert.rejects(googleDocs.document!(ctx("google_docs", oauth, gone.fetcher), { id: "tpl", name: "T" }, FILL, { retry: false }), /template doc is gone/);
+  await assert.rejects(googleDocs.document!(ctx("google_docs", oauth, gone.fetcher), { id: "tpl", name: "T" }, FILL, { retry: false }), /template document no longer exists/);
 });
 
 const DS_USER = { accounts: [{ account_id: "acc1", account_name: "Acme", base_uri: "https://na3.docusign.net", is_default: true }] };
 
-test("DocuSign: an envelope from the template to the fill's person, its tabs filled; a retry finds it by the fill", async () => {
+test("DocuSign: an envelope from the template to the submission's person, its tabs filled; a retry finds it by the submission", async () => {
   const n = net((c) => {
     if (c.url.includes("/oauth/userinfo")) return json(DS_USER);
     if (c.url.includes("/templates/t1/recipients")) return json({ signers: [{ roleName: "Client" }] });
@@ -123,10 +123,10 @@ test("DocuSign: an envelope from the template to the fill's person, its tabs fil
   assert.ok(decodeURIComponent(n.calls.find((x) => x.url.includes("/envelopes?"))!.url).includes(`custom_field=claritia_fill=${FILL.id}`));
   await assert.rejects(docusign.document!(c, { id: "t1", name: "NDA" }, { ...FILL, email: null }, { retry: false }), /no email/);
   const gone = net((x) => (x.url.includes("/oauth/userinfo") ? json(DS_USER) : json({ errorCode: "TEMPLATE_ID_INVALID" }, 404)));
-  await assert.rejects(docusign.document!(ctx("docusign", oauth, gone.fetcher), { id: "t9", name: "Old" }, FILL, { retry: false }), /template is gone/);
+  await assert.rejects(docusign.document!(ctx("docusign", oauth, gone.fetcher), { id: "t9", name: "Old" }, FILL, { retry: false }), /template no longer exists/);
 });
 
-test("flaky: PandaDoc's draft is waited for, then sent once; a retry finds the document by the fill", async () => {
+test("flaky: PandaDoc's draft is waited for, then sent once; a retry finds the document by the submission", async () => {
   let status = "document.uploaded";
   let made = false;
   const n = net((c) => {
@@ -138,7 +138,7 @@ test("flaky: PandaDoc's draft is waited for, then sent once; a retry finds the d
     return json({});
   });
   const c = ctx("pandadoc", { type: "key", values: { api_key: "k" } }, n.fetcher);
-  assert.deepEqual(await pandadoc.document!(c, { id: "tp1", name: "Quote" }, FILL, { retry: false }), { wait: PD_WAIT_S, reason: "PandaDoc is still making the document." });
+  assert.deepEqual(await pandadoc.document!(c, { id: "tp1", name: "Quote" }, FILL, { retry: false }), { wait: PD_WAIT_S, reason: "PandaDoc is still creating the document." });
   const body = JSON.parse(n.calls.find((x) => x.method === "POST" && x.url.endsWith("/documents"))!.body);
   assert.deepEqual(body.recipients, [{ email: "ada@acme.com", first_name: "Ada", last_name: "Park", role: "Client" }]);
   assert.deepEqual(body.metadata, { claritia_fill: FILL.id });
@@ -151,5 +151,5 @@ test("flaky: PandaDoc's draft is waited for, then sent once; a retry finds the d
   await pandadoc.document!(c, { id: "tp1", name: "Quote" }, FILL, { retry: true });
   assert.equal(n.calls.filter((x) => x.url.endsWith("/send")).length, 1, "a sent document isn't sent again");
   const gone = net((x) => (x.url.includes("metadata_claritia_fill") ? json({ results: [] }) : json({ detail: "Not found" }, 404)));
-  await assert.rejects(pandadoc.document!(ctx("pandadoc", { type: "key", values: { api_key: "k" } }, gone.fetcher), { id: "tp9", name: "Old" }, FILL, { retry: false }), /template is gone/);
+  await assert.rejects(pandadoc.document!(ctx("pandadoc", { type: "key", values: { api_key: "k" } }, gone.fetcher), { id: "tp9", name: "Old" }, FILL, { retry: false }), /template no longer exists/);
 });

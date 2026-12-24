@@ -130,7 +130,7 @@ const DIALECT: Record<string, Dialect> = { postgres: PG, mysql: MY };
 
 async function withDb<T>(ctx: Ctx, fn: (db: Db, d: Dialect) => Promise<T>): Promise<T> {
   const d = DIALECT[ctx.source.kind];
-  if (!d) throw new UserError(`${ctx.source.kind} doesn't take rows.`);
+  if (!d) throw new UserError(`${ctx.source.kind} doesn't accept rows.`);
   let db: Db;
   try {
     db = await OPEN[ctx.source.kind]!(ctx);
@@ -162,7 +162,7 @@ export async function prepareTable(ctx: Ctx, name: string): Promise<RowTarget> {
     await ensureTable(db, d, table);
     const [sql, values] = d.columns(table);
     const have = new Set((await db.query(sql, values)).map((r) => String(r.name ?? r.NAME ?? r.COLUMN_NAME)));
-    if (!have.has("fill_id")) throw new UserError(`${table} has no fill_id column. Pick a new name and Claritia makes the table.`);
+    if (!have.has("fill_id")) throw new UserError(`${table} has no fill_id column. Enter a new name to have Claritia create the table.`);
   });
   return { id: table, name: table };
 }
@@ -170,13 +170,13 @@ export async function prepareTable(ctx: Ctx, name: string): Promise<RowTarget> {
 /** A row per fill: missing columns added as text, then the row, kept once by its fill_id. */
 export async function appendRow(ctx: Ctx, target: RowTarget, row: FillRow, o: { retry: boolean }): Promise<{ externalId: string }> {
   const table = tableName(ctx.source.kind, target.id);
-  if (!table) throw new UserError("Pick the table again in the form's Sync tab.");
+  if (!table) throw new UserError("Select the table again in the form's Sync tab.");
   const cols = rowColumns(row);
   return withDb(ctx, async (db, d) => {
     await ensureTable(db, d, table);
     const [sql, args] = d.columns(table);
     const have = new Set((await db.query(sql, args)).map((r) => String(r.name ?? r.NAME ?? r.COLUMN_NAME)));
-    if (!have.has("fill_id")) throw new UserError(`${table} has no fill_id column. Pick another table in the form's Sync tab.`);
+    if (!have.has("fill_id")) throw new UserError(`${table} has no fill_id column. Select another table in the form's Sync tab.`);
     for (const c of cols) {
       if (have.has(c.name)) continue;
       try {

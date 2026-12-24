@@ -83,7 +83,7 @@ export async function webhookOnce(rpc: Rpc, d: WebhookDeps, id: string, last: bo
     return {};
   }
   if (r.code === GONE) {
-    await finish("failed", GONE, "It answered 410 Gone, so the endpoint was turned off.", head);
+    await finish("failed", GONE, "The endpoint returned 410 Gone and was disabled.", head);
     return {};
   }
   if (r.status === "done") await finish("done", r.code, null, head);

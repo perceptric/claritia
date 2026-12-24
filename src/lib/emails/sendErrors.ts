@@ -1,5 +1,7 @@
-// The refusals of email_campaign_send (151, 156, 176) that people can act on, shown as they are. Anything else is
-// logged and shown as a general error.
+// The refusals of email_campaign_send (151, 156, 176) that people can act on, in the app's words (dbWords.ts). Anything
+// else is logged and shown as a general error.
+
+import { dbWords } from "../dbWords.ts";
 
 // One of the known refusals: "Add a subject" matches; "relation does not exist" doesn't.
 // https://regex101.com/?regex=Add%20a%20subject%7CPick%20who%20gets%20it&testString=Add%20a%20subject
@@ -8,5 +10,5 @@ const KNOWN = /Add a subject|The email is empty|Pick who gets it|Pick a time|Top
 /** The refusal's words with a full stop, or null when it isn't one people can act on. */
 export function knownSendError(message: string): string | null {
   const m = KNOWN.exec(message);
-  return m ? `${m[0]}.` : null;
+  return m ? `${dbWords(m[0]).replace(/\.$/, "")}.` : null;
 }

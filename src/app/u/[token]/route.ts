@@ -50,12 +50,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const { data } = await db.rpc("email_unsubscribe_info", { p_message: message });
   const info = data as { topic: string | null; from: string | null; done: boolean } | null;
   if (!info) return gone();
-  if (info.done) return page("Unsubscribed", `<h1>You're unsubscribed</h1><p>You won't get these emails again.</p>`);
+  if (info.done) return page("Unsubscribed", `<h1>You're unsubscribed</h1><p>You won't receive these emails anymore.</p>`);
   const from = info.from ? ` from ${esc(info.from)}` : "";
   const buttons = info.topic
     ? `<button class="primary" name="scope" value="topic">Unsubscribe from ${esc(info.topic)}</button><button name="scope" value="all">Unsubscribe from all</button>`
     : `<button class="primary" name="scope" value="all">Unsubscribe</button>`;
-  return page("Unsubscribe", `<h1>Unsubscribe${from}</h1><p>${esc(info.topic ? `You get these as part of ${info.topic}.` : "Stop getting these emails.")}</p><form method="post" action="/u/${esc(token)}">${buttons}</form>`);
+  return page("Unsubscribe", `<h1>Unsubscribe${from}</h1><p>${esc(info.topic ? `You receive these emails as part of ${info.topic}.` : "Unsubscribe from these emails.")}</p><form method="post" action="/u/${esc(token)}">${buttons}</form>`);
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -66,8 +66,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const oneClick = form.get("List-Unsubscribe") === "One-Click";
   if (!message || !db) return oneClick ? new Response("Not found", { status: 404 }) : gone();
   const { data, error } = await db.rpc("email_unsubscribe", { p_message: message, p_scope: oneClick ? "all" : form.get("scope") === "topic" ? "topic" : "all" });
-  if (error || !data) return oneClick ? new Response("Try again", { status: 500 }) : page("Something went wrong", `<h1>That didn't work</h1><p>Try again in a minute.</p>`, 500);
+  if (error || !data) return oneClick ? new Response("Try again", { status: 500 }) : page("Something went wrong", `<h1>Your request couldn't be completed</h1><p>Try again in a minute.</p>`, 500);
   if (oneClick) return new Response("Unsubscribed", { status: 200, headers: { "Content-Type": "text/plain" } });
   const done = data as { scope: "all" | "topic"; topic: string | null };
-  return page("Unsubscribed", `<h1>You're unsubscribed</h1><p>${esc(done.scope === "topic" && done.topic ? `You won't get ${done.topic} emails again.` : "You won't get these emails again.")}</p>`);
+  return page("Unsubscribed", `<h1>You're unsubscribed</h1><p>${esc(done.scope === "topic" && done.topic ? `You won't receive ${done.topic} emails anymore.` : "You won't receive these emails anymore.")}</p>`);
 }

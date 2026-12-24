@@ -25,12 +25,12 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
   const body = () => {
     if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
-    if (!q.data.on) return <p className="text-[13px] text-muted">The inbox isn&apos;t on yet.</p>;
+    if (!q.data.on) return <p className="text-[13px] text-muted">The inbox isn&apos;t enabled yet.</p>;
     const chans = new Map(q.data.channels.map((c) => [c.id, c]));
     const shown = open && q.data.threads.some((t) => t.key === open.key) ? open : (q.data.threads[0] ?? null);
     return (
       <>
-        <Tabs inline value={status} onChange={(v) => setStatus(v)} tabs={[{ value: "open", label: "To answer", count: q.data.open_count }, { value: "done", label: "Done" }]} />
+        <Tabs inline value={status} onChange={(v) => setStatus(v)} tabs={[{ value: "open", label: "Needs reply", count: q.data.open_count }, { value: "done", label: "Done" }]} />
         {q.data.threads.length ? (
           <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest md:flex-row">
             <ul aria-label="Conversations" className="flex max-h-[640px] min-w-0 flex-col overflow-y-auto border-b border-line md:w-[300px] md:shrink-0 md:border-r md:border-b-0">
@@ -42,7 +42,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
                       <span aria-hidden="true" className={`mt-1.5 size-1.5 shrink-0 rounded-full ${t.open_count ? "bg-ink" : "bg-transparent"}`} />
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]">
-                          <span className="font-medium break-words text-ink">{t.last.author_name ?? t.last.author_handle ?? "Someone"}</span>
+                          <span className="font-medium break-words text-ink">{t.last.author_name ?? t.last.author_handle ?? "Unknown user"}</span>
                           {chans.get(t.channel_id) ? <span className="self-center"><NetworkLogo id={chans.get(t.channel_id)?.network} name={chans.get(t.channel_id)?.network_name} size={14} /></span> : null}
                           <span className="text-muted">{chans.get(t.channel_id)?.network_name ?? ""}</span>
                           <span className="ml-auto text-[12px] text-faint">{timeAgo(t.last.created_at)}</span>
@@ -57,7 +57,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
             {shown ? <Conversation key={shown.key} session={session} ws={ws.id} thread={shown} account={<Account c={chans.get(shown.channel_id)} />} /> : null}
           </div>
         ) : (
-          <Empty drawing="inbox" title={status === "open" ? "Nothing to answer" : "Nothing here yet"} />
+          <Empty drawing="inbox" title={status === "open" ? "No replies needed" : "No items yet"} />
         )}
       </>
     );
@@ -122,7 +122,7 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
         ) : null}
         <Button size="sm" variant="ghost" busy={busy === "status"} onClick={() => void mark()}>
           <Check size={13} />
-          {thread.open_count ? "Done" : "Open again"}
+          {thread.open_count ? "Done" : "Reopen"}
         </Button>
       </div>
       {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
@@ -133,7 +133,7 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
             <Avatar label={i.author_name ?? i.author_handle ?? "?"} size={28} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]">
-                <span className="font-medium break-words text-ink">{i.author_name ?? i.author_handle ?? "Someone"}</span>
+                <span className="font-medium break-words text-ink">{i.author_name ?? i.author_handle ?? "Unknown user"}</span>
                 <span className="text-faint">{timeAgo(i.created_at)}</span>
               </span>
               <p className="w-fit max-w-full rounded-[10px] bg-paper px-3 py-2 text-[13px] leading-[19px] break-words whitespace-pre-wrap text-ink">{i.text}</p>

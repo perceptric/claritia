@@ -106,7 +106,7 @@ const opts = { appUrl, secret: process.env.SECRETS_KEY!, chromiumPath: process.e
 try {
   check((await handleFormQa(sb, job(good), opts)) === "passed", "a two-step form with a webhook passes the check");
   const c = (await q(`select status, steps, submission_id from form_checks where form_id = $1`, [good]))[0];
-  check(JSON.stringify(c.steps.map((s: { name: string; ok: boolean }) => [s.name, s.ok])) === JSON.stringify([["The form loads", true], ["The fill is accepted", true], ["The fill reached Claritia", true], ["Sent to CRM webhook", true]]), "the check keeps each step");
+  check(JSON.stringify(c.steps.map((s: { name: string; ok: boolean }) => [s.name, s.ok])) === JSON.stringify([["The form loads", true], ["The submission is accepted", true], ["The submission reached Claritia", true], ["Sent to CRM webhook", true]]), "the check keeps each step");
   const s = (await q(`select test, "values" from submissions where id = $1`, [c.submission_id]))[0];
   check(s?.test === true && String(s.values.email).startsWith("qa+") && String(s.values.email).endsWith("@acme.com"), "the check's fill is a test from the workspace's own domain");
   check(received.length === 1, "the destination got the check's fill once");
@@ -114,8 +114,8 @@ try {
   check((await handleFormQa(sb, job(broken), opts)) === "failed", "a form whose Slack hook was removed fails the check");
   const b = (await q(`select status, error, steps from form_checks where form_id = $1`, [broken]))[0];
   check(b.status === "failed" && /removed/.test(b.error), `the failure says why (${b.error})`);
-  check(b.steps.find((x: { name: string }) => x.name === "The fill is accepted")?.ok === true, "the listbox and website fields were filled like a visitor would");
-  check((await handleFormQa(sb, job(shuffled), opts)) === "passed", "shuffled picks are picked by their label");
+  check(b.steps.find((x: { name: string }) => x.name === "The submission is accepted")?.ok === true, "the listbox and website fields were filled like a visitor would");
+  check((await handleFormQa(sb, job(shuffled), opts)) === "passed", "shuffled picks are selected by their label");
   check((await handleFormQa(sb, job(priced), opts)) === "passed", "a form with a calc and a priced dropdown passes the check");
   const pv = (await q(`select "values" from submissions where form_id = $1 and test`, [priced]))[0]?.values ?? {};
   check(typeof pv["q.estimate"] === "number" && pv["q.estimate"] > 0, `the check's fill has the server's total (${pv["q.estimate"]})`);
@@ -129,7 +129,7 @@ try {
   } finally {
     c2.release();
   }
-  check(list.length === 4 && list.every((r) => r.fills === 0) && list.find((r) => r.id === good)?.check === "passed" && list.find((r) => r.id === broken)?.check === "failed" && list.find((r) => r.id === priced)?.check === "passed", "check fills never count as leads, and the list shows each form's last check");
+  check(list.length === 4 && list.every((r) => r.fills === 0) && list.find((r) => r.id === good)?.check === "passed" && list.find((r) => r.id === broken)?.check === "failed" && list.find((r) => r.id === priced)?.check === "passed", "check submissions never count as leads, and the list shows each form's last check");
 
   await q(`update forms set status = 'paused' where id = $1`, [good]);
   check((await handleFormQa(sb, job(good), opts)) === "skipped", "a paused form isn't checked");

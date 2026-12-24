@@ -33,7 +33,7 @@ async function post(request: Request) {
   const project = await findProject(caller, body.project);
   if ("denied" in project) return project.denied;
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
-  if (!name) return bad("Name the test.");
+  if (!name) return bad("Enter a name for the test.");
   const useCase = typeof body.use_case === "string" && body.use_case.trim() ? body.use_case.trim().slice(0, 60) : "Recorded";
   if (!Array.isArray(body.steps) || !body.steps.length || body.steps.length > 200) return bad("Send 1 to 200 steps.");
   const steps: RecordedStep[] = [];

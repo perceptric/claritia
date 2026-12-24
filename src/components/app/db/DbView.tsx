@@ -60,7 +60,7 @@ export function DbView<R extends { id: string }>({ rows, columns, kind, config, 
           }
         />
       );
-    if (!count && !(onAdd && (kind === "table" || kind === "board"))) return <p className="px-1 py-6 text-[13px] text-muted">{empty ?? "Nothing here yet."}</p>;
+    if (!count && !(onAdd && (kind === "table" || kind === "board"))) return <p className="px-1 py-6 text-[13px] text-muted">{empty ?? "No items yet."}</p>;
     if (kind === "board") return <DbBoard groups={groups} groupCol={laneCol} columns={columns} hidden={config.hidden ?? []} onOpen={onOpen} onMove={onMove} onAdd={onAdd} rowMenu={rowMenu} />;
     if ((kind === "timeline" || kind === "calendar") && !dateCol) return <p className="px-1 py-6 text-[13px] text-muted">No date property.</p>;
     if (kind === "timeline") return <DbTimeline groups={groups} grouped={!!shape.group} groupCol={groupCol} dateCol={dateCol!} titleCol={titleCol} onOpen={onOpen} />;

@@ -8,7 +8,7 @@ import { CHANGES_MAX, cleanMessages, cleanTitle, earlierMessages, THREAD_MESSAGE
 test("messages are cleaned: unknown kinds and screen-only fields go, words are capped, the newest 100 stay", () => {
   const out = cleanMessages([
     { who: "me", text: "Make a form", live: true },
-    { who: "ai", text: "Done", did: "Built the form", status: "Thinking", live: false, ask: { question: "Add a phone?", options: ["Yes", 2, ""] } },
+    { who: "ai", text: "Done", did: "Form created", status: "Thinking", live: false, ask: { question: "Add a phone?", options: ["Yes", 2, ""] } },
     { who: "system", text: "x" },
     null,
     { who: "ai", text: "   " },
@@ -16,7 +16,7 @@ test("messages are cleaned: unknown kinds and screen-only fields go, words are c
   ]);
   assert.equal(out.length, 3);
   assert.deepEqual(out[0], { who: "me", text: "Make a form" });
-  assert.deepEqual(out[1], { who: "ai", text: "Done", did: "Built the form", ask: { question: "Add a phone?", options: ["Yes", "2"] } });
+  assert.deepEqual(out[1], { who: "ai", text: "Done", did: "Form created", ask: { question: "Add a phone?", options: ["Yes", "2"] } });
   assert.equal(out[2]!.text.length, 20_000);
   assert.deepEqual(out[2]!.files, ["a.png", "b.pdf"]);
   const many = Array.from({ length: 150 }, (_, i) => ({ who: i % 2 ? "ai" : "me", text: `m${i}` }));
@@ -35,7 +35,7 @@ test("Tia's changes are kept with her message: new and changed questions, capped
     { kind: "new", words: "  " },
     ...Array.from({ length: 30 }, (_, i) => ({ kind: "new", words: `q${i}` })),
   ];
-  const [m] = cleanMessages([{ who: "ai", text: "", did: "Changed the form", changes }]);
+  const [m] = cleanMessages([{ who: "ai", text: "", did: "Form updated", changes }]);
   assert.deepEqual(m!.changes!.slice(0, 3), [{ kind: "new", words: "Your budget" }, { kind: "changed", words: "Team size", was: "How big is your team?" }, { kind: "changed", words: "Same" }]);
   assert.equal(m!.changes!.length, CHANGES_MAX);
   assert.equal(cleanMessages([{ who: "ai", text: "Hi", changes: "nope" }])[0]!.changes, undefined);
@@ -52,9 +52,9 @@ test("a chat is named after what was asked first, on one line", () => {
 test("Tia's turns come from answered questions only, person then Tia, with files named and tags kept", () => {
   const msgs: ThreadMessage[] = [
     { who: "me", text: "Make a form", files: ["old.png"] },
-    { who: "ai", text: "Built it.", did: "Built the form", ask: { question: "Add a phone?", options: ["Yes"] } },
+    { who: "ai", text: "Built it.", did: "Form created", ask: { question: "Add a phone?", options: ["Yes"] } },
     { who: "me", text: "Stop this" },
-    { who: "ai", text: "", err: "Tia didn't finish. Try again." },
+    { who: "ai", text: "", err: "Tia couldn't complete the request. Try again." },
     { who: "me", text: "Call it Check-in" },
     { who: "ai", text: "Renamed.", did: "Renamed the title" },
     { who: "me", text: "No answer yet" },
@@ -62,7 +62,7 @@ test("Tia's turns come from answered questions only, person then Tia, with files
   const turns = turnsOf(msgs);
   assert.deepEqual(turns, [
     { role: "user", content: "Make a form [attached old.png]" },
-    { role: "assistant", content: '<say>Built it.</say><ask>{"question":"Add a phone?","options":["Yes"]}</ask><did>Built the form</did>' },
+    { role: "assistant", content: '<say>Built it.</say><ask>{"question":"Add a phone?","options":["Yes"]}</ask><did>Form created</did>' },
     { role: "user", content: "Call it Check-in" },
     { role: "assistant", content: "<say>Renamed.</say><did>Renamed the title</did>" },
   ]);
@@ -80,7 +80,7 @@ test("a form's earlier conversation: its log when it has the owner's words, else
     { who: "me", text: "Make a form" },
     { who: "ai", text: "Done" },
   ]);
-  assert.deepEqual(earlierMessages({ log: [], turns: [{ role: "user", content: "Add phone" }, { role: "assistant", content: "<say>Added\nphone.</say><did>Changed the form</did>" }] }), [
+  assert.deepEqual(earlierMessages({ log: [], turns: [{ role: "user", content: "Add phone" }, { role: "assistant", content: "<say>Added\nphone.</say><did>Form updated</did>" }] }), [
     { who: "me", text: "Add phone" },
     { who: "ai", text: "Added\nphone." },
   ]);

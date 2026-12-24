@@ -252,7 +252,7 @@ export async function saveDraft(rpc: Rpc, c: Caller, body: unknown, revision: nu
   const clean = cleanBody(body);
   const { data, error } = await rpc("router_draft_save", { p_ws: c.ws, p_body: clean, p_revision: revision, p_user: c.user });
   if (error) {
-    if (error.message.includes("conflict")) throw new Refused(409, "Someone else changed the draft.");
+    if (error.message.includes("conflict")) throw new Refused(409, "Another user changed the draft.");
     throw dbError(error);
   }
   return { revision: data as number, body: clean };
@@ -282,7 +282,7 @@ export async function publish(rpc: Rpc, db: Q, c: Caller, note: string | null) {
     const out = await publishPolicy(rpc, c, { policy, revision: row.draft_revision, key: `publish:${policy}:${row.draft_revision}`, note, ctx: { members: new Set(members.map((m) => m.id)), fields: f.fields } });
     return { version: out.version };
   } catch (e) {
-    if (e instanceof RoutingFailure) throw new Refused(e.error.code === "draft_conflict" ? 409 : 400, e.error.code === "draft_conflict" ? "Someone else changed the draft." : e.message);
+    if (e instanceof RoutingFailure) throw new Refused(e.error.code === "draft_conflict" ? 409 : 400, e.error.code === "draft_conflict" ? "Another user changed the draft." : e.message);
     throw e;
   }
 }
@@ -290,7 +290,7 @@ export async function publish(rpc: Rpc, db: Q, c: Caller, note: string | null) {
 export async function rollback(rpc: Rpc, db: Q, c: Caller, version: number) {
   ownerOnly(c);
   const v = (await db.from("router_versions").select("body").eq("workspace_id", c.ws).eq("version", version).maybeSingle()).data as { body: RouterBody } | null;
-  if (!v) throw new Refused(404, "That version is gone.");
+  if (!v) throw new Refused(404, "That version no longer exists.");
   const out = await call<number>(rpc, "router_publish", { p_ws: c.ws, p_body: cleanBody(v.body), p_note: `Rolled back to v${version}`, p_user: c.user, p_clear_draft: false });
   invalidateRouterLive(c.ws);
   return { version: out };
@@ -320,11 +320,11 @@ function shown(d: Decision, f: Facts, body: RouterBody, fields: FieldDef[], why?
     const w = whyNot(body, f, d, why);
     const name = f.reps[why]?.name ?? "They";
     const words: Record<string, string> = {
-      picked: `${name} got it.`,
-      held: "It was held, so no one got it.",
+      picked: `Assigned to ${name}.`,
+      held: "The lead was held for review and not assigned.",
       owner_kept: "It stayed with its owner.",
       not_in_queue: `${name} isn't in ${w.queue ?? "that queue"}.`,
-      not_their_turn: `It wasn't ${name}'s turn in ${w.queue ?? "the queue"}.`,
+      not_their_turn: `This lead wasn't assigned to ${name}'s turn in ${w.queue ?? "the queue"}.`,
     };
     out.whyNot = { ...w, words: words[w.why] ?? `${name} ${explainWhy(w.why, w.until, f, why)}.` };
   }
@@ -347,14 +347,14 @@ function explainWhy(why: string, until: number | null | undefined, f: Facts, use
     case "not_member":
       return "is no longer in the workspace";
     default:
-      return "can't take it";
+      return "isn't available";
   }
 }
 
 /** The Test panel: an email or a contact, with changed fields, against the draft, live or both. Writes nothing. */
 export async function test(rpc: Rpc, db: Q, c: Caller, o: { email?: string | null; contact?: string | null; changes?: Record<string, unknown>; owners?: TryOwners; which: "draft" | "live" | "both"; whyNot?: string | null; draft?: unknown }) {
   const given = o.contact && isUuid(o.contact) ? o.contact : null;
-  if (!given && !o.email) throw new Refused(400, "Type an email or pick a contact.");
+  if (!given && !o.email) throw new Refused(400, "Enter an email or select a contact.");
   // The router row, the live version, the fields and (for an email) the contact, side by side. The row is only read
   // when the editor didn't send its draft, and the live version only when it's tested.
   const [row, live, f, found] = await Promise.all([
@@ -447,7 +447,7 @@ export async function replay(db: Q, c: Caller, o: { days: number; draft?: unknow
 export async function routeAgain(rpc: Rpc, c: Caller, contacts: string[]) {
   // The same lead picked twice is routed once.
   const ids = [...new Set(contacts.filter((x) => typeof x === "string" && isUuid(x)).map((x) => x.toLowerCase()))].slice(0, 5000);
-  if (!ids.length) throw new Refused(400, "Pick a contact.");
+  if (!ids.length) throw new Refused(400, "Select a contact.");
   if (c.role !== "owner" && ids.length > 1) throw new Refused(403, "Only workspace owners can route many at once.");
   const stamp = Date.now();
   if (ids.length === 1) {
@@ -554,7 +554,7 @@ export async function heldAction(rpc: Rpc, db: Q, c: Caller, o: { op: string; co
     case "allow_domain":
     case "block_domain": {
       const d = domainOf(o.domain ?? "");
-      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new Refused(400, "That isn't a domain.");
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new Refused(400, "Enter a valid domain.");
       const row = await routerRow(db, c.ws);
       const allow = new Set(row?.allow ?? []);
       const block = new Set(row?.block ?? []);
@@ -583,7 +583,7 @@ export async function heldAction(rpc: Rpc, db: Q, c: Caller, o: { op: string; co
       return { ok: true };
     }
     case "assign": {
-      if (!o.user || !isUuid(o.user)) throw new Refused(400, "Pick a team member.");
+      if (!o.user || !isUuid(o.user)) throw new Refused(400, "Select a team member.");
       // One call for all of them (router_assign_many, 088): each lead in its own step, in a fixed order.
       const owner = o.user;
       const r = await rpcOr<number>(rpc, "router_assign_many", { p_ws: c.ws, p_contacts: ids, p_owner: owner, p_by: c.user }, async () => {
@@ -640,7 +640,7 @@ export async function setPaused(rpc: Rpc, c: Caller, paused: boolean) {
 /** "Add to Slack": the sign-in link, for workspace owners. */
 export function slackInstall(c: Caller, redirect: string) {
   ownerOnly(c);
-  if (!slackReady()) throw new Refused(400, "Slack isn't set up on the server yet.");
+  if (!slackReady()) throw new Refused(400, "Slack isn't configured on the server yet.");
   return { url: slackInstallUrl(redirect, signState({ ws: c.ws, user: c.user, kind: "slack" })) };
 }
 
@@ -652,7 +652,7 @@ export async function slackRemove(db: SupabaseClient, c: Caller) {
 
 /** Mark contacted: the lead's owner (or a workspace owner) says they reached out, which meets the response time. */
 export async function markContacted(rpc: Rpc, c: Caller, contact: string | null) {
-  if (!contact || !isUuid(contact)) throw new Refused(400, "Pick a lead.");
+  if (!contact || !isUuid(contact)) throw new Refused(400, "Select a lead.");
   const { data, error } = await rpc("router_sla_mark", { p_ws: c.ws, p_contact: contact, p_user: c.user });
   if (error) {
     if (error.message.includes("not_owner")) throw new Refused(403, "Only the lead's owner can mark it contacted.");
@@ -721,8 +721,8 @@ export async function chat(rpc: Rpc, db: Q, c: Caller, o: { message: string; rev
     return { cleared: true };
   }
   const message = o.message.trim().slice(0, 4000);
-  if (!message) throw new Refused(400, "Say who should get which leads.");
-  if (!o.model) throw new Refused(503, "The chat isn't set up on the server (ANTHROPIC_API_KEY).");
+  if (!message) throw new Refused(400, "Describe your assignment rules.");
+  if (!o.model) throw new Refused(503, "The chat isn't configured on the server (ANTHROPIC_API_KEY).");
   const { runRouterChat, ROUTER_CHAT_MODEL, ROUTER_SYSTEM, ROUTER_TOOLS } = await import("./chat.ts");
   const { cachedStep, hashKey } = await import("../ai/cache.ts");
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
@@ -731,7 +731,7 @@ export async function chat(rpc: Rpc, db: Q, c: Caller, o: { message: string; rev
     chatSetup(rpc, db, c),
     db.from("router_runs").select("kind, owner, by, rule_id, created_at, lead:facts->lead, values:facts->values").eq("workspace_id", c.ws).gte("created_at", since).is("undone_at", null).order("created_at", { ascending: false }).limit(2000),
   ]);
-  if (o.revision !== null && o.revision !== loaded.revision) throw new Refused(409, "The setup changed in another window. Reload to see the latest.");
+  if (o.revision !== null && o.revision !== loaded.revision) throw new Refused(409, "The configuration changed in another window. Reload to view the latest version.");
   const body = loaded.draft ?? loaded.live?.body ?? loaded.legacy?.body ?? emptyBody();
   const rows = (runs.data ?? []) as unknown as RunRow[];
   const names = Object.fromEntries(loaded.members.map((m) => [m.id, m.name]));
@@ -755,8 +755,8 @@ export async function chat(rpc: Rpc, db: Q, c: Caller, o: { message: string; rev
       company: (r.values?.["company.name"] as string) ?? null,
       country: (r.values?.["lead.country"] as string) ?? null,
       size: (r.values?.["company.size"] as string | number) ?? null,
-      went: r.kind === "owner" ? (names[r.owner ?? ""] ?? "a former teammate") : r.kind === "held" ? "review" : "no one",
-      path: r.by === "account" ? (r.rule_id ? `rule ${ruleName(r.rule_id)}, the owner` : "same company, same owner") : r.by === "keep" ? "kept their owner" : r.by === "queue" ? `rule ${ruleName(r.rule_id)}` : r.by === "fallback" ? "everyone else" : r.kind === "held" ? "held" : "no one could take it",
+      went: r.kind === "owner" ? (names[r.owner ?? ""] ?? "a former team member") : r.kind === "held" ? "review" : "no one",
+      path: r.by === "account" ? (r.rule_id ? `rule ${ruleName(r.rule_id)}, the owner` : "same company, same owner") : r.by === "keep" ? "kept their owner" : r.by === "queue" ? `rule ${ruleName(r.rule_id)}` : r.by === "fallback" ? "all other leads" : r.kind === "held" ? "held" : "no one was available",
       at: r.created_at.slice(0, 16).replace("T", " "),
     })),
     history: loaded.chat.filter((m) => m.text).slice(-10).map((m) => ({ role: m.role, text: m.text })),

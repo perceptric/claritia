@@ -101,11 +101,11 @@ try {
   await page.getByRole("button", { name: "Button", exact: true }).click();
   await page.waitForTimeout(150);
   const blocks = async () => (await saved())!.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks.map((b) => b.type)));
-  check(JSON.stringify(await blocks()) === '["heading","button","text","footer"]', `a new block goes after the picked one (${await blocks()})`);
+  check(JSON.stringify(await blocks()) === '["heading","button","text","footer"]', `a new block goes after the selected one (${await blocks()})`);
   check((await frame().locator("a", { hasText: "Learn more" }).count()) === 1, "and shows in the email");
   await page.keyboard.press("Delete");
   await page.waitForTimeout(150);
-  check(JSON.stringify(await blocks()) === '["heading","text","footer"]', "Delete removes the picked block");
+  check(JSON.stringify(await blocks()) === '["heading","text","footer"]', "Delete removes the selected block");
 
   // Links in the frame never open.
   const before = await inFrame<string>("(d) => d.location.href");
@@ -131,20 +131,20 @@ try {
 
   // The AI tab: a change shows at once, with what it did; three versions to pick from; undo takes it back.
   await page.getByRole("tab", { name: "AI" }).click();
-  await page.getByRole("textbox", { name: "What to change" }).fill("Rename the heading");
+  await page.getByRole("textbox", { name: "Describe the change" }).fill("Rename the heading");
   await page.getByRole("button", { name: "Change" }).click();
   await page.waitForTimeout(300);
   check((await frame().locator("h2", { hasText: "AI heading 0" }).count()) >= 1, "the AI's change shows in the email");
   check(await page.getByText("Changed the heading").isVisible(), "with what it changed");
   const subj = await page.evaluate(() => (window as unknown as { subjects: string[] }).subjects.at(-1));
   check(subj === "AI subject 0", `the AI's subject goes back with the email in one change (${subj})`);
-  await page.getByRole("textbox", { name: "What to change" }).fill("Try three");
+  await page.getByRole("textbox", { name: "Describe the change" }).fill("Try three");
   await page.getByRole("button", { name: "3 versions" }).click();
   await page.getByRole("dialog", { name: "Three versions" }).waitFor();
   check((await page.locator('iframe[title^="Version "]').count()) === 3, "three versions show side by side");
   await page.getByRole("button", { name: "Use this" }).nth(1).click();
   await page.waitForTimeout(300);
-  check((await frame().locator("h2", { hasText: "AI heading 2" }).count()) >= 1, "the one picked goes into the email");
+  check((await frame().locator("h2", { hasText: "AI heading 2" }).count()) >= 1, "the one selected goes into the email");
   await page.keyboard.press("ControlOrMeta+z");
   await page.waitForTimeout(200);
   check((await frame().locator("h2", { hasText: "AI heading 2" }).count()) === 0, "undo takes the AI's change back");

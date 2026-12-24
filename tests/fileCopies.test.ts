@@ -51,7 +51,7 @@ test("S3's signature matches AWS's published example (GET Object with a Range)",
   assert.equal(headerJson({ path: "/Café" }), '{"path":"/Caf\\u00e9"}');
 });
 
-test("Drive: the fill's folder found or made, a small file in one multipart call, nothing twice on a run again", async () => {
+test("Drive: the submission's folder found or made, a small file in one multipart call, nothing twice on a run again", async () => {
   let made = false;
   const t = tool([
     [/GET .*\/drive\/v3\/files\/root1\?/, () => json({ id: "root1", trashed: false })],
@@ -94,11 +94,11 @@ test("flaky: Drive's resumable upload; a part that fails once is sent again from
 
 test("a folder that's gone fails with what to do: Drive in the trash, OneDrive and Box not found", async () => {
   const drive = tool([[/GET .*\/drive\/v3\/files\/root1\?/, () => json({ id: "root1", trashed: true })]]);
-  await assert.rejects(googleDrive.copy!(ctx("google_drive", drive.fetcher), { id: "root1", name: "Uploads" }, fill()), (e) => (e as { refused?: boolean }).refused === true && /Uploads is gone/.test((e as Error).message));
+  await assert.rejects(googleDrive.copy!(ctx("google_drive", drive.fetcher), { id: "root1", name: "Uploads" }, fill()), (e) => (e as { refused?: boolean }).refused === true && /Uploads no longer exists/.test((e as Error).message));
   const od = tool([[/GET .*\/items\/f9\?/, () => json({ error: { code: "itemNotFound" } }, 404)]]);
-  await assert.rejects(oneDrive.copy!(ctx("onedrive", od.fetcher), { id: "f9", name: "Leads" }, fill()), /Leads is gone/);
+  await assert.rejects(oneDrive.copy!(ctx("onedrive", od.fetcher), { id: "f9", name: "Leads" }, fill()), /Leads no longer exists/);
   const bx = tool([[/GET .*\/folders\/77\?/, () => json({ type: "error" }, 404)]]);
-  await assert.rejects(box.copy!(ctx("box", bx.fetcher), { id: "77", name: "Leads" }, fill()), /Leads is gone/);
+  await assert.rejects(box.copy!(ctx("box", bx.fetcher), { id: "77", name: "Leads" }, fill()), /Leads no longer exists/);
 });
 
 test("OneDrive: an upload session in 320 KiB multiples, resumed from nextExpectedRanges after a failure", async () => {
@@ -191,7 +191,7 @@ test("S3: signed calls to the team's bucket; multipart over 8 MB with a part sen
   await assert.rejects(amazonS3.copy!(ctx("s3", t.fetcher, { type: "key", values: { ...keys.values, bucket: "Bad_Bucket" } }), null, fill()), /bucket's name/);
 });
 
-test("the delivery: a fill's uploads read from storage and copied; a fill with none is skipped", async () => {
+test("the delivery: a submission's uploads read from storage and copied; a submission with none is skipped", async () => {
   process.env.SECRETS_KEY ??= "k".repeat(40);
   const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY };
   process.env.SUPABASE_URL = "https://db.supabase.test";
@@ -221,6 +221,6 @@ test("the delivery: a fill's uploads read from storage and copied; a fill with n
   assert.deepEqual(await sendDelivery(taken({ cv: `up_${UP}:cv.pdf` }), deps), { status: "done", externalId: "sub1", externalUrl: "https://drive.google.com/drive/folders/sub1" });
   const made = t.calls.find((c) => c.method === "POST" && c.url.endsWith("fields=id"))!;
   assert.match(String(made.body), /"name":"Book a demo 2026-11-06 aaaaaaaa"/);
-  assert.deepEqual(await sendDelivery(taken({ name: "Ada" }), deps), { status: "skipped", reason: "No files on this fill." });
+  assert.deepEqual(await sendDelivery(taken({ name: "Ada" }), deps), { status: "skipped", reason: "No files on this submission." });
   Object.assign(process.env, env);
 });

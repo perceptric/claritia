@@ -184,9 +184,9 @@ test("a round that mixes the two: Resend's first tries share a batch, SES's go o
 });
 
 test("in a round, an unclear SES answer is unknown and never sent again; Resend's keyed one is tried again", async () => {
-  const unclear = () => Promise.reject(new SendError("SES didn't answer: timeout", { unknown: true }));
+  const unclear = () => Promise.reject(new SendError("SES didn't respond: timeout", { unknown: true }));
   const sender: Sender = {
-    send: (m) => (m.from.endsWith("tryclaritia.com") ? unclear() : Promise.reject(new SendError("Resend didn't answer", { unknown: true }))),
+    send: (m) => (m.from.endsWith("tryclaritia.com") ? unclear() : Promise.reject(new SendError("Resend didn't respond", { unknown: true }))),
     keyed: (m) => !m.from.endsWith("tryclaritia.com"),
     batchable: () => false,
   };
@@ -206,7 +206,7 @@ test("in a round, an unclear SES answer is unknown and never sent again; Resend'
   assert.deepEqual(seen.sort(), ["1@x.co", "2@x.co", "3@x.co"]);
 });
 
-test("teammate alerts: a batch with any SES email is refused before anything goes, so each goes over the mailer", async () => {
+test("team member alerts: a batch with any SES email is refused before anything goes, so each goes over the mailer", async () => {
   const { calls, resend, ses } = fakes();
   const b = routedBatcher({ resend, ses, onSes: sesDomains({ EMAIL_SES_DOMAINS: "tryclaritia.com" }) })!;
   const e = await b.batch([{ out: msg("Claritia <hello@mail.tryclaritia.com>", "a@x.co"), key: "k1" }, { out: msg("Claritia <hello@mail.tryclaritia.com>", "b@x.co"), key: "k2" }]).catch((x: SendError) => x);

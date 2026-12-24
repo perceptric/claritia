@@ -22,7 +22,7 @@ export async function routeSpamLead(rpc: Rpc, db: SupabaseClient, o: { ws: strin
     run_id: string;
     state: string;
   } | null;
-  if (!item) throw new UserError("This lead's routing is gone.");
+  if (!item) throw new UserError("This lead's routing no longer exists.");
   if (item.state === "resolved") return { owner: null };
   const c: Caller = { ws: o.ws, user: o.user, role: "owner" };
   const deps: Deps = { members: () => membersOf(rpc, db, o.ws, { fresh: true }), fields: async () => (await fieldsFor(db, o.ws)).fields };

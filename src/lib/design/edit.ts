@@ -104,12 +104,12 @@ export function setsAny(e: Edit, level: Level, id: string, part: PartKey, bp: Br
  */
 export function addClass(e: Edit, id: string, name: string): Edit | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the class." };
+  if (!clean) return { error: "Enter a name for the class." };
   const on = e.design.classes?.[id] ?? [];
   if (on.length >= 6) return { error: "An element can have six classes at most." };
   let system = e.system;
   let cls = system.classes.find((c) => c.name.toLowerCase() === clean.toLowerCase());
-  if (cls?.with && !cls.with.every((w) => on.includes(w))) return { error: `${cls.name} only goes with ${cls.with.map((w) => system.classes.find((c) => c.id === w)?.name).join(", ")}.` };
+  if (cls?.with && !cls.with.every((w) => on.includes(w))) return { error: `${cls.name} only applies to ${cls.with.map((w) => system.classes.find((c) => c.id === w)?.name).join(", ")}.` };
   if (!cls) {
     if (system.classes.length >= LIMITS.classes) return { error: "This design system has too many classes." };
     cls = { id: newClassId(system), name: clean, ...(on.length ? { with: [on[0]!] } : {}), styles: {} };
@@ -169,8 +169,8 @@ export function nudgeValue(v: string | undefined, steps: number, mod: { shift?: 
 /** Rename a class; names stay unique. */
 export function renameClass(system: DesignSystem, classId: string, name: string): DesignSystem | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the class." };
-  if (system.classes.some((c) => c.id !== classId && c.name.toLowerCase() === clean.toLowerCase())) return { error: "Another class has that name." };
+  if (!clean) return { error: "Enter a name for the class." };
+  if (system.classes.some((c) => c.id !== classId && c.name.toLowerCase() === clean.toLowerCase())) return { error: "This class name is already in use." };
   return { ...system, classes: system.classes.map((c) => (c.id === classId ? { ...c, name: clean } : c)) };
 }
 
@@ -190,29 +190,29 @@ const PROBE: Record<Variable["kind"], Prop> = { color: "color", length: "padding
 /** Add a variable. Its id comes from its name and never changes, so renaming keeps every use. */
 export function addVariable(system: DesignSystem, name: string, kind: Variable["kind"], value: string): DesignSystem | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the variable." };
-  if (!VAR_KINDS.includes(kind)) return { error: "Pick a kind." };
+  if (!clean) return { error: "Enter a name for the variable." };
+  if (!VAR_KINDS.includes(kind)) return { error: "Select a type." };
   if (system.variables.length >= LIMITS.variables) return { error: "This design system has too many variables." };
-  if (allVariables(system).some((v) => v.name.toLowerCase() === clean.toLowerCase())) return { error: "Another variable has that name." };
+  if (allVariables(system).some((v) => v.name.toLowerCase() === clean.toLowerCase())) return { error: "This variable name is already in use." };
   const base = (clean.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^[^a-z]+/, "") || "var").slice(0, 32);
   let id = base;
   for (let n = 2; allVariables(system).some((v) => v.id === id); n++) id = `${base}-${n}`;
   const checked = kind === "number" ? (Number.isFinite(Number(value)) && value.trim() !== "" ? String(Number(value)) : null) : checkValue(PROBE[kind], value);
-  if (checked === null || checked.startsWith("$")) return { error: "That value doesn't fit." };
+  if (checked === null || checked.startsWith("$")) return { error: "This value isn't valid." };
   return { ...system, variables: [...system.variables, { id, name: clean, kind, value: checked }] };
 }
 
 /** Change a variable's name, value or dark value. Built-in variables are the brand kit's tokens and change there. */
 export function updateVariable(system: DesignSystem, id: string, patch: { name?: string; value?: string; dark?: string }): DesignSystem | { error: string } {
   const v = system.variables.find((x) => x.id === id);
-  if (!v) return { error: "Change this one in the theme." };
+  if (!v) return { error: "Edit this value in the theme." };
   const name = patch.name === undefined ? v.name : patch.name.trim().slice(0, LIMITS.nameLen);
-  if (!name) return { error: "Name the variable." };
-  if (allVariables(system).some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return { error: "Another variable has that name." };
+  if (!name) return { error: "Enter a name for the variable." };
+  if (allVariables(system).some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return { error: "This variable name is already in use." };
   let value = v.value;
   if (patch.value !== undefined) {
     const c = v.kind === "number" ? (Number.isFinite(Number(patch.value)) && patch.value.trim() !== "" ? String(Number(patch.value)) : null) : checkValue(PROBE[v.kind], patch.value);
-    if (c === null || c.startsWith("$")) return { error: "That value doesn't fit." };
+    if (c === null || c.startsWith("$")) return { error: "This value isn't valid." };
     value = c;
   }
   let dark = v.dark;
@@ -220,7 +220,7 @@ export function updateVariable(system: DesignSystem, id: string, patch: { name?:
     if (!patch.dark.trim()) dark = undefined;
     else {
       const c = v.kind === "color" ? checkValue("color", patch.dark) : null;
-      if (c === null || c.startsWith("$")) return { error: "That value doesn't fit." };
+      if (c === null || c.startsWith("$")) return { error: "This value isn't valid." };
       dark = c;
     }
   }

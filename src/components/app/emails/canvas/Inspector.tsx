@@ -71,7 +71,7 @@ export function Inspector({ onClose, draft, ...rest }: Omit<PanelProps, "draft">
         <X size={14} />
       </button>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {draft?.doc ? <Settings draft={draft} doc={draft.doc} {...rest} /> : <p className="px-4 py-10 text-center text-[13px] text-muted">Pick an email or a part of one</p>}
+        {draft?.doc ? <Settings draft={draft} doc={draft.doc} {...rest} /> : <p className="px-4 py-10 text-center text-[13px] text-muted">Select an email or an element</p>}
       </div>
     </aside>
   );
@@ -126,7 +126,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
             </span>
           ) : null}
         </div>
-        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{draft.locked ? "Tia is changing this email" : "Sent emails can't change. Duplicate to edit."}</p> : null}
+        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{draft.locked ? "Tia is editing this email" : "Sent emails can't be edited. Duplicate the email to make changes."}</p> : null}
         {ctx && !draft.readOnly ? (
           <>
             {several ? null : (
@@ -149,7 +149,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
                 />
               </Labeled>
             )}
-            {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Changes every email that uses it.</p> : null}
+            {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Applies to every email that uses it.</p> : null}
             {parts.length > 1 && !several ? (
               <Labeled label="Part">
                 <Select<EmailPartKey> value={part!} options={parts.map((x) => ({ value: x, label: emailPartDef(x).label }))} onChange={(p) => onPick(id, p)} ariaLabel="Part" className={PICK} />
@@ -174,14 +174,14 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
               <span className="min-w-0 flex-1">
                 <Select<string>
                   value={stateValue}
-                  options={[{ value: "", label: "Plain" }, { value: "hover", label: "Hover" }, ...(darkOn ? [{ value: "dark", label: "Dark" }] : [])]}
+                  options={[{ value: "", label: "Default" }, { value: "hover", label: "Hover" }, ...(darkOn ? [{ value: "dark", label: "Dark" }] : [])]}
                   onChange={(v) => onState(v ? (v as EmailState) : undefined)}
                   ariaLabel="State"
                   className={PICK}
                 />
               </span>
             </div>
-            {state === "hover" ? <p className="text-[12px] text-warning">Only Apple Mail shows hover. Other apps show the plain look.</p> : null}
+            {state === "hover" ? <p className="text-[12px] text-warning">Hover styles are supported by Apple Mail only. Other clients display the default style.</p> : null}
           </>
         ) : null}
       </div>
@@ -367,7 +367,7 @@ function TextStyleRow({ draft, doc, id, part }: { draft: EmailDraft; doc: EmailD
             }}
             className={`flex items-center gap-1.5 ${list.length ? "border-t border-line pt-2" : ""}`}
           >
-            <input value={name} onChange={(ev) => (setName(ev.target.value), setError(""))} aria-label="Name for this look" placeholder="Name this look" className={INPUT} />
+            <input value={name} onChange={(ev) => (setName(ev.target.value), setError(""))} aria-label="Style name" placeholder="Save as text style" className={INPUT} />
             <button type="submit" disabled={!name.trim()} className="flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] font-medium text-ink shadow-chip hover:bg-hover disabled:opacity-50">
               <Plus size={12} />
               Save
@@ -460,7 +460,7 @@ function SizeGroup({ ctx, kind }: { ctx: StyleCtx; kind: Kind }) {
               onChange={(v) => ctx.write(["object-fit"], v)}
             />
           </Labeled>
-          {ctx.own("object-fit") && shown(ctx, "object-fit") !== "fill" ? <Ignored props={["object-fit"]} words="stretch the picture to this size." /> : null}
+          {ctx.own("object-fit") && shown(ctx, "object-fit") !== "fill" ? <Ignored props={["object-fit"]} words="stretch the image to this size." /> : null}
         </>
       ) : null}
     </>
@@ -498,7 +498,7 @@ function FillGroup({ ctx, assets }: { ctx: StyleCtx; assets?: AssetCtx }) {
             { value: "none", label: "None" },
             { value: "color", label: "Color" },
             { value: "gradient", label: "Gradient" },
-            { value: "picture", label: "Picture" },
+            { value: "picture", label: "Image" },
           ]}
           onChange={go}
         />
@@ -508,7 +508,7 @@ function FillGroup({ ctx, assets }: { ctx: StyleCtx; assets?: AssetCtx }) {
       {now === "picture" ? (
         <>
           <ImagePicker
-            label="Picture"
+            label="Image"
             value={url}
             onChange={(u) => {
               if (!u) return void ctx.write(["background-image"], "");
@@ -527,7 +527,7 @@ function FillGroup({ ctx, assets }: { ctx: StyleCtx; assets?: AssetCtx }) {
       ) : null}
       {(now === "gradient" && gradient) || url ? (
         <div className="flex flex-col gap-1.5 rounded-md bg-paper-deep p-2">
-          <Ignored props={["background-image"]} words="shows this color instead." />
+          <Ignored props={["background-image"]} words="displays this color instead." />
           <div className="flex">
             <ColorValue ctx={ctx} prop="background-color" props={["background-color"]} label="Outlook" />
           </div>
@@ -545,12 +545,12 @@ function EffectsGroup({ ctx }: { ctx: StyleCtx }) {
     <>
       <span className="text-[12px] text-muted">Shadow</span>
       <ShadowEditor value={list} vars={ctx.vars} used={ctx.used ?? []} onChange={(s, merge) => ctx.write(["box-shadow"], s.length ? writeShadows(s) : "none", merge)} />
-      {list.length ? <Ignored props={["box-shadow"]} words="leave the shadow out." /> : null}
+      {list.length ? <Ignored props={["box-shadow"]} words="omit the shadow." /> : null}
       <Labeled label="Opacity">
         <Track label="Opacity" value={solid} max={100} text={`${solid}%`} onChange={(v) => ctx.write(["opacity"], String(v / 100), true)} />
         <span className="w-10 shrink-0 text-right text-[12px] text-ink tabular-nums">{solid}%</span>
       </Labeled>
-      {solid < 100 ? <Ignored props={["opacity"]} words="shows it solid." /> : null}
+      {solid < 100 ? <Ignored props={["opacity"]} words="displays it as solid." /> : null}
     </>
   );
 }
@@ -597,7 +597,7 @@ function CornersGroup({ ctx }: { ctx: StyleCtx }) {
       <Seg<string>
         label="Corners"
         value={now ?? ""}
-        options={[{ value: "none", label: "None" }, ...(radius ? [{ value: "rounded", label: "Rounded" }] : []), { value: "round", label: "Round" }]}
+        options={[{ value: "none", label: "None" }, ...(radius ? [{ value: "rounded", label: "Rounded" }] : []), { value: "round", label: "Radial" }]}
         onChange={(v) => ctx.write(all, v === "none" ? "0px" : v === "round" ? ROUND : `$${radius!.id}`)}
       />
       </div>

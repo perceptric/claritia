@@ -25,7 +25,7 @@ function fakeDb(tables: Record<string, unknown[] | { error: string }>) {
   return { db: { from } as never, asked };
 }
 
-test("everyone who filled the form: real fills only, each address once, the newest first", async () => {
+test("everyone who submitted the form: real submissions only, each address once, the newest first", async () => {
   const { db, asked } = fakeDb({ submissions: [{ values: { email: "Ana@Acme.com", first_name: "Ana", last_name: "Lee" } }, { values: { email: "ana@acme.com" } }, { values: { name: "No email" } }, { values: { email: "bo@acme.com", name: "Bo" } }] });
   assert.deepEqual(await formFillers(db, "w", "f"), [{ email: "ana@acme.com", name: "Ana Lee" }, { email: "bo@acme.com", name: "Bo" }]);
   const filters = asked.filter(([, k]) => k === "eq").map(([, , a]) => (a as unknown[]).join("="));
@@ -35,7 +35,7 @@ test("everyone who filled the form: real fills only, each address once, the newe
 const SENT = "2026-11-04T10:00:00Z";
 const msg = (to: string, o: Partial<{ status: string; first_click_at: string | null }> = {}) => ({ to_email: to, status: o.status ?? "delivered", first_click_at: o.first_click_at ?? null, created_at: SENT });
 
-test("where each person is: Finished after a fill from their address made after the email, never before", () => {
+test("where each person is: Finished after a submission from their address made after the email, never before", () => {
   const people = sendStatus(
     [msg("a@acme.com"), msg("b@acme.com", { first_click_at: "2026-11-04T10:05:00Z" }), msg("c@acme.com", { status: "bounced" }), msg("D@acme.com"), msg("e@acme.com", { first_click_at: "2026-11-04T10:02:00Z" })],
     [

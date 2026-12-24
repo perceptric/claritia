@@ -77,7 +77,7 @@ try {
   const way = (name: string) => page.locator(`[data-way="${name}"]`).click();
   const onShare = async () => (await page.locator("[data-share-page]").count()) === 1;
   const moreWay = async (name: string) => {
-    await page.getByRole("button", { name: "More ways" }).click();
+    await page.getByRole("button", { name: "More options" }).click();
     await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
   };
   /** Publish: the button lists what changes for visitors, and the list's own button publishes. */
@@ -108,10 +108,10 @@ try {
   await shot("2-settings");
   await way("site");
   const steps = await page.locator("[data-embed-steps] li").allTextContents();
-  check(steps.length === 3 && steps[0]!.includes("claritia-form") && steps[2]!.includes("test answer"), `In a page: Webflow's steps, the code inside the one that pastes it, then a test (${steps.length})`);
+  check(steps.length === 3 && steps[0]!.includes("claritia-form") && steps[2]!.includes("test response"), `In a page: Webflow's steps, the code inside the one that pastes it, then a test (${steps.length})`);
   await way("popup");
-  await page.getByRole("button", { name: "When it opens" }).click();
-  await page.getByRole("option", { name: "When leaving" }).click();
+  await page.getByRole("button", { name: "Trigger" }).click();
+  await page.getByRole("option", { name: "Exit intent" }).click();
   check((await page.locator("[data-embed-code]").textContent())!.includes("exit"), "As a popup: when it opens goes into the code");
   await way("qr");
   await page.locator("[role=img][aria-label^='QR code'] svg").waitFor();
@@ -132,7 +132,7 @@ try {
   check((await $s("#restartBtn").isVisible()) && ((await page.locator("[data-form-preview]").textContent()) ?? "").includes("Back to editor"), "Preview in the header shows the form on the whole Studio (with Restart), and turns into Back to editor");
   await page.locator("[data-form-preview]").click();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Publish changes");
-  check(await page.getByText("Changes not live").isVisible(), "an edit in the Studio: Changes not live, and Publish changes");
+  check(await page.getByText("Unpublished changes").isVisible(), "an edit in the Studio: Changes not live, and Publish changes");
 
   // Share › Code: all of it in one block, then the form's HTML, its own CSS and the brand's stylesheet.
   await share();
@@ -216,7 +216,7 @@ try {
   await shot("4b-new");
   check((await page.getByLabel("Form name").inputValue()) === "New form" && (await page.getByText("Draft", { exact: true }).isVisible()), "New form: the same header, named New form, Draft");
   check((await tab("Results").count()) === 0, "its tabs wait until the form exists");
-  check((await action.textContent())?.trim() === "Go live" && (await action.isDisabled()), "Go live waits until there's a form to publish");
+  check((await action.textContent())?.trim() === "Publish" && (await action.isDisabled()), "Go live waits until there's a form to publish");
   await page.goto(`${base}/?form=old`);
   await tab("Build").waitFor();
 
@@ -227,15 +227,15 @@ try {
   const longName = await page.getByText("a-very-long-address").first().evaluate((e) => [e.getBoundingClientRect().right, e.closest("td")!.getBoundingClientRect().right]);
   check(longName[0]! <= longName[1]!, `a long email wraps inside its column (${longName.map(Math.round).join(" of ")})`);
   const funnel = (await page.locator("[data-funnel-step]").allTextContents()).map((x) => x.replace(/\s+/g, " ").trim());
-  check(funnel.length >= 3 && funnel[0]!.startsWith("42") && funnel[0]!.endsWith("Opened") && funnel.at(-1)!.startsWith("11") && funnel.at(-1)!.endsWith("Sent"), `Results opens on one funnel, from opened to sent (${funnel.join(" | ")})`);
+  check(funnel.length >= 3 && funnel[0]!.startsWith("42") && funnel[0]!.endsWith("Viewed") && funnel.at(-1)!.startsWith("11") && funnel.at(-1)!.endsWith("Submitted"), `Results opens on one funnel, from opened to sent (${funnel.join(" | ")})`);
   check((await page.locator("[data-results-headline], [data-results-card], [data-results-tip]").count()) === 0, "and no other numbers");
   await shot("4-results");
   await page.getByRole("radio", { name: /^Spam/ }).click();
-  await page.getByRole("button", { name: "Keep junk out" }).click();
-  check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await page.locator("[data-part]").getAttribute("data-part")) === "junk", "no spam: a button leads to Junk in Settings");
+  await page.getByRole("button", { name: "Spam protection" }).click();
+  check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await page.locator("[data-part]").getAttribute("data-part")) === "junk", "no spam: a button leads to Spam in Settings");
   // Settings: each part is a screen of its own, and Emails opens the form's workflow.
-  for (const [name, part] of [["Open and close", "open"], ["Your tools", "tools"], ["Permission", "consent"], ["Ads", "ads"], ["Answers", "answers"]] as const) {
-    await page.getByRole("navigation", { name: "Parts of Settings" }).getByRole("button", { name }).click();
+  for (const [name, part] of [["Availability", "open"], ["Integrations", "tools"], ["Consent", "consent"], ["Ads", "ads"], ["Data", "answers"]] as const) {
+    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name }).click();
     const parts = await page.locator("[data-part]").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-part")));
     check(parts.join() === part, `Settings › ${name} is a screen of its own (${parts.join(", ")})`);
     await shot(`4-settings-${part}`);
@@ -245,8 +245,8 @@ try {
   // The more menu: names only, and a copy brings its workflow.
   await page.getByRole("button", { name: "More", exact: true }).click();
   const more = (await page.getByRole("menuitem").allTextContents()).map((x) => x.trim());
-  check(["Check the form", "Open the live form", "Make a copy", "Pause the form", "Delete the form"].every((x) => more.some((y) => y.startsWith(x))) && more.every((x) => x.length < 26), `the more menu holds names only (${more.join(", ")})`);
-  await page.getByRole("menuitem", { name: "Make a copy" }).click();
+  check(["Form check", "View live form", "Duplicate", "Pause form", "Delete form"].every((x) => more.some((y) => y.startsWith(x))) && more.every((x) => x.length < 26), `the more menu holds names only (${more.join(", ")})`);
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await page.waitForFunction(() => (window as unknown as { rpcs: [string, Record<string, unknown>][] }).rpcs.some(([f, a]) => f === "form_flow_copy" && a.p_to === "new-form"));
   check(true, "Make a copy copies the form's workflow too");
   await page.goto(`${base}/?form=studio`);
@@ -257,7 +257,7 @@ try {
 
   // ── Sync: a lead joins an email tool's list (docs/integrations-plan.md step 1) ──
   await tab("Settings").click();
-  await page.getByRole("button", { name: "Your tools" }).click();
+  await page.getByRole("button", { name: "Integrations" }).click();
   const setUp = async (name: string) => {
     const find = page.getByLabel("Search tools");
     await find.fill(name);
@@ -270,7 +270,7 @@ try {
   await page.getByRole("button", { name: "Add leads to Mailchimp" }).click();
   await page.getByText("Subscribe", { exact: true }).waitFor();
   const dest = () => page.evaluate(() => (window as unknown as { db: { dests: { config: { list?: { id: string }; tags?: string[]; rules?: { consent: boolean } } }[] } }).db.dests[0]?.config);
-  check((await dest())?.list?.id === "aud2", "Sync: an email tool takes the audience picked");
+  check((await dest())?.list?.id === "aud2", "Sync: an email tool takes the audience selected");
   await page.getByLabel("Add a tag").fill("Webinar");
   await page.getByLabel("Add a tag").press("Enter");
   await page.waitForFunction(() => (window as unknown as { db: { dests: { config: { tags?: string[] } }[] } }).db.dests[0]?.config.tags?.includes("Webinar"));
@@ -300,7 +300,7 @@ try {
   await page.getByRole("button", { name: "Table", exact: true }).click();
   await page.getByRole("option", { name: "CRM / Events" }).click();
   await page.getByRole("button", { name: "Turn off" }).waitFor();
-  check((await target("cccccccc-0000-4000-8000-000000000005"))?.id === "app1/tbl2", "Sync: Airtable takes the table picked");
+  check((await target("cccccccc-0000-4000-8000-000000000005"))?.id === "app1/tbl2", "Sync: Airtable takes the table selected");
   check((await page.getByRole("link", { name: "Open" }).getAttribute("href")) === "https://airtable.com/app1/tbl2", "Sync: Open goes to the table");
   // PostgreSQL: a table named from the form, made by the server; a bad name shows the server's words.
   const PGS = "cccccccc-0000-4000-8000-000000000006";
@@ -322,7 +322,7 @@ try {
   await page.getByRole("button", { name: "Workbook", exact: true }).click();
   await page.getByRole("option", { name: "Leads 2026" }).click();
   await page.getByRole("button", { name: "Turn off" }).waitFor();
-  check((await target(XL))?.id === "b!d!01A", "Sync: Excel takes the workbook picked");
+  check((await target(XL))?.id === "b!d!01A", "Sync: Excel takes the workbook selected");
   await page.getByLabel("Workbook link").fill("https://acme.sharepoint.com/:x:/s/sales/EAbc");
   await page.getByRole("button", { name: "Use", exact: true }).click();
   await page.waitForFunction((s) => (window as unknown as { db: { dests: { source_id: string; config: { target?: { id: string } } }[] } }).db.dests.find((d) => d.source_id === s)?.config.target?.id === "b!d!01B", XL);

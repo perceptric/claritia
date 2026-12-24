@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!(await isMember(auth, b.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
   const ws = b.workspaceId as string;
   const ids = Array.isArray(b.ids) ? b.ids.filter((x): x is string => typeof x === "string" && isUuid(x)).slice(0, 100) : [];
-  if (!ids.length) return Response.json({ error: "Pick the fills to let through." }, { status: 400 });
+  if (!ids.length) return Response.json({ error: "Select the submissions to release." }, { status: 400 });
   const db = serviceClient();
   if (!db) return Response.json({ error: "The server is not set up for this." }, { status: 500 });
   const { data: rows, error } = await db
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   for (const s of fills) {
     const body = versions.get(`${s.form_id}:${s.form_version}`);
     if (!body) {
-      errors[s.id] = "The form for this fill is gone.";
+      errors[s.id] = "The form for this submission no longer exists.";
       continue;
     }
     if (routedSpam(s)) {

@@ -27,7 +27,7 @@ export const partnerOn = () => partnerKey().length > 0;
 /** One partner API call. Capybaroar's errors ({ error: { message } }) come back as a UserError with its words. */
 export async function partnerCall<T>(path: string, init: { method?: string; body?: unknown } = {}, o: { fetcher?: Fetcher; base?: string; key?: string } = {}): Promise<T> {
   const key = o.key ?? partnerKey();
-  if (!key) throw new UserError("Social accounts aren't set up on this server yet.");
+  if (!key) throw new UserError("Social accounts aren't available on this server yet.");
   const res = await (o.fetcher ?? fetch)(`${o.base ?? suiteBase("capybaroar")}/api/partner${path}`, {
     method: init.method ?? "GET",
     headers: { authorization: `Bearer ${key}`, ...(init.body === undefined ? {} : { "content-type": "application/json" }) },

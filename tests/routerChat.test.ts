@@ -81,7 +81,7 @@ test("flaky case: a bad tool call is refused, the setup is unchanged by it, and 
   assert.equal(r.body.rules.list.length, 1);
   assert.equal(r.body.queues.length, 1);
   // No fallback yet: the reply says what's left.
-  assert.match(r.reply, /Still to do: pick who gets leads that match no rule\./);
+  assert.match(r.reply, /Still to do: select a recipient for leads that match no rule\./);
 });
 
 test("a name two teammates share is refused, and the model asks; the turn stops at the question", async () => {
@@ -91,7 +91,7 @@ test("a name two teammates share is refused, and the model asks; the turn stops 
     "this text is never reached",
   ]);
   const r = await runRouterChat(model, "Move Canada to Alex", ctx());
-  assert.match(JSON.stringify(seen[1]), /More than one teammate is called Alex/);
+  assert.match(JSON.stringify(seen[1]), /More than one team member is called Alex/);
   assert.deepEqual(r.ask, { question: "Which Alex gets Canada?", choices: ["Alex Chen", "Alex Moreno"] });
   assert.equal(r.body.rules.list.length, 0);
   assert.equal(seen.length, 2);

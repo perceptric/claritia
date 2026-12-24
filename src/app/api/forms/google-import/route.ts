@@ -22,14 +22,14 @@ export async function POST(request: Request) {
   const ws = b.workspaceId as string;
   const link = String(b.link ?? "");
   const id = googleFormId(link);
-  if (!id) return bad(/\/forms\/d\/e\//.test(link) ? "That's the link people fill in. Paste the link from the form's edit page (docs.google.com/forms/d/…/edit)." : "Paste the Google Form's link.");
+  if (!id) return bad(/\/forms\/d\/e\//.test(link) ? "This is the public form link. Paste the link from the form's edit page (docs.google.com/forms/d/…/edit)." : "Paste the Google Form's link.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const { data: src } = await db.from("sources").select("id").eq("workspace_id", ws).eq("kind", "google_forms").neq("status", "disconnected").order("created_at", { ascending: false }).limit(1).maybeSingle();
   const signIn = () =>
     oauthReady("google_forms")
       ? Response.json({ signIn: oauthUrl("google_forms", `${appBase()}/api/forms/google-import/callback`, { ws, user: auth.user.id, kind: "google_forms" }) })
-      : bad("Google sign-in isn't set up yet.", 503);
+      : bad("Google sign-in isn't available yet.", 503);
   if (!src) return signIn();
   const d = await deps({ rpc: (fn, args) => db.rpc(fn, args), clean: async () => ({ custom: [] }), signal: AbortSignal.timeout(20_000) }, (src as { id: string }).id);
   if (!d) return signIn();

@@ -48,26 +48,26 @@ export function sendCheck(doc: EmailDoc, subject: string): SendCheck {
   for (const b of blocks) {
     const name = "label" in b ? b.label : "button" in b ? b.button : "";
     if (b.type === "button" || b.type === "meeting") {
-      if (!linkWorks(b.url)) stops.push(`The button "${name}" has no working link.`);
+      if (!linkWorks(b.url)) stops.push(`The button "${name}" has no valid link.`);
     } else if (b.type === "product" || b.type === "event") {
-      if (b.button.trim() && !linkWorks(b.url)) stops.push(`The button "${name}" has no working link.`);
+      if (b.button.trim() && !linkWorks(b.url)) stops.push(`The button "${name}" has no valid link.`);
     } else if ((b.type === "image" || b.type === "logo") && b.url?.trim() && !linkWorks(b.url)) {
-      stops.push("An image links to a broken address.");
+      stops.push("An image links to an invalid URL.");
     } else if (b.type === "social") {
-      if (b.links.some((l) => !linkWorks(l.url))) stops.push("A social link has no working address.");
+      if (b.links.some((l) => !linkWorks(l.url))) stops.push("A social link has no valid URL.");
     } else if (b.type === "video" && b.url.trim() && !linkWorks(b.url)) {
-      stops.push("A video links to a broken address.");
+      stops.push("A video links to an invalid URL.");
     } else if ((b.type === "text" || b.type === "html") && !linksWork(b.html)) {
       brokenText = true;
     }
   }
-  if (brokenText) stops.push("A link in the text goes to a broken address.");
+  if (brokenText) stops.push("A link in the text has an invalid URL.");
   // Only images: inboxes read these as spam. The footer's words don't count.
   const pictures = blocks.filter((b) => b.type === "image" || b.type === "video").length;
   const said = emailText({ ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => b.type !== "footer" && b.type !== "image" && b.type !== "logo" && b.type !== "video") })) })) });
-  if (pictures && words(said) < 25) warns.push("This email is mostly pictures. Add some text so inboxes don't mark it as spam.");
+  if (pictures && words(said) < 25) warns.push("This email is mostly images. Add some text so inboxes don't mark it as spam.");
   if (blocks.some((b) => (b.type === "image" || b.type === "video") && !b.alt.trim())) warns.push("An image has no alt text.");
   const gaps = [...new Set(mergeGaps(`${subject}\n${doc.settings.preheader ?? ""}\n${emailText(doc)}`))].filter((g) => !/unsubscribe_url|company_address/.test(g));
-  if (gaps.length) warns.push(`Give ${gaps.slice(0, 2).join(" and ")} a fallback, like {{first_name|there}}.`);
+  if (gaps.length) warns.push(`Give ${gaps.slice(0, 2).join(" and ")} a fallback, such as {{first_name|there}}.`);
   return { stops: [...new Set(stops)], warns };
 }

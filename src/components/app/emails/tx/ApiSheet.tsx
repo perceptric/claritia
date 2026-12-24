@@ -28,7 +28,7 @@ export function NewKey({ session, ws, scope = "emails:send", onClose }: Pick<Vie
   const [error, setError] = useState("");
   const [key, setKey] = useState("");
   const make = async () => {
-    if (!name.trim()) return setError("Name the key.");
+    if (!name.trim()) return setError("Enter a key name.");
     setBusy(true);
     setError("");
     try {
@@ -47,8 +47,8 @@ export function NewKey({ session, ws, scope = "emails:send", onClose }: Pick<Vie
       label="New API key"
       step={done ? 2 : 1}
       of={2}
-      title={done ? `Copy ${name.trim()} now` : "Name the key"}
-      sub={done ? "It won't show again." : undefined}
+      title={done ? `Copy ${name.trim()} now` : "Key name"}
+      sub={done ? "It won't be shown again." : undefined}
       stage={<KeyPicture name={name.trim()} lines={[SCOPE_LINE[scope], "Never expires", ...(test ? ["Test"] : [])]} />}
       onClose={onClose}
       footer={
@@ -107,7 +107,7 @@ export function ApiSheet({ session, ws, role, email, sample, onClose }: Pick<Vie
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <Segmented<Many>
             size="sm"
-            label="How many"
+            label="Quantity"
             value={many}
             onChange={setMany}
             options={[

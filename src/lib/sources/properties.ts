@@ -37,8 +37,8 @@ export const KIND_LABEL: Record<PropKind, string> = {
   date: "Date",
   datetime: "Date and time",
   bool: "Yes or no",
-  enum: "Pick one",
-  multi: "Pick many",
+  enum: "Single select",
+  multi: "Multi-select",
 };
 
 export type CrmProperty = {
@@ -238,7 +238,7 @@ export function propertyError(kind: string, e: unknown): string {
   const msg = String((e as Error)?.message ?? e);
   if (e instanceof AuthError) return `Connect ${who} again to read its fields.`;
   if (e instanceof RateLimited) return `${who} is busy. Try again in a minute.`;
-  if (msg === "Stopped" || /TimeoutError|AbortError|aborted|timed? ?out/i.test(`${(e as Error)?.name} ${msg}`)) return `${who} didn't answer in time. Try again.`;
+  if (msg === "Stopped" || /TimeoutError|AbortError|aborted|timed? ?out/i.test(`${(e as Error)?.name} ${msg}`)) return `${who} didn't respond in time. Try again.`;
   return `${who} couldn't list its fields: ${msg}`.slice(0, 300);
 }
 
@@ -254,17 +254,17 @@ export async function readProperties(ctx: Ctx, o: { now?: number; fresh?: boolea
 // Fit ------------------------------------------------------------------------------------------------------------
 
 const TAKES: Record<PropKind, string> = {
-  text: "Takes text",
-  textarea: "Takes text",
-  email: "Takes an email",
-  phone: "Takes a phone number",
-  url: "Takes a link",
-  number: "Takes a number",
-  date: "Takes a date",
-  datetime: "Takes a date",
-  bool: "Takes yes or no",
-  enum: "Takes one of its options",
-  multi: "Takes several options",
+  text: "Accepts text",
+  textarea: "Accepts text",
+  email: "Accepts an email address",
+  phone: "Accepts a phone number",
+  url: "Accepts a URL",
+  number: "Accepts a number",
+  date: "Accepts a date",
+  datetime: "Accepts a date",
+  bool: "Accepts yes or no",
+  enum: "Accepts one of its options",
+  multi: "Accepts multiple options",
 };
 
 const ACCEPTS: Partial<Record<FieldType, PropKind[]>> = {
@@ -288,7 +288,7 @@ const ACCEPTS: Partial<Record<FieldType, PropKind[]>> = {
 export function propertyFit(type: FieldType, p: CrmProperty): string | null {
   if (p.readOnly) return "Read-only";
   const ok = ACCEPTS[type];
-  if (!ok) return "Saves nothing";
+  if (!ok) return "Doesn't save data";
   return ok.includes(p.kind) ? null : TAKES[p.kind];
 }
 
@@ -377,7 +377,7 @@ export function crmPlan(form: Pick<Form, "steps">, values: Record<string, unknow
     const label = f.crm.label || f.crm.property;
     const first = taken.get(f.crm.property);
     if (first !== undefined) {
-      skip.push({ property: f.crm.property, label, reason: `Two fields link here; the answer to "${first}" went.` });
+      skip.push({ property: f.crm.property, label, reason: `Two fields map to this property. The answer to "${first}" was sent.` });
       continue;
     }
     const known = by?.get(f.crm.property);

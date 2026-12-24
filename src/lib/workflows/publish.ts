@@ -26,10 +26,10 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
   // One email per step (docs/workflows.md): the one on the Emails page, with any words changed there since the
   // editor last saved.
   const copies = await db.from("emails").select("id, step_id, subject, preheader, doc").eq("workflow_id", w.id).eq("kind", "journey");
-  if (copies.error) return { error: "Couldn't read the emails. Try again in a moment.", status: 503 };
+  if (copies.error) return { error: "The emails couldn't be loaded. Try again in a moment.", status: 503 };
   const body = mergeCopies(cleanBody(w.draft), (copies.data ?? []).map((c) => ({ id: c.id as string, step: c.step_id as string, subject: (c.subject as string) ?? "", preheader: (c.preheader as string) ?? "", doc: c.doc })) as EmailCopy[]).body;
   const left = problems(body);
-  if (left.length) return { error: `Fix this first: ${left[0]!.text}`, status: 400, problems: left };
+  if (left.length) return { error: `Resolve this issue first: ${left[0]!.text}`, status: 400, problems: left };
   const tx = txEmails(body);
   const docs: Extract<Step, { kind: "email" }>[] = [];
   walk(body.steps, (s: Step) => {
@@ -38,7 +38,7 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
   // Brand kits for emails built with blocks: the one each names, else the workspace's first.
   const html = docs.some((s) => hasHtmlBlock(s.email.doc!));
   const [kits, owner] = await Promise.all([docs.length ? loadKits(db, w.workspace_id, docs.map((s) => s.email.doc!.kitId)) : [], html ? o.owner() : false]);
-  if (html && !owner) return { error: "Only owners can make HTML blocks live.", status: 400 };
+  if (html && !owner) return { error: "Only workspace owners can publish HTML blocks.", status: 400 };
   const compiled = new Map<string, { html: string; text: string; preheader: string }>();
   for (const s of docs) {
     const doc = tx.has(s.id) ? s.email.doc! : withFooter(s.email.doc!);
@@ -63,7 +63,7 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
     add({ step: s.id, subject: s.email.subject, preheader: s.email.preheader, html: r.html, text: r.text, links: r.links });
   });
   const { data, error } = await db.rpc("workflow_publish", { p_id: w.id, p_user: o.user, p_body: body, p_emails: emails, p_note: o.note?.slice(0, 300) ?? null });
-  if (error) return { error: userMessage(error) ?? "Couldn't publish it. Try again in a moment.", status: 500, cause: error };
+  if (error) return { error: userMessage(error) ?? "The workflow couldn't be published. Try again in a moment.", status: 500, cause: error };
   return { version: data as number };
 }
 

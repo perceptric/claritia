@@ -23,7 +23,7 @@ export function ErrorScreen({ error, reset }: { error: Error & { digest?: string
             </svg>
           </span>
           <div className="min-w-0 space-y-1">
-            <h1 className="text-lg font-medium text-ink wrap-break-word">This page hit a problem</h1>
+            <h1 className="text-lg font-medium text-ink wrap-break-word">Something went wrong</h1>
             <p className="text-sm text-muted">{GENERIC}</p>
             {error.digest ? <p className="text-[12px] text-faint tabular-nums wrap-anywhere">Ref {error.digest}</p> : null}
           </div>

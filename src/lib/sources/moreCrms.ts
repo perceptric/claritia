@@ -12,7 +12,7 @@ import { isUuid } from "../uuid.ts";
 import { UserError } from "../errors.ts";
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const gone = () => Object.assign(new UserError("The record is gone."), { status: 404 });
+const gone = () => Object.assign(new UserError("The record no longer exists."), { status: 404 });
 const isGone = (e: unknown) => [404, 410].includes((e as { status?: number })?.status ?? 0);
 
 /** A form lead as the tools take it: the mapping's columns (defaults below), cleaned. */
@@ -33,7 +33,7 @@ async function each(changes: PushChange[], one: (p: Person, id: string | null) =
   for (const c of changes) {
     try {
       const id = await one(personOf(c.values), c.externalId);
-      out.push(id ? { localId: c.localId, externalId: id } : { localId: c.localId, error: "The tool didn't take this contact." });
+      out.push(id ? { localId: c.localId, externalId: id } : { localId: c.localId, error: "The tool rejected this contact." });
     } catch (e) {
       if (c.externalId && isGone(e)) out.push({ localId: c.localId, gone: true });
       else out.push({ localId: c.localId, error: String((e as Error).message ?? e).slice(0, 300) });
@@ -55,7 +55,7 @@ function zohoId(r: ZohoAnswer): string {
   const d = r.data?.[0];
   if (d?.code === "SUCCESS" || d?.code === "DUPLICATE_DATA") return d.details?.id ?? "";
   if (d?.code === "INVALID_DATA" && d.details?.api_name === "id") throw gone();
-  throw new Error(`Zoho: ${d?.message ?? "it didn't take the lead"}`);
+  throw new Error(`Zoho: ${d?.message ?? "it rejected the lead"}`);
 }
 
 export const zohoCrm: Connector = {
@@ -181,7 +181,7 @@ export const goHighLevel: Connector = {
   gapMs: 150,
   async account(ctx) {
     const loc = ctx.secret("locationId");
-    if (!loc) throw new UserError("Pick a sub-account when you sign in to GoHighLevel.");
+    if (!loc) throw new UserError("Select a sub-account when you sign in to GoHighLevel.");
     const d = await ctx.api<{ location?: { id: string; name?: string } }>(`${GHL}/locations/${encodeURIComponent(loc)}`, { headers: GHL_HEADERS });
     return { id: loc, label: d.location?.name ?? "GoHighLevel" };
   },
@@ -207,7 +207,7 @@ export const goHighLevel: Connector = {
 const FS_DOMAIN = /^[a-z0-9-]+\.(myfreshworks\.com|freshsales\.io)$/;
 const fsDomain = (ctx: Ctx) => {
   const d = ctx.secret("domain").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (!FS_DOMAIN.test(d)) throw new UserError("Use your Freshsales address, like acme.myfreshworks.com.");
+  if (!FS_DOMAIN.test(d)) throw new UserError("Use your Freshsales address, such as acme.myfreshworks.com.");
   return d;
 };
 const fs = <T>(ctx: Ctx, path: string, init: RequestInit = {}) =>

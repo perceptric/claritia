@@ -61,7 +61,7 @@ async function send<T>(url: string, init: RequestInit, o: Http, who: string): Pr
   try {
     res = await (o.fetcher ?? fetch)(url, { ...init, signal: AbortSignal.timeout(o.timeoutMs ?? 15_000) });
   } catch (e) {
-    throw new PayError((e as Error).name === "TimeoutError" ? `No answer from ${who}.` : `Couldn't reach ${who}.`, 0, true);
+    throw new PayError((e as Error).name === "TimeoutError" ? `No response from ${who}.` : `Couldn't reach ${who}.`, 0, true);
   }
   const text = await res.text();
   let j: unknown = null;
@@ -240,7 +240,7 @@ export function squareClient(keys: { access_token: string; location_id: string; 
     status,
     async refund(s, key) {
       const d = await call<{ refund?: { id: string } }>("/v2/refunds", { method: "POST", body: JSON.stringify({ idempotency_key: key.slice(0, 45), payment_id: s.capture, amount_money: { amount: s.amount, currency: s.currency.toUpperCase() } }) });
-      if (!d.refund?.id) throw new PayError("Square didn't take the refund.", 0, false);
+      if (!d.refund?.id) throw new PayError("Square rejected the refund.", 0, false);
       return d.refund.id;
     },
   };

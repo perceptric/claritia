@@ -72,8 +72,8 @@ test("a setup built from ops has no problems and reads back in order", () => {
   assert.equal(b.queues.find((q) => q.id === b.rules.list[2]!.queue)!.name, "Ana Ruiz");
   const lines = planLines(b, { names: Object.fromEntries(ctx.members.map((m) => [m.id, m.name])) });
   assert.deepEqual(lines.map((l) => l.kind), ["spam", "account", "keep", "rule", "rule", "rule", "fallback"]);
-  assert.match(lines[3]!.text, /goes to their company's owner/);
-  assert.match(lines[4]!.text, /AEs team, taking turns/);
+  assert.match(lines[3]!.text, /is assigned to the company owner/);
+  assert.match(lines[4]!.text, /AEs team, round robin/);
 });
 
 test("names: a full name, an email and a unique first name work; a shared first name asks", () => {
@@ -81,9 +81,9 @@ test("names: a full name, an email and a unique first name work; a shared first 
   assert.deepEqual(findMember(ctx, "raj@lumen.io"), { id: RAJ });
   assert.deepEqual(findMember(ctx, "alex moreno"), { id: AM });
   const two = findMember(ctx, "Alex");
-  assert.ok("error" in two && /More than one teammate is called Alex/.test(two.error));
+  assert.ok("error" in two && /More than one team member is called Alex/.test(two.error));
   const none = findMember(ctx, "Priya");
-  assert.ok("error" in none && /No teammate called Priya/.test(none.error));
+  assert.ok("error" in none && /No team member called Priya/.test(none.error));
   const r = applyOp(emptyBody(), { op: "add_team", name: "SDRs", people: ["Alex"] }, ctx);
   assert.ok("error" in r);
 });
@@ -196,6 +196,6 @@ test("plan lines read plainly: a condition with no value and a rule with no team
   b.rules.list[1]!.queue = "gone";
   const line = planLines(b).find((l) => l.id === b.rules.list[1]!.id)!;
   assert.equal(line.name, b.rules.list[1]!.name);
-  assert.match(line.text, /^If .+ is \(no value yet\), the lead goes to no one yet\.$/);
+  assert.match(line.text, /^If .+ is \(no value yet\), the lead is assigned to a recipient that isn't set\.$/);
   assert.equal(firstProblem(b, ctx), `"${b.rules.list[1]!.name}" needs a team member or team`);
 });

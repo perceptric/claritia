@@ -182,7 +182,7 @@ test("flaky: a 429 is tried again and sends once; failing twice sends the step's
   const mailDown = world({ net: [new Response(JSON.stringify({ code: 21211, message: "Invalid 'To' Phone Number" }), { status: 400 })], mailFails: true });
   await textOnce(mailDown.rpc, mailDown.d, MSG);
   assert.equal(mailDown.row.status, "failed");
-  assert.match(mailDown.row.error!, /didn't go either/);
+  assert.match(mailDown.row.error!, /also failed/);
 });
 
 test("flaky: no answer from Twilio is unknown and never sent again; Twilio's own STOP is kept", async () => {

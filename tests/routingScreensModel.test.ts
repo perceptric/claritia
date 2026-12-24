@@ -59,7 +59,7 @@ test("P03 P04 an incomplete rule is an error on its row and never a catch-all; z
   assert.equal(ruleProblem({ ...r, conds: [{ field: "company.employees", op: "gte", value: "lots" }] }, BASE_FIELDS), "Employees must be a number");
   assert.equal(ruleProblem({ ...r, conds: [{ field: "company.employees", op: "gte", value: 0.5 }] }, BASE_FIELDS), "Employees must be a whole number");
   assert.equal(ruleProblem({ ...r, conds: [{ field: "lead.country", op: "one_of", value: ["DE"] }], queue: "" }, BASE_FIELDS), "Choose a destination");
-  assert.equal(ruleProblem({ ...r, conds: [{ field: "lead.country", op: "one_of", value: ["DE"] }] }, BASE_FIELDS, new Set(["eus"])), "The team is gone");
+  assert.equal(ruleProblem({ ...r, conds: [{ field: "lead.country", op: "one_of", value: ["DE"] }] }, BASE_FIELDS, new Set(["eus"])), "The team no longer exists");
   assert.equal(ruleProblem({ ...r, conds: [{ field: "lead.country", op: "empty" }] }, BASE_FIELDS), null, "is unknown needs no value");
 });
 
@@ -140,7 +140,7 @@ test("the publish review's changes: moves, adds, removes, renames, Everyone else
     "Removed rule Other enterprise",
     "Moved Vietnam to position 1",
     "Added rule Germany",
-    "Everyone else now goes to Vincent Nguyen",
+    "All other leads now go to Vincent Nguyen",
     "Backup is now General sales",
   ]);
 });
@@ -154,7 +154,7 @@ test("the tester's trace in words: seven stages, later rules faint, retention, r
   assert.deepEqual(w[3]!.v.map((x) => [x.t, !!x.faint]), [["US enterprise: matched", false], ["Other enterprise: not evaluated", true], ["Vietnam: not evaluated", true]]);
   assert.equal(w[4]!.v[0]!.t, "Enterprise US: Ana Silva is next");
   assert.equal(w[5]!.v[0]!.t, "Would newly assign Ana Silva. Quota +1, team turn advances");
-  assert.equal(w[6]!.v[0]!.t, "Shows Ana Silva's calendar for Intro call · 30 min");
+  assert.equal(w[6]!.v[0]!.t, "Displays Ana Silva's calendar for Intro call · 30 min");
   const kept = traceWords(evaluate(b, maya({ owner: VIN })).trace, { names, fields: BASE_FIELDS, reviewer: VIN, test: true });
   assert.equal(kept[2]!.v[1]!.t, "Contact owner Vincent Nguyen: selected");
   assert.equal(kept[5]!.v[0]!.t, "Would retain Vincent Nguyen. No new quota, no team turn");

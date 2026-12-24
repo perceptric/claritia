@@ -5,16 +5,16 @@ import type { Industry } from "../../../forms/gallery/types.ts";
 import type { Section } from "../doc.ts";
 
 export const USE_CASES = [
-  { id: "newsletters", label: "Newsletters", blurb: "Keep in touch with people who asked to hear from you." },
-  { id: "welcome", label: "Welcome and onboarding", blurb: "Help someone new take their first step." },
-  { id: "follow-up", label: "Follow-up", blurb: "Pick the conversation back up in a friendly way." },
-  { id: "launches", label: "Launches and news", blurb: "Tell people what's new and what it means for them." },
-  { id: "offers", label: "Offers", blurb: "Share a sale or a code and make it easy to use." },
-  { id: "orders", label: "Orders and payments", blurb: "Clear emails about carts, orders and bills." },
-  { id: "bookings", label: "Bookings", blurb: "Confirm a visit and help people arrive ready." },
-  { id: "events", label: "Events", blurb: "Invite people, remind them and thank them after." },
-  { id: "thanks", label: "Thanks and feedback", blurb: "Say thank you and ask how it went." },
-  { id: "win-back", label: "Win-back and seasons", blurb: "Reach out after a gap, or at the right time of year." },
+  { id: "newsletters", label: "Newsletters", blurb: "Share regular updates with subscribers." },
+  { id: "welcome", label: "Welcome and onboarding", blurb: "Guide new contacts through their first steps." },
+  { id: "follow-up", label: "Follow-up", blurb: "Continue a conversation after an initial contact." },
+  { id: "launches", label: "Product launches and news", blurb: "Announce products, features and company news." },
+  { id: "offers", label: "Offers", blurb: "Promote sales, discounts and offer codes." },
+  { id: "orders", label: "Orders and payments", blurb: "Cart, order, receipt and billing emails." },
+  { id: "bookings", label: "Bookings", blurb: "Booking confirmations and preparation details." },
+  { id: "events", label: "Events", blurb: "Event invitations, reminders and follow-ups." },
+  { id: "thanks", label: "Thank-you and feedback", blurb: "Thank customers and request feedback." },
+  { id: "win-back", label: "Re-engagement and seasonal", blurb: "Re-engage inactive contacts and send seasonal campaigns." },
 ] as const;
 /** Sample brands an email can ask for by name (brands.ts). */
 export type SampleBrandKey = "pottery" | "coffee" | "paper" | "cycles" | "garden" | "reader" | "app" | "school";

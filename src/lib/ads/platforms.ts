@@ -44,7 +44,7 @@ export function refusedOnly(e: unknown): string {
   const status = (e as { status?: unknown } | null)?.status;
   const refused = e instanceof AuthError || (typeof status === "number" && status < SERVER_ERROR);
   if (!refused) throw e;
-  return e instanceof Error ? e.message : "The platform turned this account down.";
+  return e instanceof Error ? e.message : "The platform rejected this account.";
 }
 
 async function allPages<T>(first: string, read: (url: string) => Promise<{ items: T[]; next: string | null }>): Promise<T[]> {
@@ -67,11 +67,11 @@ function errorText(body: unknown): string | null {
 
 /** One call with no retries, for what isn't safe to send twice. A failure goes up; the next run looks before it makes. */
 async function once(ctx: Ctx, url: string, init: RequestInit & { auth?: boolean }): Promise<{ body: unknown; headers: Headers }> {
-  if (!ctx.raw) throw new Error("This connection can't make audiences.");
+  if (!ctx.raw) throw new Error("This connection can't create audiences.");
   const res = await ctx.raw(url, init);
   const text = await res.text();
   const body = parseJson(text);
-  if (SIGNED_OUT.has(res.status)) throw new AuthError(errorText(body) ?? "Sign in again: the platform turned the connection down.");
+  if (SIGNED_OUT.has(res.status)) throw new AuthError(errorText(body) ?? "Sign in again. The platform rejected the connection.");
   if (!res.ok) throw Object.assign(new Error(errorText(body) ?? `The platform answered ${res.status}.`), { status: res.status });
   return { body, headers: res.headers };
 }

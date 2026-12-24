@@ -105,7 +105,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   };
   // Pause, Resume and Cancel act at once; the list reads again after.
   const act = async (fn: "pause" | "resume" | "cancel", c: Campaign) => {
-    if (fn === "cancel" && !(await askConfirm(`Cancel ${c.name}`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
+    if (fn === "cancel" && !(await askConfirm(`Cancel ${c.name}`, { body: "The email returns to draft and won't be sent.", ok: "Cancel sending", danger: true }))) return;
     setError("");
     try {
       const r = fn === "cancel" ? await sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: c.id }) : await sb.rpc("email_campaign_pause", { p_ws: ws.id, p_email: c.id, p_pause: fn === "pause" });
@@ -118,7 +118,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   const newGroup = async () => {
     setError("");
     try {
-      const name = (await askText("Name the group", { placeholder: "Welcome series", ok: "Create" }))?.trim();
+      const name = (await askText("Group name", { placeholder: "Welcome series", ok: "Create" }))?.trim();
       if (!name) return;
       const id = must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
       invalidate(`email_groups:${ws.id}`);
@@ -141,7 +141,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
     return (
       <Page title="Emails">
         <ErrorNote message={error} />
-        <ToolIntro drawing="campaigns" title="Send your first campaign" lead="Write one email and send it to a list." action={newButton} />
+        <ToolIntro drawing="campaigns" title="Send your first campaign" lead="Create an email and send it to a list." action={newButton} />
       </Page>
     );
 
@@ -159,9 +159,9 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   const WHEN: Record<string, (c: Campaign) => string> = {
     draft: () => "",
     scheduled: (c) => (c.send_at ? dayWords(c.send_at, true) : ""),
-    testing: (c) => (c.ab?.pick_at ? `Winner ${dayWords(c.ab.pick_at, true)}` : `${n(c.waiting)} to go`),
-    sending: (c) => `${n(c.waiting)} to go`,
-    paused: (c) => `${n(c.waiting)} to go`,
+    testing: (c) => (c.ab?.pick_at ? `Winner ${dayWords(c.ab.pick_at, true)}` : `${n(c.waiting)} remaining`),
+    sending: (c) => `${n(c.waiting)} remaining`,
+    paused: (c) => `${n(c.waiting)} remaining`,
   };
   const when = (c: Campaign) => (WHEN[c.status] ?? ((x: Campaign) => dayWords(x.first_sent ?? x.updated_at)))(c);
   const pickedRows = all.filter((c) => picked.has(c.id));
@@ -210,7 +210,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
             </Button>
           }
         >
-          {term ? `No campaign fits “${q.trim()}”.` : "None here yet."}
+          {term ? `No campaigns match “${q.trim()}”.` : "No items yet."}
         </Empty>
       );
     return (
@@ -219,13 +219,13 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
           <thead>
             <tr>
               <Th className="w-10">
-                <Checkbox on={allPicked} label="Pick every campaign shown" onChange={() => setPicked(allPicked ? new Set() : new Set(shown.map((c) => c.id)))} />
+                <Checkbox on={allPicked} label="Select all campaigns" onChange={() => setPicked(allPicked ? new Set() : new Set(shown.map((c) => c.id)))} />
               </Th>
               <Th>Campaign</Th>
               <Th>Status</Th>
               <Th>Sent to</Th>
               <Th>Date</Th>
-              <Th className="text-right">People</Th>
+              <Th className="text-right">Contacts</Th>
               <Th className="text-right">Opened</Th>
               <Th className="text-right">Clicked</Th>
               <Th className="w-12">
@@ -241,7 +241,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
                 <tr key={c.id} data-campaign={c.id} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => open(c)}>
                   <Td>
                     <span onClick={(e) => e.stopPropagation()} className="flex">
-                      <Checkbox on={picked.has(c.id)} label={`Pick ${c.name}`} onChange={() => toggle(c.id)} />
+                      <Checkbox on={picked.has(c.id)} label={`Select ${c.name}`} onChange={() => toggle(c.id)} />
                     </span>
                   </Td>
                   <Td className="py-2 whitespace-normal">

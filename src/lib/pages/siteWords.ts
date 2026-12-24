@@ -88,8 +88,8 @@ export const hostPart = (address: string): string => address.split("/")[0] ?? ""
 /** Why an address for a path on your site won't do, or "". It needs a host and a path. */
 export function pathProblem(raw: string): string {
   const clean = cleanAddress(raw);
-  if (!clean) return "Type an address like acme.com/spring.";
-  if (!pathOf(clean)) return "Add a path, like acme.com/spring.";
+  if (!clean) return "Enter a URL, such as acme.com/spring.";
+  if (!pathOf(clean)) return "Add a path, such as acme.com/spring.";
   return "";
 }
 
@@ -155,7 +155,7 @@ export type DomainTone = "green" | "amber" | "red";
 const DOMAIN_WORDS: Record<DomainStatus, { label: string; tone: DomainTone }> = {
   active: { label: "Connected", tone: "green" },
   pending: { label: "Waiting", tone: "amber" },
-  failed: { label: "Not pointing", tone: "red" },
+  failed: { label: "Not configured", tone: "red" },
 };
 export const domainWords = (status: string) => DOMAIN_WORDS[status as DomainStatus] ?? DOMAIN_WORDS.pending;
 
@@ -169,8 +169,8 @@ export type DomainCheck = { hostname: string; status: string; dns_ok: boolean; c
 export function domainSteps(d: DomainCheck): { label: string; done: boolean }[] {
   return [
     { label: "Record found", done: d.dns_ok },
-    { label: "Secure connection ready", done: d.cert_ok },
-    { label: `Pages live at ${d.hostname}`, done: d.status === "active" },
+    { label: "SSL certificate active", done: d.cert_ok },
+    { label: `Pages published at ${d.hostname}`, done: d.status === "active" },
   ];
 }
 

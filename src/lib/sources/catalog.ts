@@ -105,7 +105,7 @@ export const CATALOG: Entry[] = [
   },
   { kind: "copper", label: "Copper", group: "crm", domain: "copper.com", keys: [...key(), { key: "email", label: "Your Copper email" }], pushes: true, objects: ["contacts"] },
   { kind: "keap", label: "Keap", group: "crm", domain: "keap.com", oauth: true, pushes: true, objects: ["contacts"] },
-  { kind: "monday", label: "monday CRM", group: "crm", domain: "monday.com", keys: [...key("API token"), { key: "board", label: "Leads board link", optional: true, placeholder: "https://acme.monday.com/boards/1234567890" }], pushes: true, objects: ["contacts"] },
+  { kind: "monday", label: "monday CRM", group: "crm", domain: "monday.com", keys: [...key("API token"), { key: "board", label: "Leads board URL", optional: true, placeholder: "https://acme.monday.com/boards/1234567890" }], pushes: true, objects: ["contacts"] },
   { kind: "mailchimp", label: "Mailchimp", group: "email", domain: "mailchimp.com", oauth: true, keys: key(), objects: ["contacts"], pushes: true, lists: true, tags: true },
   { kind: "klaviyo", label: "Klaviyo", group: "email", domain: "klaviyo.com", keys: key("Private API key"), objects: ["contacts"], pushes: true, lists: true },
   {
@@ -359,7 +359,7 @@ export const GROUPS: { id: Group; label: string }[] = [
   { id: "form", label: "Forms" },
   { id: "product", label: "Product and billing" },
   { id: "warehouse", label: "Warehouses and databases" },
-  { id: "api", label: "Anything else" },
+  { id: "api", label: "Other" },
 ];
 
 export const entryOf = (kind: string) => CATALOG.find((e) => e.kind === kind);

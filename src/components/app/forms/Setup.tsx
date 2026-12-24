@@ -1,8 +1,8 @@
 "use client";
 
-// Settings (docs/forms-guided.md): six parts, each its own screen, picked from the row of icons on top: Open and close,
-// Your tools (Sync.tsx's SyncGroup and Slack), Junk, Permission, Ads, Answers. Emails, after the divider, opens the
-// form's own workflow. A row is a name and its control, and its options open under it once it's on. Every change is an
+// Settings (docs/forms-guided.md): six parts, each its own screen, picked from the row of icons on top: Availability,
+// Integrations (Sync.tsx's SyncGroup and Slack), Spam protection, Consent, Ads, Data. Emails, after the divider, opens
+// the form's own workflow. A row is a name and its control, and its options open under it once it's on. Every change is an
 // op on the draft, so it saves, undoes and publishes like the rest of the form.
 
 import { useId, useState } from "react";
@@ -47,12 +47,12 @@ type Props = ViewProps & {
 
 type Part = { key: SetupSub; icon: string; hue: Hue; short: string; title: string };
 const PARTS: Part[] = [
-  { key: "open", icon: "clock", hue: "amber", short: "Open and close", title: "Open and close" },
-  { key: "tools", icon: "sync", hue: "teal", short: "Your tools", title: "Send answers to your tools" },
-  { key: "junk", icon: "shield", hue: "sky", short: "Junk", title: "Keep junk out" },
-  { key: "consent", icon: "box", hue: "sage", short: "Permission", title: "Permission to email" },
-  { key: "ads", icon: "chart", hue: "rose", short: "Ads", title: "Measure your ads" },
-  { key: "answers", icon: "data", hue: "gray", short: "Answers", title: "Your answers" },
+  { key: "open", icon: "clock", hue: "amber", short: "Availability", title: "Availability" },
+  { key: "tools", icon: "sync", hue: "teal", short: "Integrations", title: "Integrations" },
+  { key: "junk", icon: "shield", hue: "sky", short: "Spam protection", title: "Spam protection" },
+  { key: "consent", icon: "box", hue: "sage", short: "Consent", title: "Email consent" },
+  { key: "ads", icon: "chart", hue: "rose", short: "Ads", title: "Conversion tracking" },
+  { key: "answers", icon: "data", hue: "gray", short: "Data", title: "Data management" },
 ];
 const TAB = "press inline-flex h-[32px] shrink-0 items-center gap-[7px] rounded-sm px-[8px] text-[13px] whitespace-nowrap transition-colors duration-[150ms]";
 
@@ -61,7 +61,7 @@ export function Setup(p: Props) {
   const Body = { open: OpenPart, tools: ToolsPart, junk: JunkPart, consent: ConsentPart, ads: AdsPart, answers: AnswersPart }[at.key];
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <nav aria-label="Parts of Settings" className="shrink-0 border-b border-line bg-card px-[16px]">
+      <nav aria-label="Settings sections" className="shrink-0 border-b border-line bg-card px-[16px]">
         <div className="mx-auto flex max-w-[760px] items-center gap-[2px] overflow-x-auto py-[8px] [scrollbar-width:none]">
           {PARTS.map((x) => (
             <button
@@ -180,21 +180,21 @@ function OpenPart({ form, apply, paused, onStatus }: Props) {
       <Row
         icon="hide"
         hue="amber"
-        title="Pause the form"
-        tag={shut ? <Badge tone="amber">Closed now</Badge> : null}
-        note={paused == null ? "Once it's live" : undefined}
-        control={<Tg label="Pause the form" on={!!paused} disabled={paused == null || !onStatus} onChange={(on) => onStatus?.(on ? "paused" : "live")} />}
+        title="Pause form"
+        tag={shut ? <Badge tone="amber">Currently closed</Badge> : null}
+        note={paused == null ? "Available after publishing" : undefined}
+        control={<Tg label="Pause form" on={!!paused} disabled={paused == null || !onStatus} onChange={(on) => onStatus?.(on ? "paused" : "live")} />}
       />
-      {when("opens", "Open on a date")}
-      {when("closes", "Close on a date")}
-      <Row icon="user" hue="amber" title="Close after a number of answers" control={<Tg label="Close after a number of answers" on={!!a.limit} onChange={(on) => apply({ op: "set_access", access: { limit: on ? 100 : null } })} />}>
+      {when("opens", "Opening date")}
+      {when("closes", "Closing date")}
+      <Row icon="user" hue="amber" title="Submission limit" control={<Tg label="Submission limit" on={!!a.limit} onChange={(on) => apply({ op: "set_access", access: { limit: on ? 100 : null } })} />}>
         {a.limit ? (
           <label className="flex flex-wrap items-center gap-[8px] text-[13px] text-body">
             Close after
             <input
               className={`${IN_FIT} w-[90px] tabular-nums`}
               inputMode="numeric"
-              aria-label="Number of answers"
+              aria-label="Maximum submissions"
               value={a.limit}
               onChange={(e) => {
                 const n = parseInt(e.target.value.replace(/\D/g, ""), 10);
@@ -231,8 +231,8 @@ function SlackRow({ form, apply, routing }: Props) {
   return (
     <Row
       logo={<BrandLogo domain="slack.com" name="Slack" size={22} />}
-      title="Post in Slack"
-      control={routing ? <Badge>Routing posts here</Badge> : <Tg label="Post in Slack" on={n.on && n.slack} onChange={(v) => apply({ op: "set_notify", notify: { on: v, slack: v } })} />}
+      title="Slack notifications"
+      control={routing ? <Badge>Routing notifications are sent here</Badge> : <Tg label="Slack notifications" on={n.on && n.slack} onChange={(v) => apply({ op: "set_notify", notify: { on: v, slack: v } })} />}
     />
   );
 }
@@ -255,15 +255,15 @@ function ConsentPart({ form, apply }: Props) {
               <Line name="Checkbox text">
                 <textarea className={AREA} rows={2} aria-label="Checkbox text" value={c.label} onChange={(e) => apply({ op: "set_consent", label: e.target.value })} onBlur={(e) => !e.target.value.trim() && apply({ op: "set_consent", label: DEFAULT_CONSENT })} />
               </Line>
-              <Sub title="Required to send the form" control={<Tg label="Required to send the form" on={!!c.required} onChange={(v) => apply({ op: "set_consent", required: v })} />} />
+              <Sub title="Required to submit" control={<Tg label="Required to submit" on={!!c.required} onChange={(v) => apply({ op: "set_consent", required: v })} />} />
             </>
           )}
         </Row>
-        <Row icon="mail" hue="sage" title="Confirm by email" note="They click a link first" control={<Tg label="Confirm by email" on={!!c.confirm} disabled={off} onChange={(v) => apply({ op: "set_consent", confirm: v })} />} />
+        <Row icon="mail" hue="sage" title="Double opt-in" note="Contacts confirm their address by email" control={<Tg label="Double opt-in" on={!!c.confirm} disabled={off} onChange={(v) => apply({ op: "set_consent", confirm: v })} />} />
       </div>
       {off ? (
-        <Box tone="warn" title="No one is asked">
-          <span className="text-body">Leads get your sales emails but not marketing emails</span>
+        <Box tone="warn" title="Consent isn't requested">
+          <span className="text-body">Leads receive sales emails, but not marketing emails</span>
         </Box>
       ) : null}
     </>
@@ -280,20 +280,20 @@ function JunkPart({ sb, form, apply, formId, onReview }: Props) {
   const bot = !s.turnstile ? "off" : s.bot === "always" ? "always" : "auto";
   return (
     <div className={CARD}>
-      <Row icon="shield" hue="sky" title="Bot check" control={<Seg label="Bot check" value={bot} onChange={(v) => apply({ op: "set_spam", turnstile: v !== "off", bot: v === "always" ? "always" : "auto" })} options={[{ value: "off", label: "Off" }, { value: "auto", label: "When unsure" }, { value: "always", label: "Always" }]} />} />
-      <Row icon="mail" hue="sky" title="Temporary addresses" note="Inboxes that vanish in minutes" control={<Seg label="Temporary addresses" value={s.throwaway === "hold" ? "hold" : "refuse"} onChange={(v) => apply({ op: "set_spam", throwaway: v })} options={[{ value: "refuse", label: "Refuse" }, { value: "hold", label: "Send to Spam" }]} />} />
-      <Row icon="user" hue="sky" title="Gmail and free addresses" control={<Seg label="Gmail and free addresses" value={s.blockFree ? "refuse" : "allow"} onChange={(v) => apply({ op: "set_spam", blockFree: v === "refuse" })} options={[{ value: "allow", label: "Allow" }, { value: "refuse", label: "Refuse" }]} />} />
-      <Row icon="clock" hue="sky" title="Filled in too fast" note="They wait in Spam" control={<Seg label="Filled in too fast" value={speed} onChange={(v) => apply({ op: "set_spam", minSeconds: Number(v) })} options={[{ value: "0", label: "Off" }, { value: "3", label: "Under 3 s" }, { value: "5", label: "Under 5 s" }]} />} />
+      <Row icon="shield" hue="sky" title="Bot detection" control={<Seg label="Bot detection" value={bot} onChange={(v) => apply({ op: "set_spam", turnstile: v !== "off", bot: v === "always" ? "always" : "auto" })} options={[{ value: "off", label: "Off" }, { value: "auto", label: "When suspicious" }, { value: "always", label: "Always" }]} />} />
+      <Row icon="mail" hue="sky" title="Disposable email addresses" note="Addresses from temporary inbox providers" control={<Seg label="Disposable email addresses" value={s.throwaway === "hold" ? "hold" : "refuse"} onChange={(v) => apply({ op: "set_spam", throwaway: v })} options={[{ value: "refuse", label: "Block" }, { value: "hold", label: "Send to Spam" }]} />} />
+      <Row icon="user" hue="sky" title="Free email providers" control={<Seg label="Free email providers" value={s.blockFree ? "refuse" : "allow"} onChange={(v) => apply({ op: "set_spam", blockFree: v === "refuse" })} options={[{ value: "allow", label: "Allow" }, { value: "refuse", label: "Block" }]} />} />
+      <Row icon="clock" hue="sky" title="Minimum completion time" note="Faster submissions go to Spam" control={<Seg label="Minimum completion time" value={speed} onChange={(v) => apply({ op: "set_spam", minSeconds: Number(v) })} options={[{ value: "0", label: "Off" }, { value: "3", label: "Under 3 s" }, { value: "5", label: "Under 5 s" }]} />} />
       <Row
         icon="warn"
         hue="sky"
-        title="Most answers in an hour"
-        note="The rest wait in Spam"
+        title="Hourly submission limit"
+        note="Additional submissions go to Spam"
         control={
           <input
             className={`${IN_FIT} w-[84px]`}
             inputMode="numeric"
-            aria-label="Most answers in an hour"
+            aria-label="Hourly submission limit"
             placeholder="Any"
             value={s.perHour ?? ""}
             onChange={(e) => {
@@ -303,7 +303,7 @@ function JunkPart({ sb, form, apply, formId, onReview }: Props) {
           />
         }
       />
-      <Row icon="globe" hue="sky" title="Only from these sites" note={sites.length ? "Answers from other sites wait in Spam" : undefined}>
+      <Row icon="globe" hue="sky" title="Allowed domains" note={sites.length ? "Submissions from other domains go to Spam" : undefined}>
         <div className="flex flex-wrap items-center gap-[6px]">
           {sites.map((x) => (
             <span key={x} className="inline-flex min-h-[26px] max-w-full items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px] [overflow-wrap:anywhere]">
@@ -316,13 +316,13 @@ function JunkPart({ sb, form, apply, formId, onReview }: Props) {
           <input
             className={`${IN_FIT} w-[180px] font-mono text-[12px]`}
             placeholder="acme.com"
-            aria-label="Add a site"
+            aria-label="Add a domain"
             value={site}
             onChange={(e) => (setSite(e.target.value), setBad(""))}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
               const v = site.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
-              if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return setBad("Type a site like acme.com");
+              if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return setBad("Enter a domain, such as acme.com");
               if (!sites.includes(v)) apply({ op: "set_spam", sites: [...sites, v].slice(0, 20) });
               setSite("");
             }}
@@ -339,7 +339,7 @@ function JunkPart({ sb, form, apply, formId, onReview }: Props) {
             {held.data != null ? <Badge tone={held.data ? "amber" : "gray"}>{held.data}</Badge> : null}
             <button type="button" className={GHOST_SM} onClick={onReview}>
               <Ic n="inbox" s={12} />
-              Open Spam
+              View spam
             </button>
           </>
         }
@@ -352,7 +352,7 @@ const KEEP = [
   { value: "30", label: "30 days" },
   { value: "365", label: "1 year" },
   { value: "1095", label: "3 years" },
-  { value: "forever", label: "Forever" },
+  { value: "forever", label: "Indefinitely" },
 ];
 
 function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
@@ -368,12 +368,12 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
     setBusy("export");
     try {
       const res = await fetch(`/api/forms/${formId}/export?filters=${encodeURIComponent("{}")}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The export didn't finish.");
+      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The export couldn't be completed.");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(await res.blob());
       a.download = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "answers.csv";
       a.click();
-      note.show("Export started. It downloads in a moment.");
+      note.show("Export started. Your download will begin shortly.");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -381,14 +381,14 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
     }
   };
   const clear = async () => {
-    const typed = await askText(`Delete every answer. All ${subs.toLocaleString("en-US")} go for good. Type the form's name to go ahead.`, { placeholder: name, ok: "Delete all" });
+    const typed = await askText(`Permanently delete all ${subs.toLocaleString("en-US")}. Enter the form name to confirm.`, { placeholder: name, ok: "Delete all" });
     if (!typed) return;
-    if (typed.trim() !== name.trim()) return setError("The name didn't match, so nothing was deleted.");
+    if (typed.trim() !== name.trim()) return setError("The name doesn't match. Nothing was deleted.");
     setError("");
     setBusy("clear");
     try {
       must(await sb.rpc("form_submissions_clear", { p_form: formId }));
-      note.show("Every answer deleted");
+      note.show("All submissions deleted");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -399,17 +399,17 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
     <>
       <ErrorNote message={error} />
       <div className={CARD}>
-        <Row icon="link" title="Fill in answers from the link" control={<Tg label="Fill in answers from the link" on={prefillOn} onChange={(v) => apply(fill.map((f): Op => ({ op: "update_field", id: f.id, patch: { prefill: v || undefined } })), v ? "Questions fill in from the link" : "Questions start empty")} />}>
+        <Row icon="link" title="Prefill from URL parameters" control={<Tg label="Prefill from URL parameters" on={prefillOn} onChange={(v) => apply(fill.map((f): Op => ({ op: "update_field", id: f.id, patch: { prefill: v || undefined } })), v ? "Fields are prefilled from the URL" : "Fields start empty")} />}>
           {prefillOn ? (
             <p className="m-0 text-[13px] text-body">
-              Add <code className="rounded-sm bg-paper-deep px-[5px] py-[2px] font-mono text-[12px] [overflow-wrap:anywhere]">?email=maya@example.com</code> to the link
+              Add <code className="rounded-sm bg-paper-deep px-[5px] py-[2px] font-mono text-[12px] [overflow-wrap:anywhere]">?email=maya@example.com</code> to the URL
             </p>
           ) : null}
         </Row>
-        <Row icon="clock" title="How long to keep answers" note="Older ones are deleted" control={<Seg label="How long to keep answers" value={String(days ?? "forever")} onChange={(v) => apply({ op: "set_keep", keep: { days: v === "forever" ? null : Number(v) } })} options={KEEP} />} />
+        <Row icon="clock" title="Data retention" note="Older submissions are deleted automatically" control={<Seg label="Data retention" value={String(days ?? "forever")} onChange={(v) => apply({ op: "set_keep", keep: { days: v === "forever" ? null : Number(v) } })} options={KEEP} />} />
         <Row
           icon="down"
-          title="Download everything"
+          title="Export all submissions"
           control={
             <button type="button" className={GHOST_SM} disabled={busy === "export"} onClick={() => void download()}>
               {busy === "export" ? <Spinner size={12} /> : <Ic n="down" />}
@@ -420,8 +420,8 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
         <Row
           icon="trash"
           hue="rose"
-          title="Delete every answer"
-          note="Can't be undone"
+          title="Delete all submissions"
+          note="This action can't be undone"
           control={
             <button type="button" className={GHOST_SM_RED} disabled={busy === "clear" || !subs} onClick={() => void clear()}>
               {busy === "clear" ? <Spinner size={12} /> : <Ic n="trash" />}
@@ -545,11 +545,11 @@ function AdsPart({ sb, session, ws, form, apply, navigate }: Props) {
         <Row
           icon="chart"
           hue="rose"
-          title="Ad and visitor codes"
+          title="Tracking codes"
           control={
             <button type="button" className={GHOST_SM} aria-expanded={codes} aria-controls={codesId} onClick={() => setCodes(!codes)}>
               <Ic n={codes ? "x" : "plus"} s={12} />
-              {codes ? "Close" : hasAny ? "Change codes" : "Add codes"}
+              {codes ? "Close" : hasAny ? "Edit codes" : "Add codes"}
             </button>
           }
         >
@@ -563,7 +563,7 @@ function AdsPart({ sb, session, ws, form, apply, navigate }: Props) {
               </Code>
               {t.pixel ? (
                 <Sub
-                  title="Also send from our server"
+                  title="Server-side tracking"
                   note="Conversions API"
                   control={
                     has("meta_ads") ? (
@@ -581,7 +581,7 @@ function AdsPart({ sb, session, ws, form, apply, navigate }: Props) {
                 <AdsTag value={t.ads} onSave={(ads) => set({ ads })} />
               </Code>
               <Sub
-                title="Send answers back to Google Ads"
+                title="Google Ads offline conversions"
                 note="Offline conversions"
                 control={
                   has("google_ads") ? (

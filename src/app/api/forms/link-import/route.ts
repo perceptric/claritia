@@ -29,27 +29,27 @@ export async function POST(request: Request) {
   try {
     if (found.tool === "typeform") {
       const r = await read(typeformUrl(found.id), "application/json");
-      if (r.status === 404) return bad("That Typeform isn't there, or it isn't published. Publish it, then paste its link.");
-      if (r.status !== 200) return bad(`Typeform answered ${r.status}. Try again in a moment.`, 502);
+      if (r.status === 404) return bad("This Typeform doesn't exist or isn't published. Publish it, then paste its link.");
+      if (r.status !== 200) return bad(`Typeform returned ${r.status}. Try again in a moment.`, 502);
       let form: TypeformForm;
       try {
         form = JSON.parse(r.text) as TypeformForm;
       } catch {
-        return bad("Typeform's answer couldn't be read. Try again in a moment.", 502);
+        return bad("The response from Typeform couldn't be read. Try again in a moment.", 502);
       }
       if (!Array.isArray(form.fields) || !form.fields.length) return bad("That Typeform has no questions to import.");
       return Response.json({ ...importTypeform(form), brand: DEFAULT_BRAND_CSS }, { headers: { "cache-control": "no-store" } });
     }
     const r = await read(tallyUrl(found.id), "text/html");
-    if (r.status === 404) return bad("That Tally form isn't there, or it isn't published. Publish it, then paste its link.");
-    if (r.status !== 200) return bad(`Tally answered ${r.status}. Try again in a moment.`, 502);
+    if (r.status === 404) return bad("This Tally form doesn't exist or isn't published. Publish it, then paste its link.");
+    if (r.status !== 200) return bad(`Tally returned ${r.status}. Try again in a moment.`, 502);
     const page = tallyFromHtml(r.text);
-    if (!page?.blocks?.length) return bad("That Tally form couldn't be read. Paste the link people fill in (tally.so/r/…).");
+    if (!page?.blocks?.length) return bad("This Tally form couldn't be read. Paste its public link (tally.so/r/…).");
     const out = importTally(page);
     if (!out.questions) return bad("That Tally form has no questions to import.");
     return Response.json({ ...out, brand: DEFAULT_BRAND_CSS }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     const timedOut = (e as Error)?.name === "TimeoutError";
-    return bad(timedOut ? `${found.tool === "tally" ? "Tally" : "Typeform"} took too long to answer. Try again.` : "Couldn't reach the form. Try again in a moment.", 502);
+    return bad(timedOut ? `${found.tool === "tally" ? "Tally" : "Typeform"} took too long to respond. Try again.` : "Couldn't reach the form. Try again in a moment.", 502);
   }
 }

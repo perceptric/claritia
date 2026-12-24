@@ -15,7 +15,7 @@ export function welcomeEmail(v: WelcomeView): MailParts {
   const link = form ?? `${base}/forms`;
   const button = form ? "Open your form" : "Open Claritia";
   const steps = [
-    { label: "Put your form live and add it to your site", href: link },
+    { label: "Publish your form and add it to your website", href: link },
     { label: "Turn on a follow-up email", href: `${base}/emails/automations` },
     { label: "Invite your team", href: `${base}/settings/team` },
   ];
@@ -28,6 +28,6 @@ export function welcomeEmail(v: WelcomeView): MailParts {
       steps.map((s) => `<p style="margin:0 0 6px"><a href="${esc(s.href)}" style="color:#0f0f0f">${esc(s.label)}</a></p>`).join(""),
     `${v.workspace} is ready on Claritia`,
   );
-  const text = [`${v.workspace} is ready`, "", `${hi} thanks for signing up. Here's where to go next.`, "", `${button}: ${link}`, "", "Next steps", ...steps.map((s) => `- ${s.label}: ${s.href}`)].join("\n");
+  const text = [`${v.workspace} is ready`, "", `${hi} thank you for signing up. Your next steps are below.`, "", `${button}: ${link}`, "", "Next steps", ...steps.map((s) => `- ${s.label}: ${s.href}`)].join("\n");
   return { subject, html, text };
 }

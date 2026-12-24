@@ -287,7 +287,7 @@ const base = (model: Model, rpc = memoryRpc()): AgentDeps => ({
   ctx: { sb: null as never, keyId: "", workspaceId: "ws-1", userId: "user-1" },
 });
 
-test("a picked skill goes last in the prompt and is named in the reply", async () => {
+test("a selected skill goes last in the prompt and is named in the reply", async () => {
   const f = fake();
   const skill = systemSkill("write-an-email")!;
   const out = await agentTurn(
@@ -321,7 +321,7 @@ test("the step cache is kept per skill: the same question with another skill ask
   assert.equal(f.seen.length, 3);
 });
 
-test("a Deep skill picked on Haiku runs on Sonnet; on Opus it stays Opus", async () => {
+test("a Deep skill selected on Haiku runs on Sonnet; on Opus it stays Opus", async () => {
   const deep = SYSTEM_SKILLS.find((s) => s.speed === "deep" && s.ready)!;
   const used: string[] = [];
   const f = fake();

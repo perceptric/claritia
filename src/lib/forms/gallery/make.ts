@@ -43,7 +43,7 @@ export async function makeFromTemplate(o: { sb: SupabaseClient; db: SupabaseClie
     if (we) failed++;
     else made++;
   }
-  return { id: id as string, kitId, workflows: made, ...(failed ? { workflowError: "A follow-up couldn't be made. Add it from Workflows." } : {}) };
+  return { id: id as string, kitId, workflows: made, ...(failed ? { workflowError: "The follow-up workflow couldn't be created. Create it in Workflows." } : {}) };
 }
 
 /** A brand id from the request, when it's this workspace's. */

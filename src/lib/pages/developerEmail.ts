@@ -50,17 +50,17 @@ function siteParts(i: DevEmailInput): Part[] {
   const intro: Part = {
     lines: [
       `${i.from} at ${i.team} uses Claritia for landing pages and asked you to add them to the company website.${platform ? ` The site runs on ${platform}.` : ""}`,
-      "Setup takes about 5 minutes. Pick the option that fits the site.",
+      "Setup takes about 5 minutes. Select the option that fits the site.",
     ],
   };
   const path: Part = {
     heading: "Option 1: a page address on your site (Cloudflare, Vercel, Netlify or Next.js)",
-    lines: [`The page shows at an address on your own domain, like ${address}. Change "/${i.slug}" in the code to the address you want, then deploy.`],
+    lines: [`The page is served from your own domain, such as ${address}. Change "/${i.slug}" in the code to your preferred path, then deploy.`],
     code: PATH_HOSTS.map((h) => ({ label: h.label, body: pathSnippet(h.value, address, source) })),
   };
   const embed: Part = {
     heading: "Option 2: embed code (Webflow, Framer, Wix, Squarespace or any site)",
-    lines: ["Paste this code where the page should show. It sizes itself to fit."],
+    lines: ["Paste this code where the page should appear. It resizes automatically."],
     code: [{ label: "Embed code", body: embedSnippet(i.origin, i.slug) }],
   };
   const end: Part = { lines: [`The page as it is now: ${i.origin}/l/${i.slug}`, `Questions? Write to ${i.from}.`] };
@@ -70,7 +70,7 @@ function siteParts(i: DevEmailInput): Part[] {
 function domainParts(i: DevEmailInput & { domain: { hostname: string; target: string } }): Part[] {
   const { hostname, target } = i.domain;
   return [
-    { lines: [`${i.from} at ${i.team} uses Claritia for landing pages and asked you to connect ${hostname}.`, "It takes one DNS record. Add it where the domain's DNS is managed:"] },
+    { lines: [`${i.from} at ${i.team} uses Claritia for landing pages and asked you to connect ${hostname}.`, "One DNS record is required. Add it where the domain's DNS is managed:"] },
     { heading: "The DNS record", lines: [`Type: CNAME`, `Name: ${dnsName(hostname)}`, `Value: ${target}`] },
     { lines: [`Claritia checks for the record and then turns on the secure connection. Pages then open at https://${hostname}/<page>.`, `Questions? Write to ${i.from}.`] },
   ];

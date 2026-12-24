@@ -88,7 +88,7 @@ test("Supabase Auth: an insert on auth.users, the name split", () => {
   assert.deepEqual(supabaseAuth.parse!({ type: "UPDATE", table: "users", record: { email: "x@y.dev" } }, new Headers()), []);
 });
 
-test("Framer and Wix: a form fill with no consent; Ghost: a newsletter member is a yes", () => {
+test("Framer and Wix: a form submission with no consent; Ghost: a newsletter member is a yes", () => {
   const [f] = framer.parse!(json("framer_form"), new Headers());
   assert.deepEqual([f!.intake!.email, f!.intake!.first_name, f!.intake!.event, f!.intake!.marketing], ["alan@bletchley.dev", "Alan", "website.form", undefined]);
   const [w] = wix.parse!(json("wix_automation"), new Headers());

@@ -193,7 +193,7 @@ function walkHtml(n: Node, b: Builder, cell?: El): void {
 function walkImg(n: El, b: Builder, href?: string) {
   const src = n.attrs.src ?? "";
   if (!/^https:\/\//.test(src)) {
-    b.notes.push("An image that wasn't on https was left out.");
+    b.notes.push("An image without an https URL was excluded.");
     return;
   }
   const w = Number(n.attrs.width);
@@ -282,7 +282,7 @@ function mjBlock(k: El, b: Builder): Block[] {
     case "mj-image": {
       const src = k.attrs.src ?? "";
       if (!/^https:\/\//.test(src)) {
-        b.notes.push("An image that wasn't on https was left out.");
+        b.notes.push("An image without an https URL was excluded.");
         return [];
       }
       const w = parseInt(k.attrs.width ?? "", 10);
@@ -305,7 +305,7 @@ function mjBlock(k: El, b: Builder): Block[] {
         },
       ];
     case "mj-raw":
-      b.notes.push("Raw HTML came in as an HTML block.");
+      b.notes.push("Custom HTML was imported as an HTML block.");
       return [{ id, type: "html", html: cleanHtml(k.kids.map(html).join(""), "block") }];
     default:
       return [];

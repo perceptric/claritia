@@ -129,14 +129,14 @@ function Done({ result, slug }: { result: Published; slug: string }) {
           {bareAddress(link)}
         </span>
         <CopyButton text={link} label="Copy link" />
-        <a href={link} target="_blank" rel="noopener noreferrer" aria-label="Open the page" title="Open the page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+        <a href={link} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
           <ExternalLink size={ICON} />
         </a>
       </div>
       {result.target === "path" ? (
         <div className="flex min-w-0 flex-col gap-2.5">
           <span className="flex max-w-full min-w-0">
-            <Select<PathHost> ariaLabel="Where your site runs" className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" value={host} onChange={setHost} options={PATH_HOSTS} />
+            <Select<PathHost> ariaLabel="Website platform" className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" value={host} onChange={setHost} options={PATH_HOSTS} />
           </span>
           <CodeBlock code={pathCode} />
         </div>
@@ -181,7 +181,7 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
       return problem ? { problem } : { target: "path", url: cleanAddress(pathUrl) };
     }
     const url = cleanAddress(embedUrl);
-    if (embedUrl.trim() && !url) return { problem: "Type an address like acme.com/pricing." };
+    if (embedUrl.trim() && !url) return { problem: "Enter a URL, such as acme.com/pricing." };
     return { target: "embed", url };
   };
 
@@ -224,12 +224,12 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   const siteField: Record<"embed" | "path", React.ReactNode> = {
     embed: (
       <BoxIcon label="Address">
-        <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder={hint("acme.com/pricing")} aria-label="Address of the page it's on" autoComplete="off" className="pl-10" />
+        <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder={hint("acme.com/pricing")} aria-label="URL of the existing page" autoComplete="off" className="pl-10" />
       </BoxIcon>
     ),
     path: (
       <BoxIcon label="Address">
-        <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={hint(`acme.com/${page.slug}`)} aria-label="Address on your site" autoComplete="off" className="pl-10" />
+        <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={hint(`acme.com/${page.slug}`)} aria-label="URL on your site" autoComplete="off" className="pl-10" />
       </BoxIcon>
     ),
   };
@@ -240,12 +240,12 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
         <Done result={result} slug={page.slug} />
       ) : (
         <div className="flex min-w-0 flex-col gap-2.5">
-          <div role="radiogroup" aria-label="Where it goes" className="flex min-w-0 flex-col gap-2.5">
+          <div role="radiogroup" aria-label="Destination" className="flex min-w-0 flex-col gap-2.5">
             <Choice on={choice === "claritia"} pick={() => pick("claritia")} hue="orange" icon={<FileText size={ICON} />} title="Claritia domain" line="Default. Hosted and secured by Claritia.">
-              <Prefixed prefix={`${appHost()}/l/`} value={ending} onChange={setEnding} label="Page ending" />
+              <Prefixed prefix={`${appHost()}/l/`} value={ending} onChange={setEnding} label="URL slug" />
             </Choice>
             <Choice on={choice === "domain"} pick={() => pick("domain")} hue="sky" icon={<Globe size={ICON} />} title="Custom domain" line={domainLine} connect={domainReady || !domainQ.data ? undefined : () => openSites("domain")}>
-              {domainReady ? <Prefixed prefix={`${domain.hostname}/`} value={ending} onChange={setEnding} label="Page ending" /> : null}
+              {domainReady ? <Prefixed prefix={`${domain.hostname}/`} value={ending} onChange={setEnding} label="URL slug" /> : null}
             </Choice>
             <Choice
               on={choice === "site"}

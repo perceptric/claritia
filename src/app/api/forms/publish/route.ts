@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   // A form that takes payment needs the workspace's Stripe account connected and ready (Settings, Payments).
   if (allFields(r.form).some((f) => f.type === "payment")) {
     const acct = (await db.from("payment_accounts").select("ready").eq("workspace_id", body.workspaceId as string).maybeSingle()).data as { ready?: boolean } | null;
-    if (!acct?.ready) return bad("Connect Stripe in Settings, Payments before publishing a form that takes payment.", 400, { errors: ["Connect Stripe before publishing a form that takes payment."] });
+    if (!acct?.ready) return bad("Connect Stripe in Settings, Payments before publishing a form with payments.", 400, { errors: ["Connect Stripe before publishing a form with payments."] });
   }
   const locks = publishLocks(r.form, await readPlan((fn, args) => db.rpc(fn, args), body.workspaceId as string));
   if (locks.refuse.length) return bad(locks.refuse[0]!, 402, { errors: locks.refuse });

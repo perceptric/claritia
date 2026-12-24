@@ -222,7 +222,7 @@ export const formNotify =
       if (n.slack && info.sealed && !info.sent.includes("slack") && (info.routing ?? "none") === "none" && (await m.claim(["slack"])).has("slack")) {
         const who = m.lead.name || c?.email || "Someone";
         const rows = [...(n.answers ? answersOf(body, info.submission.values).slice(0, 8) : []), ...(info.owner ? [{ label: "Routed to", value: info.owner.name }] : []), { label: "Open", value: `<${m.link}|Open in Claritia>` }];
-        const res = await slackNote(info.sealed, `${who} sent ${m.form}`, rows, o.fetcher);
+        const res = await slackNote(info.sealed, `${who} submitted ${m.form}`, rows, o.fetcher);
         if (res.status === "retry") {
           later = true;
           await m.giveBack(["slack"]);

@@ -37,7 +37,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
   };
   const invite = () =>
     act(async () => {
-      const email = await askText("Invite a teammate", { picture: "team",
+      const email = await askText("Invite a team member", { picture: "team",
         placeholder: "name@company.com",
         ok: "Invite",
       });
@@ -84,7 +84,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
         <table className="w-full border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
-              <Th>Person</Th>
+              <Th>Member</Th>
               <Th>Role</Th>
               <Th>Since</Th>
               <Th className="w-12">{""}</Th>

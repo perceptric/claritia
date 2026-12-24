@@ -100,7 +100,7 @@ export function automationContext(ctx: FromWordsCtx): string {
     .join("\n\n");
 }
 
-const NO_START = "Say what starts it: a form, a list, a click or something in your app.";
+const NO_START = "Specify a trigger: a form, a list, a click or an app event.";
 const NAME_MAX = 60;
 /** An event's or a detail's name: order_placed. */
 const snake = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().replace(/^\{+\s*event\.|\s*\}+$/g, "").replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, NAME_MAX) : "");
@@ -138,7 +138,7 @@ export function bodyFromTool(input: Record<string, unknown>, ctx: FromWordsCtx, 
     const label = url ? str(s.button_label, 60) || (target?.name ?? "Open") : "";
     steps.push({ id: stepId(), kind: "email", email: { subject, preheader: str(s.preview, 200), paragraphs, cta_label: label, cta_url: url }, from: "team", approved: false, ai: true });
   }
-  if (!steps.some((s) => (s as { kind: string }).kind === "email")) return { error: "Tia couldn't write an email for that. Say what the emails should be about." };
+  if (!steps.some((s) => (s as { kind: string }).kind === "email")) return { error: "Tia couldn't write an email from this description. Describe the topic of the emails." };
   // A delay at the end does nothing; drop it.
   while ((steps.at(-1) as { kind: string } | undefined)?.kind === "wait") steps.pop();
   const body = cleanBody({ trigger, steps, goals: [], entry: event ? { mode: "repeat", gapDays: 1 } : { mode: "once", gapDays: 30 }, ...(event && (input.transactional === true || ctx.tx) ? { tx: { hide: true } } : {}) });
@@ -155,6 +155,6 @@ export async function automationFromWords(model: Model, words: string, ctx: From
   });
   const usage = usageOf(msg.usage);
   const call = msg.content.find((c): c is Anthropic.Beta.BetaToolUseBlock => c.type === "tool_use" && c.name === "make_automation");
-  if (!call) return { error: "Tia didn't build it. Try saying it another way.", usage };
+  if (!call) return { error: "Tia couldn't create the workflow. Try rephrasing the description.", usage };
   return { ...bodyFromTool(call.input as Record<string, unknown>, ctx, words), usage };
 }

@@ -78,7 +78,7 @@ export const CAMPAIGNS: Def[] = [
 2. If the goal, the date or who it's for is missing and can't be guessed well, ask one short question with choices. Otherwise go.
 3. create_campaign with name, goal, goal_count, starts_on, ends_on, the brief (brief.md) and the audience.
 4. Add the pieces with add_piece, from the launch day back: the form first, an announcement email, social posts across the weeks, a reminder near the end, a last-chance email, a follow-up after.
-5. Add the tasks (Run it as a project): tia for what you can make, a teammate's email for what only a person can do (approve the offer, record a video).
+5. Add the tasks (Create campaign tasks): tia for what you can make, a teammate's email for what only a person can do (approve the offer, record a video).
 6. Write the pieces due first (Write an email, Write social posts), or ask whether to.
 
 ## Hard calls
@@ -93,7 +93,7 @@ Two or three sentences: what you made and what's next. The campaign and its piec
   },
   {
     slug: "run-it-as-a-project",
-    title: "Run it as a project",
+    title: "Create campaign tasks",
     group: "campaigns",
     speed: "quick",
     result: "Tasks",
@@ -108,7 +108,7 @@ Two or three sentences: what you made and what's next. The campaign and its piec
     ],
     description:
       'Runs a campaign as a project: tasks with owners and dates, waits-on, Tia\'s own tasks done and handed back for review, and comments that mention people. Use it when someone says "make the tasks", "who does what", "timeline", "what\'s late" or "assign". Do not use it to plan a campaign from scratch (use Plan a campaign).',
-    starter: "Make the tasks for ",
+    starter: "Create the tasks for ",
     body: `Every task has an owner and a date, nothing starts before what it waits on, and Tia's own work comes back for review.
 
 ## When to use
@@ -145,7 +145,7 @@ One line on what changed ("Added 6 tasks; 2 are yours, Sam"), or the short list 
   },
   {
     slug: "build-the-pieces",
-    title: "Build the pieces",
+    title: "Create campaign content",
     group: "campaigns",
     speed: "deep",
     result: "Drafts",
@@ -161,7 +161,7 @@ One line on what changed ("Added 6 tasks; 2 are yours, Sam"), or the short list 
     ],
     description:
       'Makes every piece a campaign\'s plan lists that isn\'t made yet: the forms, the emails, the social drafts. Use it when someone says "make the pieces", "build everything", "draft it all" or "write the campaign". Do not use it to plan (use Plan a campaign).',
-    starter: "Build the pieces for ",
+    starter: "Create campaign content for ",
     body: `The plan says what's needed; this makes each piece as a draft and ties it to the plan.
 
 ## When to use

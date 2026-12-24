@@ -62,12 +62,12 @@ export const AD_ORDER: AdPlatform[] = ["meta_ads", "google_ads", "linkedin_ads"]
 
 /** What each permission a sign-in lacks means for the team. */
 const LACKS: Record<string, string> = {
-  adwords: "Reconnect to read reports.",
+  adwords: "Reconnect to import reports.",
   datamanager: "Reconnect to send audiences.",
-  ads_read: "Reconnect to read reports.",
+  ads_read: "Reconnect to import reports.",
   ads_management: "Reconnect to send audiences.",
-  r_ads: "Reconnect to read reports.",
-  r_ads_reporting: "Reconnect to read reports.",
+  r_ads: "Reconnect to import reports.",
+  r_ads_reporting: "Reconnect to import reports.",
   rw_dmp_segments: "Reconnect to send audiences.",
 };
 
@@ -190,7 +190,7 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   };
 
   const unlink = async (a: Audience) => {
-    const ok = await askConfirm("Unlink this list", { body: `Sending stops. The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
+    const ok = await askConfirm("Unlink list", { body: `Syncing stops. The audience remains in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
     if (!ok) return;
     try {
       must(await sb.rpc("ads_audience_unlink", { p_id: a.id }));
@@ -277,7 +277,7 @@ function AddAccount({ platforms, ready, onConnect }: { platforms: AdPlatform[]; 
                   className="flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint disabled:hover:bg-transparent"
                 >
                   <NetworkLogo id={p.short} name={p.name} size={16} />
-                  <span className="min-w-0">{on ? p.name : `${p.name} isn't set up yet`}</span>
+                  <span className="min-w-0">{on ? p.name : `${p.name} isn't available yet`}</span>
                 </button>
               );
             })}
@@ -347,7 +347,7 @@ function ConnectButton({ platform, ready, onConnect }: { platform: AdPlatform; r
     return (
       <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-sm px-3.5 text-[13px] text-faint shadow-outline">
         <NetworkLogo id={p.short} name={p.name} size={16} />
-        <span className="min-w-0">{p.short} isn&apos;t set up yet</span>
+        <span className="min-w-0">{p.short} isn&apos;t available yet</span>
       </span>
     );
   }
@@ -459,7 +459,7 @@ function Campaigns({ rows, loaded }: { rows: Campaign[]; loaded: boolean }) {
             <Th className="text-right">Clicks</Th>
             <Th className="text-right">Conversions</Th>
             <Th className="text-right">Sign-ups</Th>
-            <Th className="text-right">Per sign-up</Th>
+            <Th className="text-right">Cost per sign-up</Th>
           </tr>
         </thead>
         <tbody>
@@ -643,7 +643,7 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
   };
   return (
     <Wizard
-      title={fixed ? "Send to an ad account" : "Link a list"}
+      title={fixed ? "Sync to an ad account" : "Link a list"}
       stage={<ConnectPicture apps={chosen ? [{ key: chosen.platform, logo: <NetworkLogo id={PLATFORM[chosen.platform].short} name={PLATFORM[chosen.platform].name} size={48} />, name: PLATFORM[chosen.platform].name, line: chosen.name || chosen.account_id }] : []} lines={[d.lists.find((l) => l.id === list)?.name ?? ""].filter(Boolean)} />}
       onClose={onClose}
       footer={
@@ -670,7 +670,7 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
               I accept Google&apos;s Customer Match policy
             </Checkbox>
             <a href={CUSTOMER_MATCH_POLICY} target="_blank" rel="noreferrer" className="rounded-sm text-[13px] text-muted underline-offset-2 hover:underline focus-visible:shadow-focus">
-              Read it
+              View policy
             </a>
           </div>
         ) : null}

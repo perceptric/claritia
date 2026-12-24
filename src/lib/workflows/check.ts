@@ -27,7 +27,7 @@ const https = (u: string) => {
 const DETAIL_LINK = /^\{\{\s*(event\.)?[a-z_][a-z0-9_]{0,60}\s*\}\}$/i;
 const opens = (u: string, tx: boolean) => https(u) || (tx && DETAIL_LINK.test(u.trim()));
 
-export const LATE_REPLY = "Put this before the delay, or use a follow-up email";
+export const LATE_REPLY = "Move this before the delay, or use a follow-up email";
 
 /** The thank-you emails that come after a delay. */
 export function lateReplies(steps: Step[]): string[] {
@@ -51,16 +51,16 @@ export function problems(body: Body): Problem[] {
   const need = (ok: boolean, text: string) => {
     if (!ok) out.push({ step: null, text });
   };
-  if (t.kind === "product") need(t.events.length > 0, "Pick the app events that start it");
-  if (t.kind === "event") need(!!t.name, "Name the event that starts it");
+  if (t.kind === "product") need(t.events.length > 0, "Select the trigger events");
+  if (t.kind === "event") need(!!t.name, "Enter the trigger event name");
   if (!body.steps.length) out.push({ step: null, text: "Add a step" });
   if (countSteps(body.steps) > LIMITS.steps) out.push({ step: null, text: `Up to ${LIMITS.steps} steps` });
-  if (maxDepth(body.steps) > LIMITS.depth) out.push({ step: null, text: `Paths can go ${LIMITS.depth} levels deep` });
+  if (maxDepth(body.steps) > LIMITS.depth) out.push({ step: null, text: `Paths can be nested up to ${LIMITS.depth} levels` });
   const tx = txEmails(body);
-  if (isTx(body) && !tx.size && body.steps.length) out.push({ step: null, text: "Add an email your app sends right away, or turn off Transactional" });
+  if (isTx(body) && !tx.size && body.steps.length) out.push({ step: null, text: "Add an email that sends immediately, or turn off Transactional" });
   const ids = new Set<string>();
   walk(body.steps, (s) => {
-    if (ids.has(s.id)) out.push({ step: s.id, text: "Two steps share an id" });
+    if (ids.has(s.id)) out.push({ step: s.id, text: "Two steps have the same ID" });
     ids.add(s.id);
     for (const text of stepProblems(s, tx.has(s.id))) out.push({ step: s.id, text });
   });
@@ -78,7 +78,7 @@ export function goneProblems(body: Body, known: { forms?: Record<string, string>
   const gone = (ids: string[], by?: Record<string, string>) => (by ? ids.filter((id) => !by[id]) : []);
   if (t.kind === "form") {
     const n = gone(t.forms, known.forms).length;
-    if (n) return [{ step: null, text: n === t.forms.length ? (n === 1 ? "The form this starts from was deleted. Pick a form." : "The forms this starts from were deleted. Pick a form.") : "A form this starts from was deleted. Remove it." }];
+    if (n) return [{ step: null, text: n === t.forms.length ? (n === 1 ? "The trigger form was deleted. Select a form." : "The trigger forms were deleted. Select a form.") : "A trigger form was deleted. Remove it." }];
   }
   return [];
 }
@@ -91,7 +91,7 @@ export function docProblems(doc: EmailDoc, tx = false): string[] {
   if (!blocks.some(says)) out.push("Write the email");
   for (const b of blocks) {
     if ((b.type === "button" || b.type === "product" || b.type === "event") && !opens(b.url, tx)) out.push("The button needs an https:// link");
-    if (b.type === "text" && !linksWork(b.html)) out.push("A link in the text has no working address");
+    if (b.type === "text" && !linksWork(b.html)) out.push("A link in the text has no valid URL");
     if ((b.type === "image" || b.type === "video") && !(b.type === "image" ? b.src : b.thumb)) out.push("Add the image or remove its block");
   }
   // The Footer block is added for you when there's none (withFooter in stepEmails.ts).
@@ -111,9 +111,9 @@ export function stepProblems(s: Step, tx = false): string[] {
         if (e.cta_label.trim() && !opens(e.cta_url, tx)) out.push("The button needs an https:// link");
       }
       const gaps = tx ? [] : [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
-      if (gaps.length) out.push(`Give ${gaps[0]} a fallback, like {{first_name|there}}`);
+      if (gaps.length) out.push(`Add a fallback to ${gaps[0]}, such as {{first_name|there}}`);
       const broken = tx ? brokenFields(emailWords(e)) : [];
-      if (broken.length) out.push(`${broken[0]} can't be filled. Use letters, numbers and _, like {{order_id}}`);
+      if (broken.length) out.push(`${broken[0]} can't be filled. Use letters, numbers and _, such as {{order_id}}`);
       // A blank a template or Tia left, like "[date]": the same stop a one-time send has.
       const left = placeholdersIn([e.subject, e.preheader, ...(e.doc ? [emailText(e.doc)] : [...e.paragraphs, e.cta_label])].join("\n"));
       if (left.length) out.push(`Fill in ${left.slice(0, 3).join(", ")}${left.length > 3 ? ` and ${left.length - 3} more` : ""}`);
@@ -128,16 +128,16 @@ export function stepProblems(s: Step, tx = false): string[] {
       if (!s.to.length) out.push("Add an address");
       break;
     case "wait":
-      if (s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set how long to wait");
+      if (s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set the wait time");
       break;
     case "wait_until":
-      if (s.days <= 0) out.push("Set the longest wait");
+      if (s.days <= 0) out.push("Set the maximum wait");
       break;
     case "branch":
       if (!s.conds.length) out.push("Add a condition");
       break;
     case "split":
-      if (s.percent <= 0 || s.percent >= 100) out.push("Pick a split between 1 and 99%");
+      if (s.percent <= 0 || s.percent >= 100) out.push("Select a split between 1 and 99%");
       break;
     case "slack":
       if (!s.text.trim()) out.push("Write the message");
@@ -147,23 +147,23 @@ export function stepProblems(s: Step, tx = false): string[] {
       break;
     case "sms": {
       if (!s.text.trim()) out.push("Write the text");
-      if (s.text.length > TEXT_MAX) out.push(`Keep the text under ${TEXT_MAX} characters`);
+      if (s.text.length > TEXT_MAX) out.push(`Text must be under ${TEXT_MAX} characters`);
       const gaps = mergeGaps(s.text);
-      if (gaps.length) out.push(`Give ${gaps[0]} a fallback, like {{first_name|there}}`);
+      if (gaps.length) out.push(`Add a fallback to ${gaps[0]}, such as {{first_name|there}}`);
       if (s.fallback && !s.fallback.subject.trim()) out.push("Write the email's subject");
       break;
     }
     case "chat":
-      if (!s.source) out.push("Pick Teams or Discord");
+      if (!s.source) out.push("Select Teams or Discord");
       if (!s.text.trim()) out.push("Write the message");
       break;
     case "event":
-      if (!s.source) out.push("Pick Segment, PostHog, Mixpanel or Amplitude");
-      if (!s.name.trim()) out.push("Name the event");
+      if (!s.source) out.push("Select Segment, PostHog, Mixpanel or Amplitude");
+      if (!s.name.trim()) out.push("Enter the event name");
       break;
     case "whatsapp":
       if (!isContentSid(s.template)) out.push("Paste the template's Content SID (HX and 32 characters)");
-      if (s.vars.some((v) => mergeGaps(v).length)) out.push("Give each variable's field a fallback, like {{first_name|there}}");
+      if (s.vars.some((v) => mergeGaps(v).length)) out.push("Add a fallback to each variable, such as {{first_name|there}}");
       break;
   }
   return out;

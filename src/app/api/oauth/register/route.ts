@@ -9,7 +9,7 @@ import { serviceClient } from "@/lib/serviceClient";
 const fail = (error: string, description: string, status = 400) => Response.json({ error, error_description: description }, { status, headers: { ...CORS, "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
-  if (!allowed(`oauth-register:${clientIp(request)}`, 10)) return fail("slow_down", "Too many tries. Wait a minute.", 429);
+  if (!allowed(`oauth-register:${clientIp(request)}`, 10)) return fail("slow_down", "Too many attempts. Wait a minute.", 429);
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b || typeof b !== "object" || Array.isArray(b)) return fail("invalid_client_metadata", "Send the app's details as JSON.");
   const r = checkRegistration(b);

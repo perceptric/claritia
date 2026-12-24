@@ -168,7 +168,7 @@ test("a held fill whose answers can't make a lead stays in Spam with the reason;
   const trap = await submit(f, ws, { name: "Bot", email: "bot@mailinator.com" }, { trap: "http://spam" });
   const row = (await q(`select * from submissions where id = $1`, [trap.id]))[0];
   const r = await releaseFill(rpc, { ...row, created_at: row.created_at.toISOString() }, f.form, await ctxFor(pool, ws));
-  assert.deepEqual(r, { error: "Use an email address you'll keep." });
+  assert.deepEqual(r, { error: "Use a permanent email address." });
   assert.equal((await q(`select spam from submissions where id = $1`, [trap.id]))[0].spam, true);
 
   const lead = await submit(f, ws, { name: "Ana", email: "ana@acme.com" });

@@ -83,7 +83,7 @@ const server = createServer((req, res) => {
       const b = JSON.parse(raw || "{}") as { code?: string };
       codeCalls.push(b);
       if (b.code === undefined) return json({ sent: true });
-      return b.code === "123456" ? json({ proof: "proof-1" }) : json({ error: "That code didn't match. Check it, or send a new one." }, 400);
+      return b.code === "123456" ? json({ proof: "proof-1" }) : json({ error: "The code is incorrect. Check it or request a new one." }, 400);
     });
   if (/\/submit$/.test(u)) return body((raw) => (sent.push(JSON.parse(raw || "{}")), json({ id: "sub1" })));
   if (u === `/api/forms/${FIELDS}`) return json({ id: FIELDS, version: 1, status: "live", body: fieldsForm, logo_url: null, map: "pk.test", codes: { email: true } });
@@ -118,7 +118,7 @@ try {
 
   await f.locator("button[aria-label='Happy']").click();
   await f.locator("button[aria-label='Thumbs up']").click();
-  check((await f.locator("button[aria-label='Happy']").getAttribute("aria-checked")) === "true" && (await f.locator("button[aria-label='Thumbs up']").getAttribute("aria-checked")) === "true", "the smiley and the thumb picked show as picked");
+  check((await f.locator("button[aria-label='Happy']").getAttribute("aria-checked")) === "true" && (await f.locator("button[aria-label='Thumbs up']").getAttribute("aria-checked")) === "true", "the smiley and the thumb selected show as selected");
   const sumBoxes = f.locator("input[aria-label='Price'], input[aria-label='Quality'], input[aria-label='Support']");
   await sumBoxes.nth(0).fill("50");
   await sumBoxes.nth(1).fill("30");
@@ -139,7 +139,7 @@ try {
   check((await f.locator(".xm").filter({ hasText: "Total" }).textContent())?.includes("40") === true, "products add up their prices");
   check((await f.locator("#pay").textContent())?.includes("40") === true, `the payment charges the products' total: ${await f.locator("#pay").textContent()}`);
   await f.locator("button[role=radio]", { hasText: "$25" }).click();
-  check((await f.locator("button[role=radio]", { hasText: "$25" }).getAttribute("aria-pressed")) === "true", "the amount picked shows as picked");
+  check((await f.locator("button[role=radio]", { hasText: "$25" }).getAttribute("aria-pressed")) === "true", "the amount selected shows as selected");
   await f.locator("input[aria-label='Hours']").fill("1");
   await f.locator("input[aria-label='Minutes']").fill("30");
   await f.locator("input[aria-label='Minutes']").press("Tab");
@@ -150,7 +150,7 @@ try {
   await f.locator(".xpop label", { hasText: "Red" }).click();
   await f.locator(".xpop label", { hasText: "Blue" }).click();
   await f.locator(".xpop button", { hasText: "Done" }).click();
-  check((await f.locator("button[aria-haspopup=listbox]", { hasText: "Red, Blue" }).count()) === 1, "a multi-select dropdown shows what's picked");
+  check((await f.locator("button[aria-haspopup=listbox]", { hasText: "Red, Blue" }).count()) === 1, "a multi-select dropdown shows what's selected");
   // A searchable list of 1,200 cities: typing finds one.
   const cityBtn = f.locator(".bx").filter({ hasNotText: "Red" }).first();
   await cityBtn.click();
@@ -163,7 +163,7 @@ try {
   const subBtn = f.locator(".bx").last();
   await subBtn.click();
   const subOpts = await f.locator(".ls .op").allTextContents();
-  check(subOpts.join("|") === "Option 3|Option 4", `a dependent dropdown shows the options for the category picked: ${subOpts.join("|")}`);
+  check(subOpts.join("|") === "Option 3|Option 4", `a dependent dropdown shows the options for the category selected: ${subOpts.join("|")}`);
   await f.locator(".ls .op", { hasText: "Option 3" }).click();
   // The repeating group, the drawing.
   await f.locator(".gr input").first().fill("Ana");
@@ -198,7 +198,7 @@ try {
   await street.fill("1 Market St");
   await f.locator(".xpop button", { hasText: "San Francisco" }).waitFor({ timeout: 6000 });
   await f.locator(".xpop button", { hasText: "San Francisco" }).click();
-  check((await f.locator("input[aria-label='City']").inputValue()) === "San Francisco" && (await f.locator("input[aria-label='Postcode']").inputValue()) === "94105", "a picked address fills the city and postcode");
+  check((await f.locator("input[aria-label='City']").inputValue()) === "San Francisco" && (await f.locator("input[aria-label='Postcode']").inputValue()) === "94105", "a selected address fills the city and postcode");
   await f.locator("#q_email").fill("ana@acme.com");
   await f.locator("#q_email").press("Tab");
   const rv = (await f.locator("[data-cl-review]").textContent()) ?? "";
@@ -215,7 +215,7 @@ try {
   await f.locator(".cl-code input").fill("000000");
   await f.locator(".cl-code button", { hasText: "Confirm" }).click();
   await f.locator(".cl-code .error").waitFor();
-  check((await f.locator(".cl-code .error").textContent())?.includes("didn't match") === true && !sent.length, "a wrong code is refused and nothing is sent");
+  check((await f.locator(".cl-code .error").textContent())?.includes("is incorrect") === true && !sent.length, "a wrong code is refused and nothing is sent");
   await f.locator(".cl-code input").fill("123456");
   await f.locator(".cl-code button", { hasText: "Confirm" }).click();
   await page.waitForFunction(() => document.querySelector("claritia-form")?.shadowRoot?.querySelector("[data-cl-thanks]:not([hidden])"), null, { timeout: 8000 });
@@ -244,7 +244,7 @@ try {
   // A page timer moves on by itself.
   await page.goto(`${origin}/${TIMED}`);
   await f.locator(".cl-timer").waitFor();
-  check((await f.locator(".cl-timer").textContent())?.startsWith("Time left 0:0") === true, "a timed page shows the time left");
+  check((await f.locator(".cl-timer").textContent())?.startsWith("Time remaining 0:0") === true, "a timed page shows the time left");
   await f.locator("#two").waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false).then((ok) => check(ok, "when the time is up, the next page opens"));
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 } finally {

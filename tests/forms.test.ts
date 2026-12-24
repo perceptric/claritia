@@ -29,10 +29,10 @@ test("a form needs an email field, labels, known types and unique keys", () => {
   assert.match(errs({ ...f, steps: [{ id: "s1", fields: [{ id: "a", key: "email", type: "email", label: "E" }, { id: "b", key: "q.x", type: "script", label: "X" }] }] }).join(), /unknown type/);
   assert.match(
     errs({ ...f, steps: [{ id: "s1", fields: [{ id: "a", key: "email", type: "email", label: "E" }, { id: "b", key: "email", type: "email", label: "E2" }] }] }).join(),
-    /same place|repeated/,
+    /same property|duplicate/,
   );
   assert.match(errs({ ...f, steps: [{ id: "s1", fields: [{ id: "a", key: "email", type: "text", label: "E" }] }] }).join(), /can't be a short answer/);
-  assert.match(errs({ ...f, steps: [{ id: "s1", fields: [{ id: "a", key: "email", type: "email", label: "E" }, { id: "b", key: "drop table", type: "text", label: "X" }] }] }).join(), /bad key/);
+  assert.match(errs({ ...f, steps: [{ id: "s1", fields: [{ id: "a", key: "email", type: "email", label: "E" }, { id: "b", key: "drop table", type: "text", label: "X" }] }] }).join(), /invalid key/);
 });
 
 test("custom field keys must exist in the workspace", () => {
@@ -76,7 +76,7 @@ test("rules: show, hide and require follow the answers, and hidden fields drop o
   const answers = { [email.id]: "ana@acme.com", [allFields(f)[1].id]: "Ana", [allFields(f)[2].id]: "Diaz", [need.id]: "secret" };
   // Hidden by the rule: the answer is dropped, not saved.
   assert.equal(checkAnswers(f, answers).values["q.looking_for"], undefined);
-  assert.equal(checkAnswers(req.form, { ...answers, [size.id]: "1,000+", [need.id]: "" }).errors[need.id], "Fill this in.");
+  assert.equal(checkAnswers(req.form, { ...answers, [size.id]: "1,000+", [need.id]: "" }).errors[need.id], "This field is required.");
   assert.match(errs({ ...f, rules: [{ id: "r1", when: { field: email.id, op: "filled" }, then: { action: "hide", field: email.id } }] }).join(), /own field|can't be hidden/);
 });
 
@@ -86,8 +86,8 @@ test("answers: types, required, choices and step-by-step checks", () => {
   const r = checkAnswers(f, { [name.id]: "Ana Diaz", [email.id]: "nope", [phone.id]: "abc", [company.id]: "" });
   assert.equal(r.errors[email.id], "Enter a valid email.");
   assert.equal(r.errors[phone.id], "Enter a valid phone number.");
-  assert.equal(r.errors[company.id], "Fill this in.");
-  assert.equal(r.errors[msg.id], "Fill this in.");
+  assert.equal(r.errors[company.id], "This field is required.");
+  assert.equal(r.errors[msg.id], "This field is required.");
   const good = checkAnswers(f, { [name.id]: " Ana  Diaz ", [email.id]: "ana@acme.com", [phone.id]: "+1 (415) 555-0132", [company.id]: "Acme", [msg.id]: "Hi" });
   assert.deepEqual(good.errors, {});
   const parts = contactParts(good.values);
@@ -97,7 +97,7 @@ test("answers: types, required, choices and step-by-step checks", () => {
 
   const partner = ok(TEMPLATES.find((t) => t.key === "partner")!.form());
   const type = allFields(partner).find((x) => x.type === "choice")!;
-  assert.equal(checkAnswers(partner, { [type.id]: "Hacker" }).errors[type.id], "Pick from the list.");
+  assert.equal(checkAnswers(partner, { [type.id]: "Hacker" }).errors[type.id], "Select from the list.");
 
   const event = ok(TEMPLATES.find((t) => t.key === "event")!.form());
   const firstStepOnly = checkAnswers(event, { [event.steps[0].fields[0].id]: "a@b.co", [event.steps[0].fields[1].id]: "A B" }, { steps: [0] });
@@ -123,7 +123,7 @@ test("ops: keys follow labels and types, the email stays, a removed field takes 
   assert.equal(keyFor({ type: "text", label: "What's your budget?" }, f), "q.what_s_your_budget");
   assert.equal(keyFor({ type: "email", label: "Other email" }, f), "q.other_email");
   const email = f.steps[0].fields[0];
-  assert.deepEqual(applyOp(f, { op: "remove_field", id: email.id }), { error: "The email field stays, so each answer reaches a contact." });
+  assert.deepEqual(applyOp(f, { op: "remove_field", id: email.id }), { error: "The email field is required to match submissions with contacts." });
   const a = applyOp(f, { op: "add_field", field: { type: "text", label: "Company" } });
   assert.ok("form" in a);
   const company = allFields(a.form)[1];
@@ -134,7 +134,7 @@ test("ops: keys follow labels and types, the email stays, a removed field takes 
   assert.equal(c.form.rules.length, 0);
   // The input form is never changed.
   assert.equal(allFields(a.form).length, 2);
-  assert.equal(describeOp({ op: "update_field", id: company.id, patch: { required: true } }, a.form), "Made Company required");
+  assert.equal(describeOp({ op: "update_field", id: company.id, patch: { required: true } }, a.form), "Set Company as required");
 });
 
 test("strict ops refuse changes that break the form, and allow ones that leave it no worse", () => {
@@ -196,7 +196,7 @@ test("a notice form keeps its wording on legitimate interest; a topic rides only
   assert.deepEqual(r.args.p_consent, { notice: true, wording: "We may email you" });
 });
 
-test("a fill keeps ad click ids and the first touch next to the UTMs, and drops anything else", async () => {
+test("a submission keeps ad click ids and the first touch next to the UTMs, and drops anything else", async () => {
   const { prepareSubmit } = await import("../src/lib/forms/submit.ts");
   const f = ok(emptyForm());
   const r = prepareSubmit(

@@ -18,7 +18,7 @@ const app = createServer((req, res) => {
   if (req.url === "/extension") return res.writeHead(200, { "content-type": "text/html" }).end(page);
   if (req.url === "/api/v1/projects") {
     const ok = req.headers.authorization === `Bearer ${KEY}`;
-    return res.writeHead(ok ? 200 : 401, { "content-type": "application/json" }).end(JSON.stringify(ok ? { projects: [{ id: "p1", name: "Arrowster", environments: [] }] } : { error: "This API key is wrong or was revoked." }));
+    return res.writeHead(ok ? 200 : 401, { "content-type": "application/json" }).end(JSON.stringify(ok ? { projects: [{ id: "p1", name: "Arrowster", environments: [] }] } : { error: "This API key is invalid or was revoked." }));
   }
   res.writeHead(404).end();
 });

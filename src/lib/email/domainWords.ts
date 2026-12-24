@@ -67,7 +67,7 @@ export function removeLine(d: Pick<DomainView, "emails" | "campaigns">): string 
   const n = d.emails.length;
   if (n && d.campaigns) return `${n === 1 ? "1 email" : `${n} emails`} and your campaigns send from it and will stop.`;
   if (n) return `${n === 1 ? "1 email sends" : `${n} emails send`} from it and will stop.`;
-  return d.campaigns ? "Your campaigns send from it and will stop." : "Emails from this domain stop at once.";
+  return d.campaigns ? "Your campaigns send from it and will stop." : "Emails from this domain will stop immediately.";
 }
 
 /**
@@ -77,9 +77,9 @@ export function removeLine(d: Pick<DomainView, "emails" | "campaigns">): string 
 export function domainNote(e: string | null | undefined): string {
   if (!e) return "";
   if (/belongs to Claritia/i.test(e)) return e;
-  if (/couldn't find the (dkim )?records/i.test(e)) return "The records aren't showing yet. DNS changes can take a few hours.";
-  if (/couldn't reach your DNS/i.test(e)) return "Your DNS couldn't be reached just now. It will look again.";
-  return "This domain couldn't be checked just now. It will look again.";
+  if (/couldn't find the (dkim )?records/i.test(e)) return "The records haven't been detected yet. DNS changes can take a few hours.";
+  if (/couldn't reach your DNS/i.test(e)) return "Your DNS couldn't be reached. Verification will retry automatically.";
+  return "This domain couldn't be verified. Verification will retry automatically.";
 }
 
 /** The records as lines to paste or send to someone: type, name and value. */

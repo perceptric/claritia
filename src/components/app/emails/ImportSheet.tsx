@@ -65,21 +65,21 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
   const read = (f: File | undefined) => {
     if (!f) return;
     setError("");
-    if (f.size > (bigOk ? MAX_FILE_BYTES : SMALL_BYTES)) return setError(bigOk ? "That file is over 250 MB. Split it and import each part." : "That file is over 20 MB. Split it and import each part.");
+    if (f.size > (bigOk ? MAX_FILE_BYTES : SMALL_BYTES)) return setError(bigOk ? "This file exceeds 250 MB. Split it and import each part." : "This file exceeds 20 MB. Split it and import each part.");
     const pick = (text: string, whole: boolean) => {
       const csv = parseCsv(text);
       // Only the start of a big file is read here: its last row may be cut short, so it's left out of the examples.
       const shown = whole ? csv : { head: csv.head, rows: csv.rows.slice(0, -1) };
-      if (!shown.head.length || !shown.rows.length) return setError("That file has no rows under its header.");
+      if (!shown.head.length || !shown.rows.length) return setError("This file has no rows below the header.");
       setFile({ name: f.name.slice(0, 200), csv: shown, fields: guessFields(shown.head), size: f.size, rows: whole ? shown.rows.length : null, blob: f });
     };
     if (f.size > SMALL_BYTES) {
-      f.slice(0, HEAD_BYTES).text().then((t) => pick(t, false), () => setError("That file couldn't be read."));
+      f.slice(0, HEAD_BYTES).text().then((t) => pick(t, false), () => setError("This file couldn't be read."));
       return;
     }
     const r = new FileReader();
     r.onload = () => pick(String(r.result ?? ""), true);
-    r.onerror = () => setError("That file couldn't be read.");
+    r.onerror = () => setError("This file couldn't be read.");
     r.readAsText(f);
   };
   const setField = (i: number, f: Field) =>
@@ -104,7 +104,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
       const { error: e } = await db.storage.from("imports").upload(partPath(ws, id, i), f.blob.slice(i * PART_BYTES, (i + 1) * PART_BYTES), { upsert: true, contentType: "text/csv" });
       if (!e) return;
       if (tries > 1) return put(i, tries - 1);
-      throw new Error("The file didn't upload. Check your connection and try again.");
+      throw new Error("The file couldn't be uploaded. Check your connection and try again.");
     };
     setSent({ done: 0, parts });
     await Array.from({ length: parts }, (_, i) => i).reduce(async (prev, i) => {
@@ -125,14 +125,14 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
       const body = mode === "file" && file ? { rows: peopleFrom(file.csv, file.fields), fileName: file.name } : { text };
       const r = await postJson<Result>(session, "/api/emails/import", { workspaceId: ws, listId: list.id, consent, ...body, ...extras });
       const notes = [
-        r.held ? `${n(r.held)} ${r.held === 1 ? "person waits" : "people wait"} for an owner to add them, since they didn't agree to get email.` : "",
-        r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row wasn't an email or was a repeat" : "rows weren't emails or were repeats"}.` : "",
-        r.disposable ? `${n(r.disposable)} throwaway ${r.disposable === 1 ? "address was" : "addresses were"} left out.` : "",
-        r.dead ? `${n(r.dead)} ${r.dead === 1 ? "address was" : "addresses were"} left out: the domain takes no email.` : "",
-        r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} fixed, like gmial.com to gmail.com.` : "",
-        r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a shared inbox" : "are shared inboxes"}, like info@.` : "",
+        r.held ? `${n(r.held)} ${r.held === 1 ? "contact requires" : "contacts require"} owner approval because consent wasn't recorded.` : "",
+        r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row was invalid or a duplicate" : "rows were invalid or duplicates"}.` : "",
+        r.disposable ? `${n(r.disposable)} disposable ${r.disposable === 1 ? "address was" : "addresses were"} excluded.` : "",
+        r.dead ? `${n(r.dead)} ${r.dead === 1 ? "address was" : "addresses were"} excluded: the domain doesn't accept email.` : "",
+        r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} corrected, such as gmial.com to gmail.com.` : "",
+        r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a role-based address" : "are role-based addresses"}, such as info@.` : "",
       ].filter(Boolean);
-      if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(r.added)}`, notes.join(" "));
+      if (notes.length) await tell(r.held ? "Awaiting owner approval" : `Added ${n(r.added)}`, notes.join(" "));
       else toast(`Added ${n(r.added)}`);
       onDone();
     } catch (e) {
@@ -166,14 +166,14 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
             {sent ? (sent.done < sent.parts ? `Uploading ${n(sent.done + 1)} of ${n(sent.parts)}…` : "Starting…") : busy ? "Importing…" : file && mode === "file" && file.rows !== null ? `Import ${n(file.rows)}` : "Import"}
           </Button>
           <Button variant="plain" onClick={() => (setMode(mode === "file" ? "paste" : "file"), setError(""))}>
-            {mode === "file" ? "Paste instead" : "Use a CSV file"}
+            {mode === "file" ? "Paste contacts instead" : "Use a CSV file"}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         {mode === "paste" ? (
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[13px] text-ink shadow-input outline-none" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="Contacts, one per line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[13px] text-ink shadow-input outline-none" />
         ) : !file ? (
           <>
             <button
@@ -190,7 +190,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
             >
               <Upload size={20} className="text-muted" />
               <span className="font-medium text-ink">Drop a CSV file here</span>
-              <span className="text-[13px] text-muted">or click to pick one</span>
+              <span className="text-[13px] text-muted">or select a file</span>
             </button>
             <input ref={input} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => read(e.target.files?.[0])} />
           </>
@@ -201,7 +201,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
               <span className="text-muted tabular-nums">{file.rows !== null ? `${n(file.rows)} rows` : size(file.size)}</span>
               <span className="flex-1" />
               <Button size="sm" variant="plain" onClick={() => setFile(null)}>
-                Pick another file
+                Choose another file
               </Button>
             </div>
             <div className="overflow-x-auto rounded-[10px] bg-card shadow-rest">
@@ -210,7 +210,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
                   <tr className="text-left text-[12px] text-muted">
                     <th className="border-b border-line px-3.5 py-2 font-medium">Column in the file</th>
                     <th className="border-b border-line px-3.5 py-2 font-medium">Example</th>
-                    <th className="border-b border-line px-3.5 py-2 font-medium">Goes to</th>
+                    <th className="border-b border-line px-3.5 py-2 font-medium">Maps to</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -229,17 +229,17 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
           </>
         )}
         <Labeled label="Tags">
-          <Input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="Comma between tags" />
+          <Input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="Separate tags with commas" />
         </Labeled>
         {mode === "file" && file ? (
           <Checkbox on={clearBlank} onChange={setClearBlank}>
-            Blank cells clear fields
+            Overwrite fields with blank values
           </Checkbox>
         ) : null}
         <Checkbox on={consent} onChange={setConsent}>
-          They agreed to get email from us
+          This contact consented to receive email
         </Checkbox>
-        <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
+        <ErrorNote message={error || (mode === "file" && noEmail ? "Select the column that contains email addresses." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
       </div>
     </Wizard>
   );

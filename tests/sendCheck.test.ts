@@ -23,7 +23,7 @@ test("placeholders: brackets with words, never merge tags or numbers", () => {
 
 test("an email whose button has no address yet stops", () => {
   const r = sendCheck(sampleEmail(), "Hello");
-  assert.ok(r.stops.some((s) => /no working link/.test(s)));
+  assert.ok(r.stops.some((s) => /no valid link/.test(s)));
 });
 
 test("a filled email passes; a placeholder in the subject stops it; broken text links stop it", () => {
@@ -31,13 +31,13 @@ test("a filled email passes; a placeholder in the subject stops it; broken text 
   assert.deepEqual(sendCheck(good, "Spring workshop"), { stops: [], warns: [] });
   assert.match(sendCheck(good, "Spring workshop on [date]").stops[0]!, /Fill in \[date\]/);
   const text = doc([{ type: "text", html: `${LONG}<p><a href="https://">here</a></p>` }, { type: "footer" }]);
-  assert.deepEqual(sendCheck(text, "Hi").stops, ["A link in the text goes to a broken address."]);
+  assert.deepEqual(sendCheck(text, "Hi").stops, ["A link in the text has an invalid URL."]);
 });
 
-test("warnings: only pictures, no alt text, merge tags without a fallback", () => {
+test("warnings: only images, no alt text, merge tags without a fallback", () => {
   const pics = doc([{ type: "image", src: "https://acme.com/a.png", alt: "", align: "center" }, { type: "text", html: "<p>Hi {{first_name}}</p>" }, { type: "footer" }]);
   const r = sendCheck(pics, "Look");
   assert.deepEqual(r.stops, []);
   assert.equal(r.warns.length, 3);
-  assert.match(r.warns[0]!, /mostly pictures/);
+  assert.match(r.warns[0]!, /mostly images/);
 });

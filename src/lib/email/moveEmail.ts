@@ -14,8 +14,8 @@ export function moveEmail(o: { domain: string; records: DnsRecord[]; step: 0 | 1
   const link = `${o.base}/emails/domains`;
   const lead =
     o.step === 0
-      ? `Claritia is moving email sending to a new provider. Add these records where ${o.domain}'s DNS is managed. Your emails keep going as they do now, and once the records check out, sending switches over on its own.`
-      : `These records for ${o.domain} aren't in place yet. Your emails keep going as they do now; sending switches over once they check out.`;
+      ? `Claritia is migrating email sending to a new provider. Add these records where ${o.domain}'s DNS is managed. Your emails continue to send as they do now, and sending switches automatically once the records are verified.`
+      : `These records for ${o.domain} haven't been added yet. Your emails continue to send as they do now, and sending switches once the records are verified.`;
   const cell = "padding:8px 10px;border-bottom:1px solid #ececec;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#333;word-break:break-all;vertical-align:top";
   const head = "padding:8px 10px;border-bottom:1px solid #ececec;font:600 12px/1.5 Inter,system-ui,sans-serif;color:#666;text-align:left";
   const rows = list.map((r) => `<tr><td style="${cell}">${esc(r.type)}</td><td style="${cell}">${esc(r.name)}</td><td style="${cell}">${esc(r.value)}</td></tr>`).join("");

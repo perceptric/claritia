@@ -78,7 +78,7 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
               </span>
               <span className="text-[13px] text-muted">
                 {n(c.count)} {c.count === 1 ? "email" : "emails"}
-                {c.edited ? `, edited ${timeAgo(c.edited)}${c.by ? (c.by === me ? " by you" : " by a teammate") : ""}` : ""}
+                {c.edited ? `, edited ${timeAgo(c.edited)}${c.by ? (c.by === me ? " by you" : " by a team member") : ""}` : ""}
               </span>
             </span>
           </a>

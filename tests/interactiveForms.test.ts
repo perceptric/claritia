@@ -54,19 +54,19 @@ test("settings are read as {@name}; a bad name is refused, and a setting not set
 
 test("the checker refuses a formula reading a setting that isn't there, two settings with one name, and a bad number", () => {
   const calc = f({ id: "t", type: "calc", calc: { formula: "{@base} + 1" } });
-  assert.match(errorsOf([calc], {}), /setting that's gone: base/);
-  assert.match(errorsOf([calc], { constants: [{ id: "base", name: "Base", value: 1 }, { id: "base", name: "Base 2", value: 2 }] }), /Two settings are called base/);
+  assert.match(errorsOf([calc], {}), /deleted setting: base/);
+  assert.match(errorsOf([calc], { constants: [{ id: "base", name: "Base", value: 1 }, { id: "base", name: "Base 2", value: 2 }] }), /Two settings are named base/);
   assert.match(errorsOf([calc], { constants: [{ id: "base", name: "Base", value: "lots" }] }), /Base needs a number/);
   assert.equal(errorsOf([calc], { constants: [{ id: "base", name: "Base", value: null }] }), "");
 });
 
-test("results need exactly one default outcome, last, and conditions on real fields", () => {
+test("results need exactly one default outcome at the end, and conditions on real fields", () => {
   const n = f({ id: "n", type: "number" });
-  const ok: Results = { show: "instant", outcomes: [{ id: "big", title: "Big", when: { logic: "all", conds: [{ field: "n", op: "gt", value: "10" }] } }, { id: "rest", title: "Everyone else" }] };
+  const ok: Results = { show: "instant", outcomes: [{ id: "big", title: "Big", when: { logic: "all", conds: [{ field: "n", op: "gt", value: "10" }] } }, { id: "rest", title: "All other answers" }] };
   assert.equal(errorsOf([n], { results: ok }), "");
-  assert.match(errorsOf([n], { results: { outcomes: [ok.outcomes[1], ok.outcomes[0]] } }), /one default outcome, last/);
-  assert.match(errorsOf([n], { results: { outcomes: [ok.outcomes[0]] } }), /one default outcome, last/);
-  assert.match(errorsOf([n], { results: { outcomes: [{ id: "x", title: "X", when: { logic: "all", conds: [{ field: "gone", op: "gt", value: "1" }] } }, ok.outcomes[1]] } }), /field that's gone/);
+  assert.match(errorsOf([n], { results: { outcomes: [ok.outcomes[1], ok.outcomes[0]] } }), /one default outcome at the end/);
+  assert.match(errorsOf([n], { results: { outcomes: [ok.outcomes[0]] } }), /one default outcome at the end/);
+  assert.match(errorsOf([n], { results: { outcomes: [{ id: "x", title: "X", when: { logic: "all", conds: [{ field: "gone", op: "gt", value: "1" }] } }, ok.outcomes[1]] } }), /deleted field/);
   assert.match(errorsOf([n], { results: { outcomes: [] } }), /at least one outcome/);
 });
 
@@ -138,7 +138,7 @@ test("a private setting never reaches the browser, and the server still uses it"
 
 // I04 Readiness assessment: four questions scored 0 to 4; 3, 2, 1, 2 → 50%, Developing ----------------------------
 
-test("I04 readiness: 3, 2, 1, 2 is 50% and Developing; all 4s is 100% and Ready; a hidden answer can't pick a result", () => {
+test("I04 readiness: 3, 2, 1, 2 is 50% and Developing; all 4s is 100% and Ready; a hidden answer can't select a result", () => {
   const q = (id: string) => f({ id, type: "choice", options: [0, 1, 2, 3, 4].map((n) => ({ value: `v${n}`, label: String(n), score: n })) });
   const fm = build([q("a"), q("b"), q("c"), q("d"), f({ id: "score", type: "calc", calc: { formula: "({a} + {b} + {c} + {d}) / 16 * 100", format: "percent" } })], {
     results: {
@@ -209,7 +209,7 @@ test("step 2: the quote's total and outcome are saved from the server's own math
   assert.equal(big.body.result?.outcome?.id, "site");
 });
 
-test("step 2: test fills aren't saved, an older database still takes the fill, and a form with no calcs has no result", async () => {
+test("step 2: test fills aren't saved, an older database still takes the submission, and a form with no calcs has no result", async () => {
   assert.equal((await accept(quote(), { svc: "std", rooms: "20" }, { test: true })).saves.length, 0);
   const old = await accept(quote(), { svc: "std", rooms: "20" }, { missing: true });
   assert.equal(old.body.result?.values["q.total"], 400);
@@ -239,16 +239,16 @@ test("screens, a cover, cards, a slider and result screens are kept; broken ones
   assert.equal(fm.steps[1]!.result, true);
   const cards = fm.steps[0]!.fields.find((x) => x.id === "svc")!;
   assert.equal(cards.cards, true);
-  assert.deepEqual(cards.options, [{ value: "a", label: "A" }, { value: "b", label: "B" }], "a choice keeps its words, never a picture");
+  assert.deepEqual(cards.options, [{ value: "a", label: "A" }, { value: "b", label: "B" }], "a choice keeps its words, never an image");
 
   const errs = (steps: unknown[]) => {
     const r = checkForm({ ...emptyForm(), steps });
     return "errors" in r ? r.errors.join(" ") : "";
   };
-  assert.match(errs([{ id: "s1", fields: [EMAIL, f({ id: "n", type: "number", slider: true })] }]), /lowest and a highest/);
-  assert.match(errs([{ id: "s1", fields: [EMAIL, f({ id: "r", type: "result", result: { kind: "metric", field: "gone" } })] }]), /number that's gone/);
-  assert.match(errs([{ id: "s1", fields: [EMAIL, total, f({ id: "r", type: "result", result: { kind: "meter", field: "total" } })] }]), /top value/);
-  assert.match(errs([{ id: "s1", fields: [EMAIL] }, { id: "s2", result: true, fields: [f({ id: "q", type: "text" })] }]), /results, text and calculations only/);
+  assert.match(errs([{ id: "s1", fields: [EMAIL, f({ id: "n", type: "number", slider: true })] }]), /minimum and a maximum/);
+  assert.match(errs([{ id: "s1", fields: [EMAIL, f({ id: "r", type: "result", result: { kind: "metric", field: "gone" } })] }]), /deleted number/);
+  assert.match(errs([{ id: "s1", fields: [EMAIL, total, f({ id: "r", type: "result", result: { kind: "meter", field: "total" } })] }]), /maximum value/);
+  assert.match(errs([{ id: "s1", fields: [EMAIL] }, { id: "s2", result: true, fields: [f({ id: "q", type: "text" })] }]), /contain only results, text and calculations/);
   assert.match(errs([{ id: "s1", fields: [EMAIL] }, { id: "s2", result: true, fields: [] }]), /no results to show/);
 });
 
@@ -288,7 +288,7 @@ test("builder ops: screens and a cover, settings, results and a result screen, e
   fm = withBlock.form;
   run({ op: "update_step", index: 1, result: true });
   assert.equal(fm.steps[1]!.result, true);
-  run({ op: "set_results", results: { show: "instant", outcomes: [{ id: "big", title: "Big", when: { logic: "all", conds: [{ field: "t", op: "gte", value: "10" }] } }, { id: "everyone", title: "Everyone else" }] } });
+  run({ op: "set_results", results: { show: "instant", outcomes: [{ id: "big", title: "Big", when: { logic: "all", conds: [{ field: "t", op: "gte", value: "10" }] } }, { id: "everyone", title: "All other answers" }] } });
   assert.equal(pickOutcome(fm, { n: "4" })?.id, "big");
   assert.equal(pickOutcome(fm, { n: "1" })?.id, "everyone");
   run({ op: "set_layout", mode: null, cover: null });

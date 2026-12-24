@@ -29,7 +29,7 @@ import {
 
 const KEY = "0123456789abcdef0123456789abcdef";
 const CHROME =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, such as Gecko) Chrome/131.0 Safari/537.36";
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 
 test("Identity opens on Visitors, with Accounts beside it, from its one sidebar item", () => {
@@ -248,7 +248,7 @@ test("a fresh cache answer is free; a stale one asks again", async () => {
   assert.equal(stale.added()!.p_company_name, "Brightline");
 });
 
-test("a database that's down throws for the log; time and fills go to their own calls", async () => {
+test("a database that's down throws for the log; time and submissions go to their own calls", async () => {
   forgetSites();
   await assert.rejects(recordView(fakeDb({ down: true }).db, view(), { moltsetsKey: null, now: NOW }), /db down/);
   const d = fakeDb();

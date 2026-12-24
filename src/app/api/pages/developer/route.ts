@@ -49,13 +49,13 @@ export async function POST(request: Request) {
     if (!to) return Response.json({ error: "Enter a valid email." }, { status: BAD });
     const topic = readTopic(b.topic);
     const hostname = typedHost(typeof b.hostname === "string" ? b.hostname : "");
-    if (topic === "domain" && !hostname) return Response.json({ error: "Enter a domain, like go.acme.com." }, { status: BAD });
-    if (!allowed(`pages-developer:${c.auth.user.id}`, SENDS_A_MINUTE)) return Response.json({ error: "Too many tries. Wait a minute." }, { status: TOO_MANY });
+    if (topic === "domain" && !hostname) return Response.json({ error: "Enter a domain, such as go.acme.com." }, { status: BAD });
+    if (!allowed(`pages-developer:${c.auth.user.id}`, SENDS_A_MINUTE)) return Response.json({ error: "Too many attempts. Wait a minute." }, { status: TOO_MANY });
 
     const ws = await c.db.from("workspaces").select("name").eq("id", c.ws).maybeSingle();
     if (ws.error) throw dbError(ws.error);
     const team = (ws.data as { name: string | null } | null)?.name?.trim() || "Your team";
-    const from = c.auth.user.email ?? "A teammate";
+    const from = c.auth.user.email ?? "A team member";
     const platform = readPlatform(b.platform);
     const slug = topic === "site" ? await pageSlug(c.db, c.ws, b.pageId) : PLACEHOLDER_SLUG;
     const mail = developerEmail({ topic, team, from, origin: appBase(), slug, platform, ...(topic === "domain" ? { domain: { hostname, target: linkTarget() } } : {}) });
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     const err = await systemSend({ from: alertsFrom(), to: [to], subject: mail.subject, html: mail.html, text: mail.text });
     if (err) {
       console.error("[pages/developer] email not sent:", err);
-      return Response.json({ error: "The email didn't send. Try again in a moment." }, { status: NOT_SENT });
+      return Response.json({ error: "The email couldn't be sent. Try again in a moment." }, { status: NOT_SENT });
     }
     // Kept so the team can be told when it's live; a failure here doesn't undo the email.
     const saved = await c.db.from("audit_log").insert({ workspace_id: c.ws, actor: c.auth.user.id, action: AUDIT_ACTION, target: to, data: { topic, platform, slug, hostname: hostname || null, asked_by: c.auth.user.email ?? null } });

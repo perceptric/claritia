@@ -23,7 +23,7 @@ const server = createServer((req, res) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   };
-  if (req.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "This API key is wrong or was revoked." });
+  if (req.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "This API key is invalid or was revoked." });
   const url = new URL(req.url!, "http://x");
   if (req.method === "POST" && url.pathname === "/api/v1/runs") {
     let raw = "";
@@ -157,7 +157,7 @@ test("a missing or wrong key is a usage problem", async () => {
   assert.equal((await cli(["run"], { CLARITIA_API_KEY: "" })).code, EXIT.usage);
   const wrong = await cli(["projects"], { CLARITIA_API_KEY: "clr_" + "b".repeat(40) });
   assert.equal(wrong.code, EXIT.usage);
-  assert.match(wrong.err, /wrong or was revoked/);
+  assert.match(wrong.err, /invalid or was revoked/);
 });
 
 test("a full queue is reported as couldn't run, and a bad request as usage", async () => {

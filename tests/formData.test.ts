@@ -49,7 +49,7 @@ test("defaults: names and email always win, other contact and custom values only
   assert.deepEqual(mergeKeys("q.x"), []);
 });
 
-test("a fill carries a policy for each contact value it answers; two fields on one value take the stricter", () => {
+test("a submission carries a policy for each contact value it answers; two fields on one value take the stricter", () => {
   const form = withFields([
     { id: "n", key: "name", type: "text", label: "Name", required: false },
     { id: "t", key: "title", type: "text", label: "Title", required: false, overwrite: "never" },
@@ -172,7 +172,7 @@ test("a CRM that hangs or is down: the picker gets an error to show, never an ex
   const stop = new AbortController();
   setTimeout(() => stop.abort(), 50);
   const slow = makeCtx({ source: source("hubspot"), creds: KEY, fetcher: hang, sleep: async () => {}, signal: stop.signal });
-  assert.deepEqual(await readProperties(slow), { error: "HubSpot didn't answer in time. Try again." });
+  assert.deepEqual(await readProperties(slow), { error: "HubSpot didn't respond in time. Try again." });
 
   forgetProperties();
   const busy = makeCtx({ source: source("hubspot"), creds: KEY, fetcher: (async () => json({}, 429)) as unknown as typeof fetch, sleep: async () => {} });
@@ -208,16 +208,16 @@ const P = (name: string, kind: CrmProperty["kind"], extra: Partial<CrmProperty> 
 
 test("which fields fit which property, with the reason when one doesn't", () => {
   assert.equal(propertyFit("text", P("a", "text")), null);
-  assert.equal(propertyFit("text", P("a", "number")), "Takes a number");
+  assert.equal(propertyFit("text", P("a", "number")), "Accepts a number");
   assert.equal(propertyFit("dropdown", P("a", "enum")), null);
-  assert.equal(propertyFit("multi", P("a", "enum")), "Takes one of its options");
+  assert.equal(propertyFit("multi", P("a", "enum")), "Accepts one of its options");
   assert.equal(propertyFit("checkbox", P("a", "bool")), null);
-  assert.equal(propertyFit("date", P("a", "bool")), "Takes yes or no");
+  assert.equal(propertyFit("date", P("a", "bool")), "Accepts yes or no");
   assert.equal(propertyFit("number", P("a", "number", { readOnly: true })), "Read-only");
-  assert.equal(propertyFit("heading", P("a", "text")), "Saves nothing");
+  assert.equal(propertyFit("heading", P("a", "text")), "Doesn't save data");
   assert.equal(customFit({ type: "number" }, { type: "number" }), null);
-  assert.equal(customFit({ type: "text" }, { type: "date" }), "Takes a date");
-  assert.equal(customFit({ type: "rating", rating: { scale: 10, style: "stars" } }, { type: "rating" }), "Takes 1 to 5");
+  assert.equal(customFit({ type: "text" }, { type: "date" }), "Accepts a date");
+  assert.equal(customFit({ type: "rating", rating: { scale: 10, style: "stars" } }, { type: "rating" }), "Accepts 1 to 5");
   assert.deepEqual(customKindsFor("multi"), ["multi_select", "text", "long_text"]);
 });
 
@@ -264,7 +264,7 @@ test("the plan: a deleted property, a read-only one and a second field on one pr
     plan.skip.map((s) => [s.property, s.reason]),
     [
       ["gone_prop", "HubSpot no longer has this field."],
-      ["industry_pick", `Two fields link here; the answer to "Industry" went.`],
+      ["industry_pick", `Two fields map to this property. The answer to "Industry" was sent.`],
       ["hs_analytics_source", "It's read-only in HubSpot."],
     ],
   );
@@ -316,7 +316,7 @@ function fakeHubspot(props: string[], start: Record<string, string | null> = {})
 
 const send = (property: string, value: string, policy: "always" | "if_empty" | "never") => ({ property, label: property, value, policy, field: property });
 
-test("sending: always writes; only-if-empty reads first and keeps a value that's there; never fills only a record made just now", async () => {
+test("sending: always writes; only-if-empty reads first and keeps a value that's there; never submissions only a record made just now", async () => {
   const hs = fakeHubspot(["budget", "industry", "tier"], { industry: "Retail", tier: "" });
   const ctx = makeCtx({ source: source("hubspot"), creds: KEY, fetcher: hs.fetcher, sleep: async () => {} });
   const plan = [send("budget", "5000", "always"), send("industry", "software", "if_empty"), send("tier", "gold", "if_empty")];

@@ -24,7 +24,7 @@ const READS: Record<MapType, string[]> = {
 
 /** Why a mapping can't be published, or null (blocking, Section 17): a range question mapped to a whole number, etc. */
 export function mappingProblem(m: Mapping, field: { id: string; type: string; label: string } | undefined): string | null {
-  if (!field) return "The form field is gone";
+  if (!field) return "The form field no longer exists";
   if (!READS[m.type]?.includes(field.type)) return `${field.label} can't fill a ${m.type === "integer" ? "whole number" : m.type} field`;
   return null;
 }

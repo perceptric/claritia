@@ -62,7 +62,7 @@ async function pdPush(ctx: Ctx, changes: PushChange[]): Promise<PushResult[]> {
         continue;
       }
       const made = await pdSend<{ data?: { id?: number } }>(ctx, "POST", "/persons", body);
-      out.push(made.data?.id ? { localId: c.localId, externalId: String(made.data.id) } : { localId: c.localId, error: "Pipedrive didn't take this contact." });
+      out.push(made.data?.id ? { localId: c.localId, externalId: String(made.data.id) } : { localId: c.localId, error: "Pipedrive rejected this contact." });
     } catch (e) {
       out.push({ localId: c.localId, error: String((e as Error).message ?? e).slice(0, 300) });
     }
@@ -239,11 +239,11 @@ async function attioPush(ctx: Ctx, changes: PushChange[]): Promise<PushResult[]>
         continue;
       }
       if (!email) {
-        out.push({ localId: c.localId, error: "Attio needs an email to match the person." });
+        out.push({ localId: c.localId, error: "Attio requires an email to match the contact." });
         continue;
       }
       const d = await ctx.api<{ data?: { id?: { record_id?: string } } }>("https://api.attio.com/v2/objects/people/records?matching_attribute=email_addresses", { method: "PUT", body: JSON.stringify({ data: { values } }) });
-      out.push(d.data?.id?.record_id ? { localId: c.localId, externalId: d.data.id.record_id } : { localId: c.localId, error: "Attio didn't take this contact." });
+      out.push(d.data?.id?.record_id ? { localId: c.localId, externalId: d.data.id.record_id } : { localId: c.localId, error: "Attio rejected this contact." });
     } catch (e) {
       out.push({ localId: c.localId, error: String((e as Error).message ?? e).slice(0, 300) });
     }
@@ -337,7 +337,7 @@ async function closePush(ctx: Ctx, changes: PushChange[]): Promise<PushResult[]>
       }
       const lead = await call<{ contacts?: { id: string }[] }>("/lead/", { method: "POST", body: JSON.stringify({ name: email?.split("@")[1] ?? contact.name, contacts: [contact] }) });
       const made = lead.contacts?.[0]?.id;
-      out.push(made ? { localId: c.localId, externalId: made } : { localId: c.localId, error: "Close didn't take this contact." });
+      out.push(made ? { localId: c.localId, externalId: made } : { localId: c.localId, error: "Close rejected this contact." });
     } catch (e) {
       out.push({ localId: c.localId, error: String((e as Error).message ?? e).slice(0, 300) });
     }

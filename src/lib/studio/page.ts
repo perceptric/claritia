@@ -691,7 +691,7 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
   });
   const ids = Object.fromEntries(questions.map((q) => [q.name, q.id]));
   const a = p.after;
-  const end = a.kind === "page" && a.url ? { kind: "redirect", url: a.url } : { kind: "message", title: "Thanks, we got it." };
+  const end = a.kind === "page" && a.url ? { kind: "redirect", url: a.url } : { kind: "message", title: "Thank you. Your response has been received." };
   const after: PageAfter = { kind: a.kind === "page" ? "page" : "thanks", ...(a.url ? { url: a.url.slice(0, 500) } : {}) };
   return {
     questions,

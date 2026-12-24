@@ -29,7 +29,7 @@ export function readPrivateKey(raw: string): string {
   try {
     createPrivateKey(pem);
   } catch {
-    throw new Error("GITHUB_APP_PRIVATE_KEY is cut off or changed. Make a new private key on GitHub and paste the whole .pem file.");
+    throw new Error("GITHUB_APP_PRIVATE_KEY is cut off or changed. Create a new private key on GitHub and paste the whole .pem file.");
   }
   return pem;
 }

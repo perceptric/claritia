@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const want = Buffer.from(copyKey(id, sid, secret));
   const got = Buffer.from(k);
   if (!same(want, got)) return new Response("Not found.", { status: 404 });
-  if (!allowed(`copy:${clientIp(request)}`, 20)) return new Response("Too many tries.", { status: 429, headers: { "Retry-After": "60" } });
+  if (!allowed(`copy:${clientIp(request)}`, 20)) return new Response("Too many attempts.", { status: 429, headers: { "Retry-After": "60" } });
   const db = serviceClient();
   if (!db) return new Response("Not set up.", { status: 503 });
   const s = await loadFill(db, sid);

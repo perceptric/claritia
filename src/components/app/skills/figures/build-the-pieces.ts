@@ -1,4 +1,4 @@
-// Build the pieces: four of a campaign's pieces lying on one tray: an email (an envelope with its flap), a form (a board
+// Create campaign content: four of a campaign's pieces lying on one tray: an email (an envelope with its flap), a form (a board
 // of fields and a button), a page (a tall thin sheet with a picture and lines) and a post (a square card with a round
 // avatar over its picture). The one under the pointer lifts and turns a little to face you, a dashed footprint left
 // where it lay; the others step back and apart, a beat behind by distance. At rest the email is the bright mark and

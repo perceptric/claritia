@@ -31,7 +31,7 @@ export function KitPage({ k, forms, pages, ws, session, navigate, onClose, onPic
     <Wizard
       name="Starter kits"
       title={k.name}
-      sub={`${forms.length} forms to start with, made in one go.`}
+      sub={`A set of ${forms.length} forms, created together.`}
       onClose={() => !busy && onClose()}
       stage={
         <div data-pages={pages} className="grid w-full content-start gap-4 p-6 [--fc-height:250px] @[1100px]:grid-cols-2">
@@ -42,11 +42,11 @@ export function KitPage({ k, forms, pages, ws, session, navigate, onClose, onPic
       }
       footer={
         <Button onClick={() => void add()} busy={busy}>
-          {busy ? "Making them…" : `Add ${forms.length} forms`}
+          {busy ? "Creating…" : `Add ${forms.length} forms`}
         </Button>
       }
     >
-      <ul aria-label="Forms in it" className="flex flex-col divide-y divide-line rounded-xl bg-card shadow-input">
+      <ul aria-label="Included forms" className="flex flex-col divide-y divide-line rounded-xl bg-card shadow-input">
         {forms.map((t) => (
           <li key={t.id}>
             <button type="button" disabled={busy} onClick={() => onPick(t)} aria-label={`Preview ${t.name}`} className="flex w-full items-center gap-3 px-4 py-3 text-left first:rounded-t-xl hover:bg-hover focus-visible:shadow-focus">

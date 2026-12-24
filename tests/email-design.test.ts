@@ -263,15 +263,15 @@ test("design check: hard-to-read text, alt text, buttons, small text, links, mer
   });
   const notes = checkEmailDesign(system, d, DEFAULT_TOKENS);
   const has = (re: RegExp, id?: string) => notes.some((n) => re.test(n.text) && (id === undefined || n.id === id));
-  assert.ok(has(/hard to read \(/, "h"), "light gray on white");
+  assert.ok(has(/low contrast \(/, "h"), "light gray on white");
   assert.ok(notes.some((n) => n.id === "h" && /dark mode/.test(n.text)), "a variable's dark value on the dark background");
   assert.ok(has(/alt text/, "i"));
-  assert.ok(has(/more than one main button/, "s1"));
+  assert.ok(has(/more than one primary button/, "s1"));
   assert.ok(has(/http:\/\//, "b1"));
-  assert.ok(has(/12px on phones/, "t"));
-  assert.ok(has(/no words/, "t"));
+  assert.ok(has(/12px on mobile/, "t"));
+  assert.ok(has(/no text/, "t"));
   assert.ok(has(/nearly Brand/, "t"));
-  assert.ok(has(/Give \{\{first_name\}\} a fallback/));
+  assert.ok(has(/Add a fallback to \{\{first_name\}\}/));
   assert.ok(notes.some((n) => n.level === "block" && /Footer/.test(n.text)));
   assert.ok(!checkEmailDesign(system, d, DEFAULT_TOKENS, { marketing: false }).some((n) => n.level === "block"));
   // The starting email passes.
@@ -336,7 +336,7 @@ test("a written email reads back, builds small, passes the design check and uses
   assert.deepEqual(readEmailDoc(d), d, "reads back the same");
   const out = compileEmail(brand, d, { tokens: DEFAULT_TOKENS, logo: "https://cdn.test/logo.png" });
   assert.ok(out.size < 40_000, `small (${out.size})`);
-  assert.deepEqual(checkEmailDesign(brand, d, DEFAULT_TOKENS).filter((n) => n.level === "block" || /hard to read|fallback/.test(n.text)), []);
+  assert.deepEqual(checkEmailDesign(brand, d, DEFAULT_TOKENS).filter((n) => n.level === "block" || /low contrast|fallback/.test(n.text)), []);
   for (const [el, parts] of Object.entries(d.styles ?? {}))
     for (const [part, st] of Object.entries(parts ?? {}))
       for (const [prop, v] of Object.entries(st?.base ?? {}))

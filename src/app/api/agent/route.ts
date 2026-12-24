@@ -244,7 +244,7 @@ export async function PATCH(request: Request) {
     typeof b.title === "string"
       ? b.title.replace(/\s+/g, " ").trim().slice(0, TITLE)
       : "";
-  if (!title) return bad("Give the chat a name.");
+  if (!title) return bad("Enter a chat name.");
   const { error } = await c.db
     .from("agent_chats")
     .update({ title })
@@ -390,7 +390,7 @@ export async function POST(request: Request) {
       });
     }
     const message = typeof b.message === "string" ? b.message.trim() : "";
-    if (!message) return bad("Ask something.");
+    if (!message) return bad("Enter a message.");
     const history = chat?.messages ?? [];
     deps.extra = await extraFor(ctx, connected, plan);
     const file = fileOf(b.file);
@@ -399,7 +399,7 @@ export async function POST(request: Request) {
       ? `${message}\n\nAttached file "${file.name}":\n${file.text}`
       : message;
     const out = await agentTurn(deps, { message: asked, history, page: place });
-    const reply = out.reply || (out.pending ? "This needs your OK." : "Done.");
+    const reply = out.reply || (out.pending ? "This requires your approval." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
     // A chat outside any campaign that makes one becomes that campaign's chat, and the page opens it.
     const madePlan = plan ? null : madePlanOf(out.made);

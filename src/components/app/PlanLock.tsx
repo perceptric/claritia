@@ -62,7 +62,7 @@ export function PlanPeek({ feature, owner = true, onUpgrade, quiet = false }: { 
             Upgrade to {plan.name}
           </Button>
         ) : (
-          <p className="mt-1 text-[13px] text-muted">An owner can move the team to {plan.name}.</p>
+          <p className="mt-1 text-[13px] text-muted">A workspace owner can upgrade to {plan.name}.</p>
         )}
       </div>
     </div>
@@ -76,7 +76,7 @@ export function PlanShelf({ plan, interval, owner, busy, onPick }: { plan: PlanI
     return (
       <Panel key={g.plan} className="overflow-hidden">
         <div data-plan-shelf={g.plan} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-3">
-          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">More on {p.name}</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Included in {p.name}</h2>
           <span className="text-[13px] text-muted tabular-nums">${monthlyTotal(p, interval)}/month</span>
           {owner ? (
             <Button className="ml-auto" variant="ghost" size="sm" disabled={!!busy} busy={busy === g.plan} onClick={() => onPick(g.plan)}>
@@ -131,11 +131,11 @@ export function PlanNudge({ sb, ws, role, navigate }: Pick<ViewProps, "sb" | "ws
     } catch {}
   };
   return (
-    <section aria-label={`More on ${name}`} data-plan-nudge={next.plan} className="relative hidden rounded-xl bg-card shadow-rest xl:block">
+    <section aria-label={`Included in ${name}`} data-plan-nudge={next.plan} className="relative hidden rounded-xl bg-card shadow-rest xl:block">
       <button type="button" onClick={() => navigate("settings", "billing", "more=1")} className="press flex w-full items-center gap-2 rounded-xl py-2.5 pr-2 pl-2 text-left hover:bg-paper focus-visible:shadow-focus focus-visible:outline-none">
         <Drawing kind="keys" size={NUDGE_DRAWING} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="pr-5 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink">More on {name}</span>
+          <span className="pr-5 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink">Included in {name}</span>
           <span className="text-[12px] leading-[1.4] break-words text-muted">{peekWords(next.peeks)}</span>
         </span>
       </button>

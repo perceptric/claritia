@@ -51,7 +51,7 @@ test("a subscribe takes an https address and one event; forms only for fill hook
   assert.equal(viaOfKeyName("CI key"), "api");
 });
 
-test("a fill's body: the fill's id, answers by key and by label, the contact and where it came from", () => {
+test("a submission's body: the submission's id, answers by key and by label, the contact and where it came from", () => {
   const b = fillHookBody(fill(), "ws1");
   assert.equal(b.id, `evt_${SUB.replace(/-/g, "")}`);
   assert.equal(b.event, "form.submitted");
@@ -145,14 +145,14 @@ const net = (...list: (Response | Error)[]) => {
 const deps = (fetcher: typeof fetch) => ({ fetcher, resolve, base: "https://app.tryclaritia.com", secret: KEY });
 const timeout = () => Object.assign(new Error("timed out"), { name: "TimeoutError" });
 
-test("flaky: a fill hook that times out twice and then takes it gets one fill, the same bytes each time", async () => {
+test("flaky: a submission hook that times out twice and then takes it gets one submission, the same bytes each time", async () => {
   const db = fakeDb();
   const n = net(timeout(), timeout(), new Response("ok", { status: 200 }));
   assert.ok((await webhookOnce(db.rpc, deps(n.fetcher), DELIVERY, false)).retry);
   assert.ok((await webhookOnce(db.rpc, deps(n.fetcher), DELIVERY, false)).retry);
   assert.deepEqual(await webhookOnce(db.rpc, deps(n.fetcher), DELIVERY, false), {});
   assert.equal(db.row.status, "done");
-  assert.equal(db.reads.filter((f) => f === "hook_fill").length, 1, "the fill is read once, on the first try");
+  assert.equal(db.reads.filter((f) => f === "hook_fill").length, 1, "the submission is read once, on the first try");
   assert.equal(new Set(n.bodies).size, 1, "every try sends the same bytes");
   const sent = JSON.parse(n.bodies[0]!) as { id: string; data: { fill: { answers_by_label: Record<string, string> } } };
   assert.equal(sent.id, `evt_${SUB.replace(/-/g, "")}`);
@@ -172,7 +172,7 @@ test("flaky: an app's hook that answers 410 is removed; a person's is only marke
   assert.equal(own.row.status, "failed");
 });
 
-test("a fill in Spam, past the plan's fills, or deleted never goes out", async () => {
+test("a fill in Spam, past the plan's submissions, or deleted never goes out", async () => {
   for (const held of [{ spam: true }, { over_cap: true }, "gone"] as const) {
     const db = fakeDb({ held });
     const n = net();

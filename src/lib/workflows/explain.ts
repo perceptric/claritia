@@ -21,13 +21,13 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 export function triggerWords(t: Trigger, n: Names = {}): string {
   switch (t.kind) {
     case "form":
-      return `When ${named(t.forms, n.forms, "any form", "a deleted form")} is sent`;
+      return `When ${named(t.forms, n.forms, "any form", "a deleted form")} is submitted`;
     case "routed":
-      return t.result === "unassigned" ? "When no one is found for a lead" : t.result === "routed" ? "When a lead is assigned" : "When a lead is routed";
+      return t.result === "unassigned" ? "When a lead can't be assigned" : t.result === "routed" ? "When a lead is assigned" : "When a lead is routed";
     case "clicked":
-      return `When someone clicks ${named(t.emails, n.emails, "an email", "a deleted email")}`;
+      return `When a contact clicks ${named(t.emails, n.emails, "an email", "a deleted email")}`;
     case "list":
-      return `When someone joins ${named(t.lists, n.lists, "any list", "a deleted list")}`;
+      return `When a contact is added to ${named(t.lists, n.lists, "any list", "a deleted list")}`;
     case "product":
       return `When ${appEvents(t.events).toLowerCase() || "an app event"} comes in`;
     case "event":
@@ -71,22 +71,22 @@ export function triggerDetail(t: Trigger, n: Names = {}): string {
     case "list":
       return named(t.lists, n.lists, "Any list", "A deleted list");
     case "product":
-      return appEvents(t.events) || "No events picked";
+      return appEvents(t.events) || "No events selected";
     case "event":
       return t.name ? (t.where?.length ? `${t.name}, ${t.where.length === 1 ? "1 test" : `${t.where.length} tests`}` : t.name) : "No event named";
   }
 }
 
 /** A card's name, a noun: Email, Delay, Slack message. */
-export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", reply: "Thank-you email", team: "Email your team", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End" };
+export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", reply: "Confirmation email", team: "Team notification", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End" };
 
 /** A card's detail under its name: "See you tomorrow", from owner; 1 day; To owner. */
 export function stepDetail(s: Step, n: Names = {}): string {
   switch (s.kind) {
     case "email":
-      return s.email.subject ? `"${s.email.subject}"${s.from === "owner" ? ", from owner" : ""}` : "No subject yet";
+      return s.email.subject ? `"${s.email.subject}"${s.from === "owner" ? ", from owner" : ""}` : "No subject";
     case "reply":
-      return s.subject.trim() || "No subject yet";
+      return s.subject.trim() || "No subject";
     case "team":
       return s.to.join(", ") || "Add an address";
     case "wait": {
@@ -103,19 +103,19 @@ export function stepDetail(s: Step, n: Names = {}): string {
     case "split":
       return `${s.percent}% and ${100 - s.percent}%`;
     case "route":
-      return "Right person";
+      return "Routing policy";
     case "slack":
       return `To ${s.to === "owner" ? "owner" : (n.people?.[s.to] ?? "a teammate")}`;
     case "webhook":
-      return s.url ? hostOf(s.url) : "No address yet";
+      return s.url ? hostOf(s.url) : "No recipient";
     case "sms":
-      return s.text.trim() ? `"${s.text.trim().split("\n")[0]}"${s.fallback ? ", email if it can't go" : ""}` : "No text yet";
+      return s.text.trim() ? `"${s.text.trim().split("\n")[0]}"${s.fallback ? ", with email as a fallback" : ""}` : "No message";
     case "whatsapp":
-      return s.template ? "Approved template" : "No template yet";
+      return s.template ? "Approved template" : "No template";
     case "event":
-      return s.name.trim() ? `${s.name.trim()}${s.source && n.events?.[s.source] ? ` in ${n.events[s.source]}` : ""}` : "No event yet";
+      return s.name.trim() ? `${s.name.trim()}${s.source && n.events?.[s.source] ? ` in ${n.events[s.source]}` : ""}` : "No event";
     case "chat":
-      return s.target?.name ? `To ${s.target.name}` : s.source ? (n.chats?.[s.source] ? `To ${n.chats[s.source]}` : "To a channel") : "No channel yet";
+      return s.target?.name ? `To ${s.target.name}` : s.source ? (n.chats?.[s.source] ? `To ${n.chats[s.source]}` : "To a channel") : "No channel";
     case "exit":
       return "The automation ends here";
   }
@@ -135,11 +135,11 @@ export function waitWords(s: Extract<Step, { kind: "wait" }>): string {
 export function stepWords(s: Step, n: Names = {}): string {
   switch (s.kind) {
     case "email":
-      return s.email.subject ? `Send "${s.email.subject}"${s.from === "owner" ? " from their owner" : ""}` : "Send an email";
+      return s.email.subject ? `Send "${s.email.subject}"${s.from === "owner" ? " from the contact owner" : ""}` : "Send an email";
     case "reply":
-      return s.subject.trim() ? `Thank them with "${s.subject.trim()}"` : "Thank them by email";
+      return s.subject.trim() ? `Send confirmation email "${s.subject.trim()}"` : "Send a confirmation email";
     case "team":
-      return s.to.length ? `Email ${s.to.join(", ")}` : "Email your team";
+      return s.to.length ? `Email ${s.to.join(", ")}` : "Team notification";
     case "wait":
       return waitWords(s);
     case "wait_until":
@@ -149,9 +149,9 @@ export function stepWords(s: Step, n: Names = {}): string {
     case "split":
       return `Split ${s.percent}% and ${100 - s.percent}%`;
     case "route":
-      return "Find the right person";
+      return "Assign the lead";
     case "slack":
-      return `Slack ${s.to === "owner" ? "their owner" : (n.people?.[s.to] ?? "a teammate")}`;
+      return `Slack ${s.to === "owner" ? "the contact owner" : (n.people?.[s.to] ?? "a teammate")}`;
     case "webhook":
       return s.url ? `Send to ${hostOf(s.url)}` : "Send to a webhook";
     case "sms":
@@ -163,7 +163,7 @@ export function stepWords(s: Step, n: Names = {}): string {
     case "event":
       return "Send an event";
     case "exit":
-      return "End here";
+      return "End workflow";
   }
 }
 
@@ -177,12 +177,12 @@ const hostOf = (u: string) => {
 
 /** Make live's list: what changed between the live version and the draft, as sentences. */
 export function diffWords(live: Body | null, draft: Body, n: Names = {}): string[] {
-  if (!live) return ["Goes live for the first time"];
+  if (!live) return ["First published version"];
   const out: string[] = [];
   if (JSON.stringify(live.trigger) !== JSON.stringify(draft.trigger)) out.push(`Trigger: ${triggerTitle(draft.trigger)}, ${triggerDetail(draft.trigger, n)}`);
   if (JSON.stringify(live.entry) !== JSON.stringify(draft.entry)) out.push(draft.entry.mode === "once" ? "Re-entry: once" : `Re-entry: repeat after ${plural(draft.entry.gapDays, "day")}`);
   if (isTx(live) !== isTx(draft)) out.push(isTx(draft) ? "Transactional: on" : "Transactional: off");
-  else if (isTx(draft) && live.tx?.hide !== draft.tx?.hide) out.push(draft.tx?.hide ? "Hides details after sending" : "Keeps details after sending");
+  else if (isTx(draft) && live.tx?.hide !== draft.tx?.hide) out.push(draft.tx?.hide ? "Hides data after sending" : "Keeps data after sending");
   const before = new Map<string, Step>();
   walk(live.steps, (s) => before.set(s.id, s));
   const after = new Map<string, Step>();
@@ -200,10 +200,10 @@ export function diffWords(live: Body | null, draft: Body, n: Names = {}): string
 
 /** A finished step in History, by its result. */
 export function resultWords(s: Step | null, status: string, result: Record<string, unknown> | null, n: Names = {}): string {
-  const base = s ? stepWords(s, n) : "A step that was removed";
+  const base = s ? stepWords(s, n) : "Deleted step";
   if (status === "skipped") return `${base}: skipped${result?.why ? `, ${String(result.why)}` : ""}`;
-  if (status === "failed") return `${base}: didn't work${result?.error ? `, ${String(result.error)}` : ""}`;
-  if (status === "unknown") return `${base}: no clear answer, not tried again`;
-  if (s?.kind === "branch" || s?.kind === "split" || s?.kind === "wait_until") return `${base}: went ${String(result?.path ?? "on")}`;
+  if (status === "failed") return `${base}: failed${result?.error ? `, ${String(result.error)}` : ""}`;
+  if (status === "unknown") return `${base}: no confirmation received, not retried`;
+  if (s?.kind === "branch" || s?.kind === "split" || s?.kind === "wait_until") return `${base}: took ${String(result?.path ?? "on")}`;
   return base;
 }

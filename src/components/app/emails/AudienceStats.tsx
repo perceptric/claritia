@@ -23,7 +23,7 @@ const LOADING = statLines({ people: 0, subscribed: 0, new_30: 0, new_before: 0, 
 export function NumbersStrip({ stats }: { stats: AudienceStats | null }) {
   const lines = stats ? statLines(stats) : null;
   return (
-    <dl aria-label="Numbers" className="grid grid-cols-2 gap-px border-b border-line bg-line-light lg:grid-cols-4">
+    <dl aria-label="Metrics" className="grid grid-cols-2 gap-px border-b border-line bg-line-light lg:grid-cols-4">
       {(lines ?? LOADING).map((l) => (
         <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3.5 md:px-6">
           <dt className="text-[13px] font-medium text-muted">{l.label}</dt>
@@ -39,7 +39,7 @@ export function NumbersStrip({ stats }: { stats: AudienceStats | null }) {
 export function Stars({ stars, size = STAR_SIZE }: { stars: number | null | undefined; size?: number }) {
   if (stars == null)
     return (
-      <span className="text-faint" aria-label="No emails lately">
+      <span className="text-faint" aria-label="No recent emails">
         –
       </span>
     );
@@ -61,7 +61,7 @@ export function ActivityCounts({ opened, forms }: { opened: number; forms: numbe
         {count(opened)}
       </span>
       {forms > 0 ? (
-        <span title="Forms filled" className="inline-flex items-center gap-1">
+        <span title="Forms submitted" className="inline-flex items-center gap-1">
           <FileText size={14} className="text-muted" />
           {count(forms)}
         </span>

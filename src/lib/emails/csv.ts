@@ -6,7 +6,7 @@ export type Csv = { head: string[]; rows: string[][] };
 export type Field = "email" | "first_name" | "last_name" | "full_name" | "phone" | "title" | "country" | "custom" | "skip";
 export type Person = { email: string; first_name?: string; last_name?: string; phone?: string; title?: string; country?: string; fields?: Record<string, string> };
 
-export const FIELD_LABEL: Record<Field, string> = { email: "Email", first_name: "First name", last_name: "Last name", full_name: "Full name", phone: "Phone", title: "Title", country: "Country", custom: "Custom field", skip: "Leave out" };
+export const FIELD_LABEL: Record<Field, string> = { email: "Email", first_name: "First name", last_name: "Last name", full_name: "Full name", phone: "Phone", title: "Title", country: "Country", custom: "Custom field", skip: "Exclude" };
 export const MAX_ROWS = 5000;
 
 export function parseCsv(raw: string): Csv {

@@ -28,24 +28,24 @@ test("Publish names the questions added, edited and removed", () => {
 test("a new order and a changed setting each get a line", () => {
   const a = field("a", "Name");
   const b = field("b", "Date");
-  assert.deepEqual(texts(form([a, b]), form([b, a])), ["Questions in a new order"]);
+  assert.deepEqual(texts(form([a, b]), form([b, a])), ["Question order"]);
   const paused = form([a], { access: { limit: 40 } } as Partial<Form>);
-  assert.deepEqual(texts(form([a]), paused), ["When the form opens and closes"]);
+  assert.deepEqual(texts(form([a]), paused), ["Availability"]);
 });
 
 test("the emails are the workflow's, so Publish names only the Slack post", () => {
   const a = field("a", "Name");
   const said = (o: object) => form([a], { notify: { on: true, to: [], subject: "", answers: "all", slack: false, ...o } } as unknown as Partial<Form>);
   assert.deepEqual(texts(form([a]), said({ to: ["sam@acme.io"] })), []);
-  assert.deepEqual(texts(form([a]), said({ slack: true })), ["Answers post in Slack"]);
-  assert.deepEqual(texts(said({ slack: true }), form([a])), ["Answers stop posting in Slack"]);
+  assert.deepEqual(texts(form([a]), said({ slack: true })), ["Slack notifications turned on"]);
+  assert.deepEqual(texts(said({ slack: true }), form([a])), ["Slack notifications turned off"]);
 });
 
 test("every question type says what it's for, and answers to other words", () => {
   const types = QGROUPS.flatMap(([, xs]) => xs) as [QType, string][];
   assert.deepEqual(types.filter(([t]) => !QHELP[t]?.trim()).map(([t]) => t), []);
   assert.deepEqual(types.filter(([t]) => QHELP[t].includes("?")).map(([t]) => t), [], "no question marks");
-  assert.ok(typeMatches("yesno", "Yes or no", "fastest"), "a word of its line");
+  assert.ok(typeMatches("yesno", "Yes or no", "two-option"), "a word of its line");
   assert.ok(!typeMatches("email", "Email", "calendar"));
 });
 

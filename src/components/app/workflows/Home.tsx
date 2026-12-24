@@ -172,13 +172,13 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     if (name && name !== it.name) await act(() => rpcFor.rename(it, name));
   };
   const changeId = async (it: Item) => {
-    const slug = (await askText("Change the ID", { initial: it.tx?.slug, ok: "Save", body: "Calls with the old ID stop working." }))?.trim();
+    const slug = (await askText("Change the ID", { initial: it.tx?.slug, ok: "Save", body: "API calls that use the old ID will fail." }))?.trim();
     if (slug && slug !== it.tx?.slug) await act(() => txUpdate(it, { slug }));
   };
   const pause = async (list: Item[], on: boolean) => {
     const one = list.length === 1 ? list[0]! : null;
     const title = one ? `Pause ${one.name}` : `Pause ${plural(list.length, "item", "items")}`;
-    if (on && !(await askConfirm(title, { body: "People in it stay where they are until you resume.", ok: "Pause" }))) return;
+    if (on && !(await askConfirm(title, { body: "Enrolled contacts hold their position until you resume.", ok: "Pause" }))) return;
     await act(() => Promise.all(list.map((it) => rpcFor.pause(it, on))));
   };
   const remove = async (list: Item[]) => {
@@ -186,11 +186,11 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     const title = one ? `Delete ${one.name}` : `Delete ${plural(list.length, "item", "items")}`;
     // An app may still be calling these: say so before they go.
     const called = list.some((it) => it.transactional && it.status === "live");
-    if (!(await askConfirm(title, { body: called ? "Calls from your app that send it stop working." : "Its history goes too.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(title, { body: called ? "API calls that send this email will fail." : "Its run history is also deleted.", ok: "Delete", danger: true }))) return;
     await act(() => Promise.all(list.map(rpcFor.remove)));
   };
   const cancel = async (it: Item) => {
-    if (!(await askConfirm(`Cancel ${it.name}`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
+    if (!(await askConfirm(`Cancel ${it.name}`, { body: "The email returns to draft and won't be sent.", ok: "Cancel sending", danger: true }))) return;
     await act(() => sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: it.id }));
   };
   const sendTest = async (it: Item) => {
@@ -230,15 +230,15 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   ];
 
   const newFolder = async () => {
-    const name = (await askText("Name the folder", { placeholder: "Onboarding", ok: "Create" }))?.trim();
+    const name = (await askText("Folder name", { placeholder: "Onboarding", ok: "Create" }))?.trim();
     if (name) await act(() => sb.rpc("workflow_folder_save", { p_ws: ws.id, p_id: null, p_name: name }));
   };
   const renameFolder = async (f: FolderRow) => {
-    const name = (await askText("Rename the folder", { initial: f.name, ok: "Save" }))?.trim();
+    const name = (await askText("Rename folder", { initial: f.name, ok: "Save" }))?.trim();
     if (name && name !== f.name) await act(() => sb.rpc("workflow_folder_save", { p_ws: ws.id, p_id: f.id, p_name: name }));
   };
   const deleteFolder = async (f: FolderRow) => {
-    const body = items.some((r) => r.folder === f.id) ? "What's in it stays, outside any folder." : undefined;
+    const body = items.some((r) => r.folder === f.id) ? "The folder is deleted. Its contents are kept." : undefined;
     if (!(await askConfirm(`Delete ${f.name}`, { body, ok: "Delete", danger: true }))) return;
     await act(() => sb.rpc("workflow_folder_delete", { p_ws: ws.id, p_id: f.id }));
     if (at) navigate("workflows");
@@ -300,8 +300,8 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         {dialogs}
         <ToolIntro
           drawing="workflow"
-          title="Make your first workflow"
-          lead="Send an email once, or on its own when someone fills a form, joins a list or does something in your app."
+          title="Create your first workflow"
+          lead="Send one-time emails, or automate them when a contact submits a form, joins a list or triggers an event."
           action={
             <>
               {newButton}
@@ -340,7 +340,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
       <tr key={it.key} data-item={it.key} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => openItem(it)}>
         <Td>
           <span onClick={(e) => e.stopPropagation()} className="flex">
-            <Checkbox on={picked.has(it.key)} label={`Pick ${it.name}`} onChange={() => toggle(it.key)} />
+            <Checkbox on={picked.has(it.key)} label={`Select ${it.name}`} onChange={() => toggle(it.key)} />
           </span>
         </Td>
         <Td className="py-2 whitespace-normal">
@@ -391,10 +391,10 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <thead>
           <tr>
             <Th className="w-10">
-              <Checkbox on={allPicked} label="Pick every row shown" onChange={() => setPicked(allPicked ? new Set() : new Set(shown.map((it) => it.key)))} />
+              <Checkbox on={allPicked} label="Select all rows" onChange={() => setPicked(allPicked ? new Set() : new Set(shown.map((it) => it.key)))} />
             </Th>
             <Th>Workflow</Th>
-            <Th>Starts when</Th>
+            <Th>Trigger</Th>
             <Th>Status</Th>
             <Th className="text-right">Emails</Th>
             <Th className="text-right">Sent</Th>
@@ -420,7 +420,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         </Button>
       }
     >
-      {term ? `Nothing fits “${q.trim()}”.` : "None here yet."}
+      {term ? `No results for “${q.trim()}”.` : "No items yet."}
     </Empty>
   );
   const railButton = (key: string, name: string, count: number, menu: React.ReactNode, icon: React.ReactNode) => {

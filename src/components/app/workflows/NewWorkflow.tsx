@@ -24,12 +24,12 @@ export type StartKey = "send" | "tx" | "form" | "list" | "clicked" | "event";
 
 type IconT = (p: { size?: number; className?: string }) => React.ReactNode;
 const STARTS: { key: StartKey; label: string; icon: IconT }[] = [
-  { key: "send", label: "Send once", icon: Send },
+  { key: "send", label: "One-time email", icon: Send },
   { key: "tx", label: "Transactional email", icon: Mail },
-  { key: "form", label: "Form is filled", icon: FormIcon },
-  { key: "list", label: "Joins a list", icon: ListIcon },
-  { key: "clicked", label: "Link is clicked", icon: Cursor },
-  { key: "event", label: "Event from your app", icon: Code },
+  { key: "form", label: "Form submitted", icon: FormIcon },
+  { key: "list", label: "Added to a list", icon: ListIcon },
+  { key: "clicked", label: "Link clicked", icon: Cursor },
+  { key: "event", label: "API event", icon: Code },
 ];
 
 /** The trigger each choice starts with; Send once has none, and a transactional email makes its own (txBody). */
@@ -128,7 +128,7 @@ export function NewWorkflowDialog({
           </Button>
           {onDescribe ? (
             <Button variant="ghost" onClick={() => onDescribe(pick === "tx")} icon={<AiMark size={13} />}>
-              Describe it to Tia
+              Create with Tia
             </Button>
           ) : null}
           <Button variant="ghost" onClick={onTemplates}>

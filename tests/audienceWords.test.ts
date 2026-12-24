@@ -22,9 +22,9 @@ const STARS = Array.from({ length: STARS_MAX }, (_, i) => STARS_MAX - i);
 
 test("the numbers over the table read like the demo", () => {
   assert.deepEqual(statLines(STATS), [
-    { label: "People", value: "2,481", note: "+214 in 30 days", up: true },
-    { label: "Subscribed", value: "2,108", note: "85% of people", up: false },
-    { label: "New in 30 days", value: "214", note: "+18% on the 30 before", up: true },
+    { label: "Contacts", value: "2,481", note: "+214 in 30 days", up: true },
+    { label: "Subscribed", value: "2,108", note: "85% of contacts", up: false },
+    { label: "New in 30 days", value: "214", note: "+18% vs. the previous 30 days", up: true },
     { label: "Unsubscribed", value: "96", note: "12 in 30 days", up: false },
   ]);
 });
@@ -39,9 +39,9 @@ test("no one new, or none the month before, says nothing; fewer say so; no one h
   const gone = statLines({ ...STATS, new_30: 0, new_before: HUNDRED });
   assert.equal(gone[2]!.note, "", "no -100% when no one came this month");
   const fewer = statLines({ ...STATS, new_30: HALF, new_before: HUNDRED });
-  assert.deepEqual([fewer[2]!.note, fewer[2]!.up], ["-50% on the 30 before", false]);
+  assert.deepEqual([fewer[2]!.note, fewer[2]!.up], ["-50% vs. the previous 30 days", false]);
   const same = statLines({ ...STATS, new_30: HUNDRED, new_before: HUNDRED });
-  assert.equal(same[2]!.note, "Same as the 30 before");
+  assert.equal(same[2]!.note, "No change from the previous 30 days");
 });
 
 test("stars as a word, and nothing without stars", () => {
@@ -57,7 +57,7 @@ test("activity lines", () => {
   assert.equal(activityLine({ kind: "joined", text: "Customers" }), "Joined Customers");
   assert.equal(activityLine({ kind: "opened", text: "December update" }), "Opened December update");
   assert.equal(activityLine({ kind: "clicked", text: "December update" }), "Clicked December update");
-  assert.equal(activityLine({ kind: "form", text: "Demo request" }), "Filled Demo request");
+  assert.equal(activityLine({ kind: "form", text: "Demo request" }), "Submitted Demo request");
   assert.equal(activityLine({ kind: "meeting", text: "Intro call" }), "Booked Intro call");
   assert.equal(activityLine({ kind: "unsubscribed", text: "" }), "Unsubscribed");
 });
@@ -70,7 +70,7 @@ test("short dates", () => {
 });
 
 test("every view has its own address, and unknown ones open the table", () => {
-  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Filled a form", "Possible duplicates", "Not engaged in 12 months"]);
+  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Submitted a form", "Possible duplicates", "Not engaged in 12 months"]);
   assert.ok(isReady("filled"));
   assert.ok(!isReady("booked"), "Booked a meeting went with Scheduling");
   assert.ok(!isReady("nope"));

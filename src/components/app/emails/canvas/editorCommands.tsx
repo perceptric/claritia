@@ -39,7 +39,7 @@ export type EditorOptions = {
 /** ⌘K, over the editor. Its list is made as it opens. */
 export function EditorSearch({ options, onClose }: { options: () => EditorOptions; onClose: () => void }) {
   const [commands] = useState(() => editorCommands(options()));
-  return <CommandBar placeholder="Find a block, a part or an action" onClose={onClose} commands={commands} />;
+  return <CommandBar placeholder="Search blocks, elements and actions" onClose={onClose} commands={commands} />;
 }
 
 function editorCommands(o: EditorOptions): Command[] {
@@ -61,12 +61,12 @@ function editorCommands(o: EditorOptions): Command[] {
   };
   if (o.tree) walk(o.tree);
   if (o.emails.length > 1) for (const e of o.emails) add("Emails", { label: e.name, icon: <Mail size={14} />, run: () => o.onEmail(e.id) }, `email:${e.id}`);
-  add("View", { label: "Desktop and phone", icon: <Devices size={14} />, run: () => o.onMode("both") }, "view:both");
+  add("View", { label: "Desktop and mobile", icon: <Devices size={14} />, run: () => o.onMode("both") }, "view:both");
   add("View", { label: "Desktop", icon: <Monitor size={14} />, run: () => o.onMode("desktop") }, "view:desktop");
   add("View", { label: "Phone", icon: <Phone size={14} />, run: () => o.onMode("phone") }, "view:phone");
   if (o.onDark) add("View", { label: "Light or dark", icon: <Moon size={14} />, run: o.onDark }, "view:dark");
   add("View", { label: "Zoom to fit", keys: "⇧1", icon: <Fit size={14} />, run: o.onFit }, "view:fit");
-  for (const a of MAIL_APPS) add("See as", { label: a.label, icon: <Eye size={14} />, run: () => o.onClient(a.id) }, `app:${a.id ?? "none"}`, true);
+  for (const a of MAIL_APPS) add("Preview as", { label: a.label, icon: <Eye size={14} />, run: () => o.onClient(a.id) }, `app:${a.id ?? "none"}`, true);
   add("Panels", { label: "Layers", icon: <Layers size={14} />, run: () => o.onPanel("layers") }, "panel:layers");
   add("Panels", { label: "Insert", keys: "A", icon: <Plus size={14} />, run: () => o.onPanel("insert") }, "panel:insert");
   add("Panels", { label: "Ask Tia", run: () => o.onPanel("tia") }, "panel:tia");

@@ -150,7 +150,7 @@ try {
   await q(`update workspaces set named = true, name = 'Acme', booking_slug = 'acme' where id = $1`, [ws]);
 
   // No pages yet: the first screen with its four ways.
-  await everyView("start", "/pages", "Make your first page");
+  await everyView("start", "/pages", "Create your first page");
 
   // Pages that live in different places.
   const doc = (heading: string) => JSON.stringify({ v: 1, blocks: [{ id: "h1", type: "hero", heading, line: "Join teams who fill their calendar with the right people.", button: "Get started", link: "" }] });
@@ -169,12 +169,12 @@ try {
   const draft = (await q(`insert into landing_pages (workspace_id, name, slug, doc) values ($1, 'Spring launch', 'spring-check', $2::jsonb) returning id`, [ws, doc("Spring is when teams book more")]))[0].id as string;
 
   await everyView("list", "/pages", "Free scheduling audit", async () => {
-    check((await page.getByText("Live on").count()) > 0, "the list has a Live on column");
+    check((await page.getByText("Embedded on").count()) > 0, "the list has a Live on column");
     check((await page.getByText("acme.io/audit").count()) > 0, "the list shows where a page lives");
   });
   await everyView("sites", "/pages/sites", "Website integration", async () => {
     check((await page.getByText("Claritia domain").count()) > 0 && (await page.getByText("Custom domain").count()) > 0, "Publishing shows its three ways");
-    check((await page.getByText("Pages are live at").count()) > 0, "Publishing says where pages are live");
+    check((await page.getByText("Pages are published at").count()) > 0, "Publishing says where pages are live");
   });
 
   // Each sheet, in light and dark: its picture, no page errors and nothing spilling.
@@ -202,7 +202,7 @@ try {
         try {
           await page.getByText("Registered with").waitFor({ timeout: REGISTRAR_WAIT_MS });
         } catch {
-          shown = "not shown (rdap.org didn't answer)";
+          shown = "not shown (rdap.org didn't respond)";
         }
         console.log(`note the registrar row is ${shown} (${theme})`);
       }
@@ -224,7 +224,7 @@ try {
     check((await page.getByText("Custom domain").count()) > 0 && (await page.getByText("Website integration").count()) > 0, `Publish shows its choices (${theme})`);
     check(errors.length === 0, `the Publish page has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
     await shot(`publish-${theme}-1440`);
-    if (await tried(() => page.getByRole("radio", { name: "Website integration" }).click(), `Website integration can be picked (${theme})`)) {
+    if (await tried(() => page.getByRole("radio", { name: "Website integration" }).click(), `Website integration can be selected (${theme})`)) {
       await page.waitForTimeout(SETTLE_MS);
       check((await page.getByText("Embed code").count()) > 0, `Website integration shows its ways (${theme})`);
       await shot(`publish-site-${theme}-1440`);

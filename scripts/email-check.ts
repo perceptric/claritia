@@ -68,7 +68,7 @@ function randomCase(seed: number): { system: DesignSystem; doc: EmailDoc } {
               id: "c1",
               blocks: [
                 { id: "h1", type: "heading", text: "Heading" },
-                { id: "t1", type: "text", html: "<p>Some text</p>" },
+                { id: "t1", type: "text", html: "<p>Text</p>" },
                 { id: "q1", type: "quote", text: "A quote" },
                 { id: "f1", type: "footer", address: "1 Main St" },
               ],

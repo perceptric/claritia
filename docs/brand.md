@@ -227,7 +227,43 @@ dark. `tests/charts.test.ts` fails on a bar built by hand.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.
 
-## 8. Running cost
+## 8. Product language
+
+Claritia speaks in standard, professional product language on every screen, in emails, errors and the API docs.
+
+- **Settings and sections are nouns:** "Availability", "Integrations", "Recipients", "Spam protection". Never a phrase ("Open and close") or a question ("Who gets it").
+- **Buttons are verbs with an object:** "Select list", "Publish form", "Add recipient".
+- **Errors say what happened, then what to do:** "This table no longer exists in Airtable. Select another."
+- **No slang, idioms or chat:** no "pick", "gone", "stuff", "throwaway", "goes to", "hears about".
+- `tests/productWords.test.ts` fails on the words below; `tests/noQuestions.test.ts` on a question mark. Messages raised in the database are worded in `src/lib/dbWords.ts`.
+
+| Use | Not |
+|---|---|
+| Availability | Open and close |
+| Integrations | Your tools |
+| Spam protection | Junk |
+| Consent | Permission |
+| Conversion tracking | Measure your ads |
+| Data management | Your answers |
+| Submissions | Answers, fills |
+| Contacts | People |
+| Team member | Teammate, someone |
+| Select, Single choice, Multiple choice | Pick, Pick one, Pick several |
+| Publish | Go live, Make live |
+| Create | Make |
+| Image | Picture |
+| Appearance, Design | Look |
+| Recipients | Who gets it |
+| Display condition | Who sees it |
+| Assigned to, Destination | Goes to |
+| Exclude | Leave out |
+| Overdue | Late |
+| Blocked by | Waits on |
+| Disposable, invalid | Throwaway, made-up |
+| No longer exists | Is gone |
+| Unassigned, No one | Nobody |
+
+## 9. Running cost
 
 | Item | Beta (50 teams) | Growth (500 teams) |
 | --- | --- | --- |

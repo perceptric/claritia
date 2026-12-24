@@ -810,7 +810,7 @@ export function ErrorNote({
         {ref ? (
           <button
             type="button"
-            title="Copy the ref to send to support"
+            title="Copy the reference ID for support"
             onClick={() => {
               void navigator.clipboard?.writeText(`Ref ${ref}`).catch(() => {});
               setCopied(true);

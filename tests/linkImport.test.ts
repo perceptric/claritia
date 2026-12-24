@@ -82,8 +82,8 @@ test("Typeform: every question kind comes in, in the page's own classes, and pas
   assert.ok(qs.some((q) => q.name === "utm_source"), "hidden fields come in");
   for (const kind of ['data-cl-field="phone"', 'data-cl-field="date"', 'data-cl-field="ranking"', 'data-cl-field="grid"', 'data-cl-field="file"', 'data-cl-scale="10" data-cl-style="numbers" data-cl-zero'])
     assert.ok(r.html.includes(kind), kind);
-  assert.deepEqual(by("Style")?.options.map((o) => o.label), ["Bold", "Calm"], "picture cards come in as a plain list");
-  assert.ok(!r.html.includes("images.typeform.com"), "and leave their pictures behind");
+  assert.deepEqual(by("Style")?.options.map((o) => o.label), ["Bold", "Calm"], "image cards come in as a plain list");
+  assert.ok(!r.html.includes("images.typeform.com"), "and leave their images behind");
   assert.match(r.html, /<section data-cl-cover id="cover"><h1 class="heading">Welcome!<\/h1><p class="text">Takes 2 minutes.<\/p><button class="btn" type="button" data-cl-start>Let&#39;s go|Let's go<\/button>/);
   assert.equal(r.pages, 3, "a question group is its own page");
   assert.match(importTypeform({ title: "x", fields: [{ type: "short_text", title: "Q" }] }).html, /<form data-cl-one>/, "one question at a time, as it was on Typeform");
@@ -92,7 +92,7 @@ test("Typeform: every question kind comes in, in the page's own classes, and pas
   assert.ok(r.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   assert.ok(!r.html.includes("bad name!"));
   const notes = r.notes.join(" ");
-  for (const w of ["Deposit", "Book a call", "2 logic rules", "repeated an earlier answer", "no match"]) assert.ok(notes.includes(w), w);
+  for (const w of ["Deposit", "Book a call", "2 logic rules", "referenced an earlier answer", "no match"]) assert.ok(notes.includes(w), w);
 });
 
 test("Typeform: a form with only a statement still passes as long as it asks something; markdown and recall come out", () => {

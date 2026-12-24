@@ -520,7 +520,7 @@ export function ClientApp({
     {
       id: "theme",
       label: theme === "dark" ? "Light mode" : "Dark mode",
-      group: "Look",
+      group: "Appearance",
       icon: theme === "dark" ? <Sun size={15} /> : <Moon size={15} />,
       run: flip,
     },

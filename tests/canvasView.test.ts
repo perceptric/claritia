@@ -77,7 +77,7 @@ test("only emails near the view load; Back to emails when every email is off scr
   assert.equal(offScreen(boundsOf(rects), { x: 0, y: 5000, z: 1 }, view), true);
 });
 
-test("the toolbar sits above the picked email, stays inside the view, and sticks to the top", () => {
+test("the toolbar sits above the selected email, stays inside the view, and sticks to the top", () => {
   const b = { x: 100, y: 0, r: 700, b: 900 };
   const above = toolbarSpot(b, { x: 0, y: 300, z: 1 }, view, 260);
   assert.deepEqual(above, { x: 400, y: 300 - 36 - 44 });

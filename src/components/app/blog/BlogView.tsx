@@ -118,7 +118,7 @@ const SAVE_MS = 700;
 
 type Member = { id: string; label: string };
 const nameOf = (members: Member[], id: string) =>
-  members.find((m) => m.id === id)?.label ?? "Former teammate";
+  members.find((m) => m.id === id)?.label ?? "Former team member";
 
 export function BlogView({ sb, session, ws, navigate, id }: ViewProps) {
   const posts = useQuery(postsKey(ws.id), () => fetchPosts(session, ws.id));
@@ -184,8 +184,8 @@ export function BlogView({ sb, session, ws, navigate, id }: ViewProps) {
       <Page title="Blog" icon={<BookOpen />}>
         <ToolIntro
           drawing="write"
-          title="Write posts with Tia, publish to your own site"
-          lead="Paste your notes and Tia writes the post in your brand's voice. It goes to WordPress, Webflow, Shopify, HubSpot or Ghost."
+          title="Write with Tia and publish to your website"
+          lead="Turn notes into on-brand posts and publish to WordPress, Webflow, Shopify, HubSpot or Ghost."
           action={
             <Button
               icon={<Plus size={14} />}
@@ -284,7 +284,7 @@ function PostList({
               <Th>{head(<Tag size={13} />, "Tags")}</Th>
               <Th>{head(<CalendarIcon size={13} />, "Publish date")}</Th>
               <Th>{head(<Globe size={13} />, "Published to")}</Th>
-              <Th className="text-right">Words</Th>
+              <Th className="text-right">Word count</Th>
             </tr>
           </thead>
           <tbody>
@@ -535,7 +535,7 @@ function PostEditor({
     if (
       !(await askConfirm("Delete this post", {
         body: post.published
-          ? `The copy in ${CMS_NAME[post.published.cms]} stays.`
+          ? `The published copy in ${CMS_NAME[post.published.cms]} isn't deleted.`
           : undefined,
         ok: "Delete",
         danger: true,
@@ -668,7 +668,7 @@ function PostEditor({
                       )
                     }
                     label="Publish date"
-                    placeholder={post.date ? undefined : "Pick a date"}
+                    placeholder={post.date ? undefined : "Select a date"}
                     plain
                   />
                 </div>
@@ -709,7 +709,7 @@ function PostEditor({
                 docKey={`${post.id}:${docKey}`}
                 onSave={(body) => change({ body }, { body }, true)}
                 people={people}
-                placeholder="Write, or paste your notes for Tia"
+                placeholder="Write, or paste notes for Tia"
               />
             </div>
           </article>
@@ -975,8 +975,8 @@ type Msg =
 type TiaMsg = Extract<Msg, { who: "tia" }>;
 
 const IDEAS = [
-  "Tighten the intro",
-  "Fit the meta description",
+  "Shorten the introduction",
+  "Optimize the meta description",
   "Suggest five titles",
 ];
 
@@ -1154,7 +1154,7 @@ function PostTia({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line-light px-3">
         <AiMark size={15} />
         <span className="flex-1 text-[13px] font-semibold text-ink">Tia</span>
-        <IconButton label="Fold Tia away" onClick={onClose}>
+        <IconButton label="Collapse Tia" onClick={onClose}>
           <X size={14} />
         </IconButton>
       </div>
@@ -1165,13 +1165,12 @@ function PostTia({
             <p className="text-[14px] leading-[1.55] text-ink">
               {empty ? (
                 <>
-                  Paste your notes and I&apos;ll write the post in {brand}
+                  Paste your notes to generate a post in {brand}
                   &apos;s voice.
                 </>
               ) : (
                 <>
-                  Ask me for a change. You&apos;ll see each one before it goes
-                  in.
+                  Request a change. You can review each edit before it&apos;s applied.
                 </>
               )}
             </p>
@@ -1254,7 +1253,7 @@ function PostTia({
           t={chat}
           inputRef={input}
           rows={3}
-          placeholder={empty ? "Paste your notes..." : "Ask for a change..."}
+          placeholder={empty ? "Paste your notes..." : "Describe a change..."}
         />
       </div>
     </aside>
@@ -1264,7 +1263,7 @@ function PostTia({
 const DONE: Record<Exclude<EditState, "open">, string> = {
   applied: "Applied",
   dismissed: "Dismissed",
-  stale: "The post changed since, so this no longer fits",
+  stale: "The post has changed, so this edit no longer applies",
 };
 
 /** A change Tia suggests: the old words struck through, the new ones under them. Nothing changes until Apply. */
@@ -1390,7 +1389,7 @@ function PublishSheet({
   const disconnect = async (kind: CmsKind) => {
     if (
       !(await askConfirm(`Disconnect ${CMS_NAME[kind]}`, {
-        body: "Posts already there stay.",
+        body: "Published posts aren't affected.",
         ok: "Disconnect",
         danger: true,
       }))
@@ -1480,7 +1479,7 @@ function PublishSheet({
             </div>
           ) : (
             <p className="text-[14px] text-ink">
-              Connect your CMS. Tia&apos;s posts go to your own site.
+              Connect your CMS to publish posts to your website.
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">

@@ -11,7 +11,7 @@ import { Popover } from "../../FilterBar";
 import type { ViewMode } from "./boards";
 
 export const MAIL_APPS: { id: Client | null; label: string }[] = [
-  { id: null, label: "As designed" },
+  { id: null, label: "Original" },
   { id: "gmail", label: "Gmail" },
   { id: "apple", label: "Apple Mail" },
   { id: "outlook", label: "Outlook for Windows" },
@@ -20,7 +20,7 @@ export const MAIL_APPS: { id: Client | null; label: string }[] = [
 ];
 const VIEWS = [
   { id: "desktop", label: "Desktop", Icon: Monitor },
-  { id: "both", label: "Desktop and phone", Icon: Devices },
+  { id: "both", label: "Desktop and mobile", Icon: Devices },
   { id: "phone", label: "Phone", Icon: Phone },
 ] as const;
 
@@ -119,7 +119,7 @@ export function TopBar({
         <button type="button" aria-label={dark ? "Light" : "Dark"} aria-pressed={dark} title={dark ? "Show light" : "Show dark"} disabled={!onDark} onClick={onDark} className={icon}>
           {dark ? <Sun size={15} /> : <Moon size={15} />}
         </button>
-        <button type="button" aria-haspopup="menu" aria-label="See as" title="See it as a mail app shows it" onClick={(e) => setApps(apps ? null : e.currentTarget)} className={`flex h-8 items-center gap-1.5 rounded-sm px-2 text-[13px] font-medium hover:bg-hover ${client ? "text-ink shadow-picked" : "text-body hover:text-ink"}`}>
+        <button type="button" aria-haspopup="menu" aria-label="Preview as" title="Preview in an email client" onClick={(e) => setApps(apps ? null : e.currentTarget)} className={`flex h-8 items-center gap-1.5 rounded-sm px-2 text-[13px] font-medium hover:bg-hover ${client ? "text-ink shadow-picked" : "text-body hover:text-ink"}`}>
           <Eye size={14} />
           {client ? MAIL_APPS.find((a) => a.id === client)!.label : null}
           <ChevronDown size={11} className="text-muted" />
@@ -134,7 +134,7 @@ export function TopBar({
       </div>
       {apps ? (
         <Popover anchor={apps} onClose={() => setApps(null)} width={220}>
-          <div role="menu" aria-label="See as" className="flex flex-col p-1" data-canvas-ui="">
+          <div role="menu" aria-label="Preview as" className="flex flex-col p-1" data-canvas-ui="">
             {MAIL_APPS.map((a) => (
               <button
                 key={a.label}

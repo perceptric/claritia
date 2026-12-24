@@ -99,7 +99,7 @@ export function ThreadCard({ comments, me, owner, onReply, onResolve, onDelete }
         {comments.map((c) => (
           <div key={c.id} className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-x-1.5 text-[12px]">
-              <span className="font-medium text-ink">{c.author === me ? "You" : "Teammate"}</span>
+              <span className="font-medium text-ink">{c.author === me ? "You" : "Team member"}</span>
               <span className="text-faint">{timeAgo(c.created_at)}</span>
               {c.author === me || owner ? (
                 <button type="button" onClick={() => onDelete(c)} className="ml-auto inline-flex items-center gap-1 text-muted hover:text-rose">

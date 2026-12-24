@@ -1,4 +1,4 @@
-// Fix low opens: five envelopes lying in a row on a plate, flaps shut. The pointer opens them: the envelope nearest it
+// Improve open rates: five envelopes lying in a row on a plate, flaps shut. The pointer opens them: the envelope nearest it
 // swings its flap all the way back, its neighbours lift theirs part way by how close the pointer is, and an open one
 // shows the letter at its mouth. At rest one envelope is open and its flap is the bright mark. The slider is the reach.
 

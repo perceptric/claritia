@@ -11,13 +11,13 @@ export type Change = { icon: string; text: string };
 const NAMES_SHOWN = 3;
 /** The settings a draft and the live form can differ on, with what each is called on the screen. */
 const SETTINGS: [keyof Form, string, string][] = [
-  ["access", "clock", "When the form opens and closes"],
-  ["spam", "shield", "How junk is kept out"],
-  ["consent", "box", "Permission to email"],
-  ["track", "chart", "Ad and analytics codes"],
-  ["keep", "data", "How long answers are kept"],
-  ["submit", "text", "The words on the send button"],
-  ["share", "link", "How the form's link looks when it's shared"],
+  ["access", "clock", "Availability"],
+  ["spam", "shield", "Spam protection"],
+  ["consent", "box", "Email consent"],
+  ["track", "chart", "Tracking codes"],
+  ["keep", "data", "Data retention"],
+  ["submit", "text", "Submit button text"],
+  ["share", "link", "Link preview"],
 ];
 
 const asked = (form: Form): Field[] => allFields(form).filter((f) => f.type !== "heading" && f.type !== "paragraph" && f.type !== "hidden");
@@ -51,16 +51,16 @@ export function changesOf(live: Form | null, draft: Form): Change[] {
   if (added.length) out.push({ icon: "plus", text: `Added ${names(added)}` });
   if (edited.length) out.push({ icon: "build", text: `Edited ${names(edited)}` });
   if (gone.length) out.push({ icon: "trash", text: `Removed ${names(gone)}` });
-  if (moved) out.push({ icon: "grip", text: "Questions in a new order" });
+  if (moved) out.push({ icon: "grip", text: "Question order" });
   if (live.page && draft.page) {
-    if (live.page.css !== draft.page.css || live.page.brand !== draft.page.brand) out.push({ icon: "palette", text: "The look" });
-    if (!sameJson(live.page.after?.kind ?? "thanks", draft.page.after?.kind ?? "thanks") || (live.page.after?.url ?? "") !== (draft.page.after?.url ?? "")) out.push({ icon: "check", text: "What people see after they send" });
+    if (live.page.css !== draft.page.css || live.page.brand !== draft.page.brand) out.push({ icon: "palette", text: "Design" });
+    if (!sameJson(live.page.after?.kind ?? "thanks", draft.page.after?.kind ?? "thanks") || (live.page.after?.url ?? "") !== (draft.page.after?.url ?? "")) out.push({ icon: "check", text: "After submission" });
     if (!sameJson(Object.keys(live.page.langs ?? {}), Object.keys(draft.page.langs ?? {}))) out.push({ icon: "globe", text: "Languages" });
   }
   // The emails are the form's own workflow's, so only the Slack post is the form's to name.
-  if (inSlack(live) !== inSlack(draft)) out.push({ icon: "bell", text: inSlack(draft) ? "Answers post in Slack" : "Answers stop posting in Slack" });
+  if (inSlack(live) !== inSlack(draft)) out.push({ icon: "bell", text: inSlack(draft) ? "Slack notifications turned on" : "Slack notifications turned off" });
   for (const [key, icon, text] of SETTINGS) if (!sameJson(live[key] ?? null, draft[key] ?? null)) out.push({ icon, text });
   // The page's own words or rules changed, with every question the same.
-  if (!out.length && live.page && draft.page && live.page.html !== draft.page.html) out.push({ icon: "form", text: "The words or rules on your pages" });
+  if (!out.length && live.page && draft.page && live.page.html !== draft.page.html) out.push({ icon: "form", text: "Page text or logic" });
   return out;
 }

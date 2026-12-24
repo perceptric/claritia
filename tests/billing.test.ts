@@ -50,7 +50,7 @@ test("the plan list matches docs/pricing.md", () => {
   assert.equal(planById("nope").id, "trial");
 });
 
-test("totals: one flat price a workspace, every teammate free", () => {
+test("totals: one flat price a workspace, every team member free", () => {
   const pro = planById("pro");
   assert.equal(monthlyTotal(pro, "month"), 149);
   assert.equal(monthlyTotal(pro, "year"), 119);
@@ -95,7 +95,7 @@ test("AI credits: a new form is about 10, a small change 1, unasked work nothing
 
 const PRODUCTS: Products = { "growth:plan": "prod_gp", "pro:plan": "prod_pp", "scale:plan": "prod_sp", "pack:10k": "prod_10", "pack:50k": "prod_50", "pack:100k": "prod_100" };
 
-test("checkout: one plan line, and a line for each pack picked", () => {
+test("checkout: one plan line, and a line for each pack selected", () => {
   const one = linesFor(PRODUCTS, "pro", "month");
   assert.equal(one.length, 1);
   assert.deepEqual([one[0]!.price_data?.unit_amount, one[0]!.price_data?.product, one[0]!.price_data?.recurring?.interval, one[0]!.quantity], [14900, "prod_pp", "month", 1]);

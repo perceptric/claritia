@@ -63,7 +63,7 @@ export async function requireKey(request: Request, o: KeyOpts = {}): Promise<Api
       ? { denied: apiError(type, code, error, { requestId: o.requestId }) }
       : { denied: Response.json({ error }, { status: ERROR_STATUS[type] }) };
   const key = keyFromHeader(request.headers.get("authorization"));
-  if (!key) return deny("authentication_error", "missing_key", "Send an API key as 'Authorization: Bearer clr_...'. Make one in Settings.");
+  if (!key) return deny("authentication_error", "missing_key", "Send an API key as 'Authorization: Bearer clr_...'. Create one in Settings.");
   const sb = serviceClient();
   if (!sb) return deny("api_error", "not_configured", "The server is not set up for API keys.");
   const hash = hashKey(key);
@@ -74,7 +74,7 @@ export async function requireKey(request: Request, o: KeyOpts = {}): Promise<Api
     const row = (data as KeyRow[] | null)?.[0];
     if (!row) {
       keys.delete(hash);
-      return deny("authentication_error", "invalid_key", "This API key is wrong or was revoked.");
+      return deny("authentication_error", "invalid_key", "This API key is invalid or was revoked.");
     }
     if (keys.size >= MAX_KEPT) keys.delete(keys.keys().next().value!);
     kept = {
@@ -91,7 +91,7 @@ export async function requireKey(request: Request, o: KeyOpts = {}): Promise<Api
     };
     keys.set(hash, kept);
   }
-  if (kept.expired) return deny("authentication_error", "key_expired", "This API key has expired. Make a new one in Settings.");
+  if (kept.expired) return deny("authentication_error", "key_expired", "This API key has expired. Create a new one in Settings.");
   return callerOf(sb, kept);
 }
 
@@ -130,7 +130,7 @@ export async function resolveProject(caller: ApiCaller, ref: unknown): Promise<A
   const projects = (data ?? []) as ApiProject[];
   if (ref === undefined || ref === null || ref === "") {
     if (projects.length === 1) return projects[0]!;
-    return { error: projects.length ? `Pick a project: ${projects.map((p) => p.name).join(", ")}.` : "This workspace has no projects yet.", status: 400 };
+    return { error: projects.length ? `Select a project: ${projects.map((p) => p.name).join(", ")}.` : "This workspace has no projects yet.", status: 400 };
   }
   if (typeof ref !== "string") return { error: "The project must be an id or a name.", status: 400 };
   const want = ref.trim().toLowerCase();

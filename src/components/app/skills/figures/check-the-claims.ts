@@ -1,4 +1,4 @@
-// Check the claims: a sheet of six lines with a reading lens held over it, a ring on a handle. The lens follows the
+// Verify claims: a sheet of six lines with a reading lens held over it, a ring on a handle. The lens follows the
 // pointer across the sheet on a spring, and each line seen through it shows its mark at its end: a tick for a claim
 // with a source, a dotted run for one without. At rest the lens sits over the middle lines and the sourced one under
 // its centre is the bright mark. The slider is the size of the lens.

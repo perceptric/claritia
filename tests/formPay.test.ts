@@ -40,7 +40,7 @@ test("a payment a rule hides is never charged, and a shown one is", () => {
   assert.deepEqual(payAmount(fm, { qty: "3", how: "Card now" }), { amount: 3750, currency: "usd" });
 });
 
-test("checkout opens once per fill on the team's account, and a resend gets the same page", async () => {
+test("checkout opens once per submission on the team's account, and a resend gets the same page", async () => {
   const fm = ok([QTY, TOTAL, PAY]);
   const made: unknown[] = [];
   const saved: Record<string, unknown>[] = [];
@@ -66,7 +66,7 @@ test("checkout opens once per fill on the team's account, and a resend gets the 
   assert.equal(returnUrl(undefined, "https://app.example.com/f/f1", false), "https://app.example.com/f/f1?clr_pay=back");
 });
 
-test("the webhook marks a fill paid only for its own workspace's account, and a late expiry never unpays it", async () => {
+test("the webhook marks a submission paid only for its own workspace's account, and a late expiry never unpays it", async () => {
   let payment: Record<string, unknown> = { status: "open" };
   const rpc: Rpc = async (fn, args) => {
     if (fn === "submission_payment") payment = { ...payment, ...(args.p_patch as object) };
@@ -85,7 +85,7 @@ test("the webhook marks a fill paid only for its own workspace's account, and a 
   assert.equal(payment.status, "paid");
 });
 
-test("the PDF copy: a real PDF with every answer, wrapped, and a signature picture", () => {
+test("the PDF copy: a real PDF with every answer, wrapped, and a signature image", () => {
   // A 2x2 RGBA PNG: one black pixel, the rest see-through.
   const rows = Buffer.from([0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const chunk = (type: string, data: Buffer) => {
@@ -108,11 +108,11 @@ test("the PDF copy: a real PDF with every answer, wrapped, and a signature pictu
   assert.ok(text.trimEnd().endsWith("%%EOF"));
   assert.match(text, /\(Waiver \\\(adult\\\)\) Tj/);
   assert.match(text, /\/Subtype \/Image \/Width 2 \/Height 2/);
-  assert.ok((text.match(/\/Type \/Page /g) ?? []).length > 1, "long fills take more pages");
+  assert.ok((text.match(/\/Type \/Page /g) ?? []).length > 1, "long submissions take more pages");
   assert.ok(wrap("word ".repeat(200), 11).length > 3);
 });
 
-test("the copy link's key is the fill's own", () => {
+test("the copy link's key is the submission's own", () => {
   const a = copyKey("f1", "s1", "secret-long-enough");
   assert.equal(a, copyKey("f1", "s1", "secret-long-enough"));
   assert.notEqual(a, copyKey("f1", "s2", "secret-long-enough"));

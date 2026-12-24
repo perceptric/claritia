@@ -32,7 +32,7 @@ export function CheckTag({ check, reason }: { check: string | null; reason: stri
 
 /** The counts of a finished run, as one line. */
 const summary = (r: Run) =>
-  [plural(r.valid, "valid", "valid"), plural(r.risky, "risky", "risky"), plural(r.invalid, "invalid", "invalid"), r.unknown ? `${n(r.unknown)} couldn't be checked` : ""]
+  [plural(r.valid, "valid", "valid"), plural(r.risky, "risky", "risky"), plural(r.invalid, "invalid", "invalid"), r.unknown ? `${n(r.unknown)} couldn't be verified` : ""]
     .filter(Boolean)
     .join(", ");
 
@@ -69,28 +69,28 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
     });
   const clean = (r: Run) =>
     act(async () => {
-      if (!(await askConfirm(`Leave out ${plural(r.invalid, "invalid address", "invalid addresses")}`, { body: "They won't get marketing email from any list.", ok: "Leave out", danger: true }))) return;
+      if (!(await askConfirm(`Exclude ${plural(r.invalid, "invalid address", "invalid addresses")}`, { body: "These contacts won't receive marketing emails from any list.", ok: "Exclude", danger: true }))) return;
       const left = must(await sb.rpc("list_check_clean", { p_ws: ws, p_check: r.id })) as number;
-      toast(`Left out ${n(left)}`);
+      toast(`Excluded ${n(left)}`);
       await last.reload();
       onChanged();
     });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <span className="min-w-0 text-[13px] break-words text-muted">
-        {going ? `Checking ${plural(run!.total, "address", "addresses")}…` : null}
+        {going ? `Verifying ${plural(run!.total, "address", "addresses")}…` : null}
         {run?.status === "done" ? summary(run) : null}
-        {!run ? "Not checked yet" : null}
+        {!run ? "Not verified" : null}
       </span>
       <span className="flex flex-wrap items-center gap-1">
         {owner && run?.status === "done" && run.invalid > 0 && run.cleaned === null ? (
           <Button size="sm" variant="plain" disabled={busy} onClick={() => void clean(run)}>
-            Leave out invalid
+            Exclude invalid addresses
           </Button>
         ) : null}
-        {run?.status === "done" && run.cleaned !== null ? <span className="text-[13px] text-muted">{plural(run.cleaned, "left out", "left out")}</span> : null}
+        {run?.status === "done" && run.cleaned !== null ? <span className="text-[13px] text-muted">{plural(run.cleaned, "excluded", "excluded")}</span> : null}
         <Button size="sm" variant="ghost" disabled={busy || going} busy={busy && !going} onClick={() => void start()}>
-          {run ? "Check again" : "Check list"}
+          {run ? "Check again" : "Verify list"}
         </Button>
       </span>
       <ErrorNote message={error} className="w-full" />

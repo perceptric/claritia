@@ -85,7 +85,7 @@ test("the green line: across a column between blocks, or across the email", () =
   assert.deepEqual(lineFor(geo, { section: 3 }), { x: 0, y: 500, w: 600 });
 });
 
-test("resizing a picture: corners, alignment, limits, snapping and Shift", () => {
+test("resizing an image: corners, alignment, limits, snapping and Shift", () => {
   const o = { w0: 300, corner: "br" as const, align: "left" as const, min: 24, max: 536, zoom: 1, snap: true };
   assert.equal(resizeWidth({ ...o, dx: 40 }).w, 340);
   assert.equal(resizeWidth({ ...o, dx: 40, corner: "bl" }).w, 260, "a left corner grows against the pointer");

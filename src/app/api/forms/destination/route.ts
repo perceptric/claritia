@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; formId?: unknown; id?: unknown; kind?: unknown; sourceId?: unknown; name?: unknown; url?: unknown; rules?: unknown; list?: unknown; tags?: unknown; target?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const kind = b.kind === "source" || b.kind === "slack" || b.kind === "webhook" ? b.kind : null;
-  if (!kind) return bad("Pick where leads go.");
+  if (!kind) return bad("Select a destination.");
   if (typeof b.formId !== "string" || !isUuid(b.formId)) return bad("Form not found.", 404);
   const id = typeof b.id === "string" && isUuid(b.id) ? b.id : null;
   const db = serviceClient();
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   let keep = !!(sealed || !id);
   if (b.rules !== undefined && id && kind === "source") {
     const rules = rulesOf({ rules: b.rules });
-    if (!rules) return bad("Pick what happens when the record exists.");
+    if (!rules) return bad("Select what happens when the record exists.");
     const { data: row } = await db.from("form_destinations").select("config").eq("id", id).eq("form_id", b.formId).maybeSingle();
     if (!row) return bad("Destination not found.", 404);
     config = { ...((row as { config: Record<string, unknown> }).config ?? {}), rules };
@@ -74,9 +74,9 @@ export async function POST(request: Request) {
       cur = (row as { config: Record<string, unknown> }).config ?? {};
     }
     const pick = listOf({ list: b.list, tags: b.tags });
-    if (b.list !== undefined && !pick.list) return bad("Pick a list.");
+    if (b.list !== undefined && !pick.list) return bad("Select a list.");
     const target = b.target !== undefined ? targetOf({ target: b.target }) : null;
-    if (b.target !== undefined && !target) return bad("Pick where rows go.");
+    if (b.target !== undefined && !target) return bad("Select a destination.");
     config = { ...cur, ...(b.list !== undefined ? { list: pick.list } : {}), ...(b.tags !== undefined ? { tags: cleanTags(b.tags) } : {}), ...(target ? { target } : {}) };
     keep = true;
   }

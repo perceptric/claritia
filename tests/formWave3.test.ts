@@ -38,7 +38,7 @@ test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
 });
 
 // Forms rebuilt as a new kind left the list: their questions changed on purpose (docs/diverse-forms-plan.md, steps 3 and 4).
-test("a form split into pages, like every template before wave 3, keeps its questions in the same order", () => {
+test("a form split into pages, such as every template before wave 3, keeps its questions in the same order", () => {
   for (const [id, keys] of Object.entries(keysBefore)) {
     const t = TEMPLATES.find((x) => x.id === id);
     assert.ok(t, `${id} is still in the gallery`);

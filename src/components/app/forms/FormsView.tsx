@@ -127,7 +127,7 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
     ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
     : pill === "live"
       ? { label: "Share", onClick: () => go("share") }
-      : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: askPublish, disabled: !st?.canPublish, problems };
+      : { label: pill === "changed" ? "Publish changes" : "Publish", onClick: askPublish, disabled: !st?.canPublish, problems };
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-card">
       <FormHeader navigate={navigate} name={st?.name || "New form"} onRename={st?.ready ? (n) => control.current?.rename(n) : undefined} state={pill} tab={st?.logic ? "logic" : "build"} onTab={go} tabs={!!st?.formId} logic={!!st?.canLogic} tools={<StudioTools st={st} control={control} />} action={action} actionRef={actionRef} />
@@ -194,7 +194,7 @@ function FormPage(props: ViewProps) {
         {...props}
         onDone={(lost) => {
           data.reload();
-          if (lost.length) void tell("Moved into the Studio", `Not carried over: ${lost.join("; ")}.`);
+          if (lost.length) void tell("Form converted", `Not converted: ${lost.join("; ")}.`);
         }}
       />
     );
@@ -441,7 +441,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const publish = async () => {
     setError("");
     try {
-      if (!(await save())) throw new UserError("The draft didn't save. Try again.");
+      if (!(await save())) throw new UserError("The draft couldn't be saved. Try again.");
       await postJson<{ version: number }>(session, "/api/forms/publish", { workspaceId: ws.id, id: row.id });
       // Publishing a paused form resumes it.
       if (row.status === "paused") must(await sb.rpc("form_set_status", { p_id: row.id, p_status: "live" }));
@@ -449,7 +449,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       reload();
       invalidate(`forms:${ws.id}`);
       invalidate("app_counts");
-      note.show(data.pages ? `Live. ${data.pages} ${data.pages === 1 ? "page updates" : "pages update"} within a minute.` : "Live.");
+      note.show(data.pages ? `Published. ${data.pages} ${data.pages === 1 ? "page updates" : "pages update"} within a minute.` : "Published.");
     } catch (e) {
       setError(errorText(e));
     }
@@ -470,7 +470,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     }
   };
   const remove = async () => {
-    const body = row.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${data.subs.toLocaleString("en-US")} answers stay on your contacts.`;
+    const body = row.status === "draft" ? "This draft has never been published." : `The form is removed from every page where it's embedded. Data from its ${data.subs.toLocaleString("en-US")} submissions stays on your contacts.`;
     if (!(await askConfirm(`Delete ${name}`, { body, ok: "Delete", danger: true }))) return;
     try {
       must(await sb.rpc("form_delete", { p_id: row.id }));
@@ -489,7 +489,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       await save();
       const copy = must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${name} (copy)`.slice(0, 120), p_draft: latest.current, p_brand_kit: kitId, p_kind: row.kind ?? "built" })) as string;
       must(await sb.rpc("form_flow_copy", { p_from: row.id, p_to: copy }));
-      note.show("Duplicated as a draft");
+      note.show("Form duplicated as a draft");
     } catch (e) {
       setError(errorText(e));
     }
@@ -510,7 +510,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const pill: HeaderState = !row.version ? "draft" : row.status === "paused" ? "offline" : changed || studioUnpublished ? "changed" : "live";
   const studioPublish = useCallback(async () => {
     setError("");
-    if (!(await save())) return setError("The draft didn't save. Try again.");
+    if (!(await save())) return setError("The draft couldn't be saved. Try again.");
     const r = await control.current?.publish();
     if (r === "live") {
       await takeServerDraft().catch((e) => setError(errorText(e)));
@@ -588,12 +588,12 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
       : pill === "live"
         ? tab === "share" ? undefined : { label: "Share", onClick: () => pickTab("share") }
-        : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: onPublish, problems };
+        : { label: pill === "changed" ? "Publish changes" : "Publish", onClick: onPublish, problems };
   // A form with only its brand kit changed has nothing else to name.
   const goingChanges = useMemo(() => {
     if (!going) return [];
     const list = changesOf(data.published, going.form);
-    return list.length ? list : [{ icon: "palette", text: "The brand your form wears" }];
+    return list.length ? list : [{ icon: "palette", text: "Form brand" }];
   }, [going, data.published]);
   /** To the spot in the Studio where something is fixed, from whichever tab is open. */
   const goFix = (where: string) => {
@@ -619,7 +619,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         logic={!studio || !!studio.canLogic}
         subs={data.subs}
         tools={(tab === "build" || tab === "logic") && isStudio ? <StudioTools st={studio} control={control} /> : undefined}
-        syncDot={failedWeek ? `${failedWeek} ${failedWeek === 1 ? "lead didn't" : "leads didn't"} reach the CRM` : undefined}
+        syncDot={failedWeek ? `${failedWeek} ${failedWeek === 1 ? "lead failed to sync" : "leads failed to sync"} to the CRM` : undefined}
         more={
           <IconButton label="More" onClick={(e) => setMenu(menu ? null : e.currentTarget)} aria-haspopup="menu" aria-expanded={!!menu}>
             <Ic n="more" />
@@ -634,14 +634,14 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
           width={220}
           onClose={() => setMenu(null)}
           items={[
-            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Check the form (${studio.issues.length})` : "Check the form", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
+            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Form check (${studio.issues.length})` : "Form check", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
             // The form's one menu (the Studio has none of its own): the live form opens in a new tab once it's published.
-            ...(row.version ? [{ icon: "ext", label: "Open the live form", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
+            ...(row.version ? [{ icon: "ext", label: "View live form", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
             ...(isStudio && (tab === "build" || tab === "logic") ? [{ icon: "globe", label: "Languages", disabled: !studio, run: () => control.current?.go("langs") }] : []),
-            { icon: "dup", label: "Make a copy", run: () => void duplicate() },
-            row.status === "paused" ? { icon: "eye", label: "Resume the form", run: () => void setStatus("live") } : { icon: "clock", label: "Pause the form", disabled: !isLive, run: () => void setStatus("paused") },
+            { icon: "dup", label: "Duplicate", run: () => void duplicate() },
+            row.status === "paused" ? { icon: "eye", label: "Resume form", run: () => void setStatus("live") } : { icon: "clock", label: "Pause form", disabled: !isLive, run: () => void setStatus("paused") },
             "hr",
-            { icon: "trash", label: "Delete the form", danger: true, run: () => void remove() },
+            { icon: "trash", label: "Delete form", danger: true, run: () => void remove() },
           ]}
         />
       ) : null}
@@ -651,9 +651,9 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
             <Ic n="warn" s={13} />
           </span>
           <b className="font-semibold text-ink">Not saved</b>
-          <span className="min-w-0 flex-1 text-body">{error || "Your changes are kept here and save when the connection comes back"}</span>
+          <span className="min-w-0 flex-1 text-body">{error || "Your changes are stored on this device and will be saved when the connection is restored"}</span>
           <button type="button" className={GHOST_SM} onClick={() => void save()}>
-            Try now
+            Retry now
           </button>
         </div>
       ) : error || studioMsg ? (
@@ -693,9 +693,9 @@ function PublishDialog({ name, checks, live, onClose, onPublish, onGo, error }: 
   const blocks = checks.some((c) => c.blocks);
   return (
     <Wizard
-      name={live ? "Publish changes" : "Go live"}
-      title={bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}
-      label={live ? "Publish changes" : "Go live"}
+      name={live ? "Publish changes" : "Publish"}
+      title={bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to review` : "Ready to publish"}
+      label={live ? "Publish changes" : "Publish"}
       stage={<BrowserPicture url={typeof window === "undefined" ? "" : window.location.host} title={name} shows="form" />}
       onClose={onClose}
       footer={
@@ -708,7 +708,7 @@ function PublishDialog({ name, checks, live, onClose, onPublish, onGo, error }: 
             setBusy(false);
           }}
         >
-          {bad.length && !blocks ? "Publish anyway" : live ? "Publish changes" : "Go live"}
+          {bad.length && !blocks ? "Publish anyway" : live ? "Publish changes" : "Publish"}
         </Button>
       }
     >
@@ -757,7 +757,7 @@ function StudioTools({ st, control }: { st: StudioState | null; control: React.R
           <Ic n="redo" />
         </IconButton>
       </span>
-      <Button variant="ghost" data-form-preview="" aria-label="Preview" title="Fill it in as a visitor would" className="max-[1400px]:w-[36px] max-[1400px]:px-0" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
+      <Button variant="ghost" data-form-preview="" aria-label="Preview" title="Preview the form as a visitor" className="max-[1400px]:w-[36px] max-[1400px]:px-0" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
         <Ic n="eye" />
         <span className="max-[1400px]:hidden">Preview</span>
       </Button>

@@ -23,7 +23,7 @@ function LogsPage({ sb, session, ws, role, navigate, send }: ViewProps & { send?
   const u = usage.data;
   const why = (
     <Button size="sm" variant="ghost" onClick={() => setLimits(true)}>
-      See why
+      View details
     </Button>
   );
   return (
@@ -31,11 +31,11 @@ function LogsPage({ sb, session, ws, role, navigate, send }: ViewProps & { send?
       <div className="flex h-full min-h-0 min-w-0 flex-col">
         {u?.paused ? (
           <Notice action={why}>
-            <b className="font-medium">Transactional emails are paused.</b> New sends wait.
+            <b className="font-medium">Transactional emails are paused.</b> New emails are held.
           </Notice>
         ) : campaigns.data?.paused ? (
           <Notice action={why}>
-            <b className="font-medium">Campaigns are paused.</b> Transactional emails keep sending.
+            <b className="font-medium">Campaigns are paused.</b> Transactional emails aren&apos;t affected.
           </Notice>
         ) : null}
         <ErrorNote message={emails.error || usage.error} onRetry={() => (emails.reload(), usage.reload())} className="m-4" />

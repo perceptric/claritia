@@ -51,13 +51,13 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
     if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { current: c, previous: p, signups, best_times, top_posts } = q.data;
-    if (empty) return <Empty drawing="dashboards" title="No numbers yet" />;
+    if (empty) return <Empty drawing="dashboards" title="No data yet" />;
     const kpis = [
       { label: "Reach", value: nf(c.reach), delta: change(c.reach, p.reach) },
       { label: "Engagements", value: nf(c.engagements), delta: change(c.engagements, p.engagements) },
       { label: "Engagement rate", value: rate(c.engagement_rate) || "None yet", delta: "" },
       { label: "Posts", value: nf(c.posts), delta: change(c.posts, p.posts) },
-      { label: "Sign-ups from social", value: nf(signups.total), delta: change(signups.total, signups.previous) },
+      { label: "Social sign-ups", value: nf(signups.total), delta: change(signups.total, signups.previous) },
     ];
     const series = daily(days, signups.by_day);
     return (
@@ -67,12 +67,12 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
             <div key={k.label} className="flex min-w-0 flex-col gap-1 border-r border-b border-line-light px-4 py-3.5">
               <span className="text-[12px] break-words text-muted">{k.label}</span>
               <span className="text-[22px] font-semibold tracking-[-0.01em] text-ink tabular-nums">{k.value}</span>
-              {k.delta ? <span className="text-[12px] text-muted tabular-nums">{`${k.delta} vs the ${days} days before`}</span> : null}
+              {k.delta ? <span className="text-[12px] text-muted tabular-nums">{`${k.delta} vs. previous ${days} days`}</span> : null}
             </div>
           ))}
         </div>
-        <section aria-label="Sign-ups from social" className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 shadow-rest">
-          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Sign-ups from social</h2>
+        <section aria-label="Social sign-ups" className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 shadow-rest">
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Social sign-ups</h2>
           <SubscriberChart series={series} period={`the last ${days} days`} summary={`${nf(signups.total)} sign-ups from social in the last ${days} days.`} />
           {signups.by_source.length ? (
             <ul className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 pt-2 text-[13px]">
@@ -97,7 +97,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
                 ))}
               </ol>
             ) : (
-              <p className="text-[13px] text-muted">Shows once a few posts have results.</p>
+              <p className="text-[13px] text-muted">Available once enough posts have results.</p>
             )}
           </section>
           <section aria-label="Top posts" className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl bg-card shadow-rest lg:col-span-2">
@@ -134,7 +134,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
                 </table>
               </div>
             ) : (
-              <p className="px-4 pb-4 text-[13px] text-muted">No posted posts in this time.</p>
+              <p className="px-4 pb-4 text-[13px] text-muted">No posts published in this period.</p>
             )}
           </section>
         </div>
@@ -144,7 +144,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
 
   return (
     <Page title="Analytics" well={!!d && !empty && !noAccounts(accounts)} actions={noAccounts(accounts) ? null : <Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
-      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} drawing="dashboards" title="No numbers yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} drawing="dashboards" title="No data yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }

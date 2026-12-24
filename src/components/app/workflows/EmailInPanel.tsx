@@ -208,7 +208,7 @@ function Bar({ mode, marks, onExec, onLink, onInsert, fields, newField }: { mode
                 }}
                 className="flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-left text-[13px] font-medium text-ink hover:bg-hover"
               >
-                <Plus size={12} /> New detail
+                <Plus size={12} /> New property
               </button>
             ) : null}
           </div>

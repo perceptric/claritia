@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const l = await load(request, url.searchParams.get("workspaceId"), url.searchParams.get("sourceId"));
   if ("denied" in l) return l.denied;
-  if (!l.d.connector.targets) return bad("This tool has nothing to pick.");
+  if (!l.d.connector.targets) return bad("This tool has no available destinations.");
   try {
     return Response.json({ targets: (await l.d.connector.targets(l.d.ctx)).slice(0, 500) }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     }
   }
   if (l.kind === "postgres" || l.kind === "mysql") {
-    if (b.action !== "table" || typeof b.name !== "string") return bad("Name the table.");
+    if (b.action !== "table" || typeof b.name !== "string") return bad("Enter a name for the table.");
     try {
       return Response.json({ target: await prepareTable(l.d.ctx, b.name.slice(0, 200)) });
     } catch (e) {
@@ -83,11 +83,11 @@ export async function POST(request: Request) {
       return bad(why(e), 502);
     }
   }
-  if (l.kind !== "google_sheets") return bad("Pick one from the list.");
+  if (l.kind !== "google_sheets") return bad("Select one from the list.");
   try {
     if (b.action === "create") return Response.json({ target: await createSheet(l.d.ctx, typeof b.name === "string" ? b.name.trim() : "") });
     if (b.action === "link" && typeof b.link === "string") return Response.json({ target: await sheetFromLink(l.d.ctx, b.link.trim().slice(0, 1000)) });
-    return bad("Make a new sheet or paste one's link.");
+    return bad("Create a new sheet or paste a link.");
   } catch (e) {
     return bad(why(e), 502);
   }

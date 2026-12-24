@@ -40,7 +40,7 @@ export function sesDomains(env: NodeJS.ProcessEnv = process.env): OnSes {
   };
 }
 
-const notSet = (what: string) => new SendError(`${what} isn't set up on the server.`, {});
+const notSet = (what: string) => new SendError(`${what} isn't configured on the server.`, {});
 
 /** The send job's sender: SES for the domains on it, Resend for the rest. Null when neither is set up. */
 export function routedSender(o: { resend: Resend | null; ses: Ses | null; onSes: OnSes }): Sender | null {

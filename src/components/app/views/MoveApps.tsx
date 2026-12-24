@@ -25,9 +25,9 @@ type Tool = (typeof MOVE_TOOLS)[number];
 
 /** What a move reads from each tool (src/lib/sources/moves.ts). */
 const READS: Record<Tool["id"], ToolDetail["permissions"]> = {
-  mailchimp: ["See your audiences.", "Read their people, with consent, tags and sign-up dates."],
+  mailchimp: ["View your audiences.", "Read contacts, including consent, tags and sign-up dates."],
   kit: ["Read your subscribers, with consent and sign-up dates.", "Read your tags."],
-  beehiiv: ["See your publications.", "Read their subscribers, with consent, tags and custom fields.", "Read your past issues."],
+  beehiiv: ["View your publications.", "Read subscribers, including consent, tags and custom fields.", "Read your past issues."],
 };
 
 type Pick = { id: string; name: string; kind: "list" | "newsletter"; size: number; done: number; finished: boolean };
@@ -47,7 +47,7 @@ const PERCENT = 100;
 /** Picked lists named in the picture. */
 const SHOWN = 5;
 const num = (n: number) => n.toLocaleString("en-US");
-const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
+const people = (n: number) => `${num(n)} ${n === 1 ? "contact" : "contacts"}`;
 
 export function MoveApps({ sb, session, ws, role }: ViewProps) {
   const owner = role === "owner";
@@ -62,8 +62,8 @@ export function MoveApps({ sb, session, ws, role }: ViewProps) {
   }, [running, reloadMoves]);
 
   return (
-    <section aria-label="Move from another tool" className="flex min-w-0 flex-col gap-3">
-      <p className="text-[14px] text-muted">Consent, tags and sign-up dates come across. People who left stay unsubscribed.</p>
+    <section aria-label="Migrate from another platform" className="flex min-w-0 flex-col gap-3">
+      <p className="text-[14px] text-muted">Consent, tags and sign-up dates are imported. Unsubscribed contacts stay unsubscribed.</p>
       <ul className="flex min-w-0 flex-col gap-3">
         {MOVE_TOOLS.map((t) => (
           <MoveCard
@@ -165,14 +165,14 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
     }
   };
 
-  const badge = live?.status === "running" ? <Badge tone="gray" dot>Moving</Badge> : live?.status === "done" ? <Badge tone="green" dot>Moved</Badge> : live?.status === "failed" ? <Badge tone="red" dot>Stopped</Badge> : source ? <Badge tone="green" dot>Connected</Badge> : null;
+  const badge = live?.status === "running" ? <Badge tone="gray" dot>Importing</Badge> : live?.status === "done" ? <Badge tone="green" dot>Moved</Badge> : live?.status === "failed" ? <Badge tone="red" dot>Stopped</Badge> : source ? <Badge tone="green" dot>Connected</Badge> : null;
   const action = !source ? (
     <Button size="sm" variant="ghost" onClick={() => setStep("connect")} disabled={!owner}>
       Connect
     </Button>
   ) : live?.status === "running" ? null : (
     <Button size="sm" variant="ghost" onClick={() => void find(source.id)} disabled={!owner}>
-      {live?.status === "done" ? "Move again" : "Find lists"}
+      {live?.status === "done" ? "Import again" : "Find lists"}
     </Button>
   );
   const chosen = (found ?? []).filter((f) => picked.has(f.id));
@@ -211,7 +211,7 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
       {step === "pick" ? (
         <Wizard
           name={`Move from ${tool.name}`}
-          title="Choose what to bring over"
+          title="Select data to import"
           step={2}
           of={2}
           stage={<ConnectPicture apps={[{ key: tool.id, logo: <BrandLogo domain={tool.domain} name={tool.name} size={48} />, name: tool.name, line: found ? people(total) : undefined }]} lines={chosen.slice(0, SHOWN).map((f) => f.name)} />}
@@ -249,7 +249,7 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
                 ))}
               </ul>
             ) : found ? (
-              <p className="text-[14px] text-muted">Nothing to move.</p>
+              <p className="text-[14px] text-muted">Nothing to import.</p>
             ) : error ? null : (
               <Loading />
             )}
@@ -263,10 +263,10 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
 
 function Progress({ move, onRetry }: { move: Move; onRetry?: () => void }) {
   const c = move.counts;
-  const summary = [people(c.people ?? 0) + " moved", c.suppressed ? `${num(c.suppressed)} kept unsubscribed` : "", c.issues ? `${num(c.issues)} past issues` : ""].filter(Boolean).join(" · ");
+  const summary = [people(c.people ?? 0) + " moved", c.suppressed ? `${num(c.suppressed)} unsubscribed contacts preserved` : "", c.issues ? `${num(c.issues)} past issues` : ""].filter(Boolean).join(" · ");
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {move.status === "failed" ? <ErrorNote message={move.error ?? "The move stopped."} onRetry={onRetry} /> : null}
+      {move.status === "failed" ? <ErrorNote message={move.error ?? "The import stopped."} onRetry={onRetry} /> : null}
       <ul className="flex min-w-0 flex-col gap-2.5">
         {move.picks.map((p) => {
           const pct = p.finished ? PERCENT : p.size ? Math.min(PERCENT, Math.round((p.done / p.size) * PERCENT)) : 0;

@@ -62,7 +62,7 @@ type ListRow = { id: string; name: string; members: number };
 type HeldImport = { id: string; list_id: string; people: { email: string }[]; created_at: string };
 type ListTab = "overview" | "ads";
 
-const SOURCE_LABEL: Record<string, string> = { form: "Form", import: "Import", manual: "Added by hand", api: "API", hubspot: "HubSpot", salesforce: "Salesforce", omniscient: "Omniscient" };
+const SOURCE_LABEL: Record<string, string> = { form: "Form", import: "Import", manual: "Added manually", api: "API", hubspot: "HubSpot", salesforce: "Salesforce", omniscient: "Omniscient" };
 /** Which columns sort, and by what. */
 const SORTS: Partial<Record<ColKey, SortKey>> = { status: "status", engagement: "stars", check: "check", source: "from", phone: "phone", title: "title", country: "country", added: "added", last_email: "last_email" };
 /** Sorts that start with the most or newest first. */
@@ -77,7 +77,7 @@ const FIELD = "f:";
 const NOT_PEOPLE = new Set<AudienceView>(["imports", "blocked"]);
 
 const n = (x: number) => x.toLocaleString("en-US");
-const peopleWord = (x: number) => `${n(x)} ${x === 1 ? "person" : "people"}`;
+const peopleWord = (x: number) => `${n(x)} ${x === 1 ? "contact" : "contacts"}`;
 const fullName = (p: Person) => [p.first_name, p.last_name].filter(Boolean).join(" ");
 const none = (label: string) => (
   <span className="text-faint" aria-label={label}>
@@ -194,7 +194,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     });
   /** Makes a list and returns it, or null when the name was left empty. */
   const makeList = async (): Promise<ListRow | null> => {
-    const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
+    const name = (await askText("List name", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
     if (!name) return null;
     const lid = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
     refresh();
@@ -222,13 +222,13 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   const rename = () =>
     run(async () => {
       const was = list?.name ?? segment?.name ?? "";
-      const name = await askText(list ? "Rename the list" : "Rename the segment", { picture: "list", initial: was, ok: "Save" });
+      const name = await askText(list ? "Rename list" : "Rename segment", { picture: "list", initial: was, ok: "Save" });
       if (name?.trim() && name.trim() !== was) await renameTo(name);
     });
   const remove = () =>
     run(async () => {
       if (list) {
-        if (!(await askConfirm(`Delete ${list.name}`, { body: "The people stay; only the list goes.", ok: "Delete", danger: true }))) return;
+        if (!(await askConfirm(`Delete ${list.name}`, { body: "The list is deleted. Its contacts are kept.", ok: "Delete", danger: true }))) return;
         must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: list.id }));
       } else if (segment) {
         if (!(await askConfirm(`Delete ${segment.name}`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
@@ -241,7 +241,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     run(async () => {
       const kind = list ? "list" : "segment";
       must(await sb.rpc("audience_set_folder", { p_ws: ws.id, p_kind: kind, p_id: list?.id ?? segment?.id, p_folder: fid }));
-      toast(fid ? "Moved" : "Taken out of the folder");
+      toast(fid ? "Moved" : "Removed from folder");
       refresh();
     });
   const addTo = (lid: string) =>
@@ -267,7 +267,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   /** The list (if one is open) and the tags picked, saved as a segment that opens at once. */
   const saveAsSegment = () =>
     run(async () => {
-      const name = (await askText("Name the segment", { picture: "list", placeholder: "Customers tagged vip", ok: "Save" }))?.trim();
+      const name = (await askText("Segment name", { picture: "list", placeholder: "Customers tagged vip", ok: "Save" }))?.trim();
       if (!name) return;
       const listCond = listId ? [{ kind: "list" as const, op: "is" as const, list: listId }] : [];
       const rule: Rule = { groups: [{ match: "all", exclude: false, conds: [...listCond, ...tagIds.map((tag) => ({ kind: "tag" as const, op: "is" as const, tag }))] }] };
@@ -410,13 +410,13 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   const moreItems: MenuItem[] = [
     { label: "Rename", run: () => void rename() },
     ...folders.filter((f) => f.id !== folderId).map((f) => ({ label: `Move to ${f.name}`, run: () => void moveTo(f.id) })),
-    ...(folderId ? [{ label: "Take out of the folder", run: () => void moveTo(null) }] : []),
+    ...(folderId ? [{ label: "Remove from folder", run: () => void moveTo(null) }] : []),
     { label: list ? "Delete list" : "Delete segment", danger: true, run: () => void remove() },
   ];
   const countWords = count == null ? null : <span className="text-[13px] text-muted tabular-nums">{peopleWord(count)}</span>;
   const addPerson = (
     <Button onClick={() => setSheet({ person: null })}>
-      <Plus size={ICON} /> Add person
+      <Plus size={ICON} /> Add contact
     </Button>
   );
   const actions = (() => {
@@ -436,10 +436,10 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
         <>
           {countWords}
           <ButtonMenu
-            label="Add people"
+            label="Add contacts"
             icon={<Plus size={ICON} />}
             items={[
-              { label: "Add a person", icon: <UserPlus size={ICON} />, run: () => setSheet({ person: null }) },
+              { label: "Add contact", icon: <UserPlus size={ICON} />, run: () => setSheet({ person: null }) },
               { label: "Import CSV", icon: <Upload size={ICON} />, run: () => setImporting(list) },
             ]}
           />
@@ -458,7 +458,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
 
   const heldList =
     role === "owner" && held.data?.length ? (
-      <ul aria-label="Imports waiting for an owner" className="flex flex-col gap-2 px-4 pt-3 pb-1">
+      <ul aria-label="Imports awaiting owner approval" className="flex flex-col gap-2 px-4 pt-3 pb-1">
         {held.data.map((h) => (
           <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-card px-4 py-2.5 shadow-rest">
             <span className="min-w-0 flex-1 text-[13px] break-words text-ink">
@@ -469,7 +469,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
                 Discard
               </Button>
               <Button size="sm" variant="ghost" onClick={() => void answer(h, "add")}>
-                Add them
+                Add statuses
               </Button>
             </span>
           </li>
@@ -613,14 +613,14 @@ function RulesLine({ sb, ws, segment, onTia, onEdit }: { sb: ViewProps["sb"]; ws
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-        {word("People who fit", "lead")}
+        {word("Matching contacts", "lead")}
         {keep.length ? keep.flatMap((g, gi) => [...(gi ? [word("or", `g${gi}`)] : []), ...chips(g, gi)]) : word("everyone", "all")}
-        {leave.length ? word("leaving out", "out") : null}
+        {leave.length ? word("excluding", "out") : null}
         {leave.flatMap((g, gi) => chips(g, gi + keep.length))}
       </div>
       <span className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="ghost" onClick={onTia}>
-          <AiMark size={13} /> Change with Tia
+          <AiMark size={13} /> Edit with Tia
         </Button>
         <Button size="sm" variant="ghost" onClick={onEdit}>
           Edit rules
@@ -707,7 +707,7 @@ function PeopleArea(a: AreaProps) {
   const unpickedTags = a.tags.filter((t) => !tagIds.includes(t.id));
   const toolbar = (
     <div className="flex flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
-      <SearchBox value={a.q} onChange={a.setQ} label="Search people" />
+      <SearchBox value={a.q} onChange={a.setQ} label="Search contacts" />
       {tagIds.map((tid) => (
         <span key={tid} className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-sm pr-1 pl-2.5 text-[13px] font-medium text-ink shadow-[0_0_0_1px_var(--color-brand)]">
           <Hash size={13} />
@@ -742,7 +742,7 @@ function PeopleArea(a: AreaProps) {
 
   const pickedBar = picked.size ? (
     <div className="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-2">
-      <span className="text-[13px] font-medium text-ink tabular-nums">{n(picked.size)} picked</span>
+      <span className="text-[13px] font-medium text-ink tabular-nums">{n(picked.size)} selected</span>
       {otherLists.length ? (
         <Select<string>
           ariaLabel="Add to a list"
@@ -779,7 +779,7 @@ function PeopleArea(a: AreaProps) {
     </div>
   ) : null;
 
-  const emptyLine = (segment && "No one fits this segment yet.") || (list && "No one on this list yet.") || "No one here yet.";
+  const emptyLine = (segment && "No contacts match this segment.") || (list && "No contacts in this list.") || "No contacts yet.";
   const canImport = !segment && !a.ready;
   const nobody = filtered ? (
     <div className="flex flex-1 flex-col justify-center pb-16">
@@ -792,7 +792,7 @@ function PeopleArea(a: AreaProps) {
           </Button>
         }
       >
-        No one in {a.viewName} fits these filters.
+        No contacts in {a.viewName} match these filters.
       </Empty>
     </div>
   ) : (
@@ -800,7 +800,7 @@ function PeopleArea(a: AreaProps) {
       <p className="text-[13px] text-muted">{emptyLine}</p>
       {canImport ? (
         <Button size="sm" variant="ghost" onClick={a.onImport}>
-          <Upload size={13} /> Import people
+          <Upload size={13} /> Import contacts
         </Button>
       ) : null}
     </div>
@@ -812,9 +812,9 @@ function PeopleArea(a: AreaProps) {
         <thead>
           <tr>
             <Th className="w-10">
-              <Checkbox on={all} label="Pick everyone shown" onChange={() => a.setPicked(all ? new Set() : new Set(rows.map((p) => p.id)))} />
+              <Checkbox on={all} label="Select all contacts" onChange={() => a.setPicked(all ? new Set() : new Set(rows.map((p) => p.id)))} />
             </Th>
-            <Th>{head("first", "Person")}</Th>
+            <Th>{head("first", "Contact")}</Th>
             {shown.map((c) => (
               <Th key={c.key}>{head(SORTS[c.key] ?? null, c.label)}</Th>
             ))}
@@ -826,7 +826,7 @@ function PeopleArea(a: AreaProps) {
             return (
               <tr key={p.id} data-person={p.email} onClick={(e) => (onControl(e.target) ? undefined : a.onOpen(p))} className="cursor-pointer transition-colors duration-[120ms] hover:bg-paper">
                 <Td>
-                  <Checkbox on={picked.has(p.id)} label={`Pick ${name || p.email}`} onChange={() => toggle(p.id)} />
+                  <Checkbox on={picked.has(p.id)} label={`Select ${name || p.email}`} onChange={() => toggle(p.id)} />
                 </Td>
                 <Td className="py-2 whitespace-normal">
                   <span className="flex min-w-[200px] items-center gap-2.5">
@@ -837,7 +837,7 @@ function PeopleArea(a: AreaProps) {
                       </button>
                       {name ? <span className="text-[13px] wrap-anywhere text-muted">{p.email}</span> : null}
                     </span>
-                    {isRoleAddress(p.email) ? <Badge>Shared inbox</Badge> : null}
+                    {isRoleAddress(p.email) ? <Badge>Role-based address</Badge> : null}
                   </span>
                 </Td>
                 {shown.map((c) => (

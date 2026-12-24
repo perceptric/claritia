@@ -155,5 +155,5 @@ test("flaky: a fill with no email gets its row; down, rate limited or a table no
   const out = await delivery(() => ({ status: 401, body: { error: { code: "InvalidAuthenticationToken", message: "Access token has expired." } } }));
   assert.equal(out.status, "failed");
   assert.match(out.status === "failed" ? out.error : "", /^Sign in to Excel Online again/);
-  assert.deepEqual(await delivery(() => notFound), { status: "failed", error: "That workbook is gone from OneDrive. Pick another in the form's Sync tab." }, "a deleted workbook isn't tried forever");
+  assert.deepEqual(await delivery(() => notFound), { status: "failed", error: "This workbook no longer exists in OneDrive. Select another in the form's Sync tab." }, "a deleted workbook isn't tried forever");
 });

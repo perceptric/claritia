@@ -10,7 +10,7 @@ const NODES: Node[] = [
   { x: 118, y: 150, logos: ["linkedin", "instagram"], label: "Posts scheduled", path: "M118 170V270Q118 292 140 292H200" },
   { x: 482, y: 150, logos: ["gmail"], label: "Emails sent", path: "M482 170V270Q482 292 460 292H400" },
   { x: 140, y: 470, logos: ["hubspot"], label: "Leads in HubSpot", path: "M140 450V340Q140 318 162 318H200" },
-  { x: 460, y: 470, logos: ["slack"], label: "Team pinged", path: "M460 450V340Q460 318 438 318H400" },
+  { x: 460, y: 470, logos: ["slack"], label: "Team notified", path: "M460 450V340Q460 318 438 318H400" },
   { x: 300, y: 548, logos: ["googlesheets"], label: "Report in Sheets", path: "M300 528V350" },
 ];
 

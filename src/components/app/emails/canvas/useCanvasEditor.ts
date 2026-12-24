@@ -174,7 +174,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
 
   const callSave = async (st: EmailState, name: string): Promise<RpcResult> => {
     const call = sb.rpc("email_draft_save", { p_ws: ws, p_id: st.id, p_name: name, p_subject: st.subject, p_preheader: st.doc.settings.preheader ?? "", p_doc: st.doc, ...(st.rev !== null ? { p_rev: st.rev } : {}) }) as unknown as Promise<RpcResult>;
-    const timeout = new Promise<RpcResult>((res) => window.setTimeout(() => res({ error: { message: "The save timed out." }, status: 0 }), TIMEOUT));
+    const timeout = new Promise<RpcResult>((res) => window.setTimeout(() => res({ error: { message: "Saving timed out." }, status: 0 }), TIMEOUT));
     try {
       return await Promise.race([call, timeout]);
     } catch (e) {
@@ -238,7 +238,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       return { ...x, emails, hist };
     });
     const loserName = losers.map((l) => s.current.emails[l]?.name).filter(Boolean)[0];
-    note(loserName ? `${name} was sent, so the block stayed in ${loserName}.` : "This email was sent. Your last change wasn't saved.");
+    note(loserName ? `${name} was already sent, so the block wasn't moved from ${loserName}.` : "This email was already sent. Your last change wasn't saved.");
   }
 
   /** Someone else saved this email since it was read here: their copy stays, and this one goes (with its undo steps). */
@@ -253,7 +253,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       const hist = { past: x.hist.past.filter((st) => !(id in st.emails)), future: x.hist.future.filter((st) => !(id in st.emails)) };
       return { ...x, emails, failed, hist };
     });
-    note(`Someone else changed ${name}, so it shows their copy.`);
+    note(`Another user updated ${name}. Showing the latest version.`);
     onStaleRef.current?.(id);
   }
 
@@ -286,7 +286,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       const kit = kitsRef.current.find((y) => y.id === kitId);
       const theirs = readSystem(r.design ?? {}, kit ? kitRead(kit).tokens : {});
       commit((x) => ({ ...x, kits: { ...x.kits, [kitId]: { ...(x.kits[kitId] ?? k), system: theirs, rev: r.rev } }, hist: dropKit(x.hist, kitId) }));
-      note("Someone else changed these styles.");
+      note("Another user updated these styles.");
     } else if (r.retry && p.tries < DELAYS.length) {
       const again = { tries: p.tries + 1, timer: 0 };
       kitPending.current.set(kitId, again);
@@ -392,7 +392,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       if (k) nextKits[kitId] = { ...k, system: sys };
     }
     commit((x) => ({ ...x, hist: r.h, emails: nextEmails, kits: nextKits }));
-    if (skipped.length) note(`${skipped[0]} was sent, so it stayed as it is.`);
+    if (skipped.length) note(`${skipped[0]} was already sent and can't be changed.`);
     scheduleOrdered(changes);
     for (const k of Object.keys(r.restore.kits)) scheduleKit(k);
     if (Object.keys(changes).length) onChangeRef.current?.(Object.keys(changes));

@@ -23,7 +23,7 @@ test("drawings kept before the fix get their namespace when shown", () => {
   assert.ok(decodeURIComponent(svgDataUri("<svg></svg>")).includes('xmlns="http://www.w3.org/2000/svg"'));
 });
 
-test("a brand's logo has a backup: its picture first, then its drawing, nothing unsafe", () => {
+test("a brand's logo has a backup: its image first, then its drawing, nothing unsafe", () => {
   const both = logosOf({ id: "k", source_url: null, scan_status: null, logo_url: "https://cdn.acme.com/logo.png", logo_svg: '<svg viewBox="0 0 1 1"></svg>' });
   assert.equal(both.length, 2);
   assert.equal(both[0], "https://cdn.acme.com/logo.png");
@@ -61,17 +61,17 @@ test("an icon and a wordmark in the home link are one logo, joined at their own 
   assert.ok(l.svg!.includes('fill="#e03"') && l.svg!.includes('fill="#222"'), "both the icon and the word");
 });
 
-test("the skip link, a customer wall and another company's picture are never the logo", async () => {
+test("the skip link, a customer wall and another company's image are never the logo", async () => {
   const wall = '<div class="logo-carousel"><div data-framer-name="Sweetgreen logo"><svg viewBox="0 0 80 20"><path d="M0 0h80v20H0z" fill="#0a0"/></svg></div></div>';
   const l = await logoOf('<a href="/"><svg viewBox="0 0 60 25"><path d="M0 0h60v25H0z" fill="#635bff"/></svg></a>', wall);
   assert.ok(l.svg!.includes("#635bff"));
   const pic = await logoOf('<nav><a href="/pricing">Pricing</a></nav>', '<img src="https://cdn.acmecms.com/microsoftLogo.svg" alt="Microsoft">');
-  assert.equal(pic.src, null, "a picture on the site's own image host named for someone else");
+  assert.equal(pic.src, null, "an image on the site's own image host named for someone else");
   const own = await logoOf('<nav><a href="/pricing">Pricing</a></nav>', '<img src="/img/acme-logo.png" alt="">');
   assert.equal(own.src, "https://www.acme.com/img/acme-logo.png");
 });
 
-test("a picture in the home link is the logo; a wordmark followed by a small-screen icon keeps the wordmark", async () => {
+test("an image in the home link is the logo; a wordmark followed by a small-screen icon keeps the wordmark", async () => {
   assert.equal((await logoOf('<a href="https://www.acme.com/"><img src="/brand.svg" alt="Home"></a>')).src, "https://www.acme.com/brand.svg");
   const l = await logoOf('<a href="/home"><svg viewBox="0 0 96 16"><path d="M0 0h96v16H0z" fill="#111"/></svg><svg viewBox="0 0 20 20"><path d="M0 0h20v20H0z" fill="#111"/></svg></a>');
   assert.match(l.svg!, /viewBox="0 0 96 16"/);

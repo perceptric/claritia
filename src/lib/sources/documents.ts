@@ -108,7 +108,7 @@ export const googleDocs: Connector = {
     try {
       tpl = await ctx.api<GDoc>(`${DOCS}/${encodeURIComponent(target.id)}`);
     } catch (e) {
-      if (status(e) === 404) throw refusal("The template doc is gone. Paste another one in the form's Sync tab.");
+      if (status(e) === 404) throw refusal("The template document no longer exists. Paste another one in the form's Sync tab.");
       throw e;
     }
     const missing = new Set<string>();
@@ -170,7 +170,7 @@ export const docusign: Connector = {
     return (d.envelopeTemplates ?? []).map((t) => ({ id: t.templateId, name: t.name }));
   },
   async document(ctx, target, fill, o) {
-    if (!fill.email) throw refusal("This fill has no email to send the document to.");
+    if (!fill.email) throw refusal("This submission has no email to send the document to.");
     const base = await dsBase(ctx);
     if (o.retry) {
       const from = new Date(Date.parse(fill.at) - 86_400_000).toISOString();
@@ -182,7 +182,7 @@ export const docusign: Connector = {
     try {
       roles = await ctx.api(`${base}/templates/${encodeURIComponent(target.id)}/recipients`);
     } catch (e) {
-      if (status(e) === 404) throw refusal("The DocuSign template is gone. Pick another one in the form's Sync tab.");
+      if (status(e) === 404) throw refusal("The DocuSign template no longer exists. Select another one in the form's Sync tab.");
       throw e;
     }
     const roleName = roles.signers?.[0]?.roleName;
@@ -197,7 +197,7 @@ export const docusign: Connector = {
         customFields: { textCustomFields: [{ name: "claritia_fill", value: fill.id, show: "false" }] },
       }),
     });
-    if (!made.envelopeId) throw new UserError("DocuSign didn't make the envelope.");
+    if (!made.envelopeId) throw new UserError("DocuSign didn't create the envelope.");
     return { externalId: made.envelopeId, url: dsLink(made.envelopeId) };
   },
   defaults: { contact: {} },
@@ -224,7 +224,7 @@ export const pandadoc: Connector = {
     return (d.results ?? []).map((t) => ({ id: t.id, name: t.name }));
   },
   async document(ctx, target, fill) {
-    if (!fill.email) throw refusal("This fill has no email to send the document to.");
+    if (!fill.email) throw refusal("This submission has no email to send the document to.");
     // This fill's document, made on an earlier try, by its metadata.
     const found = (await pd<{ results?: { id: string; status: string }[] }>(ctx, `/documents?metadata_claritia_fill=${encodeURIComponent(fill.id)}&count=1`)).results?.[0];
     let id = found?.id;
@@ -234,7 +234,7 @@ export const pandadoc: Connector = {
       try {
         roles = await pd(ctx, `/templates/${encodeURIComponent(target.id)}/details`);
       } catch (e) {
-        if (status(e) === 404) throw refusal("The PandaDoc template is gone. Pick another one in the form's Sync tab.");
+        if (status(e) === 404) throw refusal("The PandaDoc template no longer exists. Select another one in the form's Sync tab.");
         throw e;
       }
       const [first, ...rest] = (fill.name ?? "").split(" ");
@@ -253,7 +253,7 @@ export const pandadoc: Connector = {
     }
     if (st === "document.uploaded") {
       st = (await pd<{ status: string }>(ctx, `/documents/${id}`)).status;
-      if (st === "document.uploaded") return { wait: PD_WAIT_S, reason: "PandaDoc is still making the document." };
+      if (st === "document.uploaded") return { wait: PD_WAIT_S, reason: "PandaDoc is still creating the document." };
     }
     if (st === "document.draft") await pd(ctx, `/documents/${id}/send`, { method: "POST", body: JSON.stringify({ silent: false }) });
     return { externalId: id!, url: pdLink(id!) };

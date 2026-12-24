@@ -67,7 +67,7 @@ test("the page stands apart from the shell, and the open link from both", () => 
     assert.notEqual(t.shell, t.card, `${theme}: shell and page`);
     assert.notEqual(t.paper, t.card, `${theme}: a report's well and its cards`);
     assert.notEqual(t.tile, t.shell, `${theme}: the open link`);
-    assert.notEqual(t.tile, t["paper-deep"], `${theme}: a picked segment`);
+    assert.notEqual(t.tile, t["paper-deep"], `${theme}: a selected segment`);
   }
 });
 

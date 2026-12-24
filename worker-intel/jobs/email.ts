@@ -60,7 +60,7 @@ export async function mailboxRound(rpc: Rpc, ws: string, batch: Claimed[], rende
     }
     const v = await viaMailbox(rpc, ws, user, (address) => mailboxRaw(out, address), { fetcher: o.fetcher, tell });
     if (v.kind === "none") rest.push(m);
-    else if (v.kind === "full") results.push({ id: m.id, outcome: "wait", providerId: null, error: "The mailbox reached today's limit; it goes when there's room.", delayS: v.waitS });
+    else if (v.kind === "full") results.push({ id: m.id, outcome: "wait", providerId: null, error: "The mailbox reached today's limit. The email will be sent when capacity is available.", delayS: v.waitS });
     else if (v.out.status === "sent") results.push({ id: m.id, outcome: "ok", providerId: v.out.id, error: null });
     // A 5xx or 429 wasn't taken: tried again, alone. No answer may have gone: never sent again.
     else results.push({ id: m.id, outcome: v.out.status === "retry" ? "retry" : v.out.status === "unknown" ? "unknown" : "failed", providerId: null, error: v.out.error, delayS: v.out.status === "retry" ? v.out.retryAfterS : undefined });

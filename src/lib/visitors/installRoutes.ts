@@ -47,7 +47,7 @@ async function call(
       },
     });
   } catch {
-    throw new UserError(`${who} didn't answer. Try again.`);
+    throw new UserError(`${who} didn't respond. Try again.`);
   }
   const raw = await res.text();
   let body: unknown = raw;
@@ -384,7 +384,7 @@ export async function gtmRun(
   const version = text(obj(obj(v.body).containerVersion).path);
   if (!version)
     throw new UserError(
-      "Tag Manager didn't make a version. Publish it in Tag Manager.",
+      "Tag Manager didn't create a version. Publish it in Tag Manager.",
     );
   const pub = await tm(`${version}:publish`, { method: "POST" });
   if (!ok(pub.status)) throw refused("Tag Manager", pub);
@@ -502,7 +502,7 @@ export async function wordpressRun(
   if (!ok(set.status)) throw refused("WordPress", set);
   if (text(obj(set.body).claritia_site_key) !== o.key)
     throw new UserError(
-      "WordPress didn't keep the site key. Update the Claritia plugin and try again.",
+      "WordPress didn't save the site key. Update the Claritia plugin and try again.",
     );
   return { active: true };
 }

@@ -120,7 +120,7 @@ const GONE = /expired|revoked|inactive|not[ _-]?active|disabled|deleted|re-?auth
 export function asToolAnswer(f: ComposioFailure, retryAfter: string | null): Response {
   const body = (message: string) => JSON.stringify({ message });
   const json = { "content-type": "application/json" };
-  if (f.status === 401) return new Response(body("Composio turned down the server's key (COMPOSIO_API_KEY); trying again later."), { status: 503, headers: json });
+  if (f.status === 401) return new Response(body("Composio rejected the server's key (COMPOSIO_API_KEY). Retrying later."), { status: 503, headers: json });
   if (f.status === 429) return new Response(body("Composio's rate limit was hit; trying again later."), { status: 429, headers: { ...json, ...(retryAfter ? { "retry-after": retryAfter } : {}) } });
   if (f.status >= 500 && f.status !== 501) return new Response(body(`Composio answered ${f.status}; trying again later.`), { status: f.status, headers: json });
   if (f.status === 403 || f.status === 404 || f.status === 410 || f.status === 422 || GONE.test(`${f.slug} ${f.message}`)) {
@@ -235,7 +235,7 @@ export function composioFetch(o: ProxyOpts): typeof fetch {
       parsed = text;
     }
     if (!res.ok) return asToolAnswer(failureOf(res.status, parsed), res.headers.get("retry-after"));
-    if (!parsed || typeof parsed !== "object") return asToolAnswer({ status: 502, message: "Composio sent an empty answer.", slug: "" }, null);
+    if (!parsed || typeof parsed !== "object") return asToolAnswer({ status: 502, message: "Composio returned an empty response.", slug: "" }, null);
     return toolResponse(parsed as ProxyAnswer, net, init.signal);
   }) as typeof fetch;
 }
@@ -263,7 +263,7 @@ export async function composioExtras(kind: string, val: Record<string, unknown>,
       const me = await call<{ urls?: Record<string, string> }>(`${login}/services/oauth2/userinfo`).catch(() => null);
       const rest = str(me?.urls?.rest ?? me?.urls?.custom_domain);
       const origin = rest ? new URL(rest).origin : sub && !/^(login|test)$/i.test(sub) ? `https://${sub.replace(/\.my\.salesforce\.com$/i, "")}.my.salesforce.com` : "";
-      if (!ok(origin)) throw new UserError("Salesforce didn't say where the org lives. Connect it again.");
+      if (!ok(origin)) throw new UserError("Salesforce didn't return the org URL. Connect it again.");
       return { instance_url: origin };
     }
     case "pipedrive":
@@ -276,7 +276,7 @@ export async function composioExtras(kind: string, val: Record<string, unknown>,
       const h = host(str(val.instanceEndpoint ?? val.base_url) || sub);
       const region = str(val.region).toLowerCase();
       const url = h.includes(".") ? `https://${h}` : h ? `https://${h}.${/^crm\d*$/.test(region) ? region : "crm"}.dynamics.com` : "";
-      if (!/^https:\/\/[a-z0-9-]+\.crm[0-9]*\.dynamics\.com$/.test(url)) throw new UserError("Dynamics 365 didn't say which environment. Connect it again.");
+      if (!/^https:\/\/[a-z0-9-]+\.crm[0-9]*\.dynamics\.com$/.test(url)) throw new UserError("Dynamics 365 didn't return the environment. Connect it again.");
       return { org_url: url };
     }
     case "gohighlevel":

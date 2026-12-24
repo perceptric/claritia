@@ -36,7 +36,7 @@ export function Editor(props: ViewProps & { open: string }) {
         </Button>
       }
     >
-      <b className="font-medium">{host}</b> isn&apos;t ready, so this email can&apos;t send yet.
+      <b className="font-medium">{host}</b> isn&apos;t verified, so this email can&apos;t be sent yet.
     </Notice>
   ) : e.sender_state === "no_sender" ? (
     <Notice
@@ -46,7 +46,7 @@ export function Editor(props: ViewProps & { open: string }) {
         </Button>
       }
     >
-      Pick who this email is from.
+      Select a sender for this email.
     </Notice>
   ) : null;
   const actions = (

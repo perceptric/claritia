@@ -84,18 +84,18 @@ test("Tia's last words say whether she finished or is blocked", () => {
   assert.deepEqual(tiaOutcome("Blocked - needs the speaker's name"), { status: "blocked", note: "needs the speaker's name" });
   assert.deepEqual(tiaOutcome("Can't: no social accounts connected."), { status: "blocked", note: "no social accounts connected." });
   assert.equal(tiaOutcome("I wrote three posts.").status, "review");
-  assert.equal(tiaOutcome("Blocked:").note, "I couldn't do this one.");
-  assert.equal(tiaOutcome("").note, "Done. Have a look.");
+  assert.equal(tiaOutcome("Blocked:").note, "I couldn't complete this task.");
+  assert.equal(tiaOutcome("").note, "Done. Ready for your review.");
   assert.equal(tiaOutcome("Doneness matters").note, "Doneness matters");
 });
 
 test("Tia's task prompt carries the campaign, the task and how to end", () => {
   const p = tiaTaskPrompt(
-    { id: PLAN, name: "Spring launch", goal: "300 sign-ups", starts_on: "2027-01-25", ends_on: null, brief: "For founders.", tasks: [{ text: "Pick a speaker", status: "todo", assignee: ANA }] },
-    { text: "Write the invite", due: "2027-01-10", priority: "high", labels: ["copy"], description: "", piece: { kind: "email", title: "Invite", id: T2 }, comments: ["- Teammate: keep it short"] },
+    { id: PLAN, name: "Spring launch", goal: "300 sign-ups", starts_on: "2027-01-25", ends_on: null, brief: "For founders.", tasks: [{ text: "Select a speaker", status: "todo", assignee: ANA }] },
+    { text: "Write the invite", due: "2027-01-10", priority: "high", labels: ["copy"], description: "", piece: { kind: "email", title: "Invite", id: T2 }, comments: ["- Team member: keep it short"] },
     "2027-01-02",
   );
-  ["Spring launch", "300 sign-ups", "For founders.", "Pick a speaker", "Write the invite (due 2027-01-10)", "Invite (email", "keep it short", "\"Done:\"", "\"Blocked:\"", "never send"].forEach((w) => assert.ok(p.includes(w), w));
+  ["Spring launch", "300 sign-ups", "For founders.", "Select a speaker", "Write the invite (due 2027-01-10)", "Invite (email", "keep it short", "\"Done:\"", "\"Blocked:\"", "never send"].forEach((w) => assert.ok(p.includes(w), w));
 });
 
 test("the daily check runs in the hour from 7:40 local, else UTC", () => {
@@ -136,7 +136,7 @@ test("late tasks alert their owner, or the campaign's owner when Tia or nobody h
 });
 
 test("Tia's late comment lists the oldest first, with who has each", () => {
-  assert.equal(lateComment(LATE, { [BEN]: "ben" }), "Late: Write the invite (due Dec 12, Tia), Book the room (due Dec 14, ben).");
+  assert.equal(lateComment(LATE, { [BEN]: "ben" }), "Overdue: Write the invite (due Dec 12, Tia), Book the room (due Dec 14, ben).");
   const many = { ...LATE, late: Array.from({ length: LATE_COUNT }, (_, i) => ({ id: T1, text: `T${i}`, assignee: "", due: `2026-12-0${i + 1}` })) };
   assert.ok(lateComment(many).endsWith(", and 2 more."));
 });

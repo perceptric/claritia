@@ -142,7 +142,7 @@ test("links are listed and rewritten in the same order; mailto, anchors and toke
 });
 
 test("mail filters are told apart from people by method and user agent", () => {
-  const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+  const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, such as Gecko) Chrome/126.0 Safari/537.36";
   assert.equal(looksLikeScanner("GET", chrome), false);
   assert.equal(looksLikeScanner("HEAD", chrome), true);
   assert.equal(looksLikeScanner("GET", ""), true);

@@ -191,7 +191,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     }
   };
   const remove = async (kind: Builder) => {
-    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}`, { body: "Pages already there stay. Publishing to it stops until you connect it again.", ok: "Remove", danger: true });
+    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}`, { body: "Published pages aren't affected. Publishing is unavailable until you reconnect.", ok: "Remove", danger: true });
     if (!ok) return;
     setBusy("remove");
     try {

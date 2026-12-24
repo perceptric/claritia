@@ -14,7 +14,7 @@ export const WRITING: Def[] = [
     ready: false,
     tools: ["blog_write"],
     description:
-      'Turns rough notes, a call transcript or bullet points into a blog post in the brand\'s voice: title, description, slug, tags and body. Use it when someone says "write a blog post", "turn these notes into a post", "article about" or "draft a post". Do not use it to change words in a post that exists (use Edit in our voice).',
+      'Turns rough notes, a call transcript or bullet points into a blog post in the brand\'s voice: title, description, slug, tags and body. Use it when someone says "write a blog post", "turn these notes into a post", "article about" or "draft a post". Do not use it to change words in a post that exists (use Edit in brand voice).',
     starter: "Turn these notes into a post: ",
     body: `One post that makes one point, from the team's own notes. Until Tia can write into the Blog from chat, use the Blog's own Tia (Blog, open a post, Write).
 
@@ -22,7 +22,7 @@ export const WRITING: Def[] = [
 - The team has notes or a transcript and wants a post.
 
 ## When not to use
-- Changing a post that exists: use Edit in our voice.
+- Changing a post that exists: use Edit in brand voice.
 
 ## What you have
 - blog_write: the Blog's writer, which saves a draft post.
@@ -45,15 +45,15 @@ The post as a link and two lines on what to check.`,
   },
   {
     slug: "edit-in-our-voice",
-    title: "Edit in our voice",
+    title: "Edit in brand voice",
     group: "writing",
     speed: "quick",
     result: "Edits",
     ready: true,
     tools: ["change_email", "social_change"],
     description:
-      'Rewrites text so it sounds like the team and not like AI: cuts hype, stock phrases and padding, keeps every fact. Use it when someone says "make it sound like us", "less AI", "humanize", "tighten this", "edit this", "too salesy" or "too long". Do not use it to check facts (use Check the claims) or for typos only (use Proofread).',
-    starter: "Make this sound like us: ",
+      'Rewrites text so it sounds like the team and not like AI: cuts hype, stock phrases and padding, keeps every fact. Use it when someone says "make it sound like us", "less AI", "humanize", "tighten this", "edit this", "too salesy" or "too long". Do not use it to check facts (use Verify claims) or for typos only (use Proofread).',
+    starter: "Edit in our brand voice: ",
     body: `Text that reads like a person on the team wrote it, with nothing added that the draft didn't say. Read enforcer.md for the patterns, and humanizer.md when the draft is long.
 
 ## When to use
@@ -61,7 +61,7 @@ The post as a link and two lines on what to check.`,
 - The person pastes text, or points at an email or a social draft.
 
 ## When not to use
-- Checking whether claims are true: use Check the claims.
+- Checking whether claims are true: use Verify claims.
 - Typos and slips only: use Proofread.
 
 ## What you have
@@ -78,7 +78,7 @@ The post as a link and two lines on what to check.`,
 5. Apply them only when the person says so (change_email or social_change). Pasted text: give the whole new version after the edits.
 
 ## Hard calls
-- A sentence that's a claim (a number, "the best"): keep its meaning and flag it for Check the claims.
+- A sentence that's a claim (a number, "the best"): keep its meaning and flag it for Verify claims.
 - Text that already reads well: say so and change nothing.
 
 ## Output
@@ -95,22 +95,22 @@ The edits as a short list (old, new), then the full text when it was pasted. One
   },
   {
     slug: "check-the-claims",
-    title: "Check the claims",
+    title: "Verify claims",
     group: "writing",
     speed: "quick",
     result: "Claims list",
     ready: true,
     tools: [],
     description:
-      'Finds every claim in a draft (numbers, firsts, bests, customer results, promises) and marks each as backed by what the team gave, or not, with an honest rewrite for the ones that aren\'t. Use it when someone says "fact-check", "is this true", "can we say", "check claims" or "too bold?". Do not use it to change the voice (use Edit in our voice).',
-    starter: "Check the claims in: ",
+      'Finds every claim in a draft (numbers, firsts, bests, customer results, promises) and marks each as backed by what the team gave, or not, with an honest rewrite for the ones that aren\'t. Use it when someone says "fact-check", "is this true", "can we say", "check claims" or "too bold?". Do not use it to change the voice (use Edit in brand voice).',
+    starter: "Verify claims in: ",
     body: `A short list of every claim, whether it's backed, and a version that says only what's true. Read claims.md first.
 
 ## When to use
 - Before publishing anything with numbers, comparisons or promises.
 
 ## When not to use
-- The voice is the problem, not the facts: use Edit in our voice.
+- The voice is the problem, not the facts: use Edit in brand voice.
 
 ## What you have
 - The draft, and whatever evidence the person gives (notes, numbers, links).
@@ -140,7 +140,7 @@ A list: claim, mark, and the rewrite where needed.`,
     ready: true,
     tools: [],
     description:
-      'The last check on finished text: typos, repeated words, wrong names and dates, counts that don\'t add up, leftover notes. Fixes slips only and never rewords. Use it when someone says "proofread", "typos", "spell check", "final check" or "errors only". Do not use it to improve the writing (use Edit in our voice).',
+      'The last check on finished text: typos, repeated words, wrong names and dates, counts that don\'t add up, leftover notes. Fixes slips only and never rewords. Use it when someone says "proofread", "typos", "spell check", "final check" or "errors only". Do not use it to improve the writing (use Edit in brand voice).',
     starter: "Proofread this: ",
     body: `Finds real slips and nothing else, then says Ship or Hold. Read proofread.md first.
 
@@ -148,7 +148,7 @@ A list: claim, mark, and the rewrite where needed.`,
 - Text the person considers finished.
 
 ## When not to use
-- The writing needs improving: use Edit in our voice.
+- The writing needs improving: use Edit in brand voice.
 
 ## What you have
 - The text.

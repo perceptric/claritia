@@ -18,7 +18,7 @@ type Channel = { id: string; name: string; network: string; character_limit: num
 type Social = { text: string; thread: string[]; publish_at: string; status: string; channel_ids: string[]; channels: Channel[] };
 type Blog = { markdown: string; title: string; meta_description: string; slug: string; status: string };
 type Loaded = { piece: Item; social?: Social; blog?: Blog };
-const IDEAS = ["Make it shorter", "Write a stronger first line", "Check it against the brief"];
+const IDEAS = ["Shorten the form", "Write a stronger first line", "Compare with the brief"];
 const DAY_CHARS = 10;
 const HALF_HOURS = 48;
 const MINUTES_PER_STEP = 30;
@@ -87,7 +87,7 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
       );
     if (error) return <ErrorNote message={error} />;
     if (!data) return <Loading />;
-    if (!data.piece.ref) return <p className="text-[13px] text-muted">This piece isn&apos;t written yet. Ask Tia to write it.</p>;
+    if (!data.piece.ref) return <p className="text-[13px] text-muted">This piece hasn&apos;t been written yet. Ask Tia to write it.</p>;
     if (data.social) return <SocialEditor {...props} piece={data.piece} social={data.social} />;
     if (data.blog) return <BlogEditor {...props} piece={data.piece} blog={data.blog} />;
     return null;
@@ -165,8 +165,8 @@ function SocialEditor({ session, ws, planId, piece, social }: ViewProps & { plan
         </Button>
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="text-[13px] text-muted">Goes out</span>
-        <DatePick label="Day" value={day} onChange={setDay} placeholder={day ? undefined : "Pick a day"} />
+        <span className="text-[13px] text-muted">Send date</span>
+        <DatePick label="Day" value={day} onChange={setDay} placeholder={day ? undefined : "Select a date"} />
         <Select ariaLabel="Time" value={time} onChange={setTime} options={TIMES} down />
       </div>
       <ErrorNote message={error} onClose={() => setError("")} />

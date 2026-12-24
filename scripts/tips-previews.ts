@@ -14,10 +14,10 @@ export const samples = {
       workspace: "Northwind Studio",
       steps: [
         { title: "Set up your workspace", done: true },
-        { title: "Build your first form", line: "Describe it in a sentence or pick a template", done: true },
+        { title: "Build your first form", line: "Describe it in a sentence or select a template", done: true },
         { title: "Share it or add it to your site", line: "Send the link or paste it on a page", done: false },
         { title: "Turn on a follow-up email", line: "A workflow writes to every new lead", done: false },
-        { title: "Invite your team", line: "Teammates who build forms are free", done: false },
+        { title: "Invite your team", line: "Team members who build forms are free", done: false },
       ],
       url: `${app}/forms`,
     },

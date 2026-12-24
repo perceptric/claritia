@@ -100,7 +100,7 @@ test("ActiveCampaign: synced, subscribed to the list, tags found or made once; n
   assert.deepEqual(r.calls.find((c) => c.url.endsWith("/contactLists"))!.body, { contactList: { list: "7", contact: "C9", status: 1 } });
   assert.deepEqual(r.calls.filter((c) => c.url.endsWith("/contactTags")).map((c) => (c.body as { contactTag: { tag: string } }).contactTag.tag), ["3", "4"], "an existing tag by name, a new one made");
   const no = await pushOne("activecampaign", { list: "7", marketing: false }, () => ({}));
-  assert.deepEqual(no.results, [{ localId: "c1", skipped: "Not added: no email consent on this fill." }]);
+  assert.deepEqual(no.results, [{ localId: "c1", skipped: "Not added: no email consent on this submission." }]);
   assert.equal(no.calls.length, 0, "nothing is written");
 });
 
@@ -117,12 +117,12 @@ test("Brevo, Kit and MailerLite: joined with consent; without it, left out and n
   assert.deepEqual((ml.calls[0]!.body as { groups: string[] }).groups, ["G1"]);
   for (const kind of ["brevo", "kit", "mailerlite"]) {
     const no = await pushOne(kind, { list: "x", marketing: false }, () => ({}));
-    assert.deepEqual(no.results, [{ localId: "c1", skipped: "Not added: no email consent on this fill." }], kind);
+    assert.deepEqual(no.results, [{ localId: "c1", skipped: "Not added: no email consent on this submission." }], kind);
     assert.equal(no.calls.length, 0, `${kind}: nothing written`);
   }
 });
 
-test("flaky: no email or no list is this fill's error; the tool refusing one fill doesn't stop the others", async () => {
+test("flaky: no email or no list is this submission's error; the tool refusing one submission doesn't stop the others", async () => {
   const t = tool((c) => (c.url.includes("/merge-fields") ? { merge_fields: [] } : c.body?.email_address === "bad@acme.com" ? { status: 400, body: { detail: "Invalid Resource" } } : {}));
   const ctx = makeCtx({ source: source("mailchimp"), creds: CREDS.mailchimp!, fetcher: t.fetcher, sleep: async () => {} });
   const r = await connectorFor("mailchimp")!.push!(ctx, [
@@ -130,11 +130,11 @@ test("flaky: no email or no list is this fill's error; the tool refusing one fil
     { localId: "b", externalId: null, values: { email: "bad@acme.com" } },
     { localId: "c", externalId: null, values: { email: "ok@acme.com" } },
   ], { list: "aud1", marketing: true });
-  assert.equal(r[0]!.error, "This fill has no email.");
+  assert.equal(r[0]!.error, "This submission has no email.");
   assert.equal(r[1]!.error, "Invalid Resource");
   assert.ok(r[2]!.externalId, "the next fill still joins");
   const none = await pushOne("mailerlite", { marketing: true }, () => ({}));
-  assert.equal(none.results[0]!.error, "Pick a list in the form's Sync tab.");
+  assert.equal(none.results[0]!.error, "Select a list in the form's Sync tab.");
 });
 
 // A whole delivery, through the jobs queue's sendDelivery: the destination's list and tags, consent from the fill.
@@ -188,11 +188,11 @@ test("flaky: the same person filling a second form, already linked and unchanged
   assert.ok(d.calls.some((c) => c.method === "PUT" && c.url.includes("/lists/aud2/members/")), "the list add went out");
 });
 
-test("flaky: no list picked fails with what to do; no consent for a subscribers-only tool is skipped with why", async () => {
+test("flaky: no list selected fails with what to do; no consent for a subscribers-only tool is skipped with why", async () => {
   const none = await delivery("mailchimp", { config: { rules: NEW_RULES }, consent: true, answer: mcAnswer }).run();
-  assert.deepEqual(none, { status: "failed", error: "Pick a list in the form's Sync tab." });
+  assert.deepEqual(none, { status: "failed", error: "Select a list in the form's Sync tab." });
   const skip = delivery("activecampaign", { config: { rules: NEW_RULES, list: { id: "7", name: "Leads" } }, consent: false, answer: () => ({}) });
-  assert.deepEqual(await skip.run(), { status: "skipped", reason: "Not added: no email consent on this fill." });
+  assert.deepEqual(await skip.run(), { status: "skipped", reason: "Not added: no email consent on this submission." });
   assert.equal(skip.calls.length, 0);
 });
 

@@ -164,8 +164,8 @@ try {
   await q(`update sending_domains set records = $2 where workspace_id = $1`, [ws, records("mail.northwind.co", ["dkim1", "mx", "spf", "dmarc"])]);
   await page.getByText("abc1._domainkey").first().waitFor();
   await clean("add domain, step 2");
-  await sheet().getByRole("button", { name: "I added them" }).click();
-  await page.getByText("Checking your records").or(page.getByText("Waiting for DNS")).first().waitFor();
+  await sheet().getByRole("button", { name: "Records added" }).click();
+  await page.getByText("Verifying your records").or(page.getByText("Waiting for DNS")).first().waitFor();
   check((await q(`select 1 from jobs where workspace_id = $1 and kind = 'domain_check'`, [ws])).length > 0, "I added them asks for a check now");
   await clean("add domain, step 3");
   await sheet().getByRole("button", { name: "Done" }).click();
@@ -190,16 +190,16 @@ try {
   await go(`transactional/${receipt}`, "Order receipt");
   check((await page.getByRole("button", { name: "Duplicate" }).count()) === 0, "one email's editor has no Duplicate");
   await button("Settings").click();
-  await page.getByText("Not in the sample:").waitFor();
+  await page.getByText("Missing from sample data:").waitFor();
   check((await sheet().getByText("order", { exact: true }).count()) === 1 && (await sheet().getByText("name", { exact: true }).count()) === 1, "Settings names the data the sample is missing");
   await sheet().getByLabel("Sample data").fill('{ "name": "Ana", "order": "1042" }');
   await sheet().getByLabel("Name", { exact: true }).fill("Northwind Orders");
-  await sheet().getByLabel("Replies go to").fill("help@northwind.co");
+  await sheet().getByLabel("Reply-to address").fill("help@northwind.co");
   await sheet().getByLabel("Name", { exact: true }).focus();
   const saved = async () => (await q(`select sample_data, from_name, reply_to from emails where id = $1`, [receipt]))[0];
   await until(async () => (await saved()).sample_data?.order === "1042" && (await saved()).from_name === "Northwind Orders" && (await saved()).reply_to === "help@northwind.co", PAGE_WAIT_MS, "the settings to save");
   check(true, "sample data, the name and the reply address save as you leave each field");
-  await page.getByText("Not in the sample:").waitFor({ state: "detached" });
+  await page.getByText("Missing from sample data:").waitFor({ state: "detached" });
   await clean("editor with settings");
 
   // A key made in the API sheet, and real calls with it.
@@ -252,12 +252,12 @@ try {
   await sheet().getByText("store: portland").waitFor();
   check((await sheet().locator("pre").textContent())?.includes("1042") === true, "a send shows its data");
   await clean("one send");
-  await button("Send again").click();
+  await button("Resend").click();
   await until(async () => (await q(`select count(*)::int n from email_messages where workspace_id = $1 and to_email = 'ana@example.com' and email_id = $2`, [ws, receipt]))[0].n === 2, PAGE_WAIT_MS, "Send again to queue it");
   check(true, "Send again queues it once more");
   await page.goto(`${base}/emails/transactional/logs/${hidden.body.id}`);
   await sheet().getByText("Hidden", { exact: true }).waitFor();
-  check((await button("Send again").count()) === 0 && !(await sheet().innerText()).includes("482913"), "a send with hidden data shows none of it, and no Send again");
+  check((await button("Resend").count()) === 0 && !(await sheet().innerText()).includes("482913"), "a send with hidden data shows none of it, and no Send again");
 
   // An email from a domain that isn't ready: a tag, a line, and the API's refusal.
   const invoice = await make("Invoice");
@@ -265,15 +265,15 @@ try {
   await button("Settings").click();
   await page.getByLabel("Sending domain").first().click();
   await page.getByRole("option", { name: /billing\.northwind\.co/ }).or(page.getByRole("menuitem", { name: /billing\.northwind\.co/ })).first().click();
-  await page.getByText("isn't ready, so this email can't send yet.").waitFor();
+  await page.getByText("isn't verified, so this email can't be sent yet.").waitFor();
   check(true, "picking a domain that isn't ready says the email can't send yet");
   const refused = await api("send", { email: "invoice", to: "ana@example.com", data });
   check(refused.status >= 400 && JSON.stringify(refused.body).includes("domain"), "the API refuses it and names the domain");
 
   // Campaigns paused: transactional goes on, and the owner resumes them.
   await q(`update send_settings set paused = true, paused_reason = '4.3% of emails bounced' where workspace_id = $1`, [ws]);
-  await go("transactional", "Transactional emails keep sending.");
-  await button("See why").click();
+  await go("transactional", "Transactional emails aren't affected.");
+  await button("View details").click();
   await sheet().getByText("4.3% of emails bounced").waitFor();
   await sheet().getByText("Rises to 2,000 next week").waitFor();
   await clean("sending limits");
@@ -294,7 +294,7 @@ try {
 
   await everyLook("list", "transactional", "Order receipt");
   await everyLook("logs", "transactional/logs", "kai@example.com");
-  await everyLook("editor", `transactional/${invoice}`, "isn't ready, so this email");
+  await everyLook("editor", `transactional/${invoice}`, "isn't verified, so this email");
   await everyLook("domains", "domains", "Needs DMARC");
   await everyLook("domain", `domains/${lost}`, "The SPF record is missing.");
 

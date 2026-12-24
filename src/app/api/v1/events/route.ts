@@ -24,7 +24,7 @@ async function get(request: Request) {
   const email = (q.get("email") ?? "").trim().toLowerCase().slice(0, 254) || null;
   const limit = Math.min(Math.max(Number(q.get("limit")) || 3, 1), 100);
   const { data, error } = await c.sb.rpc("api_recent", { p_ws: c.workspaceId, p_event: event, p_form: form, p_email: email, p_limit: limit });
-  if (error) return bad("Couldn't read the events. Try again.", 500);
+  if (error) return bad("The events couldn't be loaded. Try again.", 500);
   const rows = (data ?? []) as unknown[];
   const items = rows.filter(Boolean).map((r) => itemOf(event === "form.submitted" ? fillHookBody(r as HookFill, c.workspaceId) : (r as HookBody)));
   if (!items.length && q.get("sample") === "1") items.push(sampleItem(event));

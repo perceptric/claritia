@@ -15,9 +15,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
   const ip = clientIp(request);
-  if (!allowed(`resume:${id}:${ip}`, 5) || !allowed(`resume:${id}`, 100)) return json({ error: "Too many tries. Wait a minute." }, 429, { "Retry-After": "60" });
+  if (!allowed(`resume:${id}:${ip}`, 5) || !allowed(`resume:${id}`, 100)) return json({ error: "Too many attempts. Wait a minute." }, 429, { "Retry-After": "60" });
   const text = await request.text();
-  if (text.length > MAX_BODY) return json({ error: "That's too much text." }, 413);
+  if (text.length > MAX_BODY) return json({ error: "This text is too long." }, 413);
   let b: { email?: unknown; answers?: unknown; step?: unknown; page?: unknown };
   try {
     b = JSON.parse(text) as typeof b;
@@ -46,7 +46,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const step = Math.min(Math.max(Math.round(Number(b.step) || 0), 0), Math.max(f.body.steps.length - 1, 0));
   const token = randomBytes(24).toString("base64url");
   const { data, error } = await db.rpc("form_draft_save", { p_form: id, p_token: token, p_email: email, p_answers: kept, p_step: step, p_page: page });
-  if (error) return json({ error: /Too many/.test(error.message) ? "Too many saves. Try again later." : "Try again in a moment." }, /Too many/.test(error.message) ? 429 : 503);
+  if (error) return json({ error: /Too many/.test(error.message) ? "Too many save attempts. Try again later." : "Try again in a moment." }, /Too many/.test(error.message) ? 429 : 503);
   await enqueueJob((fn, args) => db.rpc(fn, args), { workspaceId: f.workspace_id, kind: "form_resume", key: `form_resume:${data as string}`, payload: { draft: data } }).catch(() => undefined);
   return json({ ok: true });
 }
@@ -55,12 +55,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const t = new URL(request.url).searchParams.get("t") ?? "";
   if (!isUuid(id) || !/^[A-Za-z0-9_-]{24,64}$/.test(t)) return json({ error: "Not found." }, 404);
-  if (!allowed(`resume-get:${clientIp(request)}`, 30)) return json({ error: "Too many tries." }, 429, { "Retry-After": "60" });
+  if (!allowed(`resume-get:${clientIp(request)}`, 30)) return json({ error: "Too many attempts." }, 429, { "Retry-After": "60" });
   const db = serviceClient();
   if (!db) return json({ error: "Not set up." }, 503);
   const { data } = await db.rpc("form_draft_get", { p_form: id, p_token: t });
   const d = data as { answers?: Record<string, unknown>; step?: number } | null;
-  if (!d) return json({ error: "This link has run out. Start the form again." }, 404);
+  if (!d) return json({ error: "This link has expired. Start the form again." }, 404);
   return json({ answers: d.answers ?? {}, step: d.step ?? 0 });
 }
 

@@ -199,12 +199,12 @@ export function problems(body: RouterBody, o: { members: Set<string>; fields?: F
     if ((r.then ?? "queue") === "queue" && !qById.has(r.queue)) out.push({ where, text: `"${r.name}" has no team` });
     for (const c of r.conds) {
       const f = fields.find((x) => x.key === c.field);
-      if (!known(c.field)) out.push({ where, text: `"${r.name}" tests a field that's gone` });
+      if (!known(c.field)) out.push({ where, text: `"${r.name}" uses a field that no longer exists` });
       else if (f && !opsFor(f.type).includes(c.op)) out.push({ where, text: `"${r.name}" uses a test that doesn't fit ${f.label.toLowerCase()}` });
       if (needsValue(c.op) && (c.value === undefined || c.value === "" || (Array.isArray(c.value) && !c.value.length))) out.push({ where, text: `"${r.name}" has a condition with no value` });
       if (c.op === "between" && (!Array.isArray(c.value) || c.value.length !== 2)) out.push({ where, text: `"${r.name}" needs two numbers for "between"` });
       const list = Array.isArray(c.value) ? c.value : [c.value];
-      for (const v of list) if (typeof v === "string" && v.startsWith("t:") && !body.territories.some((t) => t.id === v.slice(2))) out.push({ where, text: `"${r.name}" uses a territory that's gone` });
+      for (const v of list) if (typeof v === "string" && v.startsWith("t:") && !body.territories.some((t) => t.id === v.slice(2))) out.push({ where, text: `"${r.name}" uses a territory that no longer exists` });
     }
   }
   const used = new Set([...body.rules.list.filter((r) => r.on !== false && (r.then ?? "queue") === "queue").map((r) => r.queue), ...(body.fallback?.kind === "queue" ? [body.fallback.id] : [])]);
@@ -215,7 +215,7 @@ export function problems(body: RouterBody, o: { members: Set<string>; fields?: F
     const gone = q.members.filter((m) => !o.members.has(m.user)).length;
     if (gone) out.push({ where, text: `${q.name} has ${gone === 1 ? "a team member" : `${gone} team members`} no longer in the workspace` });
   }
-  if (!body.fallback) out.push({ where: { kind: "fallback" }, text: "Pick a fallback" });
+  if (!body.fallback) out.push({ where: { kind: "fallback" }, text: "Select a fallback" });
   else if (body.fallback.kind === "user" && !o.members.has(body.fallback.id)) out.push({ where: { kind: "fallback" }, text: "The fallback is no longer in the workspace" });
   const types = new Set((body.segments ?? []).map((x) => x.name.toLowerCase()));
   for (const seg of body.segments ?? []) if (!seg.conds.length) out.push({ where: { kind: "segment", id: seg.id }, text: `${seg.name} has no conditions` });
@@ -224,12 +224,12 @@ export function problems(body: RouterBody, o: { members: Set<string>; fields?: F
     for (const c of r.conds) {
       if (c.field !== "company.type" || !needsValue(c.op)) continue;
       const list = Array.isArray(c.value) ? c.value : [c.value];
-      if (list.some((v) => typeof v === "string" && !types.has(v.toLowerCase()))) out.push({ where: { kind: "rule", id: r.id }, text: `"${r.name}" uses a company type that's gone` });
+      if (list.some((v) => typeof v === "string" && !types.has(v.toLowerCase()))) out.push({ where: { kind: "rule", id: r.id }, text: `"${r.name}" uses a company type that no longer exists` });
     }
   }
   const sla = body.sla;
   if (sla?.on && sla.next === "manager") {
-    if (!sla.manager) out.push({ where: { kind: "sla" }, text: "Pick a manager for missed response times" });
+    if (!sla.manager) out.push({ where: { kind: "sla" }, text: "Select a manager for missed response times" });
     else if (!o.members.has(sla.manager)) out.push({ where: { kind: "sla" }, text: "The manager is no longer in the workspace" });
   }
   return out;
@@ -237,18 +237,18 @@ export function problems(body: RouterBody, o: { members: Set<string>; fields?: F
 
 /** A problem in plain words, for the screen. The texts above stay as they are: the chat and tests match on them. */
 export function problemWords(t: string): string {
-  if (t === "Pick a fallback") return "Pick who gets leads that match no rule";
+  if (t === "Select a fallback") return "Select a recipient for leads that match no rule";
   // A rule still on its made-up name ("Rule 1", "New rule") isn't named in the message; it's the one on screen.
   const auto = /^"(New rule( \d+)?|Rule \d+)" /;
   if (auto.test(t))
     return t
-      .replace(/^".+?" has no team$/, "Pick who gets these leads")
+      .replace(/^".+?" has no team$/, "Select a recipient for these leads")
       .replace(/^".+?" has no conditions$/, "Add a condition")
-      .replace(/^".+?" has a condition with no value$/, "Pick a value for the condition");
+      .replace(/^".+?" has a condition with no value$/, "Select a value for the condition");
   return t
     .replace(/^"(.+?)" has no team$/, '"$1" needs a team member or team')
     .replace(/^"(.+?)" has no conditions$/, '"$1" needs a condition')
-    .replace(/^"(.+?)" has a condition with no value$/, 'Pick a value for "$1"')
+    .replace(/^"(.+?)" has a condition with no value$/, 'Select a value for "$1"')
     .replace(/^(.+?) has no team members$/, "Add team members to $1")
-    .replace(/^The fallback is no longer in the workspace$/, "The person for leads no rule matched has left. Pick another");
+    .replace(/^The fallback is no longer in the workspace$/, "The recipient for unmatched leads is no longer in the workspace. Select another");
 }

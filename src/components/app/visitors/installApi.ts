@@ -72,7 +72,7 @@ export async function connect(
   route: Route,
 ): Promise<string> {
   const url = text((await send(session, ws, { action: "connect", route })).url);
-  if (!/^https:\/\//.test(url)) throw new Error("No sign-in page came back.");
+  if (!/^https:\/\//.test(url)) throw new Error("The sign-in page couldn't be opened.");
   return url;
 }
 
@@ -115,7 +115,7 @@ export async function plan(
   }
   return {
     kind: "missing",
-    message: text(p.message) || "Tia couldn't find where to add it.",
+    message: text(p.message) || "Tia couldn't find where to install the tag.",
   };
 }
 
@@ -178,6 +178,6 @@ export async function feed(
 export async function siteKey(session: Session, ws: string, site: string) {
   const k = text((await send(session, ws, { action: "site", site })).key);
   if (!/^[0-9a-f]{32}$/.test(k))
-    throw new Error("Couldn't make the site's key. Try again.");
+    throw new Error("The site key couldn't be created. Try again.");
   return k;
 }

@@ -122,9 +122,9 @@ export const airtable: Connector = {
   },
   async append(ctx, target, row, o) {
     const [base, table] = target.id.split("/");
-    if (!base || !table) throw new UserError("Pick the table again in the form's Sync tab.");
+    if (!base || !table) throw new UserError("Select the table again in the form's Sync tab.");
     const t = ((await ctx.api<{ tables: AtTable[] }>(`${AT}/meta/bases/${base}/tables`)).tables ?? []).find((x) => x.id === table);
-    if (!t) throw new UserError("That table is gone from Airtable. Pick another in the form's Sync tab.");
+    if (!t) throw new UserError("This table no longer exists in Airtable. Select another in the form's Sync tab.");
     const cells = rowCells(row);
     const have = new Set(t.fields.map((f) => f.name));
     for (const c of cells) {
@@ -144,7 +144,7 @@ export const airtable: Connector = {
     const fields = Object.fromEntries(cells.filter((c) => c.value !== "").map((c) => [c.name, c.value]));
     const d = await ctx.api<{ records: { id: string }[] }>(`${AT}/${base}/${table}`, { method: "POST", body: JSON.stringify({ records: [{ fields }], typecast: true }) });
     const id = d.records?.[0]?.id;
-    if (!id) throw new UserError("Airtable didn't take this fill.");
+    if (!id) throw new UserError("Airtable rejected this submission.");
     return { externalId: id };
   },
   defaults: { contact: {} },

@@ -15,11 +15,11 @@ export async function GET(request: Request) {
   // Changing which repositories the app can reach comes back here with no state. Nothing to save.
   if (q.get("setup_action") === "update" && !q.get("state")) return back();
   const state = readState(q.get("state"), process.env.SECRETS_KEY?.trim() ?? "");
-  if (!state) return back("The GitHub link ran out. Connect again from Settings.");
+  if (!state) return back("The GitHub link has expired. Connect again from Settings.");
   const code = q.get("code");
-  if (!installationId || !code) return back("GitHub didn't finish the install. Connect again from Settings.");
+  if (!installationId || !code) return back("The GitHub installation wasn't completed. Connect again from Settings.");
   const sb = serviceClient();
-  if (!sb) return back("GitHub isn't set up on the server.");
+  if (!sb) return back("GitHub isn't configured on the server.");
 
   try {
     const token = await userToken(code);

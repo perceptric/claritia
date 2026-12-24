@@ -68,16 +68,16 @@ export default function EmbedDocs() {
           <Section title="Forms">
             <Code>{`<claritia-form form-id="FORM_ID"></claritia-form>`}</Code>
             <Table
-              head={["Attribute", "What it does"]}
+              head={["Attribute", "Description"]}
               rows={[
-                ["full", "Fills the page"],
+                ["full", "Full-page form"],
                 ['popup="click|delay:10|exit"', 'Over the page: opened by <button data-claritia-open="FORM_ID">, after N seconds, or when the visitor moves to leave'],
                 ['size="s|m|l"', "The popup's width"],
                 ['slider="left|right"', "Full height from that side, with popup for how it opens"],
-                ['popover icon="chat|calendar|form|logo" note="…"', "A round button in the corner opens it above"],
-                ['side-tab="Contact us"', "A tab on the right edge opens it"],
-                ["once", "A timed or exit popup doesn't open by itself again for someone who sent it"],
-                ['mobile="keep"', "Over the page on a phone it keeps its box; it fills the screen by default"],
+                ['popover icon="chat|calendar|form|logo" note="…"', "A floating button opens the form above it"],
+                ['side-tab="Contact us"', "A tab on the right edge opens the form"],
+                ["once", "A timed or exit popup isn't shown again after submission"],
+                ['mobile="keep"', "Keeps the popup size on mobile. Full screen is the default"],
               ]}
             />
           </Section>
@@ -89,7 +89,7 @@ Claritia.close();
 Claritia.prefill({ email: "dana@acme.com", company: "Acme" });
 const off = Claritia.on("submitted", (d) => console.log(d.submissionId));`}</Code>
             <p className="text-[14px] leading-relaxed text-body">
-              Calls made before the script loads run once it&apos;s there:
+              Calls made before the script loads are queued:
             </p>
             <Code>{`window.Claritia = window.Claritia || { q: [] };
 Claritia.q.push(["prefill", { email: "dana@acme.com" }]);`}</Code>

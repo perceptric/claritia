@@ -20,12 +20,12 @@ export function Breadcrumb({ doc, id, count, onPick, onHover }: { doc: EmailDoc;
     </button>
   );
   return (
-    <nav data-canvas-ui="" aria-label="Where it sits" className="absolute bottom-3 left-3 z-[4] flex max-w-[calc(100%-24px)] min-w-0 flex-wrap items-center rounded-sm bg-card p-0.5 shadow-float">
+    <nav data-canvas-ui="" aria-label="Location" className="absolute bottom-3 left-3 z-[4] flex max-w-[calc(100%-24px)] min-w-0 flex-wrap items-center rounded-sm bg-card p-0.5 shadow-float">
       {step("email", "Email", !path.length, () => onPick(null), null)}
       {path.map((x, i) => (
         <span key={x} className="flex items-center">
           <ChevronDown size={10} className="-rotate-90 text-faint" />
-          {step(x, i === path.length - 1 && count > 1 ? `${count} parts` : words(x), i === path.length - 1, () => onPick(x), x)}
+          {step(x, i === path.length - 1 && count > 1 ? `${count} elements` : words(x), i === path.length - 1, () => onPick(x), x)}
         </span>
       ))}
     </nav>

@@ -24,16 +24,16 @@ const MAX_KEY = 40;
 
 /** Every error the language gives, word for word (tests/snippets.test.ts checks each). */
 export const SNIPPET_ERRORS = {
-  long: "Keep a snippet under 5,000 characters.",
+  long: "Snippets must be under 5,000 characters.",
   openVal: "A {{ has no closing }}.",
   openTag: "A {% has no closing %}.",
   strayClose: "A }} or %} has no opening.",
-  emptyVal: "{{ }} is empty. Put a field in it, like {{first_name}}.",
+  emptyVal: "{{ }} is empty. Put a field in it, such as {{first_name}}.",
   badName: (name: string) => `"${name}" isn't a field. Use letters, numbers and _ only.`,
-  filter: 'Only a fallback can follow |, like {{first_name | "there"}}.',
+  filter: 'Only a fallback can follow |, such as {{first_name | "there"}}.',
   unknownTag: (tag: string) => `{% ${tag} %} isn't allowed. Use if, unless, else, endif and endunless.`,
   andOr: "Use one test in each if. and and or aren't allowed.",
-  quotes: 'Put the value in quotes, like "paid".',
+  quotes: 'Put the value in quotes, such as "paid".',
   badTest: "Compare with ==, != or contains.",
   elseAlone: "{% else %} needs an {% if %} before it.",
   twoElse: "An if can have one {% else %}.",
@@ -41,7 +41,7 @@ export const SNIPPET_ERRORS = {
   endMismatch: "Close an if with {% endif %} and an unless with {% endunless %}.",
   notClosed: "An {% if %} has no {% endif %}.",
   deep: "Conditions can sit 5 deep at most.",
-  noTest: 'An {% if %} needs a test, like subscriber.plan == "paid".',
+  noTest: 'An {% if %} needs a test, such as subscriber.plan == "paid".',
 } as const;
 
 // One {{ value }} or {% tag %}, the inside in group 1 or 2: "{{ a }}" and "{% if a %}" match; "{ a }" doesn't.
@@ -250,7 +250,7 @@ export function snippetIds(doc: EmailDoc): string[] {
 }
 
 type Snippets = Map<string, SnippetRow>;
-const gone = (name: string) => `The snippet ${name ? `"${name}" ` : ""}was deleted or archived. Take it out or restore it.`;
+const gone = (name: string) => `The snippet ${name ? `"${name}" ` : ""}was deleted or archived. Remove or restore it.`;
 
 /** A block snippet's blocks with new ids, made safe; snippets inside snippets are left out. */
 export function snippetBlocks(row: SnippetRow): Block[] {
@@ -266,7 +266,7 @@ export function expandBlockSnippets(doc: EmailDoc, rows: Snippets): { doc: Email
   const blocks = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
   const uses = blocks.filter((b): b is Extract<Block, { type: "widget" }> => b.type === "widget" && b.kind === "snippet");
   const empty = uses.find((b) => !b.props.snippetId);
-  if (empty) return { error: "A Snippet block has no snippet picked." };
+  if (empty) return { error: "A Snippet block has no snippet selected." };
   const missing = uses.find((b) => rows.get(String(b.props.snippetId))?.kind !== "block");
   if (missing) return { error: gone(String(missing.props.name ?? "")) };
   if (!uses.length) return { doc };

@@ -24,7 +24,7 @@ emails it has (`form_flows`, 234), and opens it.
 - Two parts: the form in the middle and one panel on the right (Questions or Look).
 - A new form's panel has a small card, This form has its own workflow, which opens it. It can be closed.
 - **Get your form ready** lists five steps with a way to each, and can be closed.
-- Picking a question opens it in the panel: Question, Kind of answer, Required and its choices. **More options** holds
+- Picking a question opens it in the panel: Question, Field type, Required and its choices. **More options** holds
   the rest: help text, Show only if, the column's name in Results, the contact field and limits.
 - **Add a question** opens on the common types in five groups, by name. Show all lists every type, and a search finds them
   by other words too (`questionHelp.ts`).
@@ -39,13 +39,13 @@ emails it has (`form_flows`, 234), and opens it.
 
 ## Results
 
-- One funnel (`Funnel` in `Chart.tsx`, `ResultsTop.tsx`): Opened, each page by its name, Sent. No other numbers.
-- Under it, Answers and Spam in one table with a search. Before the first answer, the screen shows three ways to get one.
+- One funnel (`Funnel` in `Chart.tsx`, `ResultsTop.tsx`): Viewed, each page by its name, Submitted. No other numbers.
+- Under it, Submissions and Spam in one table with a search. Before the first answer, the screen shows three ways to get one.
 
 ## Settings
 
-Six screens, one open at a time, each with its own address (`Setup.tsx`): Open and close, Your tools, Junk, Permission,
-Ads and Answers. **Emails** beside them opens the form's workflow. Tools open in place, with their steps (`Sync.tsx`).
+Six screens, one open at a time, each with its own address (`Setup.tsx`): Availability, Integrations, Spam protection,
+Consent, Ads and Data. **Emails** beside them opens the form's workflow. Tools open in place, with their steps (`Sync.tsx`).
 
 ## Every form has its own workflow
 
@@ -56,14 +56,13 @@ the Thank-you page's panel links to the workflow.
 
 ## Share
 
-Picked by where people will see it (`SharePage.tsx`): Send a link, On your website, As a popup, Print a QR code. Each has
-short numbered steps with the code inside the step that pastes it. More ways holds Email it from here, Landing page, and
-HTML and CSS.
+Picked by where people will see it (`SharePage.tsx`): Share link, Website embed, Popup, QR code. Each has short numbered
+steps with the code inside the step that pastes it. More options holds Send by email, Landing page, and HTML and CSS.
 
 ## Words
 
-A question's example text (was placeholder), skip rules (was jumps), Thank-you page (was ending), answers (was fills, on
-these screens). A name says what a thing is; a line is added only where a wrong guess would cost something.
+Standard product terms, as in `docs/brand.md`, Product language. A name says what a thing is; a line is added only where a
+wrong guess would cost something.
 
 ## Fixed on the way
 

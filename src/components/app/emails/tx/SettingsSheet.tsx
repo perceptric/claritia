@@ -95,7 +95,7 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
   const options: Option<string>[] = [
     ...domains.domains.map((d) => ({ value: d.domain, label: d.domain, ...(d.tx_ready ? {} : { hint: "Not ready" }) })),
     ...(domain && !listed && !testing ? [{ value: domain, label: domain }] : []),
-    ...(tester ? [{ value: tester, label: split(tester)[1], hint: "Test sender. Only reaches your team." }] : []),
+    ...(tester ? [{ value: tester, label: split(tester)[1], hint: "Test sender. Sends to team members only." }] : []),
     ...(role === "owner" ? [{ value: ADD, label: "Add domain" }] : []),
   ];
   const typed = readSample(text);
@@ -118,10 +118,10 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
                   <Input value={local} disabled={testing} aria-label="Address before the @" placeholder="hello" autoCapitalize="none" spellCheck={false} onChange={(e) => setLocal(e.target.value.replace(/[@\s]/g, ""))} onBlur={() => saveFrom(local, domain)} />
                 </div>
                 <span className="text-[13px] text-muted">@</span>
-                <Select<string> value={testing ? tester! : domain} options={options} onChange={pickDomain} ariaLabel="Sending domain" placeholder="Pick a domain" align="right" className="h-9 min-w-0 rounded-sm px-3 shadow-outline" />
+                <Select<string> value={testing ? tester! : domain} options={options} onChange={pickDomain} ariaLabel="Sending domain" placeholder="Select a domain" align="right" className="h-9 min-w-0 rounded-sm px-3 shadow-outline" />
               </div>
             </div>
-            <Field label="Replies go to">
+            <Field label="Reply-to address">
               <Input value={reply} placeholder={usage.reply_to ?? from.email} autoCapitalize="none" spellCheck={false} onChange={(e) => setReply(e.target.value)} onBlur={() => reply.trim() !== (email.reply_to ?? "") && void save({ reply_to: reply.trim() })} />
             </Field>
           </div>
@@ -131,7 +131,7 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
           <ErrorNote message={sampleError} />
           {gone.length ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-muted">
-              Not in the sample:
+              Missing from sample data:
               {gone.map((k) => (
                 <Badge key={k} tone="amber">
                   {k}
@@ -147,8 +147,8 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
               <Toggle on={flags.hide} onChange={(on) => void flip("hide", on)} label="Hide data in Logs" />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span>Follow marketing rules</span>
-              <Toggle on={flags.marketing} onChange={(on) => void flip("marketing", on)} label="Follow marketing rules" />
+              <span>Apply marketing preferences</span>
+              <Toggle on={flags.marketing} onChange={(on) => void flip("marketing", on)} label="Apply marketing preferences" />
             </div>
           </div>
         </Group>

@@ -195,7 +195,7 @@ test("Slack down for 2 hours: the delivery waits through its tries and sends onc
   await deliverOnce(rpc, send, da, false);
   assert.equal((await q(`select status from deliveries where id = $1`, [da]))[0].status, "done");
   assert.equal(slack.got.length, 1);
-  assert.match(String(slack.got[0].body.text), /New fill on Contact: Ana Diaz/);
+  assert.match(String(slack.got[0].body.text), /New submission on Contact: Ana Diaz/);
   // Done is done: another job for it sends nothing.
   await deliverOnce(rpc, send, da, false);
   assert.equal(slack.got.length, 1);

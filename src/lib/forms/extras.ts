@@ -363,7 +363,7 @@ function multiDrop(c: XCtx): HTMLElement {
   const btn = el("button", { type: "button", class: "bx in", ...c.common, "aria-haspopup": "listbox", "aria-expanded": "false" });
   const label = () => {
     const names = opts.filter((o) => picked.has(o.value)).map((o) => o.label);
-    btn.textContent = names.length ? (names.length <= 2 ? names.join(", ") : `${names.length} picked`) : "Choose…";
+    btn.textContent = names.length ? (names.length <= 2 ? names.join(", ") : `${names.length} selected`) : "Choose…";
   };
   label();
   const pop = el("div", { class: "xpop", role: "listbox", "aria-multiselectable": "true", hidden: true });
@@ -509,8 +509,8 @@ function location(c: XCtx): HTMLElement {
   const state = el("p", { class: "hp", "aria-live": "polite" });
   const b = el("button", { type: "button", class: "pl", text: "Use my location" });
   b.addEventListener("click", () => {
-    if (!navigator.geolocation) return void (state.textContent = "This browser can't share a location. Type it in.");
-    state.textContent = "Finding you…";
+    if (!navigator.geolocation) return void (state.textContent = "Location isn't available in this browser. Enter it manually.");
+    state.textContent = "Locating…";
     navigator.geolocation.getCurrentPosition(
       async (p) => {
         const ll = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
@@ -525,7 +525,7 @@ function location(c: XCtx): HTMLElement {
         state.textContent = "";
         c.set(words, true);
       },
-      () => (state.textContent = "Location wasn't shared. Type it in."),
+      () => (state.textContent = "Location access was denied. Enter it manually."),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   });
@@ -662,7 +662,7 @@ function record(c: XCtx): HTMLElement {
     try {
       stream = await navigator.mediaDevices.getUserMedia(video ? { audio: true, video: { width: 640, height: 480 } } : { audio: true });
     } catch {
-      state.textContent = video ? "The camera wasn't allowed." : "The microphone wasn't allowed.";
+      state.textContent = video ? "Camera access was denied." : "Microphone access was denied.";
       return;
     }
     const parts: Blob[] = [];

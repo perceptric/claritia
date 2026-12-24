@@ -267,7 +267,7 @@ const countdown: WidgetDef = {
   },
   fields: [
     { key: "until", label: "Ends at", kind: "datetime" },
-    { key: "label", label: "Words above", kind: "text", placeholder: "Until doors close" },
+    { key: "label", label: "Label", kind: "text", placeholder: "Until doors close" },
   ],
   words: (p) => s(p, "label"),
 };
@@ -299,11 +299,11 @@ const socialPost: WidgetDef = {
     return `<div class="w-card"><p class="w-q">${esc(s(p, "author") || "Social post")} <small>${esc(NETWORK_LABEL[s(p, "network")] ?? "")}</small></p>${words}${s(p, "image") ? `<img src="${attr(s(p, "image"))}" alt="">` : ""}</div>`;
   },
   fields: [
-    { key: "url", label: "Post address", kind: "url", placeholder: "https://x.com/…" },
+    { key: "url", label: "Post URL", kind: "url", placeholder: "https://x.com/…" },
     { key: "network", label: "Network", kind: "choice", options: NETWORKS },
     { key: "author", label: "Author", kind: "text" },
-    { key: "text", label: "Words", kind: "area" },
-    { key: "image", label: "Picture", kind: "image" },
+    { key: "text", label: "Text", kind: "area" },
+    { key: "image", label: "Image", kind: "image" },
   ],
   words: (p) => s(p, "author") || s(p, "url"),
 };
@@ -311,7 +311,7 @@ const socialPost: WidgetDef = {
 const PAID_ONLY: EmailCond = { field: "plan", op: "is", value: "paid" };
 const showto: WidgetDef = {
   kind: "showto",
-  label: "Show to",
+  label: "Conditional content",
   icon: "Eye",
   keywords: ["paid", "free", "tag", "only", "condition", "hide", "segment"],
   defaults: () => ({ cond: PAID_ONLY, html: "<p>Thanks for supporting us.</p>" }),
@@ -320,7 +320,7 @@ const showto: WidgetDef = {
   text: (p) => plain(s(p, "html")),
   writer: (p) => `<p class="w-rule" contenteditable="false">${esc(condWords(p.cond as EmailCond))}</p><div data-slot="html" contenteditable="true">${s(p, "html") || "<p></p>"}</div>`,
   slots: ["html"],
-  fields: [{ key: "cond", label: "Who sees it", kind: "cond" }],
+  fields: [{ key: "cond", label: "Display condition", kind: "cond" }],
   words: (p) => condWords(p.cond as EmailCond),
 };
 
@@ -335,9 +335,9 @@ const snippet: WidgetDef = {
     return { snippetId: SNIPPET_ID.test(id) ? id : "", name: line(r.name, MAX_LABEL) };
   },
   // A send fills the snippet's blocks in before building (src/lib/emails/snippets.ts); a preview shows where it goes.
-  email: (p, k) => (k.preview ? `<div style="padding:12px 14px;border:1px dashed #b5b5b0;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#77776f">Snippet: ${esc(s(p, "name") || "not picked")}</div>` : ""),
+  email: (p, k) => (k.preview ? `<div style="padding:12px 14px;border:1px dashed #b5b5b0;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#77776f">Snippet: ${esc(s(p, "name") || "not selected")}</div>` : ""),
   text: () => "",
-  writer: (p) => `<p class="w-snip">${esc(s(p, "name") || "Pick a snippet")}</p>`,
+  writer: (p) => `<p class="w-snip">${esc(s(p, "name") || "Select a snippet")}</p>`,
   fields: [{ key: "snippetId", label: "Snippet", kind: "snippet" }],
   words: (p) => s(p, "name"),
 };

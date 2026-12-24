@@ -28,7 +28,7 @@ const choices: RuleChoices = {
   topics: [],
 };
 
-test("each condition reads as its kind, operator and the names picked", () => {
+test("each condition reads as its kind, operator and the names selected", () => {
   assert.deepEqual(condWords({ kind: "list", op: "is", list: LIST }, choices), { kind: "list", head: "List", op: "is in", value: "Newsletter" });
   assert.deepEqual(condWords({ kind: "recent", op: "opened", days: DAYS }, choices), { kind: "recent", head: "Any email", op: "opened", value: "in the last 90 days" });
   assert.deepEqual(condWords({ kind: "field", op: "is", key: "plan", value: "Pro" }, choices), { kind: "field", head: "Plan", op: "is", value: "Pro" });

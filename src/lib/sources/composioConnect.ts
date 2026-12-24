@@ -24,7 +24,7 @@ async function call<T>(path: string, init: RequestInit & Net = {}): Promise<T> {
   }
   if (!res.ok) {
     const f = failureOf(res.status, body);
-    throw Object.assign(new Error(res.status === 401 ? "Composio turned down the server's key." : `Composio: ${f.message}`), { status: res.status });
+    throw Object.assign(new Error(res.status === 401 ? "Composio rejected the server's key." : `Composio: ${f.message}`), { status: res.status });
   }
   return body as T;
 }
@@ -48,7 +48,7 @@ export async function authConfigFor(t: ComposioTool, o: Net = {}): Promise<strin
     const auth_config = t.managed ? { type: "use_composio_managed_auth" } : { type: "use_custom_auth", authScheme: t.scheme, credentials: {} };
     const made = await call<{ auth_config?: { id?: string } }>("/api/v3.1/auth_configs", { ...o, method: "POST", body: JSON.stringify({ toolkit: { slug: t.toolkit }, auth_config }) });
     id = made.auth_config?.id;
-    if (!id) throw new UserError("Composio didn't make an auth config.");
+    if (!id) throw new UserError("Composio didn't create an auth config.");
   }
   configs.set(t.toolkit, id);
   return id;
@@ -100,7 +100,7 @@ export async function activeAccount(kind: string, ws: string, id: string, o: Net
     if (a.user_id && a.user_id !== ws) throw new UserError("That connection is for another workspace.");
     if (a.status === "ACTIVE" && !a.is_disabled) return a;
     if (!["INITIALIZING", "INITIATED"].includes(a.status) || i >= (o.tries ?? 5)) {
-      throw new UserError(a.status_reason ? `It didn't connect: ${a.status_reason}`.slice(0, 200) : "It didn't finish connecting. Try again.");
+      throw new UserError(a.status_reason ? `Connection failed: ${a.status_reason}`.slice(0, 200) : "The connection wasn't completed. Try again.");
     }
     await sleep(1000);
   }

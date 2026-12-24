@@ -11,10 +11,10 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
-  if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan) || !isInterval(body.interval)) return Response.json({ error: "Pick a plan." }, { status: 400 });
+  if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan) || !isInterval(body.interval)) return Response.json({ error: "Select a plan." }, { status: 400 });
   const stripe = stripeClient();
   const admin = serviceClient();
-  if (!stripe || !admin) return Response.json({ error: "Billing isn't set up yet." }, { status: 503 });
+  if (!stripe || !admin) return Response.json({ error: "Billing isn't configured yet." }, { status: 503 });
   const role = await roleIn(auth, body.workspaceId, { fresh: true });
   if (role !== "owner") return Response.json({ error: "Only the workspace owner can change the plan." }, { status: 403 });
   await ensureWebhook(stripe);

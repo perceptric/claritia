@@ -1,4 +1,4 @@
-// Check results: a small chart on a plate, six rounded bars standing before a back panel ruled with three dim lines.
+// Review results: a small chart on a plate, six rounded bars standing before a back panel ruled with three dim lines.
 // The pointer's x scrubs along the row: the bar under it rises to its full value and a dashed level is read off the
 // panel at its top; the others settle lower, the farther the more, a beat behind by distance. At rest the bars stand
 // a little short of their values, the level sits at the tallest, and the tallest is the bright mark. The slider is how

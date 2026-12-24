@@ -5,6 +5,8 @@
 //     database's common ones get a plain sentence, and the rest get GENERIC while the details go to the server log.
 // Used by the API routes (src/lib/http.ts fail) and the screens (src/lib/attempt.ts errorText). Runs in both.
 
+import { dbWords } from "./dbWords.ts";
+
 /** An error whose message was written for the person who will read it. */
 export class UserError extends Error {}
 
@@ -29,20 +31,19 @@ export function splitRef(text: string): { words: string; ref: string | null } {
 }
 
 /** Said when the database hasn't had the migration a screen needs yet. */
-export const NOT_SET_UP =
-  "This isn't set up on the server yet: its database update hasn't run.";
+export const NOT_SET_UP = "This feature isn't available yet: a database update is pending.";
 
 // Postgres and PostgREST codes that have a plain meaning a person can act on.
 const PLAIN: Record<string, string> = {
-  "23505": "That already exists.",
-  "23503": "Something this needs no longer exists. Reload the page and try again.",
+  "23505": "This item already exists.",
+  "23503": "A required item no longer exists. Reload the page and try again.",
   "23502": "A required value is missing.",
   "23514": "One of the values isn't allowed.",
   "22001": "One of the values is too long.",
   "22P02": "One of the values isn't valid.",
-  "42501": "You don't have access to that.",
-  "57014": "That took too long. Try again.",
-  PGRST116: "That wasn't found. It may have been deleted.",
+  "42501": "You don't have permission to do this.",
+  "57014": "The request timed out. Try again.",
+  PGRST116: "This item couldn't be found. It may have been deleted.",
   PGRST301: "Please sign in again.",
   // A table or column a newer migration adds, before the server's database has had it (deploy.sh runs migrations;
   // the autodeploy container doesn't).
@@ -57,11 +58,11 @@ export function userMessage(e: unknown): string | null {
   if (e instanceof UserError) return e.message;
   if (e && typeof e === "object") {
     const { code, message } = e as { code?: unknown; message?: unknown };
-    if (code === "P0001" && typeof message === "string" && message.trim()) return message;
+    if (code === "P0001" && typeof message === "string" && message.trim()) return dbWords(message);
     if (typeof code === "string" && PLAIN[code]) return PLAIN[code]!;
   }
   // The browser couldn't reach the server at all.
-  if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return "Can't reach Claritia. Check your connection and try again.";
+  if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return "Unable to connect to Claritia. Check your connection and try again.";
   return null;
 }
 

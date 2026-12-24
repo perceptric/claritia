@@ -174,10 +174,10 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     case "welcome": {
       const steps = [
         { title: "Set up your workspace", done: true },
-        { title: "Build your first form", line: "Describe it in a sentence or pick a template", done: s.forms > 0, url: `${app}/forms/new` },
-        { title: "Share it or add it to your site", line: "Send the link or paste it on a page", done: s.live > 0, url: `${app}/forms` },
-        { title: "Turn on a follow-up email", line: "A workflow writes to every new lead", done: s.followups > 0, url: `${app}/emails/automations` },
-        { title: "Invite your team", line: "Teammates who build forms are free", done: s.members > 1 || s.invites > 0, url: `${app}/settings/team` },
+        { title: "Build your first form", line: "Describe it or select a template", done: s.forms > 0, url: `${app}/forms/new` },
+        { title: "Share it or add it to your site", line: "Send the link or embed the form", done: s.live > 0, url: `${app}/forms` },
+        { title: "Turn on a follow-up email", line: "A workflow emails every new lead", done: s.followups > 0, url: `${app}/emails/automations` },
+        { title: "Invite your team", line: "Team members who build forms are free", done: s.members > 1 || s.invites > 0, url: `${app}/settings/team` },
       ];
       const next = steps.find((x) => !x.done && x.url)?.url ?? `${app}/forms`;
       return (f) => welcomeMail({ name: who.person, workspace: who.name, steps: steps.map(({ title, line, done }) => ({ title, line, done })), url: next }, f);
@@ -224,7 +224,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
             rows: [
               { label: "Responses", values: cols.map((p) => amount(p.submissions)) },
               { label: "Emails", values: cols.map((p) => amount(p.sends)) },
-              { label: "Price a month", values: cols.map((p) => `$${p.monthly}`) },
+              { label: "Monthly price", values: cols.map((p) => `$${p.monthly}`) },
             ],
             pick: 1,
             price: pick.monthly,

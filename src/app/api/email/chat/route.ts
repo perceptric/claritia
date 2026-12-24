@@ -23,12 +23,12 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const text = await request.text();
-  if (text.length > 8_000_000) return bad("That's too big.", 413);
+  if (text.length > 8_000_000) return bad("This request is too large.", 413);
   const b = (JSON.parse(text || "{}") ?? {}) as { workspaceId?: unknown; ref?: unknown; doc?: unknown; subject?: unknown; message?: unknown; history?: unknown; confirmed?: unknown; variants?: unknown; image?: unknown; scope?: unknown; turnWith?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const message = typeof b.message === "string" ? b.message.trim().slice(0, 4000) : "";
-  if (!message) return bad("Say what to change.");
+  if (!message) return bad("Describe the change.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const model = claudeChat();
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   if (typeof b.image === "string" && b.image) {
     const raw = Uint8Array.from(Buffer.from(b.image, "base64"));
     const kind = raw.length <= MAX_ASSET_BYTES ? sniffImage(raw) : null;
-    if (!kind) return bad("Use a PNG, JPEG, GIF or WebP picture up to 5 MB.");
+    if (!kind) return bad("Use a PNG, JPEG, GIF or WebP image up to 5 MB.");
     image = { type: kind.type, data: Buffer.from(raw).toString("base64") };
   } else if ((b.doc as { sections?: unknown } | undefined)?.sections === undefined) return bad("Send the email.");
   const doc = readEmailDoc(b.doc, { allowHtml: true });

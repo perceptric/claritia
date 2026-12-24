@@ -89,7 +89,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   };
   /** Delete a brand: forms in it go back to Claritia's look. */
   const remove = async (k: Kit) => {
-    if (!(await askConfirm(`Delete ${brandName(k)}`, { body: "Forms and booking pages in this brand go back to Claritia's look.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${brandName(k)}`, { body: "Forms and booking pages using this brand revert to the default Claritia theme.", ok: "Delete", danger: true }))) return;
     setError("");
     try {
       must(await sb.rpc("brand_kit_delete", { p_id: k.id }));
@@ -117,12 +117,12 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
     <Wizard
       name="Your brand"
       title="Enter your website"
-      sub="Your forms, emails and pages use its logo, colors and fonts."
+      sub="Its logo, colors and fonts are applied to your forms, emails and pages."
       onClose={() => (setAdding(false), setUrl(""), setError(""))}
       stage={<BrowserPicture url={site || "yourcompany.com"} blank={!site} head={site ? <BrandHead look={{ name: site, site, logo: null }} /> : undefined} />}
       footer={
         <Button type="submit" form={SITE_FORM} disabled={!url.trim()} busy={busy}>
-          {busy ? "Reading…" : "Read my site"}
+          {busy ? "Reading…" : "Import from website"}
         </Button>
       }
     >
@@ -170,10 +170,10 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
             <span className="flex flex-wrap items-center gap-2">
               {reading ? (
                 <Badge tone="amber" dot>
-                  {brand.book_status === "reading" ? "Writing the brand book" : "Reading"}
+                  {brand.book_status === "reading" ? "Creating brand guidelines" : "Reading"}
                 </Badge>
               ) : brand.scan_status === "failed" && !book ? (
-                <Badge tone="red">Couldn&apos;t read</Badge>
+                <Badge tone="red">Import failed for</Badge>
               ) : (
                 <Badge tone="green" dot>
                   Ready
@@ -181,11 +181,11 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
               )}
               {brand.source_url ? (
                 <Button variant="plain" className="h-7 px-2" disabled={busy || reading} onClick={() => void scan(brand.source_url!, brand.id)}>
-                  Read again
+                  Reimport
                 </Button>
               ) : null}
               <Button variant="plain" className="h-7 px-2" disabled={busy || reading} onClick={() => setAdding(true)}>
-                Use another site
+                Use another website
               </Button>
               <Button variant="plain" className="h-7 px-2 text-rose" disabled={busy} onClick={() => void remove(brand)}>
                 Delete
@@ -234,7 +234,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                   <div key={s.role} className="flex flex-wrap items-baseline gap-4">
                     <span className="w-10 font-mono text-[12px] text-muted uppercase">{s.role}</span>
                     <span className="min-w-0 truncate text-ink" style={{ fontFamily: s.role === "body" ? bodyFont : headFont, fontSize: `min(${/^\d/.test(s.size) || s.size.startsWith("clamp") ? s.size : "32px"}, 48px)`, fontWeight: Number(s.weight) || 500, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing }}>
-                      {s.role === "body" ? "Answer a few questions and get your estimate." : book?.tagline || "The quick brown fox"}
+                      {s.role === "body" ? "Complete a short form to receive your estimate." : book?.tagline || "The quick brown fox"}
                     </span>
                     <span className="ml-auto text-[12px] text-muted">{`${s.size}, ${s.weight}`}</span>
                   </div>
@@ -263,8 +263,8 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                 <div className="flex flex-col gap-1.5">
                   <span className="label-mono">Voice</span>
                   <p className="text-[13px] text-ink">{book.voice.tone}</p>
-                  {book.voice.words.length ? <p className="text-[13px] text-muted">{`Says: ${book.voice.words.join(", ")}`}</p> : null}
-                  {book.voice.avoid.length ? <p className="text-[13px] text-muted">{`Avoids: ${book.voice.avoid.join(", ")}`}</p> : null}
+                  {book.voice.words.length ? <p className="text-[13px] text-muted">{`Preferred: ${book.voice.words.join(", ")}`}</p> : null}
+                  {book.voice.avoid.length ? <p className="text-[13px] text-muted">{`Avoid: ${book.voice.avoid.join(", ")}`}</p> : null}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <span className="label-mono">Imagery</span>
@@ -283,14 +283,14 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
               </section>
             ) : null}
             {/* The scanner's own error isn't for people: one plain line instead. */}
-            {brand.scan_error && !reading && !book ? <p className="text-[12px] text-muted">Couldn&apos;t read this site. Check the address and read it again.</p> : null}
+            {brand.scan_error && !reading && !book ? <p className="text-[12px] text-muted">This website couldn&apos;t be imported. Check the URL and try again.</p> : null}
           </div>
         ) : null}
       </Panel>
 
       {kits.length > 1 ? (
         <Panel>
-          <CardHead label="Other sites" count={kits.length - 1} />
+          <CardHead label="Other websites" count={kits.length - 1} />
           <ul>
             {kits
               .filter((k) => k.id !== brand?.id)
@@ -365,7 +365,7 @@ export function BrandVoice({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
         }}
         onBlur={() => void save()}
         rows={4}
-        placeholder="Warm and calm. Short sentences. Speaks to one person by first name. No hype words."
+        placeholder="Warm and composed. Short sentences. Addresses the reader by first name. Avoids promotional language."
         className="w-full resize-none rounded-md bg-card px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none"
       />
       <ErrorNote message={error} />

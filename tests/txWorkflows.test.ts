@@ -33,7 +33,7 @@ test("Publish flags what can't be filled", () => {
   assert.equal(words(body([email("a", "Code {{code}}")])), "");
   assert.match(words(body([email("a", "Order {{order.id}}")])), /can't be filled/);
   assert.match(words(body([email("a", "Code {{event.code}}")], { tx: undefined })), /fallback/, "a marketing email with a blank code");
-  assert.match(words(body([wait, email("a", "x")])), /right away/);
+  assert.match(words(body([wait, email("a", "x")])), /sends immediately/);
 });
 
 test("a saved body keeps the switch, only on an API event", () => {

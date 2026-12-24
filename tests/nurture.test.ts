@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { briefDomains, cleanSteps, draftKey, draftSteps, type DraftInput, type DraftStep, type Drafter } from "../src/lib/nurture/draft.ts";
 import { readStep, stepEmail } from "../src/lib/nurture/email.ts";
 
-const step = (o: Partial<DraftStep> = {}): DraftStep => ({ subject: "Your guide", preheader: "Three ideas", paragraphs: ["Hi {{first_name}}, here it is."], cta_label: "Read it", cta_url: "https://acme.com/guide", wait_days: 3, review_notes: [], ...o });
+const step = (o: Partial<DraftStep> = {}): DraftStep => ({ subject: "Your guide", preheader: "Three ideas", paragraphs: ["Hi {{first_name}}, here it is."], cta_label: "View policy", cta_url: "https://acme.com/guide", wait_days: 3, review_notes: [], ...o });
 const input = (o: Partial<DraftInput> = {}): DraftInput => ({ workspace: "Acme", brief: "Acme helps finance teams close the books in 3 days. Guide: https://go.acme.com/close", domains: ["acme.com", "go.acme.com"], existing: [], count: 2, replace: null, ...o });
 
 test("drafts keep links on our domains only, lose placeholders, and stay in range", () => {
@@ -57,7 +57,7 @@ test("a repeat request comes from the cache and never calls the model", async ()
   await draftSteps(rpc, drafter, "ws1", input({ count: 1 }));
   assert.equal(calls, 2, "a different request calls the model");
   const empty: Drafter = async () => ({ steps: [], model: "m", input_tokens: 0, output_tokens: 0 });
-  await assert.rejects(draftSteps(rpc, empty, "ws1", input({ brief: "x".repeat(50) })), /didn't write any emails/);
+  await assert.rejects(draftSteps(rpc, empty, "ws1", input({ brief: "x".repeat(50) })), /No emails were generated/);
 });
 
 test("a step's email escapes what was typed and reads back for editing", () => {

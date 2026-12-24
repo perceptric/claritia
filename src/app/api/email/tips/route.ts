@@ -2,7 +2,7 @@ import { APP_URL } from "@/lib/site";
 import { serviceClient } from "@/lib/serviceClient";
 import { readTipsToken } from "@/lib/tips/token";
 
-// The "Turn them off" link in getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md). Opening
+// The "Turn off" link in getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md). Opening
 // it shows one button, so a mail scanner that follows links never turns them off. Mail apps POST here directly from
 // the List-Unsubscribe header (RFC 8058). The look is the sign-in emails' (off-white page, white card, dark pill).
 
@@ -20,21 +20,21 @@ const page = (title: string, body: string, status = 200) =>
 const token = (request: Request) => readTipsToken(new URL(request.url).searchParams.get("t") ?? "");
 
 export async function GET(request: Request) {
-  if (!token(request)) return page("Link not valid", `<h1>This link isn't valid</h1><p style="margin:0">You can turn tips off in <a href="${settings()}">Settings</a>.</p>`, 400);
-  return page("Turn off tips", `<h1>Turn off getting-started tips</h1><p>Your other Claritia emails stay on.</p><form method="post"><button type="submit">Turn them off</button></form>`);
+  if (!token(request)) return page("Link not valid", `<h1>This link isn't valid</h1><p style="margin:0">You can turn off tips in <a href="${settings()}">Settings</a>.</p>`, 400);
+  return page("Turn off onboarding emails", `<h1>Turn off onboarding emails</h1><p>You'll continue to receive other Claritia emails.</p><form method="post"><button type="submit">Turn off</button></form>`);
 }
 
 export async function POST(request: Request) {
   const who = token(request);
   if (!who) return Response.json({ error: "This link isn't valid." }, { status: 400 });
   const db = serviceClient();
-  if (!db) return page("Something went wrong", `<h1>That didn't save</h1><p style="margin:0">Try again in a moment, or use <a href="${settings()}">Settings</a>.</p>`, 503);
+  if (!db) return page("Something went wrong", `<h1>Your preference couldn't be saved</h1><p style="margin:0">Try again in a moment, or use <a href="${settings()}">Settings</a>.</p>`, 503);
   // A hiccup is tried again with growing waits.
   for (let attempt = 0; ; attempt++) {
     const { error } = await db.from("workspace_members").update({ tips: false }).eq("workspace_id", who.workspaceId).eq("user_id", who.userId);
     if (!error) break;
-    if (attempt >= 2) return page("Something went wrong", `<h1>That didn't save</h1><p style="margin:0">Try again in a moment, or use <a href="${settings()}">Settings</a>.</p>`, 500);
+    if (attempt >= 2) return page("Something went wrong", `<h1>Your preference couldn't be saved</h1><p style="margin:0">Try again in a moment, or use <a href="${settings()}">Settings</a>.</p>`, 500);
     await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
   }
-  return page("Tips off", `<h1>Tips are off</h1><p style="margin:0">You won't get getting-started emails again. Your other Claritia emails stay on.</p>`);
+  return page("Onboarding emails off", `<h1>Onboarding emails are off</h1><p style="margin:0">You'll continue to receive other Claritia emails.</p>`);
 }

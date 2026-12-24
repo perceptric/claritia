@@ -111,7 +111,7 @@ test("a sent email can't change or send again; another workspace's email isn't f
   // An email whose button has no address stops at the send check: its links aren't filled in.
   const raw = world();
   raw.emails[0]!.doc = (await import("./fixtures/emailSample.ts")).sampleEmail();
-  assert.match(await refusal(tool("schedule_campaign").run(raw.ctx("k-owner"), { email: "Spring" })), /Fill in|working link/);
+  assert.match(await refusal(tool("schedule_campaign").run(raw.ctx("k-owner"), { email: "Spring" })), /Fill in|no valid link/);
   const r = world({ refuse: "Pick who gets it" });
   assert.equal(await refusal(tool("schedule_campaign").run(r.ctx("k-owner"), { email: "Spring" })), "Pick who gets it");
 });

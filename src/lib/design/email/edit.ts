@@ -90,7 +90,7 @@ export function emailSetsAny(e: EmailEdit, level: Level, id: string, part: Email
 /** Put an email class on an element by name; a new second class is a combo of the first. */
 export function addEmailClass(e: EmailEdit, id: string, name: string): EmailEdit | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the class." };
+  if (!clean) return { error: "Enter a class name." };
   const on = e.doc.classes?.[id] ?? [];
   if (on.length >= 6) return { error: "An element can have six classes at most." };
   const em = emailOf(e.system);

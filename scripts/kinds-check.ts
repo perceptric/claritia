@@ -176,10 +176,10 @@ if (part === 1) {
   const next = async () => (await f.locator("[data-cl-next]:visible").click(), page.waitForTimeout(150));
   await open("nonprofit.gala-tickets");
   await next();
-  say((await f.getByText("Fill this in.").count()) === 1 && (await f.getByText("One seat").isVisible()), "an order's Next waits for an item, and says so");
+  say((await f.getByText("This field is required.").count()) === 1 && (await f.getByText("One seat").isVisible()), "an order's Next waits for an item, and says so");
   await f.getByLabel("One more One seat").click();
   await next();
-  say(!(await f.getByText("One seat").isVisible()), "with an item picked, Next goes on");
+  say(!(await f.getByText("One seat").isVisible()), "with an item selected, Next goes on");
   await open("saas.feature-vote");
   await f.locator(".xq input").first().fill("90");
   await f.locator(".xq input").first().press("Tab");

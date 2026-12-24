@@ -214,7 +214,7 @@ try {
   await bf.locator("input[value='a']").check();
   await bf.locator("input[value='b']").check();
   await bf.locator("[data-cl-next]").first().click();
-  check(((await bf.locator('[data-cl-error-for="tools"]').textContent()) ?? "").includes("Pick up to 1"), "built: the most picks stops the next page");
+  check(((await bf.locator('[data-cl-error-for="tools"]').textContent()) ?? "").includes("Select up to 1"), "built: the most picks stops the next page");
   await bf.locator("input[value='b']").uncheck();
   await bf.locator("input[value='big']").check();
   await bf.locator("[data-cl-next]").first().click();
@@ -243,7 +243,7 @@ try {
   // Sent with nothing picked: the question says so, and the button takes the focus
   await pf0.locator("input[name='email']").fill("dana@acme.com");
   await pf0.locator("button[type='submit']").click();
-  check(((await pf0.locator('[data-cl-error-for="topic"]').textContent()) ?? "") === "Fill this in." && pickSent.length === 0, "dropdown: a required one left empty stops the send");
+  check(((await pf0.locator('[data-cl-error-for="topic"]').textContent()) ?? "") === "This field is required." && pickSent.length === 0, "dropdown: a required one left empty stops the send");
   check(await pk.evaluate((b) => (b.getRootNode() as ShadowRoot).activeElement === b), "dropdown: the button takes the focus when it needs an answer");
   check((await pk.getAttribute("aria-invalid")) === "true", "dropdown: the button is marked as needing an answer");
   // The keyboard: down opens, down moves, Escape closes without a change, a letter jumps, Enter picks
@@ -251,7 +251,7 @@ try {
   check(await pf0.locator(".cl-list").isVisible(), "dropdown: the down arrow opens the list in the page");
   check((await pf0.locator(".cl-list li").allTextContents()).join("|") === "Sales|Support|Billing", "dropdown: the list holds the choices and not the placeholder");
   await desk.keyboard.press("Escape");
-  check(!(await pf0.locator(".cl-list").isVisible()) && (await pk.textContent())?.trim() === "Choose one", "dropdown: Escape closes it with nothing picked");
+  check(!(await pf0.locator(".cl-list").isVisible()) && (await pk.textContent())?.trim() === "Choose one", "dropdown: Escape closes it with nothing selected");
   await desk.keyboard.press("ArrowDown");
   await desk.keyboard.press("ArrowDown");
   await desk.keyboard.press("Enter");
@@ -291,14 +291,14 @@ try {
       return { title: at(t), start: at(go), below: go.top - t.bottom, imgs: pg.querySelectorAll("img:not([data-cl-logo]),figure").length, scroll: document.documentElement.scrollWidth - innerWidth };
     });
   const cv = await middle(cf);
-  check(Math.abs(cv.title) <= 1 && Math.abs(cv.start) <= 1 && cv.below > 0 && cv.imgs === 0, `welcome: the title and Start sit in the middle, with no picture (${JSON.stringify(cv)})`);
+  check(Math.abs(cv.title) <= 1 && Math.abs(cv.start) <= 1 && cv.below > 0 && cv.imgs === 0, `welcome: the title and Start sit in the middle, with no image (${JSON.stringify(cv)})`);
   check(!(await cf.locator("input[name='email']").isVisible()), "welcome: the questions wait until Start");
   await cf.locator("[data-cl-start]").click();
   check(!(await cf.locator("#welcome").isVisible()) && (await cf.locator("input[value='team']").evaluate((x) => (x.getRootNode() as ShadowRoot).activeElement === x)), "welcome: Start shows the first question, ready to answer");
   await cf.locator("input[name='email']").fill("dana@acme.com");
   await cf.locator("button[type='submit']").click();
   await cf.locator("#done").waitFor();
-  check(coverSent.length === 1 && coverSent[0]!.includes("dana@acme.com"), "the thank-you shows, the fill sent once");
+  check(coverSent.length === 1 && coverSent[0]!.includes("dana@acme.com"), "the thank-you shows, the submission sent once");
   await phone.goto(add("/cover-phone", formEmbedCode(origin, COVER, { mode: "inline" })));
   await host(phone).locator("#welcome").waitFor();
   const ph = await middle(host(phone));
@@ -308,7 +308,7 @@ try {
   const planId = covered.page!.ids.plan!;
   await desk.goto(`${add("/cover-answer", formEmbedCode(origin, COVER, { mode: "inline" }))}?clr_a=${encodeURIComponent(`${planId}:ent`)}`);
   await host(desk).locator("input[name='email']").waitFor({ state: "visible" });
-  check(!(await host(desk).locator("#welcome").isVisible()) && (await host(desk).locator("input[value='ent']").isChecked()), "an email's answer goes past the welcome screen to the form, picked");
+  check(!(await host(desk).locator("#welcome").isVisible()) && (await host(desk).locator("input[value='ent']").isChecked()), "an email's answer goes past the welcome screen to the form, selected");
 
   // One question at a time: one question a screen; Enter, letters and a single pick move on, once, never past a
   // required question left empty; Back keeps the answer; a page hidden by a changed answer is skipped and its answer
@@ -322,24 +322,24 @@ try {
   check(await of.locator("input[name='name']").evaluate((x) => (x.getRootNode() as ShadowRoot).activeElement !== x), "the first question doesn't take the focus by itself (the site's page doesn't jump to it)");
   await of.locator("input[name='name']").click();
   await desk.keyboard.press("Enter");
-  check((await screen()) === "name" && ((await of.locator('[data-cl-error-for="name"]').textContent()) ?? "") === "Fill this in.", "Enter on a required question left empty stays, with its error");
+  check((await screen()) === "name" && ((await of.locator('[data-cl-error-for="name"]').textContent()) ?? "") === "This field is required.", "Enter on a required question left empty stays, with its error");
   await desk.keyboard.type("Dana");
   await desk.keyboard.press("Enter");
   await desk.keyboard.press("Enter");
   await desk.waitForTimeout(100);
-  check((await screen()) === "plan" && ((await of.locator('[data-cl-error-for="plan"]').textContent()) ?? "") === "Fill this in.", `Enter twice fast moves on once, and never past the next required question (${await screen()})`);
+  check((await screen()) === "plan" && ((await of.locator('[data-cl-error-for="plan"]').textContent()) ?? "") === "This field is required.", `Enter twice fast moves on once, and never past the next required question (${await screen()})`);
   check((await shown().locator("label[data-cl-key='B']").count()) === 1, "choices carry their letters");
   await desk.keyboard.press("b");
   await desk.keyboard.press("b");
   await desk.waitForTimeout(500);
   check((await screen()) === "seats", `a letter picks Enterprise and moves on once, to the page Enterprise opens (${await screen()})`);
   await shown().locator("[data-cl-back]").click();
-  check((await screen()) === "plan" && (await of.locator("input[value='ent']").isChecked()), "Back shows the answer still picked");
+  check((await screen()) === "plan" && (await of.locator("input[value='ent']").isChecked()), "Back shows the answer still selected");
   await shown().locator("label").filter({ hasText: "Team" }).dblclick();
   await desk.waitForTimeout(500);
   check((await screen()) === "email", `a double tap on Team moves on once, past the page only Enterprise sees (${await screen()})`);
   await desk.keyboard.press("Enter");
-  check((await screen()) === "email" && ((await of.locator('[data-cl-error-for="email"]').textContent()) ?? "") === "Fill this in.", "Enter on an empty email stays");
+  check((await screen()) === "email" && ((await of.locator('[data-cl-error-for="email"]').textContent()) ?? "") === "This field is required.", "Enter on an empty email stays");
   await desk.keyboard.type("dana@acme.com");
   await desk.keyboard.press("Enter");
   await desk.waitForTimeout(100);
@@ -352,7 +352,7 @@ try {
   await of.locator("#oneDone").waitFor();
   await desk.waitForTimeout(300);
   const sent = oneSent[0] ?? "";
-  check(oneSent.length === 1 && sent.includes("Dana") && sent.includes('"team"') && sent.includes("dana@acme.com") && sent.includes("Line one\\nLine two") && sent.includes("spring") && !sent.includes("seats") , `the fill is sent once, with every answer and the hidden value, and no answer from the skipped page (${sent.slice(0, 300)})`);
+  check(oneSent.length === 1 && sent.includes("Dana") && sent.includes('"team"') && sent.includes("dana@acme.com") && sent.includes("Line one\\nLine two") && sent.includes("spring") && !sent.includes("seats") , `the submission is sent once, with every answer and the hidden value, and no answer from the skipped page (${sent.slice(0, 300)})`);
 
   // Closed by Settings › Access: the form's own closed message in place of the form
   await desk.goto(add("/shut", formEmbedCode(origin, SHUT, { mode: "inline" })));
@@ -362,7 +362,7 @@ try {
   // Full page
   await desk.goto(add("/full", formEmbedCode(origin, FORM, { mode: "full" })));
   await host(desk).locator(".f").first().waitFor();
-  check(((await host(desk).boundingBox())?.height ?? 0) >= 790, "full page: the form fills the window's height");
+  check(((await host(desk).boundingBox())?.height ?? 0) >= 790, "full page: the form submissions the window's height");
 
   // Popup, on click, in each size; Escape closes it and focus goes back
   const widths: number[] = [];
@@ -470,7 +470,7 @@ try {
   await desk.evaluate((id) => (window as unknown as { Claritia: { open: (id: string, o: object) => void } }).Claritia.open(id, { prefill: { plan: "ent" } }), STEPS);
   await box(desk).waitFor();
   check(true, "Claritia.open() makes a popup for a form that isn't on the page");
-  check(await host(desk).locator('input[value="ent"]').isChecked(), "Claritia.open() fills what it's given");
+  check(await host(desk).locator('input[value="ent"]').isChecked(), "Claritia.open() submissions what it's given");
   await host(desk).locator("button", { hasText: /next/i }).first().click();
   await host(desk).locator('input[type="email"]').fill("dana@acme.com");
   await host(desk).locator('button[type="submit"]').click();
@@ -485,7 +485,7 @@ try {
   await desk.goto(add("/queue", `<script>window.Claritia = { q: [["prefill", { email: "early@acme.com" }]] };</script>${formEmbedCode(origin, FORM, { mode: "inline" })}`));
   await host(desk).locator('input[type="email"]').waitFor();
   await desk.waitForFunction(() => (document.querySelector("claritia-form")!.shadowRoot!.querySelector('input[type="email"]') as HTMLInputElement).value === "early@acme.com", null, { timeout: 4000 });
-  check(true, "a prefill queued before the script loads fills the form once it's there");
+  check(true, "a prefill queued before the script loads submits the form once it's there");
 
   // The npm package's React components
   await desk.goto(add("/react", `<div id="root"></div><script src="/react.js"></script>`));

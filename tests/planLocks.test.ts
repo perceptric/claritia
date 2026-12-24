@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 process.env.SECRETS_KEY ||= "test-secrets-key-that-is-long-enough-1234";
 import { readFileSync } from "node:fs";
+import { dbWords } from "../src/lib/dbWords.ts";
 import { test } from "node:test";
 import { sendDelivery, type Taken } from "../src/lib/delivery/send.ts";
 import { seal } from "../src/lib/seal.ts";
@@ -54,7 +55,7 @@ test("each lock sits on the plan docs/pricing.md names", () => {
 });
 
 test("the line says where the feature is, in plain words", () => {
-  assert.equal(lockLine("routing"), "Routing by answer is on Pro and up.");
+  assert.equal(lockLine("routing"), "Conditional routing is on Pro and up.");
   assert.equal(lockLine("salesforce"), "Salesforce is on Scale.");
   assert.equal(lockLine("integrations"), "Integrations are on Growth and up.");
 });
@@ -65,7 +66,7 @@ test("the database says the same line (225) and holds the same plans (171_plan_l
   // 171 ranks by number; 225's plan_rank gives growth 1, pro 2, scale 3.
   const rank = { growth: 1, pro: 2, scale: 3 } as const;
   for (const f of ["integrations", "signatures", "form_payments", "routing", "salesforce"] as Feature[]) {
-    assert.ok(lines.includes(`when '${f}' then '${lockLine(f).replace(/'/g, "''")}'`), `plan_line says ${lockLine(f)}`);
+    assert.ok([...lines.matchAll(/when '(\w+)' then '([^']+)'/g)].some((m) => m[1] === f && dbWords(m[2]!) === lockLine(f)), `plan_line says ${lockLine(f)}`);
     assert.match(sql, new RegExp(`when '${f}' then ${rank[FEATURES[f] as keyof typeof rank]}\\b`), `plan_feature_rank holds ${f} on ${FEATURES[f]}`);
   }
   // plan_tool's latest version: 216 adds Capybaroar and Arrowsterr.
@@ -147,7 +148,7 @@ function taken(kind: Taken["destination"]["kind"]): Taken {
   };
 }
 
-test("on Free a fill to Slack or a tool is skipped with the line, and the fill itself is never touched", async () => {
+test("on Free a submission to Slack or a tool is skipped with the line, and the submission itself is never touched", async () => {
   forgetPlan();
   const free = planDb(["free"]);
   const r = await sendDelivery(taken("slack"), { run: { rpc: free.rpc, clean: async () => ({}) as never }, plan: { wait: now } });

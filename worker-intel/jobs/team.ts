@@ -24,7 +24,7 @@ export const inviteSend =
     const info = await call<Info | null>(rpc, "invite_info", { p_id: id, p_sent_for: job.payload.sent_for ?? null });
     if (!info || !validAddress(info.email)) return;
     if (!o.mailer) throw new JobError("Resend isn't set up on the worker (RESEND_API_KEY).", { retry: false });
-    const inviter = info.inviter || "Your teammate";
+    const inviter = info.inviter || "Your team member";
     // The sign-up page for this invite: it names the team and fills in the invited email (docs/signup.md).
     const link = `${o.base.replace(/\/$/, "")}/signup?${new URLSearchParams({ invite: id, email: info.email })}`;
     const parts = inviteEmail({ workspace: info.workspace, inviter, email: info.email, link });

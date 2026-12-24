@@ -96,7 +96,7 @@ Every form has one (`workflows.form_id`, `supabase/migrations/234_form_workflows
   copy of a form brings its steps along.
 - Forms made before 234 got theirs from the emails they had, with the same words and addresses. With both off, the
   workflow is there, switched off.
-- Post in Slack stays in the form's Settings › Your tools.
+- Post in Slack stays in the form's Settings › Integrations.
 - Running cost: `docs/forms-guided.md`.
 
 Tested in `tests/formNotify.test.ts` and `tests/pg/formWorkflows.pg.ts`.

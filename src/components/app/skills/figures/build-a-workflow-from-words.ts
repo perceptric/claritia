@@ -1,4 +1,4 @@
-// Build a workflow from words: a tray with a sentence on it, five word tiles of uneven lengths set close in a row. The
+// Create a workflow: a tray with a sentence on it, five word tiles of uneven lengths set close in a row. The
 // pointer's x scrubs the sentence into a workflow: every word left of it turns into a round step, set out along a
 // zigzag path and joined to the step before it; the words right of it stay words. Each changes on its own tween,
 // those nearest the pointer first. At rest the first word is already a step, and that step is the bright mark. The

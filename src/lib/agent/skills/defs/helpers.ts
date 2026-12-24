@@ -13,7 +13,7 @@ export const HELPERS: Def[] = [
     tools: ["use_skill", "propose_skill"],
     description:
       'Turns a job the team repeats into a skill Tia follows: asks what the job is, what a good result looks like and what to avoid, then writes the SKILL.md. Use it when someone says "make a skill", "teach Tia", "save this as a skill" or "every week I ask you to". Do not use it to run a job once.',
-    starter: "Make a skill for ",
+    starter: "Create a skill for ",
     body: `A playbook for one job, written so Tia does it the team's way every time.
 
 ## When to use
@@ -42,7 +42,7 @@ The skill's title and description, and the card.`,
   },
   {
     slug: "build-a-workflow-from-words",
-    title: "Build a workflow from words",
+    title: "Create a workflow",
     group: "helpers",
     speed: "deep",
     result: "Workflow draft",
@@ -56,7 +56,7 @@ The skill's title and description, and the card.`,
     ],
     description:
       'Builds any workflow from a sentence: "when someone fills the demo form, tag them, wait a day, email them, and alert Sam if they don\'t open". Use it when someone describes steps with "when", "then", "wait" or "if". Do not use it for a welcome series (use Welcome workflow).',
-    starter: "When someone ",
+    starter: "Create a workflow that ",
     body: `A draft workflow that does what the sentence says, explained back in words.
 
 ## When to use

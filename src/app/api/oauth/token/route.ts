@@ -20,7 +20,7 @@ async function params(request: Request): Promise<Record<string, string>> {
 }
 
 export async function POST(request: Request) {
-  if (!allowed(`oauth-token:${clientIp(request)}`, 30)) return fail("slow_down", "Too many tries. Wait a minute.", 429);
+  if (!allowed(`oauth-token:${clientIp(request)}`, 30)) return fail("slow_down", "Too many attempts. Wait a minute.", 429);
   const p = await params(request);
   // The client's id and secret: in the body, or as HTTP Basic.
   const basic = request.headers.get("authorization")?.match(/^Basic\s+(.+)$/i)?.[1];
@@ -34,14 +34,14 @@ export async function POST(request: Request) {
   const client = await findClient(p.client_id, loadRegistered(db)).catch(() => undefined);
   if (client === undefined) return fail("server_error", "Try again.", 503);
   const secret = client && !client.public ? clientSecret(client) : null;
-  if (!client || (!client.public && (!secret || !p.client_secret || !sameSecret(p.client_secret, secret)))) return fail("invalid_client", "Unknown app or wrong secret.", 401);
+  if (!client || (!client.public && (!secret || !p.client_secret || !sameSecret(p.client_secret, secret)))) return fail("invalid_client", "Unknown app or incorrect secret.", 401);
   if (p.grant_type !== "authorization_code") return fail("unsupported_grant_type", "Only authorization_code.");
   if (!p.code) return fail("invalid_request", "Send the code.");
   const codeHash = sha256(p.code);
   const used = await db.rpc("oauth_code_use", { p_hash: codeHash, p_client: client.id });
   if (used.error) return fail("server_error", "Try again.", 500);
   const c = used.data as { ok?: boolean; replay?: boolean; redirect_uri?: string; challenge?: string | null } | null;
-  if (!c?.ok) return fail("invalid_grant", c?.replay ? "This code was already used." : "The code is wrong or expired.");
+  if (!c?.ok) return fail("invalid_grant", c?.replay ? "This code was already used." : "The code is incorrect or expired.");
   if (p.redirect_uri && p.redirect_uri !== c.redirect_uri) return fail("invalid_grant", "The return address doesn't match.");
   if (client.public && !c.challenge) return fail("invalid_grant", "The code check is missing.");
   if (!pkceOk(c.challenge ?? null, p.code_verifier)) return fail("invalid_grant", "The code check doesn't match.");

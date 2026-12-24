@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const kind = body.kind ?? "";
   if (!(await isMember(auth, ws))) return json({ error: "Workspace not found." }, 404);
   if (!isUuid(body.sourceId ?? "") || !isUuid(body.thingId ?? "") || !STATUSES[kind]) return json({ error: "Not found." }, 404);
-  if (body.campaignId != null && !SF_ID.test(body.campaignId)) return json({ error: "Pick a Campaign." }, 400);
+  if (body.campaignId != null && !SF_ID.test(body.campaignId)) return json({ error: "Select a Campaign." }, 400);
   const db = serviceClient();
   if (!db) return json({ error: "The server is not set up for this." }, 500);
   const { data: thing } = await db.from("forms").select("id").eq("id", body.thingId!).eq("workspace_id", ws).maybeSingle();

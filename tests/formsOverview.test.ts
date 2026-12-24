@@ -13,12 +13,12 @@ const steps = (...reached: number[]) => reached.map((n, step) => ({ step, reache
 const rows = (o: Partial<Summary>) => funnelSteps(summary(o)).map((r) => [r.label, r.n]);
 
 test("a form with pages: opened, each page by its name, then sent", () => {
-  assert.deepEqual(rows({ steps: steps(STARTS, PAGE_2, PAGE_3), pages: ["", "Details", "About you"] }), [["Opened", VIEWS], ["Page 1", STARTS], ["Details", PAGE_2], ["About you", PAGE_3], ["Sent", FILLS]]);
+  assert.deepEqual(rows({ steps: steps(STARTS, PAGE_2, PAGE_3), pages: ["", "Details", "About you"] }), [["Viewed", VIEWS], ["Page 1", STARTS], ["Details", PAGE_2], ["About you", PAGE_3], ["Submitted", FILLS]]);
 });
 
 test("a form with one page has Started in the middle", () => {
-  assert.deepEqual(rows({ steps: steps(STARTS), pages: [""] }), [["Opened", VIEWS], ["Started", STARTS], ["Sent", FILLS]]);
-  assert.deepEqual(rows({ views: 0, starts: 0, fills: 0 }), [["Opened", 0], ["Started", 0], ["Sent", 0]]);
+  assert.deepEqual(rows({ steps: steps(STARTS), pages: [""] }), [["Viewed", VIEWS], ["Started", STARTS], ["Submitted", FILLS]]);
+  assert.deepEqual(rows({ views: 0, starts: 0, fills: 0 }), [["Viewed", 0], ["Started", 0], ["Submitted", 0]]);
 });
 
 test("a page some people skip never reads lower than the one after it", () => {

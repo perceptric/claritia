@@ -306,7 +306,7 @@ const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
 
 /** A platform name inside a sentence: "your own code", not "Your own code". */
 const inText = (p: Platform) =>
-  p === "html" ? "your own code" : PLATFORMS[p].label;
+  p === "html" ? "custom code" : PLATFORMS[p].label;
 
 export function VisitorsView({ ws, session, navigate, id }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
@@ -684,7 +684,7 @@ function Setup({
     body = (
       <WizardScreen
         title="Enter your website"
-        sub="See each visit as it happens, with the company behind it."
+        sub="View visits in real time and identify the companies behind them."
         foot={
           <>
             <Button
@@ -739,7 +739,7 @@ function Setup({
                   </span>
                 ) : null}
               </span>
-              <IconButton label="Change site" onClick={unpick}>
+              <IconButton label="Change website" onClick={unpick}>
                 <X size={14} />
               </IconButton>
             </>
@@ -810,7 +810,7 @@ function Setup({
               </>
             ) : (
               <span className="text-muted">
-                {shown?.note || "We'll ask what it's built with next."}
+                {shown?.note || "You'll select the platform in the next step."}
               </span>
             )}
           </div>
@@ -821,7 +821,7 @@ function Setup({
     body = (
       <WizardScreen
         title={`Choose the platform for ${site}`}
-        sub={look ? "Inferred from your tech stack." : undefined}
+        sub={look ? "Detected from your tech stack." : undefined}
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -856,7 +856,7 @@ function Setup({
   else if (screen === "how")
     body = (
       <WizardScreen
-        title="Choose how to add the tag"
+        title="Choose an installation method"
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -877,7 +877,7 @@ function Setup({
       >
         <div
           role="radiogroup"
-          aria-label="How"
+          aria-label="Operator"
           className="flex flex-col gap-2.5"
         >
           <Choice
@@ -885,12 +885,12 @@ function Setup({
             disabled={!route}
             onPick={() => setMethod("tia")}
             icon={<AiMark size={18} />}
-            title="Tia adds it"
-            tag={route ? "Fastest" : undefined}
+            title="Install with Tia"
+            tag={route ? "Recommended" : undefined}
             sub={
               route
-                ? `Through ${ROUTES[route].label}. You see the change first.`
-                : `Not for ${built === "html" ? "these" : PLATFORMS[built].label} sites yet.`
+                ? `Via ${ROUTES[route].label}. You review the change first.`
+                : `Not available for ${built === "html" ? "these" : PLATFORMS[built].label} sites yet.`
             }
             end={
               route ? <NetworkLogo id={ROUTES[route].logo} size={22} /> : null
@@ -900,15 +900,15 @@ function Setup({
             on={picked === "developer"}
             onPick={() => setMethod("developer")}
             icon={<Mail size={18} />}
-            title="Send it to your developer"
-            sub="An email with the tag and where it goes."
+            title="Send to a developer"
+            sub="An email with the tag and installation instructions."
           />
           <Choice
             on={picked === "copy"}
             onPick={() => setMethod("copy")}
             icon={<Code size={18} />}
-            title="Add it yourself"
-            sub="Copy one line into your site's head."
+            title="Install manually"
+            sub="Copy one line of code into your site's head section."
           />
         </div>
       </WizardScreen>
@@ -937,7 +937,7 @@ function Setup({
         title={connected ? `${label} is connected` : `Connect ${label}`}
         sub={
           viaApps && !connected
-            ? `Connect ${label} in Apps, then come back.`
+            ? `Connect ${label} in Apps, then return here.`
             : ROUTES[route].promise
         }
         foot={
@@ -990,14 +990,14 @@ function Setup({
         art={<AiAvatar size={48} working={waiting && !err} />}
         title={
           waiting
-            ? "Tia is looking"
+            ? "Tia is reviewing your site"
             : shown?.kind === "pick"
               ? "Choose your site's repository"
               : shown?.kind === "already"
-                ? "It's already there"
+                ? "Tag already installed"
                 : shown?.kind === "missing"
-                  ? "Tia couldn't add it here"
-                  : "Here's what Tia will change"
+                  ? "Tia couldn't install the tag"
+                  : "Proposed change"
         }
         sub={
           waiting
@@ -1024,7 +1024,7 @@ function Setup({
             </Button>
           ) : waiting || shown?.kind === "pick" ? null : (
             <Button icon={<AiMark size={14} />} onClick={startRun}>
-              Add it
+              Install tag
             </Button>
           )
         }
@@ -1037,7 +1037,7 @@ function Setup({
           >
             {shown.repos.length === 0 ? (
               <p className="text-center text-[13px] text-muted">
-                This GitHub account has no repositories Tia can change.
+                No accessible repositories in this GitHub account.
               </p>
             ) : (
               <>
@@ -1061,7 +1061,7 @@ function Setup({
                   if (!list.length)
                     return (
                       <p className="py-3 text-center text-[13px] text-muted">
-                        No repository called {repoQuery.trim()}
+                        No repository named {repoQuery.trim()}
                       </p>
                     );
                   return list.slice(0, 50).map((r) => (
@@ -1143,20 +1143,20 @@ function Setup({
         }
         title={
           !finished
-            ? "Tia is adding the tag"
+            ? "Tia is installing the tag"
             : route === "github"
               ? "Your pull request is ready"
               : route === "gtm"
                 ? "Published in Tag Manager"
-                : "The tag is on your site"
+                : "The tag is installed"
         }
         sub={
           !finished
-            ? "This takes a few seconds."
+            ? "This may take a few seconds."
             : route === "github"
-              ? `${result?.label ?? site}. Merge it and your site goes live.`
+              ? `${result?.label ?? site}. Merge it to activate the tag.`
               : route === "gtm"
-                ? "Your first visit shows it's working."
+                ? "The first recorded visit confirms the installation."
                 : `Found on ${site}.`
         }
         foot={
@@ -1172,7 +1172,7 @@ function Setup({
                 }
                 onClick={goLive}
               >
-                {route === "github" ? "I've merged it" : "Continue"}
+                {route === "github" ? "Pull request merged" : "Continue"}
               </Button>
               {result?.link ? (
                 <a
@@ -1223,11 +1223,11 @@ function Setup({
             <Mail size={22} />
           </WizardIcon>
         }
-        title={sentTo ? "Sent" : "Send it to your developer"}
+        title={sentTo ? "Sent" : "Send to a developer"}
         sub={
           sentTo
             ? `${sentTo} has the tag and the steps for ${inText(built)}.`
-            : `They get the tag and where it goes on ${inText(built)}.`
+            : `They receive the tag and installation instructions for ${inText(built)}.`
         }
         foot={
           sentTo ? (
@@ -1283,11 +1283,11 @@ function Setup({
             <BuilderLogo p={built} size={26} />
           </WizardIcon>
         }
-        title="Add the tag to your site"
+        title="Install the tag"
         sub={PLATFORMS[built].where}
         foot={
           <Button icon={<Check size={14} />} onClick={goLive}>
-            I&apos;ve added it
+            Tag installed
           </Button>
         }
       >
@@ -1314,13 +1314,13 @@ function Setup({
             {site}
           </span>
           <h2 className="mt-5 text-[28px] leading-9 font-semibold tracking-[-0.025em] text-ink">
-            {look?.found ? "You're live" : "You're on your way"}
+            {look?.found ? "Tracking is active" : "Setup in progress"}
           </h2>
           <p className="mt-2 max-w-sm text-[14px] leading-6 text-muted">
             {checkNote ||
               (look?.found
-                ? "The tag is on your site. Visits show here as they happen."
-                : `Open ${site} and you'll be the first visit.`)}
+                ? "The tag is installed. Visits appear here in real time."
+                : `Open ${site} to record the first visit.`)}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-2">
             {!look?.found ? (
@@ -1333,7 +1333,7 @@ function Setup({
                   );
                   if (found) onLive();
                   else if (found === false)
-                    setCheckNote(`The tag isn't on ${site} yet.`);
+                    setCheckNote(`The tag isn't installed on ${site} yet.`);
                 }}
               >
                 Check now
@@ -1360,7 +1360,7 @@ function Setup({
                 setScreen("site");
               }}
             >
-              Change site
+              Change website
             </Button>
           </div>
           {errLine}
@@ -1617,7 +1617,7 @@ function Feed({
     title: "Identity",
     actions: (
       <>
-        <IconButton label="Add a site" onClick={onAddSite}>
+        <IconButton label="Add a domain" onClick={onAddSite}>
           <Plus size={14} />
         </IconButton>
         <IconButton label="Refresh" onClick={onRefresh} disabled={busy}>
@@ -1762,7 +1762,7 @@ function Feed({
                 </Button>
               }
             >
-              {term ? `Nothing fits “${q.trim()}”.` : "None here yet."}
+              {term ? `No results for “${q.trim()}”.` : "No items yet."}
             </Empty>
           ) : view === "accounts" ? (
             <AccountsTable
@@ -1819,9 +1819,9 @@ function Feed({
   );
 }
 
-const STAGES: Stage[] = ["Ready to buy", "Engaged", "Aware"];
+const STAGES: Stage[] = ["High intent", "Engaged", "Aware"];
 const SHOWS: [Show, string][] = [
-  ["forms", "Filled a form"],
+  ["forms", "Submitted a form"],
   ["companies", "With a company"],
   ["ai", "From AI"],
   ["unknown", "Unknown"],
@@ -1901,7 +1901,7 @@ function VisitsTable({
             <Th className="w-10">
               <Checkbox
                 on={allPicked}
-                label="Pick every row shown"
+                label="Select all rows"
                 onChange={onPickAll}
               />
             </Th>
@@ -1909,7 +1909,7 @@ function VisitsTable({
             <Th>Pages</Th>
             <Th className="text-right">Active</Th>
             <Th>Source</Th>
-            <Th className="text-right">When</Th>
+            <Th className="text-right">Date</Th>
             <Th className="w-12">
               <span className="sr-only">Actions</span>
             </Th>
@@ -1924,7 +1924,7 @@ function VisitsTable({
             >
               <PickCell
                 on={picked.has(v.id)}
-                label={`Pick ${nameOf(v)}`}
+                label={`Select ${nameOf(v)}`}
                 onChange={() => onPick(v.id)}
               />
               <Td className="py-2 whitespace-normal">
@@ -2194,7 +2194,7 @@ function VisitSheet({
                   </a>
                 </span>
               ) : (
-                <span className="text-faint">Not known</span>
+                <span className="text-faint">Unknown</span>
               )}
             </Prop>
             <Prop icon={<MapPin size={15} />} label="Location">
@@ -2214,10 +2214,10 @@ function VisitSheet({
                   </a>
                 </span>
               ) : (
-                <span className="text-faint">Not known</span>
+                <span className="text-faint">Unknown</span>
               )}
             </Prop>
-            <Prop icon={<Signpost size={15} />} label="Came from">
+            <Prop icon={<Signpost size={15} />} label="Source">
               <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <SourceIcon v={v} size={14} />
                 <span>{sourceWords(v)}</span>
@@ -2229,7 +2229,7 @@ function VisitSheet({
                 ) : null}
               </span>
             </Prop>
-            <Prop icon={<Flag size={15} />} label="Landed on">
+            <Prop icon={<Flag size={15} />} label="Landing page">
               {pageName(firstPage(v))}
             </Prop>
             <Prop icon={<Globe size={15} />} label="Site">
@@ -2245,14 +2245,14 @@ function VisitSheet({
               {v.active ? (
                 activeTime(v.active)
               ) : (
-                <span className="text-faint">Under a second</span>
+                <span className="text-faint">Less than a second</span>
               )}
             </Prop>
             <Prop icon={<Eye size={15} />} label="Pages viewed">
               {v.pages.length}
             </Prop>
             {sittings.length > 1 ? (
-              <Prop icon={<Refresh size={15} />} label="Came back">
+              <Prop icon={<Refresh size={15} />} label="Return visits">
                 {sittings.length - 1 === 1
                   ? "Once"
                   : `${sittings.length - 1} times`}
@@ -2293,7 +2293,7 @@ function VisitSheet({
                         <span className="ml-1.5 text-muted">
                           {cameFrom(x) && x.source !== "Direct"
                             ? `from ${cameFrom(x)}`
-                            : "came directly"}
+                            : "visited directly"}
                         </span>
                       </span>
                       <PagePath
@@ -2408,7 +2408,7 @@ function PageTrail({ v }: { v: Visit }) {
                 <Refresh size={12} />
               </span>
               <span className="text-[13px] text-muted">
-                Came back {gap(x.after)} later
+                Return visits {gap(x.after)} later
               </span>
             </li>
           );
@@ -2504,7 +2504,7 @@ function Prop({
 // Accounts ---------------------------------------------------------------------------------------------------------
 
 const STAGE_DOT: Record<Stage, string> = {
-  "Ready to buy": "bg-ink",
+  "High intent": "bg-ink",
   Engaged: "bg-muted",
   Aware: "bg-line-strong",
 };
@@ -2513,7 +2513,7 @@ const STAGE_DOT: Record<Stage, string> = {
 function StageBadge({ stage }: { stage: Stage }) {
   return (
     <span
-      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm bg-chip px-2 text-[12px] whitespace-nowrap ${stage === "Ready to buy" ? "font-medium text-ink" : "text-muted"}`}
+      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm bg-chip px-2 text-[12px] whitespace-nowrap ${stage === "High intent" ? "font-medium text-ink" : "text-muted"}`}
     >
       <span className={`size-1.5 rounded-full ${STAGE_DOT[stage]}`} />
       {stage}
@@ -2736,7 +2736,7 @@ const sourceLabel = (t: Touch) =>
       : (t.source ?? "Direct");
 
 function touchText(t: Touch) {
-  if (t.kind === "form") return `Filled the ${t.title} form`;
+  if (t.kind === "form") return `Submitted the ${t.title} form`;
   if (t.kind === "email")
     return `${t.action === "clicked" ? "Clicked" : "Opened"} ${t.title}`;
   return t.source === "Direct" && !t.referrer
@@ -2749,7 +2749,7 @@ function FormTag() {
   return (
     <span className="inline-flex h-5 w-fit items-center gap-1 rounded-sm bg-chip px-1.5 text-[12px] whitespace-nowrap text-body">
       <FormIcon size={12} />
-      Filled a form
+      Submitted a form
     </span>
   );
 }
@@ -2783,7 +2783,7 @@ function People({ a }: { a: Account }) {
       <span className="ml-2 text-[13px] text-text">
         {a.people.length === 1
           ? a.people[0]!.name
-          : `${a.people.length} people`}
+          : `${a.people.length} contacts`}
       </span>
     </span>
   );
@@ -2816,14 +2816,14 @@ function AccountsTable({
             <Th className="w-10">
               <Checkbox
                 on={allPicked}
-                label="Pick every row shown"
+                label="Select all rows"
                 onChange={onPickAll}
               />
             </Th>
             <Th>Account</Th>
             <Th>Score</Th>
             <Th>Stage</Th>
-            <Th>People</Th>
+            <Th>Contacts</Th>
             <Th>Journey</Th>
             <Th className="text-right">Last seen</Th>
             <Th className="w-12">
@@ -2840,7 +2840,7 @@ function AccountsTable({
             >
               <PickCell
                 on={picked.has(a.domain)}
-                label={`Pick ${a.name}`}
+                label={`Select ${a.name}`}
                 onChange={() => onPick(a.domain)}
               />
               <Td className="py-2 whitespace-normal">
@@ -2925,7 +2925,7 @@ function dayLabel(ms: number, now: number) {
 }
 
 function TouchSource({ t, now }: { t: Touch | null; now: number }) {
-  if (!t) return <span className="text-muted">Not a lead yet</span>;
+  if (!t) return <span className="text-muted">Not a lead</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <TouchIcon t={t} size={14} />
@@ -3005,7 +3005,7 @@ function AccountSheet({
           },
           {
             value: "people",
-            label: "People",
+            label: "Contacts",
             icon: <Users size={13} />,
             count: a.people.length,
           },
@@ -3020,7 +3020,7 @@ function AccountSheet({
               <Trend a={a} />
             </span>
           </Prop>
-          <Prop icon={<Users size={15} />} label="People">
+          <Prop icon={<Users size={15} />} label="Contacts">
             {a.people.length ? (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1">
                 {a.people.map((p) => (
@@ -3119,9 +3119,9 @@ function Journey({ a }: { a: Account }) {
     <FlushTable
       head={
         <>
-          <Th>When</Th>
+          <Th>Date</Th>
           <Th>Touch</Th>
-          <Th>Who</Th>
+          <Th>Visitor</Th>
           <Th>Pages</Th>
         </>
       }

@@ -8,7 +8,7 @@ import { Badge, Td, Th } from "../ui";
 
 export type DnsRecord = { key: string; type: string; name: string; value: string; status: "verified" | "waiting" | "wrong"; seen?: string };
 type Tone = "green" | "amber" | "red";
-const RECORD: Record<DnsRecord["status"], [string, Tone]> = { verified: ["Verified", "green"], waiting: ["Waiting", "amber"], wrong: ["Wrong", "red"] };
+const RECORD: Record<DnsRecord["status"], [string, Tone]> = { verified: ["Verified", "green"], waiting: ["Waiting", "amber"], wrong: ["Incorrect", "red"] };
 
 function CopyText({ text }: { text: string }) {
   return (

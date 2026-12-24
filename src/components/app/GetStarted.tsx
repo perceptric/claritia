@@ -16,9 +16,9 @@ const HIDE_KEY = "claritia:start-hidden";
 /** The tasks and whether each is done, from counts the page reads. */
 export function startTasks(c: { liveForms: number; members: number; invites: number; sources: number }): StartTask[] {
   return [
-    { key: "form", label: "Put a form live", done: c.liveForms > 0, go: ["forms", ""] },
-    { key: "team", label: "Invite a teammate", done: c.members > 1 || c.invites > 0, go: ["settings", "team"] },
-    { key: "apps", label: "Connect your tools", done: c.sources > 0, go: ["apps", ""] },
+    { key: "form", label: "Publish a form", done: c.liveForms > 0, go: ["forms", ""] },
+    { key: "team", label: "Invite a team member", done: c.members > 1 || c.invites > 0, go: ["settings", "team"] },
+    { key: "apps", label: "Connect an integration", done: c.sources > 0, go: ["apps", ""] },
   ];
 }
 
@@ -59,7 +59,7 @@ export function GetStarted({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "
       <div className="flex items-center gap-2 px-3 py-2.5">
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
           <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Get started</span>
-          <span className="flex h-1.5 w-full gap-0.5" aria-label={`${done} of ${tasks.length} done`}>
+          <span className="flex h-1.5 w-full gap-0.5" aria-label={`${done} of ${tasks.length} completed`}>
             {tasks.map((t) => (
               <span key={t.key} className={`h-full flex-1 rounded-full transition-colors duration-[700ms] ${t.done ? "bg-data" : "bg-data-soft"}`} />
             ))}

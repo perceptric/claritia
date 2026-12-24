@@ -65,7 +65,7 @@ export async function templatePreview(id: string, css?: string, pages?: PagesMod
   if (!t) throw new UserError("Template not found.");
   const { form, shape } = templateParts(withPages(t, pages));
   const checked = checkForm(form);
-  if ("errors" in checked) throw new UserError("This template can't be shown right now.");
+  if ("errors" in checked) throw new UserError("This template is currently unavailable.");
   const page = formToPage(checked.form, shape);
   return { html: page.html, css: page.css, brand: css || styleCssById(templateTheme(t)) };
 }

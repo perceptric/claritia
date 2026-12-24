@@ -58,12 +58,12 @@ export async function POST(request: Request) {
   if ("denied" in c) return c.denied;
   const { db, ws, role } = c;
   const cur = await state(db, ws);
-  if (cur.missing) return bad("Tracking domains aren't set up on the server yet.", UNAVAILABLE);
+  if (cur.missing) return bad("Tracking domains aren't available on the server yet.", UNAVAILABLE);
 
   if (b.action === "add") {
-    if (role !== "owner") return bad("Only owners add a domain.", FORBIDDEN);
+    if (role !== "owner") return bad("Only workspace owners add a domain.", FORBIDDEN);
     if (!cur.paid) return bad("A custom tracking domain is on Pro and up.", PAYMENT);
-    if (cur.domain) return bad("Remove the domain you have first.", CONFLICT);
+    if (cur.domain) return bad("Remove your current domain first.", CONFLICT);
     const raw = typeof b.hostname === "string" ? b.hostname : "";
     const problem = hostnameProblem(raw, SITE_HOST);
     if (problem) return bad(problem);
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   }
 
   if (b.action === "remove") {
-    if (role !== "owner") return bad("Only owners remove the domain.", FORBIDDEN);
+    if (role !== "owner") return bad("Only workspace owners remove the domain.", FORBIDDEN);
     if (!cur.domain) return Response.json({ ...cur, domain: null });
     const del = await db.from("tracking_domains").delete().eq("workspace_id", ws);
     if (del.error) return fail(del.error, SERVER);

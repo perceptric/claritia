@@ -152,7 +152,7 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
       return changed();
     }
     const href = safeHref(v.trim());
-    if (!href) return void tell("That link can't be used", "Use an address that starts with https://, mailto: or tel:.");
+    if (!href) return void tell("This link isn't valid", "Use an address that starts with https://, mailto: or tel:.");
     if (a) a.setAttribute("href", href);
     else if (!range || range.collapsed) k.d.execCommand("insertHTML", false, `<a href="${href.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">${escapeText(v.trim())}</a>`);
     else k.d.execCommand("createLink", false, href);

@@ -106,7 +106,7 @@ test("the checks: what stops Make live, in words", () => {
   assert.match(gap[0]!.text, /fallback/);
   assert.deepEqual(problems({ ...emptyBody(), steps: [email("e3")] }), []);
   const deep: Step[] = [{ id: "a", kind: "split", percent: 50, a: [{ id: "b", kind: "split", percent: 50, a: [{ id: "c", kind: "split", percent: 50, a: [{ id: "d", kind: "split", percent: 50, a: [email("z")], b: [] }], b: [] }], b: [] }], b: [] }];
-  assert.ok(problems({ ...emptyBody(), steps: deep }).some((x) => /levels deep/.test(x.text)));
+  assert.ok(problems({ ...emptyBody(), steps: deep }).some((x) => /up to .* levels/.test(x.text)));
 });
 
 test("a stored body is cleaned: unknown kinds dropped, numbers held to their limits, bad ids refused", () => {
@@ -119,13 +119,13 @@ test("a stored body is cleaned: unknown kinds dropped, numbers held to their lim
 });
 
 test("the words: triggers, cards and Make live's list of changes", () => {
-  assert.equal(triggerWords({ kind: "form", forms: ["f1"] }, { forms: { f1: "Demo request" } }), "When Demo request is sent");
+  assert.equal(triggerWords({ kind: "form", forms: ["f1"] }, { forms: { f1: "Demo request" } }), "When Demo request is submitted");
   assert.equal(stepWords(wait("w", 2)), "Wait 2 days");
-  assert.equal(stepWords(newStep("route")), "Find the right person");
+  assert.equal(stepWords(newStep("route")), "Assign the lead");
   const live: Body = { ...emptyBody(), steps: [email("e1"), wait("w1")] };
   const draft: Body = { ...live, steps: [wait("w1", 3), { ...email("e2") }] };
   assert.deepEqual(diffWords(live, draft), ["Changes: Wait 3 days", "Adds: Send \"Hi e2\"", "Removes: Send \"Hi e1\""]);
-  assert.deepEqual(diffWords(null, draft), ["Goes live for the first time"]);
+  assert.deepEqual(diffWords(null, draft), ["First published version"]);
 });
 
 test("templates: each builds a clean body with unique step ids and its emails waiting for approval", () => {
@@ -196,7 +196,7 @@ test("an email built with blocks: checked for words, links, images and its foote
   const step = (blocks: object[]) => ({ id: "e1", kind: "email", from: "team", approved: true, email: { subject: "Hi", preheader: "", paragraphs: [], cta_label: "", cta_url: "", doc: { sections: [{ id: "s1", columns: [{ id: "c1", blocks }] }] } } });
   const clean = (blocks: object[]) => cleanBody({ trigger: { kind: "manual" }, steps: [step(blocks)] }).steps[0]!;
   assert.deepEqual(stepProblems(clean([{ id: "f", type: "footer" }])), ["Write the email"]);
-  assert.deepEqual(stepProblems(clean([{ id: "h", type: "heading", text: "Hi {{first_name}}" }])), ["Give {{first_name}} a fallback, like {{first_name|there}}"], "the Footer block is added for you");
+  assert.deepEqual(stepProblems(clean([{ id: "h", type: "heading", text: "Hi {{first_name}}" }])), ["Add a fallback to {{first_name}}, such as {{first_name|there}}"], "the Footer block is added for you");
   assert.deepEqual(stepProblems(clean([{ id: "b", type: "button", label: "Go", url: "http://x.io" }, { id: "i", type: "image", src: "" }, { id: "f", type: "footer" }])), ["The button needs an https:// link", "Add the image or remove its block"]);
   assert.deepEqual(stepProblems(clean([{ id: "h", type: "heading", text: "Hi {{first_name|there}}" }, { id: "f", type: "footer" }])), [], "the footer's own merge tags need no fallback");
   const read = clean([{ id: "t", type: "text", html: "<p onclick=x>ok<script>bad()</script></p>" }]) as { email: { doc: { sections: { columns: { blocks: { html: string }[] }[] }[] } } };

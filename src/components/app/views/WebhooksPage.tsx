@@ -84,8 +84,8 @@ const when = (iso: string) =>
   });
 
 const OFF_TEXT: Record<"gone" | "failing", string> = {
-  gone: "Turned off: it answered 410 Gone.",
-  failing: "Turned off: the last 20 sends failed.",
+  gone: "Disabled: the endpoint returned 410 Gone.",
+  failing: "Disabled: the last 20 deliveries failed.",
 };
 
 function state(e: Endpoint): { label: string; tone: Tone } {
@@ -197,8 +197,7 @@ export function WebhooksPage({
       <Shell title="Webhooks" actions={add}>
         {dialogs}
         <Empty icon={<Plug size={18} />} title="No webhooks yet">
-          Claritia posts to your address when a person joins, changes or
-          unsubscribes.
+          Claritia sends an event to your endpoint when a contact is added, updated or unsubscribed.
         </Empty>
       </Shell>
     );
@@ -306,13 +305,13 @@ export function WebhooksPage({
                         ),
                     },
                     {
-                      label: "Roll secret",
+                      label: "Rotate secret",
                       run: () =>
                         void act(async () => {
                           if (
-                            !(await askConfirm("Roll the signing secret", {
-                              body: "The current secret stops working now.",
-                              ok: "Roll secret",
+                            !(await askConfirm("Rotate signing secret", {
+                              body: "The current secret stops working immediately.",
+                              ok: "Rotate secret",
                             }))
                           )
                             return;
@@ -333,7 +332,7 @@ export function WebhooksPage({
                         void act(async () => {
                           if (
                             !(await askConfirm(`Delete ${e.host}`, {
-                              body: "It stops getting changes. Its sends are removed.",
+                              body: "The endpoint will stop receiving events, and its delivery history is deleted.",
                               ok: "Delete",
                               danger: true,
                             }))
@@ -395,7 +394,7 @@ export function WebhooksPage({
           <div>
             <Button size="sm" variant="ghost" aria-expanded={checking} onClick={() => setChecking(!checking)}>
               <ChevronRight size={13} className={`transition-transform duration-[180ms] ${checking ? "rotate-90" : ""}`} />
-              Check signatures
+              Verify signatures
             </Button>
           </div>
           {checking ? <SignatureCode /> : null}
@@ -425,7 +424,7 @@ function Sends({
   return (
     <div className="anim-rise-sm border-t border-line">
       <div className="flex items-center justify-between px-4 py-2 text-[12px] text-muted">
-        <span>Last 50 sends</span>
+        <span>Last 50 deliveries</span>
         <span className="font-mono">whsec_…{hint}</span>
       </div>
       <ErrorNote
@@ -438,7 +437,7 @@ function Sends({
           <Loading />
         </div>
       ) : !data.data.sends.length ? (
-        <p className="px-4 pb-4 text-[13px] text-muted">No sends yet</p>
+        <p className="px-4 pb-4 text-[13px] text-muted">No deliveries yet</p>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           {data.data.sends.map((s) => (
@@ -483,7 +482,7 @@ function Sends({
                         }
                       }}
                     >
-                      Send again
+                      Resend
                     </Button>
                   ) : null}
                 </span>
@@ -495,7 +494,7 @@ function Sends({
                   ) : null}
                   {s.status === "retrying" && s.next_at ? (
                     <p className="text-[13px] text-muted">
-                      Next try {when(s.next_at)}
+                      Next attempt {when(s.next_at)}
                     </p>
                   ) : null}
                   {s.answer_head ? (
@@ -553,7 +552,7 @@ function EndpointDialog({
       label={endpoint ? "Edit endpoint" : "Add endpoint"}
       step={step}
       of={2}
-      title={step === 1 ? "Enter the endpoint address" : "Choose events"}
+      title={step === 1 ? "Enter the endpoint URL" : "Choose events"}
       stage={<EventsPicture events={picked.map((e) => ({ label: EVENT_LABEL[e], group: EVENT_GROUPS.find((g) => g.events.includes(e))?.label ?? "" }))} host={typedHost(url) || (endpoint?.host ?? "")} name={description.trim()} />}
       onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
@@ -690,7 +689,7 @@ function SecretDialog({
     <Wizard
       label="Signing secret"
       title="Copy your signing secret"
-      sub="It isn't shown again."
+      sub="It won't be shown again."
       size="wide"
       onClose={onClose}
       footer={<Button onClick={onClose}>Done</Button>}

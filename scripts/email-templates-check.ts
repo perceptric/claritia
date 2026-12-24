@@ -141,7 +141,7 @@ async function workflows() {
   down = true;
   await cards(p).first().click();
   await p.getByRole("button", { name: "Use template" }).click();
-  await p.getByRole("button", { name: "Use the sample words" }).waitFor();
+  await p.getByRole("button", { name: "Use sample content" }).waitFor();
   check(await p.getByRole("button", { name: "Try again" }).isVisible(), "when Tia can't write it, the person can try again or use the sample");
   check(!(await callsOf(p)).some((c) => c.fn === "email_draft_save"), "and no draft is left behind");
   await shot(p, "failed");

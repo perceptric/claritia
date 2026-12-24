@@ -10,7 +10,7 @@ export type FlowState = { status: "draft" | "live" | "paused"; /** Whether its f
 export function flowWord(f: FlowState): [string, Tone] {
   if (f.status === "live") return ["On", "green"];
   if (f.status === "paused") return ["Off", "gray"];
-  return f.formDraft ? ["Starts on publish", "amber"] : ["Not started", "amber"];
+  return f.formDraft ? ["Activates on publish", "amber"] : ["Inactive", "amber"];
 }
 
 /** On for the switch: sending, or about to with the form. */

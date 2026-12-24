@@ -46,7 +46,7 @@ test("a path to a later step jumps over the ones between", () => {
 
 test("paths that go nowhere new are refused", () => {
   const r = checkForm({ ...emptyForm(), steps: [{ id: "s1", fields: [FIT], jumps: [{ when: { field: "fit", op: "is", value: "solo" }, to: 1 }] }, { id: "s2", fields: [q("a")] }, { id: "s3", fields: [EMAIL] }] });
-  assert.ok("errors" in r && r.errors.some((e) => /path to a page/.test(e)));
+  assert.ok("errors" in r && r.errors.some((e) => /path to an earlier page/.test(e)));
 });
 
 test("removing a step keeps paths pointing at the same place, and adding one keeps the end the end", () => {
@@ -58,7 +58,7 @@ test("removing a step keeps paths pointing at the same place, and adding one kee
   assert.deepEqual(more.steps[0]!.jumps!.map((j) => j.to), [5, 3]);
 });
 
-test("a form with email optional saves fills with and without one", () => {
+test("a form with email optional saves submissions with and without one", () => {
   const fm = ok({ ...emptyForm(), emailOptional: true, steps: [{ id: "s1", fields: [{ id: "nps", key: "q.nps", type: "rating", label: "How likely?", required: true }, { ...EMAIL, required: false }] }] });
   const none = send(fm, { nps: "4" });
   assert.ok("args" in none, JSON.stringify(none));
@@ -73,7 +73,7 @@ test("a form with email optional saves fills with and without one", () => {
   assert.ok("errors" in checkForm({ ...emptyForm(), steps: [{ id: "s1", fields: [q("x")] }] }));
 });
 
-test("a split screen saved before loses its picture, and the kind is kept", () => {
+test("a split screen saved before loses its image, and the kind is kept", () => {
   const fm = ok({ ...emptyForm(), kind: "quiz", layout: { labels: "above", width: "wide", side: { image: "https://cdn.acme.com/a.jpg", at: "right" } }, steps: [{ id: "s1", image: "https://cdn.acme.com/b.jpg", fields: [EMAIL] }] });
   assert.ok(!JSON.stringify(fm).includes("cdn.acme.com"));
   assert.equal(fm.kind, "quiz");

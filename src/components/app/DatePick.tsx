@@ -70,7 +70,7 @@ export function DatePick({
         }
       >
         {plain ? null : <CalendarIcon size={13} />}
-        {placeholder ?? (value ? dayWords(value) : "Pick a day")}
+        {placeholder ?? (value ? dayWords(value) : "Select a date")}
       </button>
       {anchor ? (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} width={272}>

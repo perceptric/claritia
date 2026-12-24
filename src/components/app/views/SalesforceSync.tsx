@@ -33,11 +33,11 @@ const CAPS = Array.from({ length: (CAP_MAX - CAP_MIN) / CAP_STEP + 1 }, (_, i) =
 const TABS: Tab[] = ["sync", "fields", "log", "health"];
 const isTab = (v: string | null | undefined): v is Tab => TABS.includes(v as Tab);
 const DIRECTIONS: { value: Direction; label: string }[] = [
-  { value: "both", label: "Both ways" },
-  { value: "in", label: "Into Claritia" },
-  { value: "out", label: "Into Salesforce" },
+  { value: "both", label: "Two-way" },
+  { value: "in", label: "To Claritia" },
+  { value: "out", label: "To Salesforce" },
 ];
-const WHAT: Record<string, string> = { "contacts:in": "People in", "contacts:out": "People out", "companies:in": "Accounts in", "activity:out": "Activity out" };
+const WHAT: Record<string, string> = { "contacts:in": "Contacts imported", "contacts:out": "Contacts exported", "companies:in": "Accounts imported", "activity:out": "Activity exported" };
 
 /** Settings for the sync: people both ways unless the direction is Into Claritia, accounts in, no deals. */
 function withSync(s: Settings, on: boolean, direction: Direction, activity: boolean): Settings {
@@ -119,8 +119,8 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
   const api = s.api && s.api.max > 0 ? s.api : null;
   const syncTab = (
     <>
-      <Row label="Sync people">
-        <Toggle label="Sync people" on={on} disabled={!owner || busy || !st.allowed} onChange={(v) => void save(withSync(s, v, direction, activity))} />
+      <Row label="Sync contacts">
+        <Toggle label="Sync contacts" on={on} disabled={!owner || busy || !st.allowed} onChange={(v) => void save(withSync(s, v, direction, activity))} />
       </Row>
       {on ? (
         <>
@@ -147,8 +147,8 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
               <table className="w-full min-w-0 text-[12px]">
                 <thead>
                   <tr>
-                    <Th>When</Th>
-                    <Th>What</Th>
+                    <Th>Date</Th>
+                    <Th>Record</Th>
                     <Th className="text-right">Saved</Th>
                     <Th className="text-right">Errors</Th>
                   </tr>
@@ -170,9 +170,9 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
       ) : null}
       {on && api ? <ApiMeter used={api.used} max={api.max} cap={cap} /> : null}
       {on ? (
-        <Row label="Stop for the day at">
+        <Row label="Daily limit">
           <Select<number>
-            ariaLabel="Stop for the day at"
+            ariaLabel="Daily limit"
             value={cap}
             disabled={!owner || busy}
             options={CAPS.map((c) => ({ value: c, label: `${c}% of the API limit` }))}

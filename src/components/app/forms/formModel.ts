@@ -27,9 +27,9 @@ export const KINDS: { v: Kind; l: string; i: string; g: KindGroup }[] = [
   { v: "long", l: "Long text", i: "long", g: "Answer" },
   { v: "number", l: "Number", i: "hash", g: "Answer" },
   { v: "date", l: "Date", i: "cal", g: "Answer" },
-  { v: "choice", l: "One choice", i: "radio", g: "Answer" },
+  { v: "choice", l: "Single choice", i: "radio", g: "Answer" },
   { v: "dropdown", l: "Dropdown", i: "drop", g: "Answer" },
-  { v: "multi", l: "Many choices", i: "box", g: "Answer" },
+  { v: "multi", l: "Multiple choice", i: "box", g: "Answer" },
   { v: "file", l: "File upload", i: "ext", g: "Answer" },
   { v: "rating", l: "Rating", i: "check", g: "Answer" },
   { v: "scale", l: "0 to 10 scale", i: "hash", g: "Answer" },
@@ -38,7 +38,7 @@ export const KINDS: { v: Kind; l: string; i: string; g: KindGroup }[] = [
   { v: "time", l: "Time", i: "clock", g: "Answer" },
   { v: "daterange", l: "Date range", i: "cal", g: "Answer" },
   { v: "address", l: "Address", i: "globe", g: "Contact" },
-  { v: "group", l: "Add another", i: "dup", g: "Answer" },
+  { v: "group", l: "Repeating group", i: "dup", g: "Answer" },
   { v: "signature", l: "Signature", i: "wand", g: "Answer" },
   { v: "payment", l: "Payment", i: "lock", g: "Other" },
   { v: "consent", l: "Consent", i: "shield", g: "Other" },
@@ -49,7 +49,7 @@ export const KINDS: { v: Kind; l: string; i: string; g: KindGroup }[] = [
   { v: "result", l: "Result", i: "data", g: "Other" },
   { v: "html", l: "Section", i: "code", g: "Other" },
 ];
-export const GROUP_WORDS: Record<KindGroup, string> = { Contact: "About them", Answer: "Questions", Other: "More" };
+export const GROUP_WORDS: Record<KindGroup, string> = { Contact: "Contact details", Answer: "Questions", Other: "More" };
 
 const NAME_KEYS = new Set(["name", "first_name", "last_name"]);
 
@@ -134,31 +134,31 @@ export function newQuestion(kind: Kind, form: Form): FieldInput | null {
     case "heading":
       return { type: "heading", label: "Heading", required: false, content: { text: "A heading", level: 2 } };
     case "para":
-      return { type: "paragraph", label: "Text", required: false, content: { text: "Some text" } };
+      return { type: "paragraph", label: "Text", required: false, content: { text: "Text" } };
     case "calc":
       return { type: "calc", label: "Total", required: false, calc: { formula: "0" } };
     case "html":
-      return { type: "html", label: "Section", required: false, content: { html: '<section style="padding:32px 0"><h2>A heading</h2><p>A line about what they get.</p></section>' } };
+      return { type: "html", label: "Section", required: false, content: { html: '<section style="padding:32px 0"><h2>A heading</h2><p>A short description.</p></section>' } };
     case "file":
       return { type: "file", label: "Upload a file", required: false, file: { maxMb: 10, kinds: ["pdf", "image", "office"] } };
     case "result":
       return { type: "result", label: "", required: false, result: { kind: "outcome" } };
     case "rating":
-      return { type: "rating", label: "How would you rate it?", required: false, rating: { scale: 5, style: "stars" } };
+      return { type: "rating", label: "Rate your experience", required: false, rating: { scale: 5, style: "stars" } };
     case "scale":
       return { type: "rating", label: "How likely are you to recommend us?", required: false, rating: { scale: 10, style: "numbers", zero: true, low: "Not likely", high: "Very likely" } };
     case "ranking":
-      return { type: "ranking", label: "Put these in order", required: false, options: [opt("Option 1"), opt("Option 2"), opt("Option 3")] };
+      return { type: "ranking", label: "Rank the following", required: false, options: [opt("Option 1"), opt("Option 2"), opt("Option 3")] };
     case "grid":
-      return { type: "grid", label: "How would you rate each?", required: false, grid: { rows: [opt("Price"), opt("Quality"), opt("Support")], cols: [opt("Poor"), opt("Okay"), opt("Good"), opt("Great")] } };
+      return { type: "grid", label: "Rate each of the following", required: false, grid: { rows: [opt("Price"), opt("Quality"), opt("Support")], cols: [opt("Poor"), opt("Fair"), opt("Good"), opt("Great")] } };
     case "time":
-      return { type: "time", label: "What time?", required: false };
+      return { type: "time", label: "Select a time", required: false };
     case "daterange":
-      return { type: "daterange", label: "Which dates?", required: false };
+      return { type: "daterange", label: "Select your dates", required: false };
     case "address":
       return { type: "address", label: "Address", required: false };
     case "group":
-      return { type: "group", label: "Who's coming?", required: false, group: { fields: [{ id: newId(), key: "q.name" as FieldKey, type: "text", label: "Name", required: true }, { id: newId(), key: "q.email" as FieldKey, type: "email", label: "Email", required: false }], max: 5, add: "Add another" } };
+      return { type: "group", label: "Attendees", required: false, group: { fields: [{ id: newId(), key: "q.name" as FieldKey, type: "text", label: "Name", required: true }, { id: newId(), key: "q.email" as FieldKey, type: "email", label: "Email", required: false }], max: 5, add: "Repeating group" } };
     case "signature":
       return { type: "signature", label: "Signature", required: true };
     case "payment": {
@@ -266,14 +266,14 @@ export function runOps(form: Form, ops: Op[]): { form: Form } | { error: string 
 export type Dest = { id: string; label: string; group: "Contact" | "Custom fields"; why: string | null };
 
 const CONTACT_LABEL: Record<string, string> = { email: "Email", name: "Name", first_name: "First name", last_name: "Last name", title: "Job title", phone: "Phone", company: "Company", website: "Company website", country: "Country", region: "State or region" };
-const TAKES: Partial<Record<FieldType, string>> = { email: "Takes an email", phone: "Takes a phone number", country: "Takes a country", url: "Takes a link", text: "Takes text" };
+const TAKES: Partial<Record<FieldType, string>> = { email: "Accepts an email address", phone: "Accepts a phone number", country: "Accepts a country", url: "Accepts a URL", text: "Accepts text" };
 
 /** Why a contact key can't take this field, or null. */
 function contactWhy(key: string, type: FieldType): string | null {
   const c = CONTACT_KEYS.find((x) => x.key === key);
   if (!c || c.types.includes(type)) return null;
-  if (NAME_KEYS.has(key)) return "Takes a name";
-  return TAKES[c.types[0]!] ?? "Takes text";
+  if (NAME_KEYS.has(key)) return "Accepts a name";
+  return TAKES[c.types[0]!] ?? "Accepts text";
 }
 
 /** Every place in Claritia a question's answer can save to, each with why it can't when it can't. */
@@ -282,7 +282,7 @@ export function claritiaDests(form: Form, f: Field, custom: Pick<CustomField, "k
   const by = (key: string) => others.find((x) => x.key === key);
   const taken = (key: string) => {
     const o = by(key);
-    return o ? `${o.label || "Another question"} saves here` : null;
+    return o ? `${o.label || "Additional question"} saves here` : null;
   };
   return [
     ...CONTACT_KEYS.map((c) => ({ id: c.key as string, label: CONTACT_LABEL[c.key] ?? c.label, group: "Contact" as const, why: contactWhy(c.key, f.type) ?? taken(c.key) })),
@@ -305,7 +305,7 @@ export type CrmDest = { name: string; label: string; why: string | null };
 /** A CRM's properties a question can also go to, with why one can't. */
 export function crmDests(form: Form, f: Field, source: string, props: CrmProperty[]): CrmDest[] {
   const used = new Map<string, string>();
-  for (const x of allFields(form)) if (x.id !== f.id && x.crm?.source === source) used.set(x.crm.property, x.label || "Another question");
+  for (const x of allFields(form)) if (x.id !== f.id && x.crm?.source === source) used.set(x.crm.property, x.label || "Additional question");
   return props.map((p) => ({ name: p.name, label: p.label || p.name, why: propertyFit(f.type, p) ?? (used.has(p.name) ? `${used.get(p.name)} sends here` : null) }));
 }
 
@@ -422,11 +422,11 @@ export type Check = { lvl: "bad" | "warn" | "ok"; t: string; s?: string; q?: str
 export function publishChecks(form: Form, errors: string[], ctx: Parameters<typeof issuesOf>[1], pages: number): Check[] {
   const out: Check[] = [];
   const fields = allFields(form);
-  if (!form.emailOptional && !fields.some((f) => f.key === "email")) out.push({ lvl: "bad", t: "Add an email question", s: "Without an email, a lead can't become a contact or get emails", blocks: true });
+  if (!form.emailOptional && !fields.some((f) => f.key === "email")) out.push({ lvl: "bad", t: "Add an email question", s: "An email address is required to create a contact and send emails", blocks: true });
   for (const f of fields)
     for (const p of issuesOf(f, ctx)) {
       if (p.where !== "save") continue;
-      out.push({ lvl: p.lvl, t: `${f.label || kindInfo(kindOf(f), f.type).l}: ${p.t}`, s: p.lvl === "bad" ? "Those answers stay on the submission only" : "Unmatched answers stay on the submission", q: f.id });
+      out.push({ lvl: p.lvl, t: `${f.label || kindInfo(kindOf(f), f.type).l}: ${p.t}`, s: p.lvl === "bad" ? "These answers are stored on the submission only" : "Unmatched answers are stored on the submission", q: f.id });
     }
   for (const e of errors) if (!/email field/i.test(e)) out.push({ lvl: "bad", t: e.replace(/\.$/, ""), blocks: true });
   // The server refuses a form with a setting left to fill in; say so here first.
@@ -493,7 +493,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
 
 /** Where a form lives, from the pages its fills came from in the last 30 days. */
 export function whereWords(r: { status: string; version: number; pages: number; page: string | null; hosted: boolean }): string {
-  if (!r.version) return "Not on any page yet";
+  if (!r.version) return "Not embedded";
   const page = r.page ? r.page.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "") : "";
   const on = r.pages > 1 ? `${r.pages} pages` : r.pages === 1 ? page : "";
   if (r.hosted && on) return `Hosted page and ${on}`;

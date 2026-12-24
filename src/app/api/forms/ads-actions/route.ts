@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; customer?: unknown; login?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
-  if (!adsReady()) return bad("Google Ads isn't set up on this server yet.", 503);
+  if (!adsReady()) return bad("Google Ads isn't configured on this server yet.", 503);
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const { data: src } = await db.from("sources").select("id").eq("workspace_id", b.workspaceId as string).eq("kind", "google_ads").neq("status", "disconnected").order("created_at").limit(1).maybeSingle();

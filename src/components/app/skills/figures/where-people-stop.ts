@@ -1,4 +1,4 @@
-// Where people stop: a staircase funnel of five rounded steps, each narrower and lower than the one behind it, its
+// Analyze form drop-off: a staircase funnel of five rounded steps, each narrower and lower than the one behind it, its
 // width the share of people still going. The step under the pointer drops a little, and a dashed block opens out
 // round it to the width of the step above: the people who stopped there. The others settle a little, a beat behind by
 // distance. At rest the step with the biggest drop is the bright mark, its dashed block out. The slider is the drop.

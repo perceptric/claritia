@@ -38,7 +38,7 @@ export function NoAccounts({ q, navigate, drawing, title }: { q: ReturnType<type
     <ToolIntro
       drawing={drawing}
       title={title}
-      lead={on ? "Connect an account to start." : "Social isn't set up on this server yet."}
+      lead={on ? "Connect an account to get started." : "Social isn't available on this server yet."}
       action={
         on ? (
           <Button onClick={() => navigate("social", "accounts")}>

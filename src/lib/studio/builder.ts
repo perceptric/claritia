@@ -23,14 +23,14 @@ export type QType =
 export const QGROUPS: [string, [QType, string][]][] = [
   ["Contact", [["short", "Short answer"], ["long", "Long answer"], ["email", "Email"], ["phone", "Phone number"], ["name", "Full name"], ["company", "Company"], ["jobtitle", "Job title"], ["website", "Website"], ["social", "Social profile"], ["address", "Address"], ["country", "Country"], ["language", "Language"], ["timezone", "Time zone"], ["birthday", "Date of birth"]]],
   ["Text", [["pattern", "Formatted text"], ["rich", "Rich text"]]],
-  ["Choices", [["choice", "Pick one"], ["checks", "Pick several"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes or no"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
-  ["Ratings", [["rating", "Rating"], ["scale", "Opinion scale"], ["nps", "Net Promoter Score"], ["faces", "Smiley scale"], ["thumbs", "Thumbs up or down"], ["semantic", "Semantic scale"], ["sum", "Points to spread"]]],
+  ["Choices", [["choice", "Single choice"], ["checks", "Multiple choice"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes or no"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
+  ["Ratings", [["rating", "Rating"], ["scale", "Opinion scale"], ["nps", "Net Promoter Score"], ["faces", "Emoji scale"], ["thumbs", "Thumbs up or down"], ["semantic", "Semantic scale"], ["sum", "Point allocation"]]],
   ["Numbers and payments", [["number", "Number"], ["unit", "Number with unit"], ["slider", "Slider"], ["range", "Range slider"], ["currency", "Currency"], ["percent", "Percentage"], ["amount", "Amount picker"], ["products", "Product picker"], ["payment", "Payment"]]],
   ["Date and time", [["date", "Date"], ["time", "Time"], ["datetime", "Date and time"], ["month", "Month"], ["daterange", "Date range"], ["duration", "Duration"], ["availability", "Availability grid"]]],
-  ["Files and media", [["file", "File upload"], ["image", "Image upload"], ["camera", "Camera photo"], ["crop", "Image with crop"], ["record", "Audio or video answer"], ["signature", "Signature"], ["draw", "Drawing"]]],
+  ["Files and media", [["file", "File upload"], ["image", "Image upload"], ["camera", "Camera photo"], ["crop", "Image with crop"], ["record", "Audio or video response"], ["signature", "Signature"], ["draw", "Drawing"]]],
   ["Location", [["location", "Current location"], ["map", "Map pin"]]],
   ["Quiz and logic", [["quiz", "Quiz question"], ["score", "Score"], ["calc", "Calculation"], ["hidden", "Hidden field"], ["color", "Color picker"]]],
-  ["Structure", [["section", "Section"], ["group", "Repeating group"], ["table", "Table input"], ["review", "Answer review"], ["progress", "Progress bar"]]],
+  ["Structure", [["section", "Section"], ["group", "Repeating group"], ["table", "Table input"], ["review", "Review step"], ["progress", "Progress bar"]]],
   ["Display", [["heading", "Heading"], ["text", "Paragraph"], ["divider", "Divider"], ["video", "Video"]]],
 ];
 export const QNAME = Object.fromEntries(QGROUPS.flatMap(([, xs]) => xs)) as Record<QType, string>;
@@ -42,14 +42,14 @@ const LABEL: Record<QType, string> = {
   name: "Full name", company: "Company", jobtitle: "Job title", website: "Website", country: "Country", birthday: "Date of birth",
   matrix: "Rate each of the following", likert: "How much do you agree with each statement?", agree: "I agree to the terms and conditions", smsconsent: "Text consent",
   nps: "How likely are you to recommend us to a friend?", slider: "How satisfied are you?", currency: "Budget", percent: "Percentage",
-  datetime: "Select a date and time", month: "Select a month", daterange: "Select your dates", image: "Upload an image", color: "Pick a color", hidden: "Hidden field",
+  datetime: "Select a date and time", month: "Select a month", daterange: "Select your dates", image: "Upload an image", color: "Select a color", hidden: "Hidden field",
   language: "Preferred language", timezone: "Time zone", social: "LinkedIn profile", unit: "Weight", pattern: "ZIP code", rich: "Tell us more",
-  range: "Budget range", amount: "Choose an amount", duration: "How long?", multiselect: "Select all that apply",
-  longlist: "Search and select", dependent: "Select an option", toggle: "Send me updates", semantic: "How was it?", faces: "How do you feel?",
-  thumbs: "Was this helpful?", sum: "Spread 100 points by importance", availability: "When are you available?", camera: "Take a photo",
-  crop: "Upload a profile picture", draw: "Draw it", record: "Record your answer", quiz: "Question 1", score: "Your score", calc: "Total",
-  section: "Section", group: "Who's coming?", table: "Fill in the table", review: "", progress: "", video: "Video",
-  location: "Your location", map: "Drop a pin", products: "Choose your products",
+  range: "Budget range", amount: "Choose an amount", duration: "Duration", multiselect: "Select all that apply",
+  longlist: "Search and select", dependent: "Select an option", toggle: "Send me updates", semantic: "Rate your experience", faces: "Rate your satisfaction",
+  thumbs: "Was this helpful?", sum: "Distribute 100 points by importance", availability: "Select your availability", camera: "Take a photo",
+  crop: "Upload a profile image", draw: "Drawing", record: "Record your response", quiz: "Question 1", score: "Your score", calc: "Total",
+  section: "Section", group: "Attendees", table: "Complete the table", review: "", progress: "", video: "Video",
+  location: "Your location", map: "Select a location on the map", products: "Choose your products",
   heading: "Section heading", text: "Add a short description for this section.", divider: "",
 };
 /** The name a new question's answer goes under, before it's made unique. */
@@ -271,7 +271,7 @@ export const baseName = (t: QType) => BASE[t];
 
 /** The kinds a question can turn into and keep its answers: text boxes among themselves, picks among themselves. */
 export const TEXT_KINDS: [string, string][] = [["text", "Short answer"], ["textarea", "Long answer"], ["email", "Email"], ["tel", "Phone number"], ["url", "Website"], ["number", "Number"]];
-export const PICK_KINDS: [string, string][] = [["radio", "Pick one"], ["checkbox", "Pick several"], ["select", "Dropdown"]];
+export const PICK_KINDS: [string, string][] = [["radio", "Single choice"], ["checkbox", "Multiple choice"], ["select", "Dropdown"]];
 
 // Jumps: "If size is More than 50, go to page 3" skips the pages in between. Written as show-ifs on those pages, the
 // rule every live form already runs, so a jump needs nothing new on the sites the form is on.

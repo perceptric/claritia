@@ -139,7 +139,7 @@ export const routerSla =
     const link = `${base}/contacts/${info.lead.id}`;
     const leftMs = Date.parse(info.sla.due_at) - Date.now();
     const left = kind === "nudge" ? minutesWords(Math.max(1, Math.round(leftMs / 60_000))) : null;
-    const text = left ? `${lead} is waiting: ${left} left to reach out` : `${lead} waited past the ${minutesWords(info.minutes)} response time`;
+    const text = left ? `${lead} is waiting: ${left} remaining to respond` : `${lead} waited past the ${minutesWords(info.minutes)} response time`;
 
     const token = tokenOf(info.slack);
     if (token && info.rep.email) {
@@ -193,7 +193,7 @@ export const routerAlert =
     const country = f?.values?.["lead.country"];
     const from = r.reason === "form" ? (info.form ?? "A form") : REASONS[r.reason];
     const decision = { result: r.kind === "owner" ? { kind: "owner" as const, user: r.owner ?? "", by: (r.by ?? "queue") as "queue" } : { kind: "unassigned" as const }, steps: r.steps };
-    const why = r.kind === "owner" ? pathWords(decision) : "No one in the router could take it.";
+    const why = r.kind === "owner" ? pathWords(decision) : "No one was available.";
     const base = o.base.replace(/\/$/, "");
     const link = r.kind === "owner" && r.contact_id ? `${base}/contacts/${r.contact_id}` : `${base}/routing/held`;
     const unassigned = r.kind === "unassigned";

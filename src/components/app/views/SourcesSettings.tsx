@@ -54,21 +54,21 @@ async function hookUrlOf(session: ViewProps["session"], id: string): Promise<str
 
 /** What each tool is, in one line, as an app store shows it. */
 const ABOUT: Record<string, string> = {
-  shopify: "Shopify customers join your lists, and orders and checkouts start workflows.",
-  stripe: "Stripe customers join your lists, and payments start workflows.",
-  clerk: "Clerk sign-ups join your lists and start your welcome series.",
-  auth0: "Auth0 sign-ups join your lists and start your welcome series.",
-  supabase_auth: "Supabase Auth sign-ups join your lists and start your welcome series.",
-  framer: "Framer form fills join your lists.",
-  wix: "Wix form fills join your lists.",
-  ghost: "Ghost members join your lists.",
+  shopify: "Shopify customers are added to your lists, and orders and checkouts trigger workflows.",
+  stripe: "Stripe customers are added to your lists, and payments trigger workflows.",
+  clerk: "Clerk sign-ups are added to your lists and enter your welcome series.",
+  auth0: "Auth0 sign-ups are added to your lists and enter your welcome series.",
+  supabase_auth: "Supabase Auth sign-ups are added to your lists and enter your welcome series.",
+  framer: "Framer form submissions are added to your lists.",
+  wix: "Wix form submissions are added to your lists.",
+  ghost: "Ghost members are added to your lists.",
   wordpress: "Add your Claritia forms to WordPress pages.",
   squarespace: "Add your Claritia forms to Squarespace pages.",
   hubspot: "HubSpot is an all-in-one platform for marketing, sales and customer service.",
-  salesforce: "Salesforce is the CRM big sales teams use to track leads, deals and accounts.",
+  salesforce: "Salesforce is a CRM platform for managing leads, opportunities and accounts.",
   omniscient: "Omniscient is a CRM with deal rooms for closing deals with your buyers.",
   pipedrive: "Pipedrive is a sales CRM built around a simple deal pipeline.",
-  attio: "Attio is a flexible CRM you shape around your own data and workflows.",
+  attio: "Attio is a flexible CRM that adapts to your data and workflows.",
   close: "Close is a sales CRM with calling, email and texting built in.",
   zoho: "Zoho CRM helps teams manage leads, contacts and deals in one place.",
   dynamics: "Microsoft Dynamics 365 is Microsoft's CRM for sales and customer service.",
@@ -85,7 +85,7 @@ const ABOUT: Record<string, string> = {
   mailerlite: "MailerLite is an email marketing tool for newsletters and automations.",
   intercom: "Intercom is a customer messaging platform for support and sales chats.",
   typeform: "Typeform is a form builder for conversational, one-question-at-a-time forms.",
-  tally: "Tally is a simple form builder that works like a doc.",
+  tally: "Tally is a form builder with a document-style editor.",
   webflow: "Webflow is a website builder with its own forms.",
   postgres: "PostgreSQL is a popular open-source database.",
   mysql: "MySQL is a popular open-source database.",
@@ -109,17 +109,17 @@ const ABOUT: Record<string, string> = {
   smartsuite: "SmartSuite is a work platform for projects, processes and data.",
   zendesk: "Zendesk is a help desk for customer support tickets.",
   freshdesk: "Freshdesk is Freshworks' help desk for support tickets.",
-  segment: "Segment collects your customer data and sends it to your other tools.",
+  segment: "Segment collects customer data and routes it to other tools.",
   posthog: "PostHog is a product analytics platform with session replays and feature flags.",
   mixpanel: "Mixpanel is product analytics for tracking what users do.",
   amplitude: "Amplitude is product analytics for understanding user behavior.",
   paypal: "PayPal is an online payments platform used around the world.",
-  square: "Square takes payments online and in person.",
+  square: "Square processes online and in-person payments.",
   google_sheets: "Google Sheets is Google's spreadsheet app.",
   airtable: "Airtable is a spreadsheet and database in one.",
   excel: "Excel Online is Microsoft's spreadsheet app in the browser.",
   notion: "Notion is a workspace for notes, docs, wikis and databases.",
-  api: "A webhook lets any tool send records into Claritia.",
+  api: "Send records to Claritia from any application using a webhook.",
   redshift: "Amazon Redshift is Amazon's data warehouse.",
   clickhouse: "ClickHouse is a fast database for analytics.",
   bigquery: "BigQuery is Google Cloud's data warehouse.",
@@ -127,7 +127,7 @@ const ABOUT: Record<string, string> = {
   databricks: "Databricks is a data and AI platform built on the lakehouse.",
   google_forms: "Google Forms is Google's free form builder.",
   zapier: "Zapier connects your apps with automated workflows called Zaps.",
-  make: "Make builds visual automations that connect your apps.",
+  make: "Make connects apps with visual automations.",
 };
 
 /**
@@ -261,7 +261,7 @@ export function SourcesSettings({
     } catch (err) {
       setBusy(null);
       const msg = errorText(err);
-      if (e.keys?.length && /use a key instead/i.test(msg)) {
+      if (e.keys?.length && /use an API key instead/i.test(msg)) {
         setFormNote(msg);
         setOpen({ kind: e.kind, form: true, key: true });
       } else setError(msg);
@@ -282,7 +282,7 @@ export function SourcesSettings({
   const disconnectApp = async (name: string) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${name}`, { body: `${name} stops getting events from Claritia.`, ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${name}`, { body: `${name} will stop receiving events from Claritia.`, ok: "Disconnect", danger: true }))) return;
       for (const k of (appKeys.data ?? []).filter((x) => x.name === name)) must(await sb.rpc("revoke_api_key", { p_key: k.id }));
       appKeys.reload();
     } catch (e) {
@@ -292,7 +292,7 @@ export function SourcesSettings({
   const disconnect = async (s: Source) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${s.name}`, { body: "Forms stop sending leads to it.", ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${s.name}`, { body: "Forms will stop sending leads to this integration.", ok: "Disconnect", danger: true }))) return;
       must(await sb.rpc("source_disconnect", { p_id: s.id }));
       sources.reload();
     } catch (e) {
@@ -590,7 +590,7 @@ export function SourcesSettings({
                 </Button>
                 {keyToo ? (
                   <Button variant="plain" icon={false} onClick={() => setOpen({ kind: e.kind, form: true, key: true })}>
-                    Use a key instead
+                    Use an API key instead
                   </Button>
                 ) : null}
               </>
@@ -768,7 +768,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
         ) : null}
         <div>
           <Button type="submit" disabled={busy} busy={busy} className={button}>
-            {busy ? "Connecting…" : "Get the webhook URL"}
+            {busy ? "Connecting…" : "Get webhook URL"}
           </Button>
         </div>
       </form>

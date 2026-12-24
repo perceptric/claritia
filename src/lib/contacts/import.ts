@@ -51,10 +51,10 @@ export { MAX_BYTES, MAX_ROWS } from "./csv.ts";
 export function mappingError(m: Mapping, columns: number, custom: CustomField[]): string | null {
   if (!Array.isArray(m.columns) || m.columns.length !== columns) return "Map every column.";
   if (sourceRefused(m.source)) return "Bought or rented lists can't be imported.";
-  if (!m.source) return "Choose where this list came from.";
+  if (!m.source) return "Select the source of this list.";
   if (!m.columns.includes("email")) return "Map a column to Email.";
   const used = m.columns.filter((t) => t !== "skip");
-  if (new Set(used).size !== used.length) return "Each field can take one column.";
+  if (new Set(used).size !== used.length) return "Map only one column to each field.";
   const keys = new Set(custom.map((f) => f.key));
   if (used.some((t) => t.startsWith("f.") && !keys.has(t.slice(2)))) return "A mapped field no longer exists.";
   if (!m.columns.includes("basis") && !m.basis && m.list !== "unsubscribed" && m.list !== "bounced") return "Choose the email consent for this list.";

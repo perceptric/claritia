@@ -171,7 +171,7 @@ part("view", async (ctx) => {
   await p.keyboard.press("ArrowRight");
   await p.keyboard.press("ArrowRight");
   await p.keyboard.press("Enter");
-  check((await p.locator("[data-canvas-tag='pick']").textContent()) === "Section", "Enter steps into the picked email's first section");
+  check((await p.locator("[data-canvas-tag='pick']").textContent()) === "Section", "Enter steps into the selected email's first section");
   const zoomBefore = await zoom();
   await p.locator("[data-canvas-item]").filter({ hasText: "Class reminder" }).first().dblclick();
   await p.waitForTimeout(450);
@@ -257,7 +257,7 @@ part("view", async (ctx) => {
   await p.mouse.wheel(0, 500);
   await p.waitForTimeout(80);
   const stuck = (await tb.boundingBox())!;
-  check((await tb.textContent())?.includes("2 emails") === true && Math.abs(stuck.y - (s.y + 10)) < 3, "two picked emails' toolbar sticks to the top of the canvas");
+  check((await tb.textContent())?.includes("2 emails") === true && Math.abs(stuck.y - (s.y + 10)) < 3, "two selected emails' toolbar sticks to the top of the canvas");
   await p.keyboard.press("Escape");
   await p.keyboard.press("Shift+Digit1");
   await settle();
@@ -265,12 +265,12 @@ part("view", async (ctx) => {
   // 10. Add email › New email › Start blank: a draft at the end of the group, picked
   await p.getByRole("button", { name: /Add email/ }).click();
   await p.getByRole("menuitem", { name: "New email" }).click();
-  check((await p.getByRole("dialog", { name: "New email" }).isVisible()) && (await p.getByRole("button", { name: "Write it" }).isDisabled()), "New email asks what it's about; Write it waits for words");
+  check((await p.getByRole("dialog", { name: "New email" }).isVisible()) && (await p.getByRole("button", { name: "Write" }).isDisabled()), "New email asks what it's about; Write it waits for words");
   await p.getByRole("button", { name: "Start blank" }).click();
   await settle();
   const add = await calls();
   check(add.some((c) => c.mode === "email_draft_save" && !c.body.p_id) && add.some((c) => c.mode === "email_group_place" && c.body.p_position === null), "New email makes a draft at the end of the group");
-  check((await tb.isVisible()) && (await p.locator("[data-email]").count()) === 4, "the new email is picked");
+  check((await tb.isVisible()) && (await p.locator("[data-email]").count()) === 4, "the new email is selected");
   await clear();
 
   // 11. Phone shows every email at 390 px
@@ -405,7 +405,7 @@ part("pick", async (ctx) => {
   const bt = await at(0, "button");
   await q.mouse.click(bt.x, bt.y);
   await openGroup("Corners");
-  await group("Corners").locator("[role='radio']").filter({ hasText: "Round" }).last().click();
+  await group("Corners").locator("[role='radio']").filter({ hasText: "Radial" }).last().click();
   await openGroup("Stroke");
   await group("Stroke").locator("[role='radio']").filter({ hasText: "Dashed" }).click();
   await setField(group("Stroke"), "Width", "2");
@@ -425,7 +425,7 @@ part("pick", async (ctx) => {
   await setField(group("Size"), "Height", "60");
   await group("Size").locator("[role='radio']").filter({ hasText: "Cover" }).click();
   await q.waitForTimeout(80);
-  check((await css(0, `.c${lg.id}-image`, "object-fit")) === "cover", "Fit Cover on a picture with a height");
+  check((await css(0, `.c${lg.id}-image`, "object-fit")) === "cover", "Fit Cover on an image with a height");
 
   // 19. Style for Every heading changes another email's heading and shows Publish styles
   const other = await at(1, "heading");
@@ -433,7 +433,7 @@ part("pick", async (ctx) => {
   await q.mouse.click(hh.x, hh.y);
   await panel.getByRole("button", { name: "Style for" }).click();
   await q.getByRole("option", { name: "Every heading" }).click();
-  check((await panel.locator("text=Changes every email that uses it.").count()) === 1, "Every heading says it changes every email");
+  check((await panel.locator("text=Applies to every email that uses it.").count()) === 1, "Every heading says it changes every email");
   // The templates' headings set their own sizes (which win), so Case shows it.
   check((await css(1, `.c${other.id}-heading`, "text-transform")) === "none", "another email's heading starts in its own case");
   await group("Text").locator("[role='radio'][title='Uppercase']").click();
@@ -558,7 +558,7 @@ part("type", async (ctx) => {
   await t.mouse.click(tt.x, tt.y);
   await t.keyboard.press("Enter");
   await t.waitForTimeout(100);
-  check((await editing())?.includes(`c${tt.id}-text`) ?? false, "Enter on a picked text block starts typing");
+  check((await editing())?.includes(`c${tt.id}-text`) ?? false, "Enter on a selected text block starts typing");
   await t.keyboard.press("Control+a");
   await t.keyboard.type("Hello there");
   await t.keyboard.press("Control+a");
@@ -589,14 +589,14 @@ part("type", async (ctx) => {
   const html2 = String((await blockOf(tt.id))?.html ?? "");
   check(html2.includes("<b>Pasted</b>") && !html2.includes("script") && !html2.includes("alert"), "a rich paste keeps bold and drops a script");
   check(html2.includes("plain please") && !html2.includes("<i>plain please</i>"), "⌘⇧V pastes plain words");
-  await paste({ "text/plain": "# Agenda\n- First thing\n- Second thing" });
+  await paste({ "text/plain": "# Agenda\n- First item\n- Second item" });
   await t.waitForTimeout(150);
   check((await editing()) === null && (await t.locator("[data-canvas-tag='pick']").textContent()) === "List", "a Markdown paste ends typing and picks the new list");
   await settleSave();
   const tcol = (await tdoc()).sections.flatMap((x) => x.columns).find((c) => c.blocks.some((b) => b.id === tt.id))!;
   const atIdx = tcol.blocks.findIndex((b) => b.id === tt.id);
   const tadded = tcol.blocks.slice(atIdx + 1, atIdx + 3) as unknown as { type: string; text?: string; items?: string[] }[];
-  check(tadded[0]?.type === "heading" && tadded[0].text === "Agenda" && tadded[1]?.type === "list" && tadded[1].items?.join("|") === "First thing|Second thing", "it adds a Heading and a List right after the text");
+  check(tadded[0]?.type === "heading" && tadded[0].text === "Agenda" && tadded[1]?.type === "list" && tadded[1].items?.join("|") === "First item|Second item", "it adds a Heading and a List right after the text");
 
   // 27. A button label types and Enter ends
   const tb2 = await tpart("button");
@@ -671,7 +671,7 @@ part("editor", async (ctx) => {
     for (const k of keys) await e.keyboard.up(k);
     await e.waitForTimeout(150);
   };
-  const crumbs = () => e.getByRole("navigation", { name: "Where it sits" }).getByRole("button").allTextContents();
+  const crumbs = () => e.getByRole("navigation", { name: "Location" }).getByRole("button").allTextContents();
   const styleOf = async (id: string) => JSON.stringify((await doc()).styles?.[id] ?? {});
   const boards = await e.locator("[data-email]").evaluateAll((x) => x.map((y) => (y as HTMLElement).offsetWidth));
   check(boards[0] === 600 && boards[1] === 390, `one email opens as desktop beside phone (${boards.join(" and ")} px)`);
@@ -759,10 +759,10 @@ part("editor", async (ctx) => {
   await e.getByRole("radio", { name: "Sections" }).click();
   await e.waitForTimeout(500);
   check((await e.locator("aside[aria-label='Insert'] iframe").count()) > 3, "Insert shows sections as they'd look");
-  await e.getByRole("button", { name: "See as" }).click();
+  await e.getByRole("button", { name: "Preview as" }).click();
   await e.getByRole("menuitemradio", { name: "Outlook for Windows" }).click();
   await e.waitForTimeout(300);
-  check((await e.getByRole("button", { name: "See as" }).textContent())!.includes("Outlook for Windows"), "See as shows the email in one mail app");
+  check((await e.getByRole("button", { name: "Preview as" }).textContent())!.includes("Outlook for Windows"), "See as shows the email in one mail app");
   if (shots) await e.screenshot({ path: `${shots}/22-editor.png` });
   await e.close();
 });
@@ -778,7 +778,7 @@ part("sent", async (ctx) => {
   await sent.mouse.click(sl.x + 40, sl.y + sl.height + 80);
   await sent.waitForTimeout(120);
   const sp2 = sent.locator("aside[aria-label='Settings']");
-  check((await sp2.locator("text=Sent emails can't change. Duplicate to edit.").count()) === 1 && (await sp2.locator("fieldset[disabled]").count()) === 1, "a sent email's panel is read-only");
+  check((await sp2.locator("text=Sent emails can't be edited. Duplicate the email to make changes.").count()) === 1 && (await sp2.locator("fieldset[disabled]").count()) === 1, "a sent email's panel is read-only");
   await sent.keyboard.press("Delete");
   await sent.waitForTimeout(200);
   check(!(await sent.evaluate(() => (window as unknown as W).calls.some((c) => c.mode === "email_draft_save"))), "keys change nothing in a sent email");
@@ -935,7 +935,7 @@ part("drag", async (ctx) => {
   await g.waitForTimeout(2000);
   const saves38 = (await gcalls()).filter((c) => c.mode.startsWith("email_draft_save")).map((c) => c.body.p_id);
   const back38 = await g.evaluate((id) => !!document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[0]!.contentDocument!.querySelector(`[data-eid="${id}"]`), sm);
-  check(!saves38.includes(welcomeId) && back38 && (await g.locator("[role='status']").filter({ hasText: "was sent, so the block stayed in Welcome" }).count()) === 1, "a gaining email sent meanwhile: the move is taken back, the loser never saves, and the message says so");
+  check(!saves38.includes(welcomeId) && back38 && (await g.locator("[role='status']").filter({ hasText: "was already sent, so the block wasn't moved from Welcome" }).count()) === 1, "a gaining email sent meanwhile: the move is taken back, the loser never saves, and the message says so");
   if (shots) await g.screenshot({ path: `${shots}/12-b4-drag.png` });
   await g.close();
 });
@@ -1004,7 +1004,7 @@ part("resize", async (ctx) => {
   await rz.mouse.click(logo.x + logo.w / 2, logo.y + logo.h / 2);
   await rz.waitForTimeout(150);
   const handle = rz.locator("[data-handle='br']");
-  check(await handle.isVisible(), "a picked picture shows its corner handles");
+  check(await handle.isVisible(), "a selected image shows its corner handles");
   const hb = (await handle.boundingBox())!;
   await rz.evaluate(() => ((window as unknown as W4).calls.length = 0));
   await rz.mouse.move(hb.x + 5, hb.y + 5);
@@ -1033,7 +1033,7 @@ part("resize", async (ctx) => {
   await rz.mouse.up();
   check(snapTag.includes("Column width") && !freeTag.includes("Column width"), `it snaps to the column (${snapTag}); Shift doesn't (${freeTag})`);
   const l3 = await rzBox("^c[a-z0-9]+-image$");
-  check(Math.abs(l3.lw - l2.lw) < 1, "Escape puts the picture back");
+  check(Math.abs(l3.lw - l2.lw) < 1, "Escape puts the image back");
 
   // 42. A centered picture grows from both sides
   await rz.locator("aside[aria-label='Settings'] [role='radio']").filter({ hasText: "Center" }).first().click();
@@ -1046,13 +1046,13 @@ part("resize", async (ctx) => {
   const tag42 = (await rz.locator("[data-width-tag]").textContent()) ?? "";
   await rz.keyboard.press("Escape");
   await rz.mouse.up();
-  check(tag42.startsWith(`${Math.round(l4.lw + (2 * 10) / l4.z)} px`), `a centered picture grows twice the pointer's move (${tag42})`);
+  check(tag42.startsWith(`${Math.round(l4.lw + (2 * 10) / l4.z)} px`), `a centered image grows twice the pointer's move (${tag42})`);
 
   // 43. Double-click a picture: its library opens in the panel
   const l5 = await rzBox("^c[a-z0-9]+-image$");
   await rz.mouse.dblclick(l5.x + l5.w / 2, l5.y + l5.h / 2);
   await rz.waitForTimeout(250);
-  check(await rz.getByRole("dialog", { name: "Images" }).isVisible(), "a double-click on a picture opens its library");
+  check(await rz.getByRole("dialog", { name: "Images" }).isVisible(), "a double-click on an image opens its library");
   if (shots) await rz.screenshot({ path: `${shots}/13-b4-resize.png` });
   await rz.close();
 });
@@ -1096,7 +1096,7 @@ part("add", async (ctx) => {
   await ad.keyboard.press("Escape");
   await ad.waitForTimeout(1100);
   const s45 = (await adoc("Welcome")).sections[1]!.columns[0]!.blocks as unknown as { id: string; type: string; text?: string }[];
-  check(typingNow && s45[1]?.type === "heading" && s45[1].text === "New title" && s45[0]!.id === at45[0], `a Heading lands after the picked block and types at once (${s45[1]?.text})`);
+  check(typingNow && s45[1]?.type === "heading" && s45[1].text === "New title" && s45[0]!.id === at45[0], `a Heading lands after the selected block and types at once (${s45[1]?.text})`);
 
   // 46. Drag "2 columns" between two sections: a section with two empty columns and their dashed boxes
   const d46 = await adoc("Welcome");
@@ -1183,7 +1183,7 @@ part("add", async (ctx) => {
   const r49b = await adoc("Class reminder");
   const srcIds = w49.sections[plain49]!.columns.flatMap((c) => c.blocks.map((b) => b.id));
   const pasted = r49b.sections[2]!;
-  check(r49b.sections.length === r49.sections.length + 1 && pasted.columns.flatMap((c) => c.blocks).length === srcIds.length && !pasted.columns.flatMap((c) => c.blocks.map((b) => b.id)).some((id) => srcIds.includes(id)), "⌘V in another email pastes the section after the picked one, with new ids");
+  check(r49b.sections.length === r49.sections.length + 1 && pasted.columns.flatMap((c) => c.blocks).length === srcIds.length && !pasted.columns.flatMap((c) => c.blocks.map((b) => b.id)).some((id) => srcIds.includes(id)), "⌘V in another email pastes the section after the selected one, with new ids");
 
   // 50. ⌘X then ⌘V elsewhere: gone from one place, in the other
   const w50 = await adoc("Welcome");
@@ -1257,7 +1257,7 @@ part("add", async (ctx) => {
   await ad.mouse.click(b56.x + 30, b56.y + b56.h / 2);
   await ad.keyboard.press("Shift+F10");
   await ad.waitForTimeout(150);
-  check(await ad.getByRole("menu").isVisible(), "Shift+F10 opens the menu for the picked element");
+  check(await ad.getByRole("menu").isVisible(), "Shift+F10 opens the menu for the selected element");
   await ad.keyboard.press("Escape");
 
   // 57. Undo of a change in an email out of view pans back to it
@@ -1327,10 +1327,10 @@ part("tia", async (ctx) => {
   await ti.waitForTimeout(150);
   const chipText = (await ti.locator("[aria-label='Added to chat']").textContent()) ?? "";
   check((await ti.locator("aside[aria-label='Tia']").isVisible()) && chipText.includes("Welcome › Heading"), `⌘L adds the heading to the chat (${chipText})`);
-  await ti.locator("aside[aria-label='Tia'] textarea").fill("Make it shorter");
+  await ti.locator("aside[aria-label='Tia'] textarea").fill("Shorten the form");
   await ti.keyboard.press("Enter");
   await ti.waitForTimeout(250);
-  check((await ti.locator("[data-tia-writing]").count()) === 1 && (await ti.locator("aside[aria-label='Settings']").textContent())!.includes("Tia is changing this email"), "while Tia writes, the email shows it and its panel is read-only");
+  check((await ti.locator("[data-tia-writing]").count()) === 1 && (await ti.locator("aside[aria-label='Settings']").textContent())!.includes("Tia is editing this email"), "while Tia writes, the email shows it and its panel is read-only");
   await ti.waitForTimeout(900);
   const sent60 = (await tcalls5()).find((c) => c.mode === "chat")?.body as { scope?: { kind: string; ids?: string[] } } | undefined;
   check(sent60?.scope?.kind === "parts" && sent60.scope.ids?.[0] === head60, "the turn is scoped to the heading");
@@ -1381,9 +1381,9 @@ part("tia", async (ctx) => {
   await ti.locator("aside[aria-label='Tia'] textarea").fill("Write a 3-email welcome series");
   await ti.keyboard.press("Enter");
   await ti.waitForTimeout(800);
-  check((await ti.locator("[data-plan] li").count()) === 3, "with nothing picked, Tia answers with a plan of 3 emails");
+  check((await ti.locator("[data-plan] li").count()) === 3, "with nothing selected, Tia answers with a plan of 3 emails");
   await ti.evaluate(() => ((window as unknown as { failSeries: number }).failSeries = 1));
-  await ti.locator("[data-plan]").getByRole("button", { name: "Write them" }).click();
+  await ti.locator("[data-plan]").getByRole("button", { name: "Write emails" }).click();
   await ti.waitForTimeout(150);
   const ph63 = await ti.locator("[data-writing]").count();
   await ti.waitForTimeout(1800);
@@ -1520,7 +1520,7 @@ part("check", async (ctx) => {
   const fixes = (l: string) => Number(/(\d+) to fix/.exec(l)?.[1] ?? 0);
   check(fixes(after67) === fixes(before67) + 1, `Check counts what to fix (${before67} → ${after67})`);
   await checkBtn.click();
-  await ck.getByRole("menuitem", { name: "An image has no picture yet." }).last().click();
+  await ck.getByRole("menuitem", { name: "An image block has no image." }).last().click();
   await ck.waitForTimeout(150);
   check((await ck.locator("[data-canvas-tag='pick']").textContent()) === "Image", "a note in Check picks its part");
 
@@ -1562,7 +1562,7 @@ part("workflow", async (ctx) => {
     await au.keyboard.press("Delete");
     await au.waitForTimeout(200);
     const said = await au.locator("[role='status']").allInnerTexts();
-    check(said.some((t) => t.includes("come and go with their steps")), `Delete on the email says automation emails go with their steps (${said.join(" | ").slice(0, 120)})`);
+    check(said.some((t) => t.includes("are managed by their steps")), `Delete on the email says automation emails go with their steps (${said.join(" | ").slice(0, 120)})`);
     check((await au.locator("[data-email]").count()) === 2, "and nothing was deleted");
     await bar.getByRole("button", { name: "More" }).click();
     const items = await au.getByRole("menuitem").allInnerTexts();
@@ -1605,11 +1605,11 @@ part("write", async (ctx) => {
     await tw.evaluate(() => ((window as unknown as { failCompose: boolean }).failCompose = true));
     await tw.getByRole("button", { name: /Add email/ }).click();
     await tw.getByRole("menuitem", { name: "New email" }).click();
-    await tw.getByRole("textbox", { name: "What the email is about" }).fill("Invite past clients to our spring workshop on Saturday at 10 AM");
-    await tw.getByRole("button", { name: "Write it" }).click();
+    await tw.getByRole("textbox", { name: "Email topic" }).fill("Invite past clients to our spring workshop on Saturday at 10 AM");
+    await tw.getByRole("button", { name: "Write" }).click();
     await tw.getByText(/Tia couldn't write it/).waitFor({ timeout: 5000 });
-    check((await tw.getByRole("textbox", { name: "What the email is about" }).inputValue()).includes("spring workshop"), "a failed write says so and keeps the words");
-    await tw.getByRole("button", { name: "Write it" }).click();
+    check((await tw.getByRole("textbox", { name: "Email topic" }).inputValue()).includes("spring workshop"), "a failed write says so and keeps the words");
+    await tw.getByRole("button", { name: "Write" }).click();
     await tw.getByRole("dialog", { name: "New email" }).waitFor({ state: "detached", timeout: 5000 });
     await tw.waitForTimeout(300);
     const made = (await tw.evaluate(() => (window as unknown as { calls: Call[] }).calls)).filter((c) => c.mode === "email_draft_save");

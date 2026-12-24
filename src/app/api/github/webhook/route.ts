@@ -8,7 +8,7 @@ import { serviceClient } from "@/lib/serviceClient";
 export async function POST(request: Request) {
   const config = githubConfig();
   const sb = serviceClient();
-  if (!config || !sb) return Response.json({ error: "GitHub isn't set up on the server." }, { status: 500 });
+  if (!config || !sb) return Response.json({ error: "GitHub isn't configured on the server." }, { status: 500 });
   const body = await request.text();
   if (!verifySignature(body, request.headers.get("x-hub-signature-256"), config.webhookSecret)) return Response.json({ error: "Bad signature." }, { status: 401 });
 

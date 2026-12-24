@@ -25,7 +25,7 @@ const ALIGN = [
   { value: "center", label: "Center" },
   { value: "right", label: "Right" },
 ] as const;
-const COND_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", company: "Company", title: "Job title", is: "is", is_not: "is not", contains: "contains", is_set: "is known", is_not_set: "isn't known" };
+const COND_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", company: "Company", title: "Job title", is: "is", is_not: "is not", contains: "contains", is_set: "has a value", is_not_set: "isn't known" };
 const LAYOUTS: { value: string; label: string; widths: number[] }[] = [
   { value: "100", label: "1", widths: [100] },
   { value: "50,50", label: "2", widths: [50, 50] },
@@ -60,7 +60,7 @@ export function BlockSettings({
   if (use) return <UseForm doc={doc} system={system} use={use} picked={f.block ? selected! : null} onChange={onChange} onEdit={onEdit} assets={assets} />;
   const editing = f.section.component?.edit ? components(system).find((c) => c.id === f.section.component!.id) : undefined;
   const bar = editing ? (
-    <Group title={`Changing ${editing.name}`} first>
+    <Group title={`Editing ${editing.name}`} first>
       <div className="flex gap-1.5">
         <button type="button" onClick={() => onEdit(finishEdit({ system, doc }, f.section.id))} className="press inline-flex h-7 items-center gap-1.5 rounded-sm bg-ink px-3 text-[12px] font-medium text-paper">
           <Save size={12} />
@@ -143,7 +143,7 @@ function UseForm({
           <button
             type="button"
             onClick={async () => {
-              if (!(await askConfirm(`Delete ${comp.name}`, { body: "Emails using it keep their copy.", ok: "Delete", danger: true }))) return;
+              if (!(await askConfirm(`Delete ${comp.name}`, { body: "Emails that use it keep their copy.", ok: "Delete", danger: true }))) return;
               onEdit(deleteComponent({ system, doc }, comp.id));
             }}
             className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
@@ -155,7 +155,7 @@ function UseForm({
         <Switch label="Locked" on={!!comp.locked} onChange={(v) => onEdit({ system: lockComponent(system, comp.id, v), doc })} />
       </Group>
       {comp.locked ? null : (
-        <Group title="This email's words">
+        <Group title="Email text">
           {blocks.map((b) =>
             (PROP_KEYS[b.type] ?? []).map((key) => {
               const base = String((b as Record<string, unknown>)[key] ?? "");
@@ -198,7 +198,7 @@ function EmailSettings({ doc, onChange, kits, kitId }: { doc: EmailDoc; onChange
             onChange={(a) => onChange(setSettings(doc, { align: a }))}
           />
         </Row>
-        <Switch label="Dark mode looks" on={st.darkMode === "auto"} onChange={(v) => onChange(setSettings(doc, { darkMode: v ? "auto" : "off" }))} />
+        <Switch label="Dark mode styles" on={st.darkMode === "auto"} onChange={(v) => onChange(setSettings(doc, { darkMode: v ? "auto" : "off" }))} />
         {kits.length > 1 ? (
           <Row label="Brand">
             <Select<string> value={kitId ?? ""} options={kits.map((k) => ({ value: k.id, label: k.name }))} onChange={(id) => onChange({ ...doc, kitId: id })} ariaLabel="Brand kit" className={PICK} />
@@ -217,7 +217,7 @@ function SectionForm({ doc, s, onChange }: { doc: EmailDoc; s: Section; onChange
         <Row label="Columns">
           <Seg<string> label="Columns" value={LAYOUTS.find((l) => l.value === layout)?.value ?? ""} options={LAYOUTS.map((l) => ({ value: l.value, label: l.label }))} onChange={(v) => onChange(setColumns(doc, s.id, LAYOUTS.find((l) => l.value === v)!.widths))} />
         </Row>
-        {s.columns.length > 1 ? <Switch label="Stack on phones" on={s.stackOnPhone} onChange={(v) => onChange(updateSection(doc, s.id, { stackOnPhone: v }))} /> : null}
+        {s.columns.length > 1 ? <Switch label="Stack on mobile" on={s.stackOnPhone} onChange={(v) => onChange(updateSection(doc, s.id, { stackOnPhone: v }))} /> : null}
       </Group>
       <Who show={s.showIf} hide={s.hideOn} onShow={(c) => onChange(updateSection(doc, s.id, { showIf: c }))} onHide={(h) => onChange(updateSection(doc, s.id, { hideOn: h }))} />
     </>
@@ -228,14 +228,14 @@ function SectionForm({ doc, s, onChange }: { doc: EmailDoc; s: Section; onChange
 function Who({ show, hide, onShow, onHide }: { show?: EmailCond; hide?: "phone" | "desktop"; onShow: (c: EmailCond | undefined) => void; onHide: (h: "phone" | "desktop" | undefined) => void }) {
   return (
     <Group
-      title="Who sees it"
+      title="Display condition"
       action={
         show ? (
-          <button type="button" aria-label="Remove the condition" title="Remove" onClick={() => onShow(undefined)} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
+          <button type="button" aria-label="Remove condition" title="Remove" onClick={() => onShow(undefined)} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
             <Trash size={12} />
           </button>
         ) : (
-          <button type="button" aria-label="Add a condition" title="Add a condition" onClick={() => onShow({ field: "company", op: "is_set" })} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Add condition" title="Add condition" onClick={() => onShow({ field: "company", op: "is_set" })} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
             <Plus size={12} />
           </button>
         )
@@ -384,7 +384,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
         return (
           <>
             <AreaIn label="Quote" value={b.text} rows={3} onChange={(v) => set({ text: v }, "text")} />
-            {text("Who said it", "cite", b.cite)}
+            {text("Attribution", "cite", b.cite)}
           </>
         );
       case "social":
@@ -418,7 +418,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
         return (
           <>
             {text("Video", "url", b.url, { placeholder: "https://", mono: true })}
-            {image("Picture", "thumb", b.thumb)}
+            {image("Image", "thumb", b.thumb)}
             {text("Alt text", "alt", b.alt)}
           </>
         );
@@ -428,7 +428,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
             {text("Name", "title", b.title)}
             <AreaIn label="Text" value={b.text ?? ""} rows={2} onChange={(v) => set({ text: v }, "text")} />
             {text("Price", "price", b.price)}
-            {image("Picture", "image", b.image)}
+            {image("Image", "image", b.image)}
             {text("Link", "url", b.url, { placeholder: "https://", mono: true })}
             {text("Button", "button", b.button)}
           </>
@@ -437,8 +437,8 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
         return (
           <>
             {text("Name", "title", b.title)}
-            {text("When", "when", b.when)}
-            {text("Where", "where", b.where)}
+            {text("Date and time", "when", b.when)}
+            {text("Position", "where", b.where)}
             {text("Link", "url", b.url, { placeholder: "https://", mono: true })}
             {text("Button", "button", b.button)}
           </>

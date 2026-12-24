@@ -133,7 +133,7 @@ export async function sendMeta(ctx: Ctx, pixel: string, event: ReturnType<typeof
       auth: false,
       body: JSON.stringify({ data: [event], access_token: token }),
     });
-    return (r.events_received ?? 0) > 0 ? { status: "done" } : { status: "failed", error: "Meta took no event." };
+    return (r.events_received ?? 0) > 0 ? { status: "done" } : { status: "failed", error: "Meta rejected the event." };
   } catch (e) {
     if (!refused(e)) throw e;
     return { status: "failed", error: `Meta: ${(e as Error).message}`.slice(0, 300) };

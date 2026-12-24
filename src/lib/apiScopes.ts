@@ -4,7 +4,7 @@
  * newsletters:*, which went with Newsletters: no route reads them now. */
 export const SCOPE_GROUPS = [
   { label: "Emails", scopes: ["emails:send", "emails:read"] },
-  { label: "People", scopes: ["people:read", "people:write"] },
+  { label: "Contacts", scopes: ["people:read", "people:write"] },
   { label: "Lists", scopes: ["lists:read", "lists:write"] },
   { label: "Fields", scopes: ["fields:read", "fields:write"] },
   { label: "Events", scopes: ["events:write"] },

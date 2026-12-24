@@ -471,7 +471,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
     },
     {
       key: "goal",
-      label: "Toward the goal",
+      label: "Goal progress",
       kind: "custom",
       filterable: false,
       get: (r) => r.signups,
@@ -488,7 +488,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         return (
           <span className="flex min-w-0 items-center gap-2">
             <Meter
-              label="Toward the goal"
+              label="Goal progress"
               value={share}
               max={PCT}
               className="min-w-[24px] flex-1"
@@ -529,7 +529,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
                 inputRef={first}
                 rows={2}
                 size="lg"
-                placeholder="A goal and a date"
+                placeholder="Goal and date"
                 className="w-full max-w-[600px] text-left"
               />
               <div className="flex max-w-[600px] flex-wrap justify-center gap-2">
@@ -591,7 +591,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
           }
           dateKey="dates"
           me={session.user.id}
-          empty="No campaigns here."
+          empty="No campaigns."
         />
       </section>
     );
@@ -611,7 +611,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
                 size="sm"
                 onClick={() => navigate("campaigns", "notes")}
               >
-                Tia&apos;s notes
+                Notes for Tia
               </Button>
               <ButtonMenu
                 label="New campaign"

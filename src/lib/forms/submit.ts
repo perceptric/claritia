@@ -147,7 +147,7 @@ export function prepareSubmit(
   // An empty email that wasn't required (an optional email, or a step a path skipped) is no error: the fill is kept
   // with no contact. checkAnswers already refused an empty email the form needs.
   if (emailField && !errors[emailField.id] && !throwaway && (parts.email ?? "").trim()) {
-    if (isRejected(e)) errors[emailField.id] = e.rejected === "disposable" ? "Use an email address you'll keep." : "Enter a valid email.";
+    if (isRejected(e)) errors[emailField.id] = e.rejected === "disposable" ? "Use a permanent email address." : "Enter a valid email.";
     else if ((emailField.check === "work_email" || form.spam.blockFree) && e.class === "free") errors[emailField.id] = "Use your work email.";
   }
   const held = spam ?? (throwaway ? "throwaway" : null);
@@ -156,7 +156,7 @@ export function prepareSubmit(
   const consentIn = raw.consent && typeof raw.consent === "object" ? (raw.consent as Record<string, unknown>) : {};
   // A required box that shows for this visitor (an unknown country counts as strict) must come back ticked.
   if (!held && form.consent.required && consentIn.given !== true && (form.consent.mode === "always" || (form.consent.mode === "by_region" && ("given" in consentIn || consentShown(form, opts.country)))))
-    return { error: "Tick the box to send the form.", status: 400 };
+    return { error: "Select the checkbox to send the form.", status: 400 };
 
   const utmIn = raw.utm && typeof raw.utm === "object" ? (raw.utm as Record<string, unknown>) : {};
   const meta: Record<string, string> = {};
@@ -472,7 +472,7 @@ export async function acceptFill(
   // Stripe never loses the fill; the visitor is told the payment didn't open.
   let pay: { url: string } | { error: string } | null = null;
   if (o.pay && !spam && !o.test && allFields(f.body).some((x) => x.type === "payment"))
-    pay = await o.pay({ submissionId: sid, answers: byId, email: r.args.p_contact?.email ?? null, page: pageOnly(raw.page) }).catch(() => ({ error: "The payment page didn't open. We have your answers; we'll be in touch." }));
+    pay = await o.pay({ submissionId: sid, answers: byId, email: r.args.p_contact?.email ?? null, page: pageOnly(raw.page) }).catch(() => ({ error: "The payment page couldn't be opened. Your answers were received and we'll contact you." }));
   const shown = {
     ...(result ? { result: { values: result.values, ...(result.outcome ? { outcome: { id: result.outcome.id, title: result.outcome.title, ...(result.outcome.text ? { text: result.outcome.text } : {}) } } : {}) } } : {}),
     ...(pay ? { pay } : {}),
@@ -562,9 +562,9 @@ export async function releaseFill(rpc: Rpc, s: HeldFill, body: Form, ctx: Ctx): 
     const consent = typeof s.consent.given === "boolean" ? { given: s.consent.given } : {};
     const raw: Incoming = { v: 1, version: s.form_version, key: s.idem_key, answers, hidden, consent, ms: 3_600_000, trap: "", today: s.created_at.slice(0, 10) };
     const r = prepareSubmit(body, s.form_version, raw, ctx, { country: s.country });
-    if ("errors" in r) return { error: Object.values(r.errors)[0] ?? "Check the answers." };
+    if ("errors" in r) return { error: Object.values(r.errors)[0] ?? "Check your answers." };
     if ("error" in r) return { error: r.error };
-    if (!r.args.p_contact) return { error: "This fill has no email to make a lead from." };
+    if (!r.args.p_contact) return { error: "This submission has no email address, so no lead can be created." };
     args = r.args;
   }
   const { data, error } = await rpc("submission_release", { p_sid: s.id, p_contact: args?.p_contact ?? null, p_consent: args?.p_consent ?? s.consent });

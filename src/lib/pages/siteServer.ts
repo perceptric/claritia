@@ -265,11 +265,11 @@ export async function connectSite(
     const username = str(b.username);
     const secret = str(b.secret);
     if (!WP_SITE.test(site))
-      throw new UserError("Enter your site's address, like acme.com.");
+      throw new UserError("Enter your site's address, such as acme.com.");
     if (!username || !secret)
       throw new UserError("Enter the username and an Application Password.");
     if (await hostIsPrivate(hostOf(site)))
-      throw new UserError("That address isn't on the public internet.");
+      throw new UserError("This URL isn't publicly accessible.");
     await wordpressCheck({ site, username, password: secret }, o.fetcher);
     return save(db, ws, "wordpress", site, username, secret);
   }
@@ -281,13 +281,13 @@ export async function connectSite(
     const token = app?.token ?? str(b.secret);
     if (!SHOP.test(shop))
       throw new UserError(
-        "Enter the store's address, like acme.myshopify.com.",
+        "Enter the store's address, such as acme.myshopify.com.",
       );
     if (!token) throw new UserError("Enter the Admin API access token.");
     await shopifyCheck({ shop, token }, o.fetcher);
     return save(db, ws, "shopify", shop, null, token);
   }
-  throw new UserError("Pick WordPress or Shopify.");
+  throw new UserError("Select WordPress or Shopify.");
 }
 
 export async function removeSite(
@@ -296,7 +296,7 @@ export async function removeSite(
   kind: unknown,
 ): Promise<void> {
   if (kind !== "wordpress" && kind !== "shopify")
-    throw new UserError("Pick WordPress or Shopify.");
+    throw new UserError("Select WordPress or Shopify.");
   const { error } = await db
     .from("site_connections")
     .delete()
@@ -411,7 +411,7 @@ async function ready(
       ? null
       : "Connect a domain first. It needs to be live.";
   if (target === "path" && !url)
-    return "Enter the page's address on your site, like acme.com/spring.";
+    return "Enter the page's address on your site, such as acme.com/spring.";
   if (target === "wordpress" || target === "shopify") {
     const s = await sealedSite(ctx.db, ctx.page.workspace_id, target);
     return s
@@ -431,7 +431,7 @@ export async function publishTo(
   o: { fetcher?: typeof fetch } = {},
 ): Promise<PublishAnswer> {
   if (input.target !== undefined && !isTarget(input.target))
-    throw new UserError("Pick where the page lives.");
+    throw new UserError("Select where the page lives.");
   const target: Target = isTarget(input.target)
     ? input.target
     : ctx.page.target;

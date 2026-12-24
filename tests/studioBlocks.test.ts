@@ -58,7 +58,7 @@ test("a payment charges the calc it names, worked out again on the server", () =
 
 test("flaky pages: a formula or payment naming a missing question is caught, never published", () => {
   const missing = built(`<div data-cl-field="calc" data-cl-name="total" data-cl-label="Total" data-cl-formula="{guestz} * 38"></div><input type="email" name="email" data-cl-save="email">`);
-  assert.ok("errors" in missing && missing.errors.some((e) => /gone/.test(e)), JSON.stringify(missing));
+  assert.ok("errors" in missing && missing.errors.some((e) => /deleted field/.test(e)), JSON.stringify(missing));
   const broken = built(`<div data-cl-field="calc" data-cl-name="total" data-cl-label="Total" data-cl-formula="{a} * ("></div><input name="a" type="number"><input type="email" name="email" data-cl-save="email">`);
   assert.ok("errors" in broken, "a formula that doesn't parse is an error");
   const pay = built(`<div data-cl-field="payment" data-cl-name="pay" data-cl-label="Pay" data-cl-from="nothing"></div><input type="email" name="email" data-cl-save="email">`);

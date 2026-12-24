@@ -622,9 +622,9 @@ export async function push(
           continue;
         }
         if (!r || r.error || !r.externalId) {
-          opts.outcome?.set(ch.localId, { error: r?.error ?? "The tool didn't answer for this contact." });
+          opts.outcome?.set(ch.localId, { error: r?.error ?? "The tool didn't respond for this contact." });
           c.errors++;
-          rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: ch.externalId, action: "error", error: r?.error ?? "The tool didn't answer for this contact.", reason: r?.reason });
+          rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: ch.externalId, action: "error", error: r?.error ?? "The tool didn't respond for this contact.", reason: r?.reason });
           continue;
         }
         // What the tool now holds: what it had, with what we sent.
@@ -691,7 +691,7 @@ export async function pushActivity(d: Deps, opts: { budgetMs?: number; batch?: n
       throw e;
     }
     const byId = new Map(results.map((r) => [r.id, r]));
-    const rows = items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown" as const, error: "The tool didn't answer for this event." });
+    const rows = items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown" as const, error: "The tool didn't respond for this event." });
     await call(d.rpc, "activity_done", { p_source: src.id, p_rows: rows });
     for (const r of rows) {
       if (r.status === "sent") c.written++;
@@ -729,7 +729,7 @@ export async function pushMembers(d: Deps): Promise<{ written: number; errors: n
   if (failed.length)
     await log(
       d,
-      failed.map((r) => ({ direction: "out", object: "campaign_member", local_id: r.contact_id, external_id: r.campaign_id, action: "error", error: byKey.get(`${r.contact_id}|${r.campaign_id}`)?.error ?? "Salesforce didn't answer for this member.", after: { status: r.status } })),
+      failed.map((r) => ({ direction: "out", object: "campaign_member", local_id: r.contact_id, external_id: r.campaign_id, action: "error", error: byKey.get(`${r.contact_id}|${r.campaign_id}`)?.error ?? "Salesforce didn't respond for this member.", after: { status: r.status } })),
     );
   return { written: done.length, errors: failed.length };
 }

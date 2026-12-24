@@ -21,7 +21,7 @@ test("private, local and non-web addresses are refused without a fetch", async (
   }
 });
 
-test("a page comes back without its scripts, with its share picture, and is kept 10 minutes", async () => {
+test("a page comes back without its scripts, with its share image, and is kept 10 minutes", async () => {
   const real = globalThis.fetch;
   let calls = 0;
   const html = `<html><head><meta property="og:image" content="/share.png"><script>alert(1)</script></head><body onload="x()"><h1>Welcome aboard</h1><p>${"Thanks for signing up with Acme. ".repeat(6)}</p></body></html>`;

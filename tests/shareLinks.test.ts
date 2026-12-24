@@ -15,9 +15,9 @@ const withFirst = (f: Field, second = true): Form => {
   return { ...base, steps: second ? [{ id: "s1", fields: [f] }, { id: "s2", fields: [email] }] : [{ id: "s1", fields: [f, email] }] };
 };
 
-test("the link preview is cleaned: short title and line, an https picture, nothing when empty", () => {
+test("the link preview is cleaned: short title and line, an https image, nothing when empty", () => {
   assert.deepEqual(cleanShare({ title: "  Book a demo ", description: "x".repeat(300), image: "https://cdn.example/p.png" }), { title: "Book a demo", description: "x".repeat(200), image: "https://cdn.example/p.png" });
-  assert.equal(cleanShare({ image: "http://cdn.example/p.png" }), undefined, "only https pictures");
+  assert.equal(cleanShare({ image: "http://cdn.example/p.png" }), undefined, "only https images");
   assert.equal(cleanShare({ image: 'https://x.io/a"onerror="b' }), undefined);
   assert.equal(cleanShare({ title: "   " }), undefined);
   const r = checkForm({ ...emptyForm(), share: { title: "Hi" } });
@@ -28,7 +28,7 @@ test("the link preview is cleaned: short title and line, an https picture, nothi
   assert.ok("form" in cleared && cleared.form.share === undefined, "clearing every part removes it");
 });
 
-test("the page's preview tags carry the title, line and picture, with text that can't break out", () => {
+test("the page's preview tags carry the title, line and image, with text that can't break out", () => {
   const tags = previewTags({ title: `Demo "now"`, description: "<b>Fast</b>", image: "https://cdn.example/p.png", url: "https://app.tryclaritia.com/f/acme/demo" });
   assert.match(tags, /og:title" content="Demo &#34;now&#34;"/);
   assert.match(tags, /og:description" content="&#60;b&#62;Fast/);
@@ -55,7 +55,7 @@ test("the form in an email: the first pick list or rating, each answer a button 
   assert.equal(answerUrl("https://x.io/f?a=1", { fieldId: "p" }, "x y"), "https://x.io/f?a=1&clr_a=p%3Ax%20y");
 });
 
-test("a clicked answer fills only the first question, only with one of its answers; a deleted answer fills nothing", () => {
+test("a clicked answer submissions only the first question, only with one of its answers; a deleted answer submissions nothing", () => {
   const form = withFirst(choice());
   assert.deepEqual(answerFrom(form, "plan:ent"), { field: form.steps[0]!.fields[0], value: "ent" });
   assert.equal(answerFrom(form, "plan:gone"), null, "an answer deleted after the email went out");

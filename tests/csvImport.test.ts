@@ -17,7 +17,7 @@ test("columns match their fields by header; a second email column becomes a cust
   assert.deepEqual(guessFields(["Full name", "email"]), ["full_name", "email"]);
 });
 
-test("people from the picked fields: full names split, custom fields keyed, then cleaned like any import", () => {
+test("people from the selected fields: full names split, custom fields keyed, then cleaned like any import", () => {
   const c = parseCsv("Name,Email,Membership Type,Phone\nAna Maria Diaz,ana@gmail.com,Unlimited,512-555-0101\n,info@acme.io,,\nJo,jo@mailinator.com,Drop-in,\nAna,a.na@gmail.com,,\nNo email,,,");
   const people = peopleFrom(c, guessFields(c.head));
   assert.deepEqual(people[0], { email: "ana@gmail.com", first_name: "Ana", last_name: "Maria Diaz", phone: "512-555-0101", fields: { membership_type: "Unlimited" } });

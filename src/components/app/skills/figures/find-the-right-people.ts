@@ -1,4 +1,4 @@
-// Find the right people: a board of thirty-five people, seven by five, each a little figure (a body and a round head)
+// Find an audience: a board of thirty-five people, seven by five, each a little figure (a body and a round head)
 // in its own seat. The pointer is a lens on the board: a dashed ring of its radius, and everyone inside it rises out
 // of their seat, the nearer the higher, on springs; everyone outside stays seated. At rest one person stands raised
 // and bright, with two beside them half up: the one a campaign should reach. The slider is the lens's radius.
@@ -233,7 +233,7 @@ export const figure: SkillFigure = {
         ly.t = over[1];
       }
       lensOn = !!over;
-      read.textContent = !over ? "rest" : n === 1 ? "1 person" : `${n} people`;
+      read.textContent = !over ? "rest" : n === 1 ? "1 contact" : `${n} contacts`;
       loop.wake();
     }
     retarget();

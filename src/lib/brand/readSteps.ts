@@ -2,11 +2,11 @@
 // step's state on the kit (`brand_kits.read_steps`) as it goes; the screen polls it.
 
 export const READ_STEPS = [
-  { id: "site", label: "Reading your site" },
+  { id: "site", label: "Importing your website" },
   { id: "colors", label: "Matching your colors and fonts" },
-  { id: "parts", label: "Reading your parts" },
+  { id: "parts", label: "Detecting components" },
   { id: "assets", label: "Saving your logo and images" },
-  { id: "voice", label: "Learning your voice" },
+  { id: "voice", label: "Analyzing your voice" },
 ] as const;
 
 export type ReadStepId = (typeof READ_STEPS)[number]["id"];

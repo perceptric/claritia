@@ -29,7 +29,7 @@ export const RULE_FIELDS: RuleField[] = [
 ];
 
 export const MODE_LABEL: Record<Mode, string> = {
-  both: "Both ways",
+  both: "Two-way",
   sf_unless_empty: "Salesforce unless empty",
   sf: "Salesforce always",
   claritia: "Claritia always",

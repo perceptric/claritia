@@ -17,12 +17,12 @@ import { PostEditor } from "./PostEditor";
 import { PostsPage } from "./PostsPage";
 
 const TIA: Record<string, { title: string; ideas: string[] }> = {
-  calendar: { title: "Calendar", ideas: ["Plan a month of LinkedIn posts", "Fill next week's free slots", "Turn my last email into posts"] },
-  post: { title: "This post", ideas: ["Make it shorter", "Write a stronger first line", "Write 2 more versions"] },
-  posts: { title: "Posts", ideas: ["Which posts did best this month?", "Why did a post fail?", "Write 3 more like the best one"] },
-  inbox: { title: "Inbox", ideas: ["Answer the easy ones", "Which comments need me?", "Like every kind comment"] },
-  analytics: { title: "Analytics", ideas: ["Best time to post on X", "Which network brings sign-ups?", "Compare with last month"] },
-  accounts: { title: "Accounts", ideas: ["Which accounts post the most?", "Set posting times", "Who can post as me?"] },
+  calendar: { title: "Calendar", ideas: ["Plan a month of LinkedIn posts", "Fill next week's available slots", "Turn my last email into posts"] },
+  post: { title: "This post", ideas: ["Shorten the form", "Write a stronger first line", "Write two more versions"] },
+  posts: { title: "Posts", ideas: ["Rank this month's top posts", "Explain why a post failed", "Write three posts based on the top performer"] },
+  inbox: { title: "Inbox", ideas: ["Draft replies to simple messages", "List comments that need my reply", "Like all positive comments"] },
+  analytics: { title: "Analytics", ideas: ["Recommend the best time to post on X", "Compare networks by sign-ups", "Compare with last month"] },
+  accounts: { title: "Accounts", ideas: ["Rank accounts by posting volume", "Set posting times", "Show who has access to my accounts"] },
 };
 
 export function SocialView(props: ViewProps) {

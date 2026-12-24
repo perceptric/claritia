@@ -42,9 +42,9 @@ export function queryError(q: Partial<WhQuery>): string | null {
   if (b.includes(";")) return "One statement only.";
   if (!/^\s*(select|with)\b/i.test(b)) return "Start with SELECT or WITH.";
   if (/\b(insert|update|delete|merge|drop|alter|create|truncate|grant|revoke|copy|call|exec|execute|into)\b/i.test(b)) return "Only reading is allowed.";
-  if (!q.key || !IDENT.test(q.key)) return "Name the key column.";
-  if (!q.cursor || !IDENT.test(q.cursor)) return "Name the cursor column.";
-  if (q.target === "events" && q.event && !/^[a-z][a-z0-9_.]{1,60}$/.test(q.event)) return "Name the activity in lowercase, like product.signup.";
+  if (!q.key || !IDENT.test(q.key)) return "Enter a name for the key column.";
+  if (!q.cursor || !IDENT.test(q.cursor)) return "Enter a name for the cursor column.";
+  if (q.target === "events" && q.event && !/^[a-z][a-z0-9_.]{1,60}$/.test(q.event)) return "Name the activity in lowercase, such as product.signup.";
   return null;
 }
 

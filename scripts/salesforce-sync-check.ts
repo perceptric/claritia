@@ -174,7 +174,7 @@ try {
   /** Opens Salesforce's sheet from Apps › Connected. */
   const sheet = async () => {
     await page.getByRole("button", { name: "About Salesforce" }).first().click();
-    await page.getByRole("switch", { name: "Sync people" }).waitFor({ timeout: PAGE_WAIT_MS });
+    await page.getByRole("switch", { name: "Sync contacts" }).waitFor({ timeout: PAGE_WAIT_MS });
     await page.waitForTimeout(SETTLE_MS);
   };
 
@@ -194,32 +194,32 @@ try {
   // Sync off: the switch, nothing else.
   await everyView("sync-off", "Salesforce", "apps", async () => {
     await sheet();
-    check((await page.getByRole("switch", { name: "Sync people" }).getAttribute("aria-checked")) === "false", "Sync starts off");
-    check((await page.getByText("Into Salesforce").count()) === 0, "the direction shows only once Sync is on");
+    check((await page.getByRole("switch", { name: "Sync contacts" }).getAttribute("aria-checked")) === "false", "Sync starts off");
+    check((await page.getByRole("radio", { name: "To Salesforce", exact: true }).count()) === 0, "the direction shows only once Sync is on");
   });
 
   // Turned on: the settings are saved, and the direction, Sync now and the runs show.
   await open("Salesforce", "apps");
   await sheet();
-  await page.getByRole("switch", { name: "Sync people" }).click();
+  await page.getByRole("switch", { name: "Sync contacts" }).click();
   await until(async () => (await q(`select settings->>'sync' s from sources where id = $1`, [source]))[0].s === "true", PAGE_WAIT_MS, "Sync saved");
   const saved = (await q(`select settings from sources where id = $1`, [source]))[0].settings as { direction: string; push_new: string; objects: Record<string, string> };
   check(saved.direction === "both" && saved.push_new === "all" && saved.objects.opportunities === "off" && saved.objects.contacts === "both", "turning Sync on saves both ways, new people out, no deals");
-  await page.getByText("Into Salesforce").waitFor({ timeout: PAGE_WAIT_MS });
-  check((await page.getByText("People in").count()) > 0 && (await page.getByText("Activity out").count()) > 0, "the last runs show");
+  await page.getByRole("radio", { name: "To Salesforce", exact: true }).waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByText("Contacts imported").count()) > 0 && (await page.getByText("Activity exported").count()) > 0, "the last runs show");
   check((await page.getByText("1 linked").count()) > 0, "the linked count shows");
   await page.getByRole("button", { name: "Sync now" }).click();
   await until(async () => (await q(`select 1 from jobs where workspace_id = $1 and kind = 'crm_sync_in'`, [ws])).length > 0, PAGE_WAIT_MS, "Sync now queued a run");
   check(true, "Sync now queues a run");
-  await page.getByText("Into Claritia").click();
+  await page.getByText("To Claritia").click();
   await until(async () => (await q(`select settings->>'direction' d from sources where id = $1`, [source]))[0].d === "in", PAGE_WAIT_MS, "the direction saved");
   check(await tried(() => until(async () => (await page.getByText("Activity in Salesforce").count()) === 0, PAGE_WAIT_MS, "activity hidden"), "Into Claritia hides activity"), "Into Claritia hides activity");
-  await page.getByText("Both ways").click();
+  await page.getByText("Two-way").click();
   await until(async () => (await q(`select settings->>'direction' d from sources where id = $1`, [source]))[0].d === "both", PAGE_WAIT_MS, "the direction saved back");
 
   await everyView("sync-on", "Salesforce", "apps", async () => {
     await sheet();
-    check((await page.getByText("Both ways").count()) > 0, "the sheet shows the direction");
+    check((await page.getByText("Two-way").count()) > 0, "the sheet shows the direction");
   });
 
   // The person's panel shows the Salesforce mark, linking to the record.
@@ -253,12 +253,12 @@ try {
   await everyView("sync-meter", "Salesforce", "apps", async () => {
     await sheet();
     check((await page.getByText("API calls today").count()) > 0, "the API meter shows");
-    check((await page.getByRole("button", { name: "Stop for the day at" }).count()) > 0, "the daily cap shows");
+    check((await page.getByRole("button", { name: "Daily limit" }).count()) > 0, "the daily cap shows");
   });
 
   await everyView("sync-fields", "Salesforce", "apps", async () => {
     await tab("Fields");
-    check((await page.getByText("Check these before your first sync").count()) === 0, "the first-sync line goes once a sync ran");
+    check((await page.getByText("Review before your first sync").count()) === 0, "the first-sync line goes once a sync ran");
     check((await page.getByRole("button", { name: "Job title rule" }).count()) === 1, "each field has its rule");
     check((await page.getByRole("button", { name: "Email rule" }).count()) === 0, "Email is locked");
   });

@@ -18,7 +18,7 @@ const PICKED = /(\bon|===\s*[\w.]+)\s*\?\s*"[^"]*\bbg-(?:brand|ink)\b[^"]*text-(
 /** Checks and the picked day of a calendar, which are on or off like a switch, and stay black. */
 const CHECK = /\bsize-(?:4|5|\[18px\])|\baspect-square\b/;
 
-test("nothing picked wears black: open links, tabs, segments and filters", () => {
+test("nothing selected wears black: open links, tabs, segments and filters", () => {
   const bad: string[] = [];
   for (const f of files)
     readFileSync(join(APP, f), "utf8")

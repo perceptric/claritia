@@ -12,44 +12,44 @@ import { APP_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Claritia API",
-  description: "Send transactional emails, track people's events and get webhooks from Claritia.",
+  description: "Send transactional emails, track events and receive webhooks from Claritia.",
 };
 
 const GROUPS: ApiGroup[] = ["Emails", "Events", "Webhooks", "Logs", "Forms and workflows", "Account", "Testing"];
 const SAMPLE = { order: "1042", total: "$18" };
 const JSON_INDENT = 2;
 const STATUSES: [string, string][] = [
-  ["queued", "Taken and waiting to go"],
-  ["sending", "Being handed to the mail server"],
-  ["sent", "Handed over"],
-  ["delivered", "The person's mail server took it"],
+  ["queued", "Accepted and queued for delivery"],
+  ["sending", "Being sent to the mail server"],
+  ["sent", "Accepted by the mail server"],
+  ["delivered", "Delivered to the recipient's mail server"],
   ["opened", "Opened at least once"],
   ["clicked", "A link was clicked"],
-  ["suppressed", "Not sent: the address bounced, complained or was blocked"],
-  ["canceled", "Canceled before it went"],
-  ["bounced", "The mail server turned it away"],
+  ["suppressed", "Not sent. The address bounced, complained or was blocked"],
+  ["canceled", "Canceled before sending"],
+  ["bounced", "Rejected by the recipient's mail server"],
   ["complained", "Marked as spam"],
   ["failed", "Couldn't be sent"],
 ];
 const REFUSALS: [string, string, string][] = [
   ["domain_not_verified", "403", "The From domain isn't ready. Check its DNS records in Emails › Domains."],
-  ["test_domain_only", "403", "The test sender only reaches people in your workspace."],
-  ["no_sender", "403", "The email has no From address yet."],
-  ["transactional_paused", "403", "Too many emails bounced or were marked as spam. The workspace owner can start them again."],
-  ["transactional_plan_ended", "403", "The trial ended. Choose a plan to send again."],
-  ["daily_limit_exceeded", "429", "A new workspace's daily limit. It opens again at midnight UTC and doubles each week."],
-  ["transactional_quota_exceeded", "429", "The plan's transactional emails for the month are used up."],
-  ["idempotency_in_progress", "409", "A send with the same key is still being made. Try again in a second."],
+  ["test_domain_only", "403", "The test sender only delivers to workspace members."],
+  ["no_sender", "403", "The email has no From address."],
+  ["transactional_paused", "403", "Too many emails bounced or were marked as spam. A workspace owner can resume sending."],
+  ["transactional_plan_ended", "403", "The trial has ended. Choose a plan to resume sending."],
+  ["daily_limit_exceeded", "429", "The workspace has reached its daily limit. The limit resets at midnight UTC and doubles each week."],
+  ["transactional_quota_exceeded", "429", "The workspace has reached its monthly transactional email limit."],
+  ["idempotency_in_progress", "409", "A request with the same key is still in progress. Try again in one second."],
 ];
 const EVENT_CALL = `curl ${APP_URL}/api/v1/events \\
   -H "Authorization: Bearer $CLARITIA_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"event": "login_code", "email": "ana@example.com", "properties": {"code": "482913"}}'`;
 const EVENT_REFUSALS: string[][] = [
-  ["missing_data", "400", "An email needs a detail that isn't in properties."],
+  ["missing_data", "400", "A value required by an email is missing from properties."],
   ["workflow_paused", "409", "The event's transactional workflow is paused."],
   ["transactional_only", "400", "Files, copies, headers, tags and scheduled_at need a transactional workflow."],
-  ["person_not_found", "404", "No one has that email. Send add_contact: true to add them. A transactional workflow doesn't need it."],
+  ["person_not_found", "404", "No contact has this email. Send add_contact: true to create one. Not required for transactional workflows."],
 ];
 
 function Code({ children }: { children: string }) {
@@ -105,10 +105,10 @@ function Route({ r }: { r: ApiRoute }) {
         {r.scope ? <span className="font-mono text-[11.5px] text-faint">{r.scope}</span> : null}
       </div>
       <p className="m-0 text-[14px] text-body">{r.summary}</p>
-      {params.length ? <Table head={["Parameter", "Where", "What it is"]} rows={params} /> : null}
-      {body.length ? <Table head={["Field", "Type", "What it is"]} rows={body} /> : null}
+      {params.length ? <Table head={["Parameter", "Location", "Description"]} rows={params} /> : null}
+      {body.length ? <Table head={["Field", "Type", "Description"]} rows={body} /> : null}
       {r.example ? <Code>{JSON.stringify(r.example, null, JSON_INDENT)}</Code> : null}
-      <p className="m-0 text-[12.5px] text-muted">Answers {r.answer.status}{r.errors?.length ? `, or an error: ${r.errors.join(", ")}` : ""}</p>
+      <p className="m-0 text-[12.5px] text-muted">Returns {r.answer.status}{r.errors?.length ? `, or an error: ${r.errors.join(", ")}` : ""}</p>
     </div>
   );
 }
@@ -125,19 +125,19 @@ export default function ApiDocs() {
               The Claritia API. <span className="text-faint">Send emails from your app.</span>
             </h1>
             <p className="m-0 text-[14px] text-muted">
-              Every route as OpenAPI: <code className="font-mono text-[12.5px] text-ink">{APP_URL}/api/v1/openapi.json</code>
+              OpenAPI specification: <code className="font-mono text-[12.5px] text-ink">{APP_URL}/api/v1/openapi.json</code>
             </p>
           </header>
 
-          <Section id="keys" title="Keys">
-            <p className="m-0 text-[15px] leading-[1.6] text-body">Make a key in Settings › API keys and send it on every call. Each key has the scopes picked when it was made.</p>
+          <Section id="keys" title="Authentication">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Create a key in Settings › API keys and include it in every request. Each key is limited to the scopes selected at creation.</p>
             <Code>{`Authorization: Bearer clr_live_…`}</Code>
           </Section>
 
           <Section id="sending" title="Send an email">
             <p className="m-0 text-[15px] leading-[1.6] text-body">
-              Send a transactional email by its ID, shown under its name in Emails › Workflows. <code className="font-mono text-[13px]">data</code> fills its <code className="font-mono text-[13px]">{"{{values}}"}</code>; a value can have a fallback: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
-              An idempotency key keeps a repeated call from sending twice, so it&apos;s safe to try again after a timeout.
+              Send a transactional email by its ID, displayed in Emails › Workflows. <code className="font-mono text-[13px]">data</code> populates its <code className="font-mono text-[13px]">{"{{values}}"}</code>; values support fallbacks: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
+              An idempotency key prevents duplicate sends, so requests can be retried safely after a timeout.
             </p>
             {SNIPPET_LANGS.map((l) => (
               <div key={l.id} className="flex flex-col gap-2">
@@ -145,47 +145,47 @@ export default function ApiDocs() {
                 <Code>{sendSnippet(l.id, { base: APP_URL, email: "order-receipt", data: SAMPLE })}</Code>
               </div>
             ))}
-            <Table head={["Code", "Status", "Why a send is refused"]} rows={REFUSALS} />
+            <Table head={["Code", "Status", "Reason"]} rows={REFUSALS} />
           </Section>
 
           <Section id="statuses" title="Statuses">
-            <Table head={["Status", "What it means"]} rows={STATUSES} />
+            <Table head={["Status", "Description"]} rows={STATUSES} />
           </Section>
 
           <Section id="events" title="Events">
             <p className="m-0 text-[15px] leading-[1.6] text-body">
-              Tell Claritia what a person did. A live workflow with that API event starts at once. When it&apos;s transactional, its emails go right away, each call sends, and the answer lists them in <code className="font-mono text-[13px]">emails</code>.
-              Each detail in <code className="font-mono text-[13px]">properties</code> fills a value like <code className="font-mono text-[13px]">{"{{event.code}}"}</code>.
+              Record a contact&apos;s activity. Published workflows with a matching API event start immediately. Transactional workflows send on every call, and the response lists the emails in <code className="font-mono text-[13px]">emails</code>.
+              Each value in <code className="font-mono text-[13px]">properties</code> is available as a merge value, such as <code className="font-mono text-[13px]">{"{{event.code}}"}</code>.
             </p>
             <Code>{EVENT_CALL}</Code>
-            <Table head={["Code", "Status", "Why an event is refused"]} rows={EVENT_REFUSALS} />
-            <p className="m-0 text-[15px] leading-[1.6] text-body">A transactional email can also be refused for the reasons in Send an email.</p>
+            <Table head={["Code", "Status", "Reason"]} rows={EVENT_REFUSALS} />
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Transactional emails can also return the errors listed in Send an email.</p>
           </Section>
 
           <Section id="webhooks" title="Webhooks">
-            <p className="m-0 text-[15px] leading-[1.6] text-body">Add an endpoint in Settings › Webhooks or with the API. Each POST is signed in the Claritia-Signature header. A failed send is tried again for about a day; an endpoint that answers 410 or fails 20 times in a row turns off.</p>
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Add an endpoint in Settings › Webhooks or with the API. Each POST request is signed in the Claritia-Signature header. Failed deliveries are retried for about one day. An endpoint that returns 410 or fails 20 consecutive times is disabled.</p>
             {EVENT_GROUPS.map((g) => (
               <div key={g.id} className="flex flex-col gap-2">
                 <span className="text-[13px] font-medium text-ink">{g.label}</span>
-                <Table head={["Event", "When"]} rows={g.events.map((e) => [e, EVENT_LABEL[e]])} />
+                <Table head={["Event", "Description"]} rows={g.events.map((e) => [e, EVENT_LABEL[e]])} />
               </div>
             ))}
-            <span className="text-[13px] font-medium text-ink">Check the signature in Node</span>
+            <span className="text-[13px] font-medium text-ink">Verify the signature in Node.js</span>
             <Code>{SIGNATURE_NODE}</Code>
-            <span className="text-[13px] font-medium text-ink">In Python</span>
+            <span className="text-[13px] font-medium text-ink">Verify the signature in Python</span>
             <Code>{SIGNATURE_PYTHON}</Code>
           </Section>
 
           <Section id="errors" title="Errors">
             <Code>{JSON.stringify({ error: { type: "validation_error", code: "invalid_fields", message: "Check the addresses.", errors: [{ field: "emails[0]", message: "Check this address." }] } }, null, JSON_INDENT)}</Code>
-            <Table head={["Code", "Status", "When"]} rows={SHARED_ERRORS.map((e) => [e.code, String(e.status), e.when])} />
+            <Table head={["Code", "Status", "Description"]} rows={SHARED_ERRORS.map((e) => [e.code, String(e.status), e.when])} />
           </Section>
 
           <Section id="limits" title="Limits">
-            <p className="m-0 text-[15px] leading-[1.6] text-body">Each answer carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset. Past the limit it answers 429 with Retry-After. Every answer has an X-Request-Id; GET /api/v1/request-logs lists each call for 30 days.</p>
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Each response includes RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset. Requests over the limit return 429 with Retry-After. Every response includes an X-Request-Id, and GET /api/v1/request-logs lists requests from the last 30 days.</p>
           </Section>
 
-          <Section id="routes" title="Routes">
+          <Section id="routes" title="Endpoints">
             {GROUPS.map((g) => {
               const routes = API_ROUTES.filter((r) => r.group === g);
               if (!routes.length) return null;

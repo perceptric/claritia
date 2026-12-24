@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addChip, changedMeanwhile, turnTargets } from "../src/lib/design/email/turn.ts";
 
-test("targets: parts gathered per email, an email chip wins, else the picked email", () => {
+test("targets: parts gathered per email, an email chip wins, else the selected email", () => {
   assert.deepEqual(turnTargets([], "e1"), [{ email: "e1", scope: { kind: "email" } }]);
   assert.deepEqual(turnTargets([], null), []);
   assert.deepEqual(turnTargets([{ email: "e1", id: "h1" }, { email: "e1", id: "t1" }, { email: "e2", id: null }], "e9"), [

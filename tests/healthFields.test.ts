@@ -119,7 +119,7 @@ test("a patient's form asks for both names and never carries the marketing opt-i
   }
 });
 
-test("every date of birth in the gallery is typed, not picked from a calendar", () => {
+test("every date of birth in the gallery is typed, not selected from a calendar", () => {
   for (const t of TEMPLATES) {
     if (t.schema.say) continue;
     for (const x of templateDraft(t, "").steps.flatMap((s) => s.fields)) if (x.type === "date" && /\bdate of birth\b/i.test(x.label ?? "")) assert.equal(x.ui, "birth", `${t.id}: ${x.label}`);

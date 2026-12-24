@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const exp = typeof body.expires === "string" ? body.expires : "never";
   const days = exp in EXPIRES ? EXPIRES[exp] : undefined;
   const at = days === undefined ? Date.parse(exp) : null;
-  if (days === undefined && (at === null || Number.isNaN(at) || at <= Date.now())) return Response.json({ error: "Pick an expiry date in the future." }, { status: 400 });
+  if (days === undefined && (at === null || Number.isNaN(at) || at <= Date.now())) return Response.json({ error: "Select an expiry date in the future." }, { status: 400 });
   const expiresAt = days ? new Date(Date.now() + days * DAY_MS).toISOString() : at ? new Date(at).toISOString() : null;
   const test = body.test === true;
 

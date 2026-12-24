@@ -52,7 +52,7 @@ export function DupesArea({ sb, ws, onChanged }: { sb: Sb; ws: string; onChanged
   const merge = async (p: Pair) => {
     const keep = p.a.name ?? p.a.email;
     const drop = p.b.name ?? p.b.email;
-    if (!(await askConfirm(`Merge ${drop} into ${keep}`, { body: "Their emails, fills, meetings and lists move over. This can't be undone.", ok: "Merge" }))) return;
+    if (!(await askConfirm(`Merge ${drop} into ${keep}`, { body: "Emails, submissions, meetings and lists are merged. This action can't be undone.", ok: "Merge" }))) return;
     await act(p, async () => must(await sb.rpc("contacts_merge", { p_keep: p.a.id, p_drop: p.b.id })));
   };
   const dismiss = (p: Pair) => act(p, async () => must(await sb.rpc("contact_dupes_dismiss", { p_a: p.a.id, p_b: p.b.id })));
@@ -70,7 +70,7 @@ export function DupesArea({ sb, ws, onChanged }: { sb: Sb; ws: string; onChanged
               <span className="text-[12px] text-muted">{WHY[p.why]}</span>
               <div className="flex min-w-0 flex-wrap gap-2">
                 <Button variant="ghost" size="sm" disabled={busy === key} onClick={() => void dismiss(p)}>
-                  Not the same
+                  Not a duplicate
                 </Button>
                 <Button size="sm" disabled={busy === key} onClick={() => void merge(p)}>
                   Merge

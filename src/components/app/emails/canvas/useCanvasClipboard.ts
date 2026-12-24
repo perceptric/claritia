@@ -88,12 +88,12 @@ export function useCanvasClipboard(env: Env) {
     const { editor: ed } = e.current;
     const w = where(target);
     if (!w) return;
-    if (ed.readOnly(w.email)) return e.current.say("Sent emails can't change. Duplicate to edit.");
+    if (ed.readOnly(w.email)) return e.current.say("Sent emails can't be edited. Duplicate the email to make changes.");
     const doc = ed.latest(w.email);
     if (!doc) return;
     const k = ed.kitNow(doc);
     const r = putClip(doc, clip, pastePlace(doc, w.id, clip.kind), { sameKit: !!clip.kit && clip.kit === k.kitId, system: k.system, tokens: k.tokens });
-    if ("error" in r) return e.current.say(r.error === "full" ? "This email is full." : "Nothing to paste.");
+    if ("error" in r) return e.current.say(r.error === "full" ? "This email has reached its size limit." : "Nothing to paste.");
     ed.change({ emails: { [w.email]: { doc: r.doc } } }, { label: "Paste" });
     e.current.onDone(w.email, r.id, `${e.current.labelOf(w.email, r.id)} pasted`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,7 +104,7 @@ export function useCanvasClipboard(env: Env) {
     const { editor: ed } = e.current;
     const w = where();
     if (!w) return;
-    if (ed.readOnly(w.email)) return e.current.say("Sent emails can't change. Duplicate to edit.");
+    if (ed.readOnly(w.email)) return e.current.say("Sent emails can't be edited. Duplicate the email to make changes.");
     let doc = ed.latest(w.email);
     if (!doc) return;
     const parts: Record<string, unknown>[] = !html && looksLikeMarkdown(text) ? markdownBlocks(text) : [{ type: "text", html: html ? cleanTyped(html) : plainToRich(text) }];
@@ -122,7 +122,7 @@ export function useCanvasClipboard(env: Env) {
       const f = findEl(doc, b.id)!;
       at = { column: f.column!.id, index: f.bi! + 1 };
     }
-    if (doc === start) return e.current.say("This email is full.");
+    if (doc === start) return e.current.say("This email has reached its size limit.");
     ed.change({ emails: { [w.email]: { doc } } }, { label: "Paste" });
     e.current.onDone(w.email, last, made.length > 1 ? `${made.length} blocks pasted` : "Pasted");
   };

@@ -35,8 +35,8 @@ export async function trackOnce(rpc: Rpc, d: TrackDeps, submission: string, even
   if (event === "submit" && x.track.upload) {
     const conv = adsConversion(x);
     const token = (d.developerToken ?? adsDeveloperToken)();
-    if (!conv) out.ads = { status: "skipped", reason: "No Google click id on this fill." };
-    else if (!token) out.ads = { status: "skipped", reason: "Google Ads isn't set up on this server." };
+    if (!conv) out.ads = { status: "skipped", reason: "No Google click id on this submission." };
+    else if (!token) out.ads = { status: "skipped", reason: "Google Ads isn't configured on this server." };
     else if (!x.ads_source) out.ads = { status: "skipped", reason: "Connect Google Ads in Settings › Integrations." };
     else {
       const dep = await deps(run, x.ads_source);

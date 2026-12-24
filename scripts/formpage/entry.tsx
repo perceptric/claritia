@@ -126,7 +126,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (path === "/api/forms/tool-targets" && !init?.method && String(input).includes(XL.id)) return ok({ targets: [{ id: "b!d!01A", name: "Leads 2026", url: "https://acme-my.sharepoint.com/a" }] });
   if (path === "/api/forms/tool-targets" && body.action === "link" && body.sourceId === XL.id) return ok({ target: { id: "b!d!01B", name: "Shared pipeline", url: "https://acme.sharepoint.com/b" } });
   if (path === "/api/forms/tool-targets" && !init?.method) return ok({ targets: [{ id: "app1/tbl1", name: "CRM / Leads", url: "https://airtable.com/app1/tbl1" }, { id: "app1/tbl2", name: "CRM / Events", url: "https://airtable.com/app1/tbl2" }] });
-  if (path === "/api/forms/tool-targets" && body.action === "create") return ok({ target: { id: "NEWSHEET", name: String(body.name), url: "https://docs.google.com/spreadsheets/d/NEWSHEET/edit", sheet: "Fills" } });
+  if (path === "/api/forms/tool-targets" && body.action === "create") return ok({ target: { id: "NEWSHEET", name: String(body.name), url: "https://docs.google.com/spreadsheets/d/NEWSHEET/edit", sheet: "Submissions" } });
   if (path === "/api/forms/tool-targets" && body.action === "link") return ok({ target: { id: "OLDSHEET", name: "Team leads 2026 with a long name that has to wrap on a phone", url: "https://docs.google.com/spreadsheets/d/OLDSHEET/edit", sheet: "Sheet1" } });
   if (path === "/api/forms/tool-targets" && body.action === "table") {
     const name = String(body.name).trim().toLowerCase();

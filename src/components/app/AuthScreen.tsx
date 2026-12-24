@@ -13,7 +13,7 @@ import { Badge, Button, ErrorNote, errorText, Spinner } from "./ui";
 import { UserError } from "@/lib/errors";
 
 /** The security check didn't load (blocked, a strict network, or Cloudflare had a problem). */
-const CHECK_FAILED = "The security check didn't load. Check your connection or turn off a blocker for this page, then try again.";
+const CHECK_FAILED = "The security check couldn't load. Check your connection or disable content blockers for this page, then try again.";
 
 // Signed out, the screen has its own address: /signin, or /signup from "Start free". The page someone first opened is
 // kept for after signing in; an app's sign-in (/oauth/authorize) keeps its own address and request.
@@ -94,7 +94,7 @@ const message = (e: unknown) => {
   return typeof said === "string" && plain !== said ? plain : authMessage(errorText(e));
 };
 /** What a sign-in link left on the address: our own lines as they are, and the sign-in service's raw words as one plain line. */
-const linkError = (m: string) => (/^That sign-in link /.test(m) ? m : authMessage(m) !== m ? authMessage(m) : "That sign-in link didn't work. Send a new one.");
+const linkError = (m: string) => (/^That sign-in link /.test(m) ? m : authMessage(m) !== m ? authMessage(m) : "This sign-in link is no longer valid. Request a new one.");
 
 /**
  * Asks the server whether this address and IP may get another sign-in email (src/app/api/auth/link). The wait to show
@@ -218,11 +218,11 @@ function Frame({ children }: { children: React.ReactNode }) {
           <AgentMap className="max-w-[560px]" />
         </div>
         <div className="px-10 pb-10">
-          <p className="text-[13px] text-muted">Good to know</p>
+          <p className="text-[13px] text-muted">Works with AI assistants</p>
           <p className="mt-2 text-[28px] leading-[1.15] font-medium [font-variant-numeric:normal] tracking-[-0.035em] text-ink">
-            <span className="block">Claritia can do everything for you</span>
-            <span className="block">from your favorite AI.</span>
-            <span className="block text-muted">No more button-clicking.</span>
+            <span className="block">Manage your marketing</span>
+            <span className="block">from Claude, ChatGPT and more.</span>
+            <span className="block text-muted">Ask, review and approve.</span>
           </p>
         </div>
       </div>
@@ -385,7 +385,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
         <div className="space-y-2">
           <h1 className="font-bold tracking-[-0.035em] text-[28px] leading-tight">Check your inbox</h1>
           <p className="text-sm text-muted">
-            We sent a sign-in link and code to <span className="font-medium wrap-anywhere text-ink">{sentTo}</span>. Click the link, or type the code here.
+            We sent a sign-in link and code to <span className="font-medium wrap-anywhere text-ink">{sentTo}</span>. Select the link or enter the code below.
           </p>
         </div>
         <form
@@ -424,7 +424,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             Use a different email
           </button>
           <button type="button" className="font-medium text-ink underline-offset-4 hover:underline disabled:text-muted disabled:no-underline" disabled={busy || wait > 0} onClick={() => sendLink(sentTo)}>
-            {pending === "email" ? "Sending…" : wait > 0 ? `Send again in ${wait}s` : "Send again"}
+            {pending === "email" ? "Sending…" : wait > 0 ? `Resend in ${wait}s` : "Resend"}
           </button>
         </div>
       </Frame>
@@ -455,7 +455,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             <span className="text-muted"> back</span>
           </h1>
         )}
-        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for 30 days. No card needed.</p> : null}
+        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for 30 days. No credit card required.</p> : null}
         <p className={`mt-1 text-sm text-muted ${invite ? "hidden" : ""}`}>
           {mode === "signup" ? "Already have an account? " : "New to Claritia? "}
           <button type="button" onClick={() => go(mode === "signup" ? "signin" : "signup")} className="font-medium text-ink underline-offset-4 hover:underline">

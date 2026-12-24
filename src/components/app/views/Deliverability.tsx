@@ -23,7 +23,7 @@ type TrackingState = {
 type Provider = { name: string; sent: number; bounced: number; complained: number };
 type Health = { allowed: false; lock: string } | { allowed: true; limit: number; warn: number; sent: number; bounced: number; complained: number; warning: boolean; providers: Provider[] };
 
-const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not pointing", "red"] };
+const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not configured", "red"] };
 const TRACKING_FORM = "tracking-domain";
 const PERCENT = 100;
 const PCT_DIGITS = 2;
@@ -68,7 +68,7 @@ export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps,
         name="Tracking domain"
         step={active ? 3 : domain ? 2 : 1}
         of={3}
-        title={active ? `${domain.hostname} is ready` : domain ? "Add this record to your DNS" : "Enter an address for your links"}
+        title={active ? `${domain.hostname} is ready` : domain ? "Add this record to your DNS" : "Enter a domain for your links"}
         about={domain && !active ? domain.hostname : undefined}
         label="Tracking domain"
         onClose={() => (setAdding(false), setHost(""), setError(""))}
@@ -134,7 +134,7 @@ export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps,
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "New emails use Claritia's address for links.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "New emails use Claritia's domain for links.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove
@@ -163,10 +163,10 @@ export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps,
             <PlanPeek feature="tracking_domain" owner={owner} onUpgrade={onUpgrade} quiet />
           </div>
         ) : null}
-        {d && !domain && d.paid && !owner ? <p className="text-[13px] text-muted">An owner adds the domain.</p> : null}
+        {d && !domain && d.paid && !owner ? <p className="text-[13px] text-muted">A workspace owner must add the domain.</p> : null}
         {d && !domain && d.paid && owner ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">The links in your emails, on your own address.</span>
+            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">Use your own domain for links in your emails.</span>
             <Button onClick={() => setAdding(true)}>Add domain</Button>
           </div>
         ) : null}
@@ -180,7 +180,7 @@ export function InboxHealth({ sb, ws, role, onUpgrade }: Pick<ViewProps, "sb" | 
   const h = q.data;
   return (
     <Panel>
-      <CardHead label="Inbox health">{h?.allowed ? <span className="text-[12px] text-muted">Last 30 days</span> : null}</CardHead>
+      <CardHead label="Deliverability">{h?.allowed ? <span className="text-[12px] text-muted">Last 30 days</span> : null}</CardHead>
       <div className="flex flex-col gap-3 px-5 py-4">
         {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
         {!h && !q.error ? <Loading /> : null}
@@ -193,7 +193,7 @@ export function InboxHealth({ sb, ws, role, onUpgrade }: Pick<ViewProps, "sb" | 
           <>
             {h.warning ? (
               <p className="rounded-md bg-danger-soft px-3 py-2 text-[13px] break-words text-danger">
-                Spam complaints are over {pct(h.warn, 1)}. Keep them under {pct(h.limit, 1)}.
+                Spam complaints are over {pct(h.warn, 1)}. Keep the rate below {pct(h.limit, 1)}.
               </p>
             ) : null}
             {h.providers.length ? (

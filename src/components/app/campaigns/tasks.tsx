@@ -56,7 +56,7 @@ export function taskActions({ sb, session, ws, q, reloadAll }: { sb: SupabaseCli
   const askTia = async (id: string) => {
     try {
       await postJson(session, "/api/campaigns/tasks", { workspaceId: ws, taskId: id });
-      toast("Tia is on it");
+      toast("Tia is working");
     } catch (e) {
       toast(errorText(e));
     }
@@ -66,7 +66,7 @@ export function taskActions({ sb, session, ws, q, reloadAll }: { sb: SupabaseCli
     const save = async () => {
       try {
         const r = await saveTask(sb, row.id, patch, row.rev);
-        if (r.conflict) toast("Someone changed this task. Showing their change.");
+        if (r.conflict) toast("Another user updated this task. Showing the latest version.");
         if (r.conflict || patch.status || patch.assignee !== undefined) q.reload();
         reloadAll?.();
         if (patch.assignee === "tia" && row.assignee !== "tia" && (patch.status ?? row.status) !== "done") await askTia(row.id);

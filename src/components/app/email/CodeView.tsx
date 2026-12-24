@@ -45,7 +45,7 @@ export function CodeView({
             onClick={async () =>
               (await copyText(html))
                 ? toast("HTML copied")
-                : toast({ text: "Couldn't copy. Select the code and copy it.", tone: "error" })
+                : toast({ text: "Copy failed. Select the code and copy it manually.", tone: "error" })
             }
           >
             Copy HTML

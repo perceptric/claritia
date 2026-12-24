@@ -82,7 +82,7 @@ export function StepTest({ sb, session, ws, body, sel, names, form = "" }: { sb:
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search people by name or email"
+            placeholder="Search contacts by name or email"
             aria-label="Test with"
             className="h-9 w-full rounded-md bg-card px-3 text-[14px] text-ink shadow-input outline-none placeholder:text-faint"
           />
@@ -99,21 +99,21 @@ export function StepTest({ sb, session, ws, body, sel, names, form = "" }: { sb:
       {who && out ? (
         <div className="anim-rise-sm flex flex-col gap-3 rounded-[10px] bg-paper p-3.5 text-[13px] text-body shadow-rest" data-test-result="">
           {!out.entered ? (
-            <p className="m-0">{name} doesn&apos;t enter: the conditions on who can enter don&apos;t match.</p>
+            <p className="m-0">{name} doesn&apos;t meet the entry conditions.</p>
           ) : sel === "trigger" ? (
             <p className="m-0">
-              {name} would enter and go through {out.lines.length} {out.lines.length === 1 ? "step" : "steps"}.
+              {name} meets the entry conditions and continues through {out.lines.length} {out.lines.length === 1 ? "step" : "steps"}.
             </p>
           ) : !line || !step ? (
             <p className="m-0">{name} doesn&apos;t reach this step.</p>
           ) : line.email ? (
             <>
               <span className="text-[12px] text-muted wrap-anywhere">To {line.email.to ?? out.who?.email ?? name}</span>
-              <span className="font-medium break-words text-ink">{line.email.subject || "No subject yet"}</span>
-              {line.email.suppressed ? <p className="m-0 text-butter">{name} unsubscribed, so it wouldn&apos;t go.</p> : null}
+              <span className="font-medium break-words text-ink">{line.email.subject || "No subject"}</span>
+              {line.email.suppressed ? <p className="m-0 text-butter">{name} is unsubscribed, so the email wouldn&apos;t be sent.</p> : null}
               {line.email.html ? (
                 <div className="relative h-[360px] overflow-hidden rounded-md bg-white shadow-rest">
-                  <iframe title={`The email as ${name} would get it`} srcDoc={line.email.html} sandbox="" className="absolute top-0 left-0 h-[600px] w-[600px] origin-top-left scale-[0.6] border-0 bg-white" />
+                  <iframe title={`Email preview for ${name}`} srcDoc={line.email.html} sandbox="" className="absolute top-0 left-0 h-[600px] w-[600px] origin-top-left scale-[0.6] border-0 bg-white" />
                 </div>
               ) : (
                 line.email.paragraphs.filter(Boolean).map((p, i) => (
@@ -124,10 +124,10 @@ export function StepTest({ sb, session, ws, body, sel, names, form = "" }: { sb:
               )}
             </>
           ) : step.kind === "wait" ? (
-            <p className="m-0">{line.at ? `${name} continues ${when(line.at, out.who?.tz ?? null)}, in their time zone.` : `${name} waits until that long before their meeting.`}</p>
+            <p className="m-0">{line.at ? `${name} continues ${when(line.at, out.who?.tz ?? null)}, in their time zone.` : `${name} waits until the set time before the meeting.`}</p>
           ) : line.path ? (
             <p className="m-0">
-              {name} goes down {PATH[line.path] ?? line.path}
+              {name} follows {PATH[line.path] ?? line.path}
               {line.note ? `, ${line.note}` : ""}.
             </p>
           ) : (

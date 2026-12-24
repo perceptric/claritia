@@ -13,39 +13,39 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Workspace",
     tabs: [
-      { id: "workspace", label: "Workspace", line: "Your team's home in Claritia" },
-      { id: "team", label: "Team", line: "Who works in this workspace and their role" },
+      { id: "workspace", label: "Workspace", line: "Workspace name and region" },
+      { id: "team", label: "Team", line: "Members and roles" },
     ],
   },
   {
-    label: "People",
+    label: "Contacts",
     tabs: [
-      { id: "fields", label: "Fields", line: "The details you keep on each person" },
-      { id: "tags", label: "Tags", line: "The labels you put on people" },
+      { id: "fields", label: "Fields", line: "Contact fields" },
+      { id: "tags", label: "Tags", line: "Contact labels" },
     ],
   },
   {
     label: "Email",
     tabs: [
-      { id: "sender", label: "Sender", line: "The name and address people see" },
+      { id: "sender", label: "Sender", line: "Default sender name and address" },
     ],
   },
   {
     label: "Brand",
     tabs: [
-      { id: "brand", label: "Brand", line: "Your logo, colors, fonts and voice, used by your forms, pages and emails" },
-      { id: "link_domain", label: "Link domain", line: "Your own address for forms and pages" },
+      { id: "brand", label: "Brand", line: "Logo, colors, fonts and voice for your forms, pages and emails" },
+      { id: "link_domain", label: "Link domain", line: "Custom domain for forms and pages" },
     ],
   },
-  { label: "Billing", tabs: [{ id: "billing", label: "Billing", line: "Your plan and this month's use" }] },
+  { label: "Billing", tabs: [{ id: "billing", label: "Billing", line: "Plan and monthly usage" }] },
   {
     label: "Developers",
     tabs: [
-      { id: "keys", label: "API keys", line: "Keys for your own code and the CLI" },
-      { id: "webhooks", label: "Webhooks", line: "Send people's changes to your own address" },
+      { id: "keys", label: "API keys", line: "Keys for your applications and the CLI" },
+      { id: "webhooks", label: "Webhooks", line: "Send contact events to your endpoint" },
     ],
   },
-  { label: "Account", tabs: [{ id: "profile", label: "Profile", line: "Your sign-in" }] },
+  { label: "Account", tabs: [{ id: "profile", label: "Profile", line: "Sign-in and personal details" }] },
 ];
 
 /** The page for an address: old names land on their new pages, unknown ones on the first. */

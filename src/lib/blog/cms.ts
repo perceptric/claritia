@@ -65,7 +65,7 @@ async function call(
     });
   } catch {
     throw new UserError(
-      `${name} didn't answer. Check the address and try again.`,
+      `${name} didn't respond. Check the address and try again.`,
     );
   }
   if (res.status >= 300 && res.status < 400)
@@ -84,11 +84,11 @@ async function call(
 function refused(name: string, r: { status: number; body: Obj }): UserError {
   if (r.status === 401)
     return new UserError(
-      `${name} didn't accept the key. Check it and connect again.`,
+      `${name} rejected the key. Check it and connect again.`,
     );
   if (r.status === 403)
     return new UserError(
-      `That key can't publish posts in ${name}. Give it permission to write posts.`,
+      `This key can't publish posts in ${name}. Grant it permission to write posts.`,
     );
   const said =
     text(r.body.message) ||
@@ -96,7 +96,7 @@ function refused(name: string, r: { status: number; body: Obj }): UserError {
     text(r.body.error);
   return new UserError(
     said
-      ? `${name} said: ${said.replace(/<[^>]+>/g, "").slice(0, 200)}`
+      ? `${name} returned: ${said.replace(/<[^>]+>/g, "").slice(0, 200)}`
       : `${name} answered ${r.status}.`,
   );
 }
@@ -209,8 +209,8 @@ async function gql<T>(
     const m = errs.map((e) => e.message ?? "").join(" ");
     throw new UserError(
       /access|scope/i.test(m)
-        ? "That token can't write blog posts. Give the app the write_content scope."
-        : `Shopify said: ${m.slice(0, 200)}`,
+        ? "This token can't write blog posts. Grant the app the write_content scope."
+        : `Shopify returned: ${m.slice(0, 200)}`,
     );
   }
   return obj(r.body.data) as T;
@@ -436,7 +436,7 @@ export function ghostToken(
   const [kid, secret] = adminKey.split(":");
   if (!kid || !secret || !/^[a-f0-9]+$/i.test(secret))
     throw new UserError(
-      "The Admin API key looks like id:secret. Copy it from Ghost › Integrations.",
+      "The Admin API key uses the format id:secret. Copy it from Ghost › Integrations.",
     );
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT", kid }));
   const body = b64url(

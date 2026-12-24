@@ -134,7 +134,7 @@ function FormStandIn({ form }: { form: Pickable | undefined }) {
     <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <FormIcon size={15} />
-        <span className="min-w-0 break-words text-[14px] font-medium text-ink">{form ? form.name : "Pick a form"}</span>
+        <span className="min-w-0 break-words text-[14px] font-medium text-ink">{form ? form.name : "Select a form"}</span>
         {form && !form.live ? <Badge tone="amber">Not published</Badge> : null}
       </div>
       <div className="h-9 rounded-md bg-paper shadow-input" />
@@ -240,7 +240,7 @@ function TiaBar({ busy, picked, say, onAsk, onUndo }: { busy: boolean; picked: B
               void send();
             }
           }}
-          placeholder={picked ? `Ask Tia to change this ${blockLabel(picked.type).toLowerCase()} block` : "Ask Tia to change the page"}
+          placeholder={picked ? `Edit this ${blockLabel(picked.type).toLowerCase()} block with Tia` : "Edit the page with Tia"}
           aria-label="Ask Tia"
           className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[14px] text-ink outline-none placeholder:text-faint"
         />
@@ -418,7 +418,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
   };
 
   const unpublish = async () => {
-    const ok = await askConfirm("Unpublish this page", { body: "Its address stops working until you publish it again.", ok: "Unpublish" });
+    const ok = await askConfirm("Unpublish page", { body: "The page is unavailable until you publish it again.", ok: "Unpublish" });
     if (!ok) return;
     setBusy("unpublish");
     try {
@@ -434,7 +434,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
   };
 
   const remove = async () => {
-    const ok = await askConfirm(`Delete ${name}`, { body: "The page and its numbers go away, and its address stops working.", ok: "Delete", danger: true });
+    const ok = await askConfirm(`Delete ${name}`, { body: "The page and its analytics are deleted, and its URL stops working.", ok: "Delete", danger: true });
     if (!ok) return;
     try {
       if (timer.current) clearTimeout(timer.current);
@@ -497,9 +497,9 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
             <span className="min-w-0 max-w-[260px] truncate text-[13px] text-muted" title={address}>
               {address.replace("https://", "")}
             </span>
-            <CopyButton text={address} label="Copy address" />
+            <CopyButton text={address} label="Copy URL" />
             {live ? (
-              <a href={address} target="_blank" rel="noopener noreferrer" aria-label="Open the page" title="Open the page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+              <a href={address} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
                 <ExternalLink size={14} />
               </a>
             ) : null}
@@ -525,7 +525,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
           <div className="mx-auto flex w-full max-w-[920px] min-w-0 flex-col gap-4 px-4 pt-8 pb-4 md:px-8">
             <div className={`page-look min-w-0 rounded-2xl bg-card shadow-rest transition-opacity duration-calm ease-calm ${busy === "tia" ? "opacity-60" : ""}`} aria-busy={busy === "tia"}>
               {doc.blocks.length === 0 ? (
-                <p className="px-6 py-16 text-center text-[14px] text-muted">Add a block to start.</p>
+                <p className="px-6 py-16 text-center text-[14px] text-muted">Add a block to get started.</p>
               ) : (
                 doc.blocks.map((b, i) => {
                   const on = b.id === picked;
@@ -567,7 +567,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
               )}
             </div>
             <div onClick={(e) => e.stopPropagation()}>
-              <AddBlock onAdd={add} label={pickedBlock ? "Add a block below" : "Add a block"} />
+              <AddBlock onAdd={add} label={pickedBlock ? "Add block below" : "Add block"} />
             </div>
             <TiaBar busy={busy === "tia"} picked={pickedBlock} say={say} onAsk={askTia} onUndo={undo} />
           </div>

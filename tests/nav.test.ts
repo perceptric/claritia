@@ -158,7 +158,7 @@ test("Apps holds Integrations, and its old addresses open it (docs/audienceful-g
   for (const old of ["sources", "integrations", "suite", "payments"]) assert.deepEqual(resolveRoute("settings", old), { route: "apps", id: "" }, old);
   assert.deepEqual(resolveRoute("integrations", ""), { route: "apps", id: "" });
   assert.equal(activeItem("apps")?.label, "Apps");
-  assert.ok(!NAV.some((n) => n.label === "Home"), "Home is gone");
+  assert.ok(!NAV.some((n) => n.label === "Home"), "Home no longer exists");
 });
 
 test("Analytics is an Email page, and Newsletters and Email › Brand are gone (G8)", () => {

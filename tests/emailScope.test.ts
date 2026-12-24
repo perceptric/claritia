@@ -82,7 +82,7 @@ test("in the chat: a part-scoped turn can't delete another block; the refusal go
       { name: "update_block", input: { block_id: "t1", content: { html: "<p>Sneaky</p>" } } },
       { name: "update_block", input: { block_id: "h1", content: { text: "Shorter" } } },
     ]),
-    msg([], "Made the heading shorter."),
+    msg([], "Created the heading shorter."),
   ]);
   const r = await runEmailChat(model, "make it shorter", ctx({ scope: { kind: "parts", ids: ["h1"] } }));
   const blocks = r.doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));

@@ -313,7 +313,7 @@ test("WordPress: a post deleted there is made again", async () => {
 test("says plainly when a CMS refuses the key", async () => {
   await assert.rejects(
     CMS.wordpress.check(conn("wordpress"), fake([[/users\/me/, 401, {}]]).f),
-    /didn't accept the key/,
+    /rejected the key/,
   );
   await assert.rejects(
     CMS.wordpress.check(
@@ -339,7 +339,7 @@ test("says plainly when a CMS refuses the key", async () => {
       { ...post, tags: [] },
       fake([[/posts/, 400, { message: "<b>Bad</b> slug" }]]).f,
     ),
-    /WordPress said: Bad slug/,
+    /WordPress returned: Bad slug/,
   );
 });
 

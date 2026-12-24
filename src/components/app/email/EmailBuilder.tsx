@@ -365,9 +365,9 @@ export function EmailBuilder({
         <span className="w-[150px]">
           <Select<string>
             value={client}
-            options={[{ value: "", label: "Every mail app" }, ...(Object.keys(CLIENT_LABEL) as Client[]).map((c) => ({ value: c, label: CLIENT_LABEL[c] }))]}
+            options={[{ value: "", label: "All email clients" }, ...(Object.keys(CLIENT_LABEL) as Client[]).map((c) => ({ value: c, label: CLIENT_LABEL[c] }))]}
             onChange={(v) => setClient(v as Client | "")}
-            ariaLabel="Client view"
+            ariaLabel="Email client"
             className="h-8 w-full rounded-sm px-2.5 text-[13px] font-medium text-ink hover:bg-hover"
           />
         </span>
@@ -382,7 +382,7 @@ export function EmailBuilder({
             const source = await askLines("Import an email", { picture: "email", placeholder: "Paste HTML, MJML or an .eml file", ok: "Import" });
             if (!source?.trim()) return;
             const r = importAny(source);
-            if (!r.doc.sections.some((x) => x.columns.some((c) => c.blocks.some((b) => b.type !== "footer")))) return void tell("Nothing to import", "No words, pictures or buttons were found.");
+            if (!r.doc.sections.some((x) => x.columns.some((c) => c.blocks.some((b) => b.type !== "footer")))) return void tell("Nothing to import", "No text, images or buttons were found.");
             apply({ doc: { ...r.doc, ...(latest.current.kitId ? { kitId: latest.current.kitId } : {}) } });
             setSelected(null);
             if (r.notes.length) void tell("Imported", r.notes.join(" "));

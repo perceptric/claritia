@@ -19,7 +19,7 @@ const errs = (raw: unknown) => {
 };
 const field = (form: Form, id: string) => allFields(form).find((f) => f.id === id)!;
 
-test("content blocks keep their text, save nothing and can't be required; a picture goes", () => {
+test("content blocks keep their text, save nothing and can't be required; an image goes", () => {
   const f = ok(withFields([
     { id: "h", type: "heading", label: "", key: "q.whatever", required: true, content: { text: "Talk to sales", level: 1 } },
     { id: "p", type: "paragraph", label: "", content: { text: "We reply in a day." } },
@@ -27,7 +27,7 @@ test("content blocks keep their text, save nothing and can't be required; a pict
     { id: "i", type: "image", label: "", content: { src: "https://cdn.acme.com/a.png", alt: "Team" } },
   ]));
   assert.deepEqual(field(f, "h"), { id: "h", key: "c.h", type: "heading", label: "Heading", required: false, content: { text: "Talk to sales", level: 1 } });
-  assert.ok(!f.steps.some((s) => s.fields.some((x) => x.id === "i")), "forms show no pictures");
+  assert.ok(!f.steps.some((s) => s.fields.some((x) => x.id === "i")), "forms show no images");
   assert.match(errs(withFields([{ id: "h", type: "heading", label: "" }])), /heading is empty/);
   // A step of only content still needs a real field.
   assert.match(errs({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL] }, { id: "s2", fields: [{ id: "h", type: "heading", label: "", content: { text: "Hi" } }] }] }), /Page 2 has no fields/);
@@ -53,7 +53,7 @@ test("field checks are cleaned by type, and impossible ones are errors", () => {
   assert.deepEqual(field(g, "t").valid, { min: 3, max: 10 });
   assert.deepEqual(field(g, "n").valid, { min: 1, max: 500, step: 5 });
   assert.deepEqual(field(g, "d").valid, { earliest: "2026-01-01", weekdays: true });
-  assert.match(errs(withFields([{ id: "t", key: "q.why", type: "text", label: "Why", valid: { min: 9, max: 2 } }])), /lowest is above the highest/);
+  assert.match(errs(withFields([{ id: "t", key: "q.why", type: "text", label: "Why", valid: { min: 9, max: 2 } }])), /minimum is greater than the maximum/);
 });
 
 test("answers meet each field's checks, with the field's own words for errors", () => {
@@ -69,7 +69,7 @@ test("answers meet each field's checks, with the field's own words for errors", 
           { id: "d", key: "q.when", type: "date", label: "When", valid: { earliest: "2026-01-01", weekdays: true } },
           { id: "m", key: "q.tools", type: "multi", label: "Tools", options: ["A", "B", "C"], valid: { min: 2, max: 2 } },
           { id: "r", key: "q.fit", type: "rating", label: "Fit", rating: { scale: 4 } },
-          { id: "q", key: "q.role", type: "dropdown", label: "Role", options: ["Sales", "Ops"], other: true, required: true, valid: { requiredMessage: "Pick your role." } },
+          { id: "q", key: "q.role", type: "dropdown", label: "Role", options: ["Sales", "Ops"], other: true, required: true, valid: { requiredMessage: "Select your role." } },
         ],
       },
     ],
@@ -78,21 +78,21 @@ test("answers meet each field's checks, with the field's own words for errors", 
   assert.equal(bad.e, "Use an email at an allowed company domain.");
   assert.equal(bad.t, "Say a bit more.");
   assert.equal(bad.n, "Use steps of 5.");
-  assert.equal(bad.d, "Pick a weekday.");
-  assert.equal(bad.m, "Pick at least 2.");
-  assert.equal(bad.r, "Pick 1 to 4.");
-  assert.equal(bad.q, "Pick your role.");
+  assert.equal(bad.d, "Select a weekday.");
+  assert.equal(bad.m, "Select at least 2.");
+  assert.equal(bad.r, "Select 1 to 4.");
+  assert.equal(bad.q, "Select your role.");
   const good = checkAnswers(form, { e: "jo@eu.acme.com", t: "growth", n: "10", d: "2026-01-05", m: ["A", "C"], r: 4, q: `${OTHER}Founder` });
   assert.deepEqual(good.errors, {});
   assert.equal(good.values["q.role"], "Other: Founder");
   // "Other" only counts on a field that offers it.
   const noOther = ok(withFields([{ id: "q", key: "q.role", type: "choice", label: "Role", options: ["Sales"] }]));
-  assert.equal(checkAnswers(noOther, { e: "a@b.co", q: `${OTHER}Founder` }).errors.q, "Pick from the list.");
+  assert.equal(checkAnswers(noOther, { e: "a@b.co", q: `${OTHER}Founder` }).errors.q, "Select from the list.");
 });
 
 test("a default must be one of a list's choices", () => {
   assert.equal(field(ok(withFields([{ id: "q", key: "q.role", type: "dropdown", label: "Role", options: ["Sales", "Ops"], default: "Ops" }])), "q").default, "Ops");
-  assert.match(errs(withFields([{ id: "q", key: "q.role", type: "dropdown", label: "Role", options: ["Sales"], default: "CEO" }])), /starts on a choice/);
+  assert.match(errs(withFields([{ id: "q", key: "q.role", type: "dropdown", label: "Role", options: ["Sales"], default: "CEO" }])), /has a default choice/);
 });
 
 test("CRM links and overwrite rules are checked", () => {
@@ -100,9 +100,9 @@ test("CRM links and overwrite rules are checked", () => {
   const f = ok(withFields([{ id: "c", key: "company", type: "text", label: "Company", overwrite: "never", crm: { source: src, property: "company", label: "Company name", type: "string" } }]));
   assert.deepEqual(field(f, "c").crm, { source: src, property: "company", label: "Company name", type: "string" });
   assert.equal(field(f, "c").overwrite, "never");
-  assert.match(errs(withFields([{ id: "c", key: "q.notes", type: "text", label: "Notes", overwrite: "always" }])), /nothing to overwrite/);
-  assert.match(errs(withFields([{ id: "c", key: "company", type: "text", label: "Company", crm: { source: "x", property: "company" } }])), /CRM field that can't be read/);
-  assert.match(errs(withFields([{ id: "c", key: "company", type: "text", label: "Company", crm: { source: src, property: "drop table;" } }])), /CRM field that can't be read/);
+  assert.match(errs(withFields([{ id: "c", key: "q.notes", type: "text", label: "Notes", overwrite: "always" }])), /no contact value to overwrite/);
+  assert.match(errs(withFields([{ id: "c", key: "company", type: "text", label: "Company", crm: { source: "x", property: "company" } }])), /invalid CRM field/);
+  assert.match(errs(withFields([{ id: "c", key: "company", type: "text", label: "Company", crm: { source: src, property: "drop table;" } }])), /invalid CRM field/);
 });
 
 test("look settings and widths survive the checker", () => {
@@ -155,7 +155,7 @@ test("a step can skip ahead, and the skipped step's required fields don't block 
   const raw = {
     ...emptyForm(),
     steps: [
-      { id: "s1", fields: [EMAIL, { id: "k", key: "q.kind", type: "choice", label: "Kind", options: ["Agency", "Brand"] }], skip: { when: { field: "k", op: "is", value: "Agency" }, to: 2 } },
+      { id: "s1", fields: [EMAIL, { id: "k", key: "q.kind", type: "choice", label: "Type", options: ["Agency", "Brand"] }], skip: { when: { field: "k", op: "is", value: "Agency" }, to: 2 } },
       { id: "s2", fields: [{ id: "b", key: "q.brand", type: "text", label: "Brand", required: true }] },
       { id: "s3", fields: [{ id: "n", key: "q.notes", type: "text", label: "Notes" }] },
     ],
@@ -169,7 +169,7 @@ test("a step can skip ahead, and the skipped step's required fields don't block 
   const agency = checkAnswers(f, { e: "a@b.co", k: "Agency", b: "stale", n: "hi" });
   assert.deepEqual(agency.errors, {});
   assert.equal(agency.values["q.brand"], undefined, "answers on a skipped step are dropped");
-  assert.equal(checkAnswers(f, { e: "a@b.co", k: "Brand" }).errors.b, "Fill this in.");
-  assert.match(errs({ ...raw, steps: [{ ...raw.steps[0], skip: { when: { field: "b", op: "filled" }, to: 2 } }, raw.steps[1], raw.steps[2]] }), /isn't on it or before it/);
-  assert.match(errs({ ...raw, steps: [{ ...raw.steps[0], skip: { when: { field: "k", op: "filled" }, to: 1 } }, raw.steps[1], raw.steps[2]] }), /isn't after the next one/);
+  assert.equal(checkAnswers(f, { e: "a@b.co", k: "Brand" }).errors.b, "This field is required.");
+  assert.match(errs({ ...raw, steps: [{ ...raw.steps[0], skip: { when: { field: "b", op: "filled" }, to: 2 } }, raw.steps[1], raw.steps[2]] }), /isn't on this page or an earlier one/);
+  assert.match(errs({ ...raw, steps: [{ ...raw.steps[0], skip: { when: { field: "k", op: "filled" }, to: 1 } }, raw.steps[1], raw.steps[2]] }), /invalid page/);
 });

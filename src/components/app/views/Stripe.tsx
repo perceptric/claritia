@@ -82,7 +82,7 @@ export function useStripe({ sb, session, ws, role }: Props) {
   const [failed, setFailed] = useState(false);
   const [dropping, setDropping] = useState(false);
   const disconnect = async (asked = false) => {
-    if (!asked && !(await askConfirm("Disconnect Stripe", { body: "Payment blocks on forms stop taking payments.", ok: "Disconnect", danger: true }))) return;
+    if (!asked && !(await askConfirm("Disconnect Stripe", { body: "Payment fields on forms will stop accepting payments.", ok: "Disconnect", danger: true }))) return;
     setDropping(true);
     setError("");
     setFailed(false);
@@ -106,7 +106,7 @@ export function StripeStatus({ pay }: { pay: StripeState }) {
   if (!pay.loaded || !pay.a) return null;
   return (
     <Badge tone={pay.a.ready ? "green" : "amber"} dot>
-      {pay.a.ready ? "Connected" : "Finish on Stripe"}
+      {pay.a.ready ? "Connected" : "Complete setup on Stripe"}
     </Badge>
   );
 }

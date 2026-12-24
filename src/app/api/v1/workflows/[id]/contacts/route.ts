@@ -21,12 +21,12 @@ async function post(request: Request, { params }: { params: Promise<{ id: string
   const row = { email: e.raw, email_clean: e.clean, email_class: e.class, first_name: name(b.first_name), last_name: name(b.last_name) };
   const w = await c.sb.from("workflows").select("id, status").eq("id", id.toLowerCase()).eq("workspace_id", c.workspaceId).maybeSingle();
   if (!w.data) return bad("Workflow not found.", 404);
-  if ((w.data as { status: string }).status !== "live") return bad("Make the workflow live first.", 409);
+  if ((w.data as { status: string }).status !== "live") return bad("Publish the workflow first.", 409);
   const up = await c.sb.rpc("form_contact_write", { p_ws: c.workspaceId, p_row: row });
   const contact = ((up.data as { ids?: string[] } | null)?.ids ?? [])[0];
   if (up.error || !contact) return bad("Couldn't save the contact. Try again.", 500);
   const r = await c.sb.rpc("api_workflow_enter", { p_ws: c.workspaceId, p_workflow: id.toLowerCase(), p_contact: contact });
-  if (r.error) return r.error.message.includes("not_live") ? bad("Make the workflow live first.", 409) : bad("Couldn't add them. Try again.", 500);
+  if (r.error) return r.error.message.includes("not_live") ? bad("Publish the workflow first.", 409) : bad("The contact couldn't be added. Try again.", 500);
   return Response.json({ added: (r.data as number) > 0, contact_id: contact });
 }
 

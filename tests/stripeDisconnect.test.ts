@@ -47,7 +47,7 @@ test("a refusal that isn't a hiccup isn't tried again, and one that stays down g
   assert.equal(m, 4);
 });
 
-test("a form fill paid as the team disconnected is marked paid only for its own checkout", async () => {
+test("a form submission paid as the team disconnected is marked paid only for its own checkout", async () => {
   const sid = "0192f3a1-0000-7000-8000-0000000000bb";
   let payment: Record<string, unknown> = { status: "open", session: "cs_9", account: "acct_1" };
   const rpc: Rpc = async (fn, args) => {

@@ -90,7 +90,7 @@ export async function textOnce(rpc: Rpc, d: TextDeps, id: string): Promise<{ ret
       await d.mailer.send({ from: fromEmail, to: t.email, raw, tags: { text_fallback: id } });
       return done("emailed", why);
     } catch (e) {
-      return done("failed", `${why} The email didn't go either: ${(e as Error).message}`.slice(0, 500));
+      return done("failed", `${why} The email also failed: ${(e as Error).message}`.slice(0, 500));
     }
   };
 
@@ -101,7 +101,7 @@ export async function textOnce(rpc: Rpc, d: TextDeps, id: string): Promise<{ ret
   }
   if (!acct && t.channel === "sms") acct = twilioFromEnv(d.env);
   if (!acct) {
-    await fallback(t.channel === "whatsapp" ? "WhatsApp needs your own Twilio in Settings › Integrations." : "Texts aren't set up on this server.");
+    await fallback(t.channel === "whatsapp" ? "WhatsApp requires your own Twilio account in Settings › Integrations." : "Texts aren't available on this server.");
     return {};
   }
   const sender = t.channel === "whatsapp" ? (acct.whatsappFrom ?? "") : (acct.messagingSid ?? acct.from ?? "");

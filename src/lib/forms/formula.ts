@@ -13,7 +13,7 @@ export const CONST_ID = /^[a-z0-9_]{1,24}$/;
 
 /** Read a formula. Returns the tree and what it reads (field ids, and settings as "@name"), or the first problem in plain words. */
 export function parseFormula(src: string): { ast: Ast; refs: string[] } | { error: string } {
-  if (src.length > 500) return { error: "Keep the formula under 500 characters." };
+  if (src.length > 500) return { error: "Formulas must be under 500 characters." };
   const toks = src.match(/\s+|\d+(?:\.\d+)?|\.\d+|\{[^}]*\}|[a-z]+|<=|>=|==|!=|[-+*/(),<>]|./gi)?.filter((t) => t.trim()) ?? [];
   const refs = new Set<string>();
   let i = 0;
@@ -37,10 +37,10 @@ export function parseFormula(src: string): { ast: Ast; refs: string[] } | { erro
     return a;
   };
   const primary = (): Ast => {
-    if (++depth > 40) fail("The formula nests too deep.");
+    if (++depth > 40) fail("The formula has too many nested levels.");
     const t = take();
     let out: Ast;
-    if (t === undefined) fail("The formula ends too soon.");
+    if (t === undefined) fail("The formula is incomplete.");
     else if (/^\d|^\./.test(t)) out = Number(t);
     else if (t === "-") out = ["neg", primary()];
     else if (t === "(") {
@@ -59,9 +59,9 @@ export function parseFormula(src: string): { ast: Ast; refs: string[] } | { erro
       const name = t.toLowerCase();
       const n = args.length;
       if ((name === "if" && n !== 3) || ((name === "ifempty" || name === "pow") && n !== 2) || ((name === "abs" || name === "ceil" || name === "floor") && n !== 1) || (name === "round" && (n < 1 || n > 2)) || n < 1)
-        fail(`${name} takes ${name === "if" ? "3 parts" : name === "ifempty" || name === "pow" ? "2 parts" : name === "abs" || name === "ceil" || name === "floor" ? "1 part" : name === "round" ? "1 or 2 parts" : "at least 1 part"}.`);
+        fail(`${name} accepts ${name === "if" ? "3 parts" : name === "ifempty" || name === "pow" ? "2 parts" : name === "abs" || name === "ceil" || name === "floor" ? "1 part" : name === "round" ? "1 or 2 parts" : "at least 1 part"}.`);
       out = [name, ...args];
-    } else out = fail(`"${t}" isn't part of a formula.`);
+    } else out = fail(`"${t}" isn't valid in a formula.`);
     depth--;
     return out!;
   };

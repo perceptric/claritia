@@ -87,7 +87,7 @@ function BoardColumn<R extends { id: string }>({
   const { setNodeRef, isOver } = useDroppable({ id: `${COLUMN}${groupId(group.key)}` });
   const head = (
     <>
-      <IconButton label={folded ? "Unfold" : "Fold"} aria-expanded={!folded} onClick={onFold} className="size-6 rounded-sm">
+      <IconButton label={folded ? "Expand" : "Collapse"} aria-expanded={!folded} onClick={onFold} className="size-6 rounded-sm">
         <ChevronRight size={ICON} className={`transition-transform duration-[150ms] motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
       </IconButton>
       <GroupLabel col={groupCol} groupKey={group.key} label={group.label} />

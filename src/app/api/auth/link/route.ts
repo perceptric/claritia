@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   if (!email) return Response.json({ error: "Enter your email address." }, { status: 400, headers: noStore });
   // Throwaway inboxes (the disposable-email list forms use) can't make accounts.
   const checked = checkAddress(email);
-  if (isRejected(checked) && checked.rejected === "disposable") return Response.json({ error: "Use your work or personal email. Throwaway inboxes can't sign up." }, { status: 400, headers: noStore });
+  if (isRejected(checked) && checked.rejected === "disposable") return Response.json({ error: "Use your work or personal email. Disposable addresses aren't accepted." }, { status: 400, headers: noStore });
   const ip = trustedIp(request.headers);
   const waits = await Promise.all([take(bucket("email", email), LINK_LIMITS.email), ip ? take(bucket("ip", ip), LINK_LIMITS.ip) : Promise.resolve(0)]);
   const wait = Math.max(...waits);

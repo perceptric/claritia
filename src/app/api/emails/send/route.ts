@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   const everyone = b.everyone === true;
   const topic = typeof b.topicId === "string" && isUuid(b.topicId) ? b.topicId : null;
   const at = typeof b.sendAt === "string" && !Number.isNaN(Date.parse(b.sendAt)) ? new Date(b.sendAt).toISOString() : null;
-  if (at && Date.parse(at) < Date.now() - 60_000) return bad("Pick a time in the future.");
+  if (at && Date.parse(at) < Date.now() - 60_000) return bad("Select a future time.");
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   const spread = typeof b.spreadHours === "number" && Number.isInteger(b.spreadHours) && b.spreadHours >= 1 && b.spreadHours <= 72 ? b.spreadHours : null;
   const sender = { from_name: text(b.fromName, 80), from_email: text(b.fromEmail, 254), reply_to: text(b.replyTo, 254), spread_hours: spread, smart: b.smart === true };

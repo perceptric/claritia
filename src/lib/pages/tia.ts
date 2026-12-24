@@ -33,7 +33,7 @@ const blockSchema = (type: BlockType, props: Record<string, unknown>) => ({
 const BLOCK_SCHEMAS = [
   blockSchema("hero", { heading: text, line: text, button: { type: "string", description: "The button's words." }, link: text }),
   blockSchema("text", { heading: text, body: text }),
-  blockSchema("picture", { alt: { type: "string", description: "What the picture shows." }, caption: text }),
+  blockSchema("picture", { alt: { type: "string", description: "What the image shows." }, caption: text }),
   blockSchema("points", {
     heading: text,
     points: {
@@ -53,7 +53,7 @@ export const PAGE_SCHEMA = {
   additionalProperties: false,
   required: ["name", "say", "blocks"],
   properties: {
-    name: { type: "string", description: "A short name for the page in the team's list, like Spring sale." },
+    name: { type: "string", description: "A short name for the page in the team's list, such as Spring sale." },
     say: { type: "string", description: "One short line telling the person what you did." },
     blocks: { type: "array", description: "Every block of the page, top to bottom.", items: { anyOf: BLOCK_SCHEMAS } },
   },
@@ -98,7 +98,7 @@ const forTia = (b: Block) => (b.type === "picture" ? { id: b.id, type: b.type, a
 export function changeMessage(ask: string, doc: PageDoc, picked: string, c: TiaContext): string {
   const pick = doc.blocks.find((b) => b.id === picked);
   const page = JSON.stringify({ blocks: doc.blocks.map(forTia) });
-  return `${context(c)}\n\nThe page now:\n${page}\n\n${pick ? `Picked block: ${pick.id} (${pick.type})` : "No block is picked."}\n\nThe ask: ${ask.slice(0, ASK_MAX)}`;
+  return `${context(c)}\n\nThe page now:\n${page}\n\n${pick ? `Selected block: ${pick.id} (${pick.type})` : "No block is selected."}\n\nThe ask: ${ask.slice(0, ASK_MAX)}`;
 }
 
 export type TiaPage = { name: string; say: string; doc: PageDoc };

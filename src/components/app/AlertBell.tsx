@@ -15,7 +15,7 @@ import { invalidate, timeAgo, usePoll, useQuery } from "./ui";
 
 const POLL_MS = 60_000;
 const WIDTH = 320;
-const KIND_WORDS: Record<Alert["kind"], string> = { mention: "mentioned you", assigned: "gave you a task", approve: "asks you to approve", review: "Tia finished", late: "Late" };
+const KIND_WORDS: Record<Alert["kind"], string> = { mention: "mentioned you", assigned: "assigned you a task", approve: "requested your approval", review: "Tia finished", late: "Overdue" };
 const ICON_SIZE = 14;
 const KIND_ICON: Record<Alert["kind"], React.ReactNode> = {
   mention: <AtSign size={ICON_SIZE} />,
@@ -51,14 +51,14 @@ export function AlertBell({ sb, ws, navigate }: { sb: SupabaseClient; ws: string
     const t = target(a.href);
     if (t) navigate(t.route, t.id);
   };
-  const who = (a: Alert) => (a.kind === "review" || a.kind === "late" || !a.actor ? "" : (emails[a.actor] ?? "Someone"));
+  const who = (a: Alert) => (a.kind === "review" || a.kind === "late" || !a.actor ? "" : (emails[a.actor] ?? "A team member"));
   return (
     <>
       <button
         ref={btn}
         type="button"
-        aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}
-        title="Alerts"
+        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        title="Notifications"
         onClick={() => setAnchor(anchor ? null : btn.current)}
         className="press relative rounded-full p-2 text-muted hover:bg-hover hover:text-ink"
       >
@@ -68,11 +68,11 @@ export function AlertBell({ sb, ws, navigate }: { sb: SupabaseClient; ws: string
       {anchor ? (
         <Popover anchor={anchor} onClose={close} width={WIDTH}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-            <span className="flex-1 font-medium text-ink">Alerts</span>
+            <span className="flex-1 font-medium text-ink">Notifications</span>
             {unread ? (
               <button type="button" onClick={() => void markRead()} className="press inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[12px] text-muted hover:bg-hover hover:text-ink">
                 <Check size={12} />
-                Mark all read
+                Mark all as read
               </button>
             ) : null}
           </div>
@@ -97,7 +97,7 @@ export function AlertBell({ sb, ws, navigate }: { sb: SupabaseClient; ws: string
               ))}
             </ul>
           ) : (
-            <p className="px-3 py-4 text-muted">No alerts yet.</p>
+            <p className="px-3 py-4 text-muted">No notifications yet.</p>
           )}
         </Popover>
       ) : null}

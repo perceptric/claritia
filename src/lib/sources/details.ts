@@ -1,362 +1,366 @@
-// What each tool on Settings › Integrations is, what it lets Claritia do there, and what people use it for: the tool's
-// detail sheet (opened by clicking its card). Plain words for the person connecting it. Data only, no AI at runtime.
+// What each tool on Settings › Integrations is, what it lets Claritia do there, and what teams use it for: the tool's
+// detail sheet (opened by clicking its card). Product language (docs/brand.md). Data only, no AI at runtime.
 
 import { CATALOG, type Entry } from "./catalog.ts";
 
 export type ToolDetail = {
-  /** What the tool is, in a few plain sentences. */
+  /** What the tool is, in one sentence. */
   about: string;
   /** What connecting it lets Claritia do there. */
   permissions: string[];
-  /** What people use it for with Claritia. */
+  /** What teams use it for with Claritia. */
   useCases: string[];
 };
 
+/** Receives events only: the product's own account stays out of reach. */
+const receives = (name: string, what: string): string[] => [`Claritia receives only the ${what} that ${name} sends.`, `Claritia has no other access to your ${name} account.`];
+
+/** A CRM that stores contacts and assigns owners. */
+const crm = (name: string, about: string, useCases: string[], more: string[] = []): ToolDetail => ({
+  about,
+  permissions: [`Create contacts in ${name}.`, `Update existing contacts in ${name}, matched by email.`, `View ${name} users for lead assignment.`, ...more],
+  useCases,
+});
+
+/** An email tool with lists. */
+const emailTool = (name: string, about: string, useCases: string[]): ToolDetail => ({
+  about,
+  permissions: [`View your ${name} lists.`, "Add subscribers to the list you select.", "Update existing subscribers on that list."],
+  useCases,
+});
+
+/** A sign-up and sign-in service. */
+const auth = (name: string, about: string, what = "new users"): ToolDetail => ({
+  about,
+  permissions: receives(name, what),
+  useCases: ["Add every new user of your app to a list.", "Start a welcome series when a user signs up.", "Compare weekly sign-ups with email performance."],
+});
+
+/** A form tool whose submissions come in through a webhook. */
+const formTool = (name: string, about: string): ToolDetail => ({
+  about,
+  permissions: receives(name, "submissions"),
+  useCases: [`Receive every ${name} submission in Claritia.`, `Send ${name} leads to your CRM, lists and workflows.`, "Follow up with respondents by email."],
+});
+
+/** A work tool that gets one item for each submission. */
+const workTool = (name: string, about: string, views: string, item: string, useCases: string[]): ToolDetail => ({
+  about,
+  permissions: [`View your ${name} ${views}.`, `Create one ${item} for each form submission.`, "Check for existing items to prevent duplicates."],
+  useCases,
+});
+
+/** File storage. */
+const storage = (name: string, about: string): ToolDetail => ({
+  about,
+  permissions: ["Create subfolders in the folder you select.", "Upload files submitted through your forms.", "Access is limited to the selected folder."],
+  useCases: [`Save form uploads to ${name} automatically.`, "Create a separate folder for each submission.", "Store resumes, photos and documents in your existing workspace."],
+});
+
+/** A database that gets a row for each submission. */
+const database = (name: string, about: string): ToolDetail => ({
+  about,
+  permissions: [`Connect to your ${name} database with the credentials you enter.`, "Read the columns of the table you select.", "Add one row to that table for each form submission."],
+  useCases: ["Store every form submission in your own database.", "Use submission data in your applications and reports.", "Maintain a complete copy of your leads."],
+});
+
+/** A payment provider. */
+const payments = (name: string, about: string, useCases: string[], more: string[] = []): ToolDetail => ({
+  about,
+  permissions: [`Accept payments on your forms through your ${name} account.`, ...more],
+  useCases,
+});
+
+/** An analytics tool. */
+const analytics = (name: string, about: string): ToolDetail => ({
+  about,
+  permissions: [`Send events to ${name}, such as form submissions and email clicks.`],
+  useCases: [`View form submissions in ${name} with your other product data.`, "Measure which pages and campaigns generate leads.", "Send custom events from workflows, such as a qualified lead."],
+});
+
 const DETAILS: Record<string, ToolDetail> = {
   shopify: {
-    about: "Shopify is the store builder most online shops run on. It holds your products, orders and customers, and takes the payments.",
-    permissions: ["Read your customers and whether each agreed to marketing email.", "Get a message when a customer signs up, places an order or starts a checkout.", "Claritia never changes your store, products or orders."],
-    useCases: ["Every new customer joins the list you pick, with their consent from Shopify.", "Start a thank-you workflow when someone places an order.", "Send a reminder when someone starts a checkout and doesn't finish within an hour."],
+    about: "Shopify is an ecommerce platform for managing products, orders and customers.",
+    permissions: ["Read customers and their marketing consent.", "Receive events for new customers, orders and checkouts.", "Claritia never changes your store, products or orders."],
+    useCases: ["Add new customers to a list with their Shopify consent status.", "Start a workflow when an order is placed.", "Send a reminder when a checkout is abandoned for one hour."],
   },
   stripe: {
-    about: "Stripe takes payments online. Businesses use it for one-time payments, subscriptions and invoices.",
-    permissions: ["Read your Stripe customers.", "Get a message when a customer is added or a checkout is paid.", "Claritia never charges, refunds or changes anything in Stripe."],
-    useCases: ["New Stripe customers join the list you pick.", "Start an onboarding workflow when a payment comes in.", "Keep paying customers apart from everyone else in your lists."],
+    about: "Stripe is an online payments platform for one-time payments, subscriptions and invoices.",
+    permissions: ["Read your Stripe customers.", "Receive events for new customers and completed checkouts.", "Claritia never charges, refunds or changes data in Stripe."],
+    useCases: ["Add new Stripe customers to a list.", "Start an onboarding workflow when a payment is received.", "Segment paying customers from other contacts."],
   },
-  clerk: {
-    about: "Clerk handles sign-up and sign-in for web apps, with ready-made screens and user accounts.",
-    permissions: ["Claritia only receives the new users Clerk sends to it.", "Claritia can't see or change anything else in your Clerk account."],
-    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
-  },
-  auth0: {
-    about: "Auth0 handles sign-up and sign-in for apps, from small products to large companies.",
-    permissions: ["Claritia only receives the signups Auth0 sends to it, from a log stream or an Action.", "Claritia can't see or change anything else in your Auth0 account."],
-    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
-  },
-  supabase_auth: {
-    about: "Supabase is a database and backend for apps, with its own sign-up and sign-in.",
-    permissions: ["Claritia only receives the new users your Supabase project sends to it.", "Claritia can't see or change anything else in your Supabase project."],
-    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
-  },
+  clerk: auth("Clerk", "Clerk provides authentication and user management for web applications."),
+  auth0: auth("Auth0", "Auth0 is an authentication and authorization platform for applications.", "sign-ups"),
+  supabase_auth: auth("Supabase", "Supabase is a database and backend platform with built-in authentication."),
   framer: {
-    about: "Framer is a website builder for designers, with its own forms.",
-    permissions: ["Claritia only receives the form fills Framer sends to it.", "Claritia can't see or change anything else on your Framer site."],
-    useCases: ["Every fill of a Framer form joins the list you pick.", "Start a workflow when someone fills a form on your site.", "Keep using your Framer forms and still email the people who fill them."],
+    about: "Framer is a website builder for designers, with built-in forms.",
+    permissions: receives("Framer", "form submissions"),
+    useCases: ["Add every Framer form submission to a list.", "Start a workflow when a form is submitted.", "Email respondents while continuing to use Framer forms."],
   },
   wix: {
-    about: "Wix is a website builder with forms, stores and bookings built in.",
-    permissions: ["Claritia only receives what a Wix Automation sends to it.", "Claritia can't see or change anything else on your Wix site."],
-    useCases: ["Every fill of a Wix form joins the list you pick.", "Start a workflow when someone fills a form on your site.", "Keep using your Wix forms and still email the people who fill them."],
+    about: "Wix is a website builder with built-in forms, stores and bookings.",
+    permissions: receives("Wix", "data"),
+    useCases: ["Add every Wix form submission to a list.", "Start a workflow when a form is submitted.", "Email respondents while continuing to use Wix forms."],
   },
   ghost: {
     about: "Ghost is a publishing platform for blogs and paid newsletters.",
-    permissions: ["Claritia only receives the new members Ghost sends to it.", "Claritia can't see or change anything else on your Ghost site."],
-    useCases: ["New Ghost members join the list you pick, subscribed if they signed up for a newsletter.", "Start a welcome series when someone joins your site.", "Keep writing on Ghost and send your other emails from Claritia."],
+    permissions: receives("Ghost", "new members"),
+    useCases: ["Add new Ghost members to a list, subscribed if they opted in to a newsletter.", "Start a welcome series when a member joins.", "Send other emails from Claritia while publishing on Ghost."],
   },
   wordpress: {
-    about: "WordPress runs a large share of the world's websites, from blogs to company sites.",
-    permissions: ["Nothing to connect: you add your Claritia form to a page, with the plugin or a Custom HTML block."],
-    useCases: ["Put a signup or lead form on any WordPress page.", "Every fill lands in Claritia like any other form fill.", "Follow up by email from a Claritia workflow."],
+    about: "WordPress is a content management system for websites and blogs.",
+    permissions: ["No connection required. Add your form to a page with the plugin or a Custom HTML block."],
+    useCases: ["Add a sign-up or lead form to any WordPress page.", "Collect submissions in Claritia.", "Follow up by email with a workflow."],
   },
   squarespace: {
-    about: "Squarespace is a website builder with ready-made designs for small businesses.",
-    permissions: ["Nothing to connect: you add your Claritia form to a page with an Embed block."],
-    useCases: ["Put a signup or lead form on any Squarespace page.", "Every fill lands in Claritia like any other form fill.", "Follow up by email from a Claritia workflow."],
+    about: "Squarespace is a website builder with professionally designed templates.",
+    permissions: ["No connection required. Add your form to a page with an Embed block."],
+    useCases: ["Add a sign-up or lead form to any Squarespace page.", "Collect submissions in Claritia.", "Follow up by email with a workflow."],
   },
-  hubspot: {
-    about: "HubSpot is a CRM, a place where a business keeps track of every customer and lead. Teams use it to store contacts and companies, send marketing emails, and follow deals until they close. It has a free plan, so many small teams start there.",
-    permissions: ["Create new contacts in HubSpot.", "Update contacts that are already in HubSpot, found by their email.", "See the people on your HubSpot team, so a new lead can get the right owner.", "See your HubSpot lists and add contacts to them.", "Add a few contact fields that Claritia fills in."],
-    useCases: ["Every demo request from your website shows up in HubSpot as a new contact, with name, email, phone and job title.", "Someone who fills two forms stays one contact in HubSpot, updated with their latest answers.", "New leads go straight onto the HubSpot list you choose, so your follow-up emails start on their own.", "The salesperson Claritia picks for a lead becomes the contact owner in HubSpot."],
-  },
-  salesforce: {
-    about: "Salesforce is the CRM that most large sales teams use. It holds leads, contacts, companies and deals, and companies build their whole sales process around it.",
-    permissions: ["Create new contacts in Salesforce.", "Update contacts that are already in Salesforce, found by their email.", "See the people on your Salesforce team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a lead or contact in Salesforce, ready for your sales team.", "A person who already exists in Salesforce gets updated instead of duplicated.", "The rep Claritia routes a lead to becomes its owner in Salesforce.", "Your answers to custom questions go into the Salesforce fields you link them to."],
-  },
-  omniscient: {
-    about: "Omniscient is a CRM with deal rooms, shared spaces where you and a buyer work through a deal together. It's made by the same team as Claritia.",
-    permissions: ["Create new contacts in Omniscient.", "Update contacts that are already in Omniscient, found by their email.", "See the people on your Omniscient team, so a new lead can get the right owner."],
-    useCases: ["New leads from your forms land in Omniscient as contacts.", "Emails they open and click show up next to the contact, so the deal room has the full story.", "Returning visitors update their existing contact instead of making a new one."],
-  },
-  pipedrive: {
-    about: "Pipedrive is a sales CRM built around a simple pipeline: deals move from left to right as they get closer to a sale. Small sales teams like it because it's easy to set up.",
-    permissions: ["Create new contacts in Pipedrive.", "Update contacts that are already in Pipedrive, found by their email.", "See the people on your Pipedrive team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a person in Pipedrive.", "Someone who's already in Pipedrive gets updated, not duplicated.", "Answers to your questions go into the Pipedrive fields you link them to."],
-  },
-  attio: {
-    about: "Attio is a modern CRM that you shape around your own data. It's popular with startups that want something more flexible than a classic CRM.",
-    permissions: ["Create new contacts in Attio.", "Update contacts that are already in Attio, found by their email.", "See the people on your Attio team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a person record in Attio.", "A returning person updates their existing record.", "Custom questions fill the Attio attributes you link them to."],
-  },
-  close: {
-    about: "Close is a sales CRM with calling, email and texting built in. It's made for teams that sell over the phone.",
-    permissions: ["Create new contacts in Close.", "Update contacts that are already in Close, found by their email.", "See the people on your Close team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a lead in Close, ready for your reps to call.", "Someone who's already in Close gets updated with their newest answers.", "Your reps see a lead's form answers before the first call."],
-  },
-  zoho: {
-    about: "Zoho CRM is a CRM from Zoho, a company with dozens of business apps. Teams use it to manage leads, contacts and deals in one place.",
-    permissions: ["Create new contacts in Zoho CRM.", "Update contacts that are already in Zoho CRM, found by their email.", "See the people on your Zoho CRM team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a lead in Zoho CRM.", "A returning person gets updated, not duplicated.", "Custom questions go into the Zoho fields you link them to."],
-  },
-  dynamics: {
-    about: "Microsoft Dynamics 365 is Microsoft's CRM for sales and customer service. It's common in larger companies that already run on Microsoft.",
-    permissions: ["Create new contacts in Dynamics 365.", "Update contacts that are already in Dynamics 365, found by their email.", "See the people on your Dynamics 365 team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a contact in Dynamics 365.", "A returning person updates their existing contact.", "Your Microsoft-based sales team sees new leads without leaving Dynamics."],
-  },
-  gohighlevel: {
-    about: "GoHighLevel is an all-in-one marketing and CRM platform made for agencies. Agencies use it to run funnels, texts, emails and pipelines for their clients.",
-    permissions: ["Create new contacts in GoHighLevel.", "Update contacts that are already in GoHighLevel, found by their email.", "See the people on your GoHighLevel team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a contact in GoHighLevel.", "A returning person updates their existing contact.", "Your GoHighLevel automations can start the moment a lead arrives."],
-  },
-  freshsales: {
-    about: "Freshsales is the CRM from Freshworks. It has phone, email and lead scoring built in, so sales teams can call and email leads without switching tools.",
-    permissions: ["Create new contacts in Freshsales.", "Update contacts that are already in Freshsales, found by their email.", "See the people on your Freshsales team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a contact in Freshsales.", "A returning person gets updated, not duplicated.", "Your reps see new leads in Freshsales right away."],
-  },
-  copper: {
-    about: "Copper is a CRM that lives inside Google Workspace. It's made for teams that work all day in Gmail.",
-    permissions: ["Create new contacts in Copper.", "Update contacts that are already in Copper, found by their email.", "See the people on your Copper team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a person in Copper.", "A returning person updates their existing record.", "Leads appear next to your Gmail threads, ready to follow up."],
-  },
-  keap: {
-    about: "Keap is a CRM and marketing tool for small businesses. It mixes contacts, emails and simple automations.",
-    permissions: ["Create new contacts in Keap.", "Update contacts that are already in Keap, found by their email.", "See the people on your Keap team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a contact in Keap.", "A returning person updates their existing contact.", "Your Keap campaigns can pick up new leads as they arrive."],
-  },
-  monday: {
-    about: "monday CRM is the sales CRM from monday.com. Teams track leads and deals on colorful boards.",
-    permissions: ["Create new contacts in monday CRM.", "Update contacts that are already in monday CRM, found by their email.", "See the people on your monday CRM team, so a new lead can get the right owner."],
-    useCases: ["Every form fill becomes a contact on your monday CRM board.", "A returning person updates their existing item.", "Your sales board fills itself as leads come in."],
-  },
-  mailchimp: {
-    about: "Mailchimp is an email marketing tool for newsletters and campaigns. It's one of the most used email tools for small businesses.",
-    permissions: ["See your Mailchimp lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["People who sign up through your form join your Mailchimp audience.", "Webinar sign-ups go onto their own list, so you can send reminders from Mailchimp.", "Someone already on your list gets their details updated, not added twice."],
-  },
-  klaviyo: {
-    about: "Klaviyo is an email and text marketing tool built for online stores. Shops use it to send product emails based on what customers do.",
-    permissions: ["See your Klaviyo lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["Form sign-ups join the Klaviyo list you pick, so your welcome emails start.", "Quiz answers go with the subscriber, so you can send the right product emails.", "A returning subscriber gets updated, not added twice."],
-  },
-  activecampaign: {
-    about: "ActiveCampaign is an email marketing and automation tool. Teams use it to send email sequences that react to what people do.",
-    permissions: ["See your ActiveCampaign lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["Form sign-ups join your ActiveCampaign list and start your automations.", "A returning contact gets updated with their newest answers.", "Leads from different forms can go onto different lists."],
-  },
-  brevo: {
-    about: "Brevo is an email, text and chat marketing tool. It used to be called Sendinblue. Small businesses use it for newsletters, promotions and automatic welcome emails.",
-    permissions: ["See your Brevo lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["Form sign-ups join the Brevo list you choose.", "A returning contact gets updated, not duplicated.", "Your Brevo campaigns reach new leads right away."],
-  },
-  kit: {
-    about: "Kit is an email marketing tool for creators and newsletter writers. It used to be called ConvertKit.",
-    permissions: ["See your Kit lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["Form sign-ups become subscribers in Kit.", "Readers who sign up from different forms can be told apart.", "A returning subscriber is updated, not added twice."],
-  },
-  mailerlite: {
-    about: "MailerLite is a simple email marketing tool. Small businesses and creators use it to send newsletters, build sign-up lists and set up automatic emails.",
-    permissions: ["See your MailerLite lists.", "Add new subscribers to the list you choose.", "Update subscribers who are already on that list."],
-    useCases: ["Form sign-ups join your MailerLite group.", "A returning subscriber is updated, not added twice.", "New subscribers start your MailerLite welcome emails."],
-  },
+  hubspot: crm(
+    "HubSpot",
+    "HubSpot is a CRM platform for marketing, sales and customer service teams.",
+    ["Create a HubSpot contact from every demo request, with name, email, phone and job title.", "Update one contact record when the same person submits multiple forms.", "Add new leads to a HubSpot list to start your follow-up emails.", "Set the contact owner in HubSpot from Claritia routing."],
+    ["View HubSpot lists and add contacts to them.", "Create the contact fields that Claritia populates."],
+  ),
+  salesforce: crm("Salesforce", "Salesforce is a CRM platform for managing leads, contacts, accounts and opportunities.", [
+    "Create a lead or contact in Salesforce from every form submission.",
+    "Update existing records to prevent duplicates.",
+    "Set the record owner in Salesforce from Claritia routing.",
+    "Map custom questions to Salesforce fields.",
+  ]),
+  omniscient: crm("Omniscient", "Omniscient is a CRM with deal rooms, shared workspaces for sellers and buyers. It is built by the team behind Claritia.", [
+    "Create an Omniscient contact from every new lead.",
+    "View email opens and clicks on the contact record.",
+    "Update existing contacts when a visitor returns.",
+  ]),
+  pipedrive: crm("Pipedrive", "Pipedrive is a sales CRM built around a visual deal pipeline.", [
+    "Create a person in Pipedrive from every form submission.",
+    "Update existing records to prevent duplicates.",
+    "Map form questions to Pipedrive fields.",
+  ]),
+  attio: crm("Attio", "Attio is a customizable CRM built around your own data model.", [
+    "Create a person record in Attio from every form submission.",
+    "Update existing records when a contact returns.",
+    "Map custom questions to Attio attributes.",
+  ]),
+  close: crm("Close", "Close is a sales CRM with built-in calling, email and SMS.", [
+    "Create a lead in Close from every form submission.",
+    "Update existing leads with the latest responses.",
+    "Review form responses before the first call.",
+  ]),
+  zoho: crm("Zoho CRM", "Zoho CRM is a platform for managing leads, contacts and deals.", [
+    "Create a lead in Zoho CRM from every form submission.",
+    "Update existing records to prevent duplicates.",
+    "Map custom questions to Zoho fields.",
+  ]),
+  dynamics: crm("Dynamics 365", "Microsoft Dynamics 365 is Microsoft's CRM for sales and customer service.", [
+    "Create a contact in Dynamics 365 from every form submission.",
+    "Update existing contacts when they return.",
+    "Review new leads without leaving Dynamics.",
+  ]),
+  gohighlevel: crm("GoHighLevel", "GoHighLevel is a marketing and CRM platform for agencies.", [
+    "Create a contact in GoHighLevel from every form submission.",
+    "Update existing contacts when they return.",
+    "Start GoHighLevel automations when a lead arrives.",
+  ]),
+  freshsales: crm("Freshsales", "Freshsales is the Freshworks CRM with built-in phone, email and lead scoring.", [
+    "Create a contact in Freshsales from every form submission.",
+    "Update existing records to prevent duplicates.",
+    "Deliver new leads to your sales team in real time.",
+  ]),
+  copper: crm("Copper", "Copper is a CRM for teams that use Google Workspace.", [
+    "Create a person in Copper from every form submission.",
+    "Update existing records when a contact returns.",
+    "View leads alongside your Gmail conversations.",
+  ]),
+  keap: crm("Keap", "Keap is a CRM and marketing automation platform for small businesses.", [
+    "Create a contact in Keap from every form submission.",
+    "Update existing contacts when they return.",
+    "Start Keap campaigns when a lead arrives.",
+  ]),
+  monday: crm("monday CRM", "monday CRM is monday.com's sales CRM for managing leads and deals.", [
+    "Create a contact on your monday CRM board from every form submission.",
+    "Update existing items when a contact returns.",
+    "Keep your sales board current automatically.",
+  ]),
+  mailchimp: emailTool("Mailchimp", "Mailchimp is an email marketing platform for newsletters and campaigns.", [
+    "Add form sign-ups to your Mailchimp audience.",
+    "Add webinar registrants to a dedicated list for reminders.",
+    "Update existing subscribers to prevent duplicates.",
+  ]),
+  klaviyo: emailTool("Klaviyo", "Klaviyo is an email and SMS marketing platform for online stores.", [
+    "Add form sign-ups to a Klaviyo list to start your welcome series.",
+    "Include quiz responses to personalize product emails.",
+    "Update existing subscribers to prevent duplicates.",
+  ]),
+  activecampaign: emailTool("ActiveCampaign", "ActiveCampaign is an email marketing and automation platform.", [
+    "Add form sign-ups to a list to start your automations.",
+    "Update existing contacts with the latest responses.",
+    "Assign each form to a separate list.",
+  ]),
+  brevo: emailTool("Brevo", "Brevo is an email, SMS and chat marketing platform, formerly Sendinblue.", [
+    "Add form sign-ups to a Brevo list.",
+    "Update existing contacts to prevent duplicates.",
+    "Include new leads in your Brevo campaigns.",
+  ]),
+  kit: emailTool("Kit", "Kit is an email marketing platform for creators and newsletters, formerly ConvertKit.", [
+    "Add form sign-ups as Kit subscribers.",
+    "Identify which form each subscriber used.",
+    "Update existing subscribers to prevent duplicates.",
+  ]),
+  mailerlite: emailTool("MailerLite", "MailerLite is an email marketing platform for newsletters and automations.", [
+    "Add form sign-ups to a MailerLite group.",
+    "Update existing subscribers to prevent duplicates.",
+    "Start your MailerLite welcome emails for new subscribers.",
+  ]),
   google_sheets: {
-    about: "Google Sheets is Google's spreadsheet app. It's free, works in the browser, and many teams use it as a simple shared database.",
-    permissions: ["See the spreadsheet you pick in Claritia.", "Add a new row for every form fill.", "Add a column when you add a new question to your form."],
-    useCases: ["Every form fill becomes a new row, so your whole team can see answers in one sheet.", "Share the sheet with people who don't use Claritia.", "Use Sheets formulas and charts on your form answers.", "Fills that are sent twice still make only one row."],
+    about: "Google Sheets is Google's online spreadsheet application.",
+    permissions: ["View the spreadsheet you select.", "Add one row for each form submission.", "Add a column when a question is added to the form."],
+    useCases: ["Review every form submission in a shared spreadsheet.", "Share data with colleagues who don't use Claritia.", "Analyze responses with formulas and charts."],
   },
   excel: {
-    about: "Excel Online is Microsoft's spreadsheet app in the browser. It saves to OneDrive or SharePoint.",
-    permissions: ["See the workbook you pick in Claritia.", "Add a new row for every form fill.", "Add a column when you add a new question to your form."],
-    useCases: ["Every form fill becomes a new row in your Excel sheet.", "Teams on Microsoft 365 see answers without a new tool.", "Build reports and charts in Excel from your form answers."],
+    about: "Excel Online is Microsoft's browser-based spreadsheet application, with files in OneDrive or SharePoint.",
+    permissions: ["View the workbook you select.", "Add one row for each form submission.", "Add a column when a question is added to the form."],
+    useCases: ["Add every form submission to an Excel worksheet.", "Share responses with teams on Microsoft 365.", "Build reports and charts from form data."],
   },
   airtable: {
-    about: "Airtable is a spreadsheet and a database in one. Teams use it to build simple apps, trackers and content calendars.",
-    permissions: ["See the bases and tables you pick.", "Add a new record for every form fill.", "Add a field when you add a new question."],
-    useCases: ["Every form fill becomes a record in your Airtable table.", "Turn form answers into a tracker, like job applications or event sign-ups.", "Use Airtable views and automations on new records."],
+    about: "Airtable is a platform that combines spreadsheets and databases.",
+    permissions: ["View the bases and tables you select.", "Create one record for each form submission.", "Add a field when a question is added to the form."],
+    useCases: ["Create an Airtable record from every form submission.", "Track job applications or event registrations.", "Run Airtable automations on new records."],
   },
   notion: {
-    about: "Notion is a workspace for notes, docs, wikis and databases. Teams use it to plan work and keep knowledge in one place.",
-    permissions: ["See only the Notion pages and databases you share with Claritia.", "Add a new item to that database for every form fill.", "Add a property when you add a new question."],
-    useCases: ["Every form fill becomes a new item in a Notion database.", "Collect feedback, applications or requests where your team already works.", "Link form answers to your other Notion pages."],
+    about: "Notion is a workspace for notes, documents, wikis and databases.",
+    permissions: ["Access only the pages and databases you share with Claritia.", "Create one item for each form submission.", "Add a property when a question is added to the form."],
+    useCases: ["Create a Notion database item from every form submission.", "Collect feedback, applications and requests in your workspace.", "Link responses to other Notion pages."],
   },
-  postgres: {
-    about: "PostgreSQL is a popular open-source database. Developers use it to store the data behind their apps and websites, and many companies run their reports from it.",
-    permissions: ["Connect to your PostgreSQL database with the details you enter.", "Read the columns of the table you choose.", "Add a new row to that table for every form fill."],
-    useCases: ["Every form fill lands as a row in your own database.", "Your app or reports can use form answers right away.", "Keep a full copy of your leads in a database you control."],
-  },
-  mysql: {
-    about: "MySQL is a popular open-source database. Many websites and apps, including most WordPress sites, store their data in it.",
-    permissions: ["Connect to your MySQL database with the details you enter.", "Read the columns of the table you choose.", "Add a new row to that table for every form fill."],
-    useCases: ["Every form fill lands as a row in your own database.", "Your app or reports can use form answers right away.", "Keep a full copy of your leads in a database you control."],
-  },
-  linear: {
-    about: "Linear is an issue tracker for software teams. Teams use it to plan and track bugs and features.",
-    permissions: ["See your Linear teams.", "Create a new issue for every form fill.", "Find issues it made before, so it never makes the same one twice."],
-    useCases: ["Bug reports from your form become Linear issues with every answer inside.", "Feature requests land in the right team's backlog.", "Your engineers never copy and paste from a form again."],
-  },
-  trello: {
-    about: "Trello organizes work on boards. Each task is a card that moves between lists, like To do, Doing and Done. Teams like it because it's visual and simple.",
-    permissions: ["See your Trello boards and lists.", "Create a new card for every form fill.", "Find cards it made before, so it never makes the same one twice."],
-    useCases: ["Every request from your form becomes a card on your Trello board.", "New job applications land in a To review list.", "Your team works through form answers card by card."],
-  },
-  clickup: {
-    about: "ClickUp is an all-in-one work app for tasks, docs, goals and projects. Teams use it to plan work, assign tasks and track progress in one place.",
-    permissions: ["See your ClickUp spaces and lists.", "Create a new task for every form fill.", "Find tasks it made before, so it never makes the same one twice."],
-    useCases: ["Every form fill becomes a ClickUp task in the list you pick.", "Client requests turn into tasks your team can assign and track.", "Answers show up inside the task, so nothing gets lost."],
-  },
-  monday_work: {
-    about: "monday.com is a work platform where teams plan projects on colorful boards. Each row is an item, like a task or a request, that moves through stages.",
-    permissions: ["See your monday.com boards.", "Create a new item for every form fill.", "Find items it made before, so it never makes the same one twice."],
-    useCases: ["Every form fill becomes an item on your monday.com board.", "Project requests land in the right board with all the details.", "Your team tracks each request through to done."],
-  },
-  smartsuite: {
-    about: "SmartSuite is a work platform for projects, processes and data. Teams build their own trackers, like a hiring pipeline or a client list, without code.",
-    permissions: ["See your SmartSuite solutions and tables.", "Create a new record for every form fill.", "Find records it made before, so it never makes the same one twice."],
-    useCases: ["Every form fill becomes a record in SmartSuite.", "Requests and applications get tracked from start to finish.", "Your SmartSuite automations can run on new records."],
-  },
-  zendesk: {
-    about: "Zendesk is a help desk. Support teams use it to answer customer questions, where every question becomes a ticket that someone owns until it's solved.",
-    permissions: ["See your Zendesk account.", "Create a new ticket for every form fill.", "Find tickets it made before, so it never makes the same one twice."],
-    useCases: ["Support forms become Zendesk tickets with every answer inside.", "Customers get help without emailing you.", "Your agents see the full request in one place."],
-  },
-  freshdesk: {
-    about: "Freshdesk is the help desk from Freshworks. Support teams answer customer questions as tickets.",
-    permissions: ["See your Freshdesk help desk.", "Create a new ticket for every form fill.", "Find tickets it made before, so it never makes the same one twice."],
-    useCases: ["Support forms become Freshdesk tickets.", "Every answer from the form is inside the ticket.", "Your support team works from one inbox."],
-  },
-  intercom: {
-    about: "Intercom is a customer messaging tool. Teams use it to chat with customers for sales and support.",
-    permissions: ["See your Intercom workspace.", "Create a new conversation for every form fill.", "Find conversations it made before, so it never makes the same one twice."],
-    useCases: ["Form fills start a conversation in Intercom, so your team can reply.", "Support requests reach the people who answer chats.", "Every answer from the form is inside the conversation."],
-  },
+  postgres: database("PostgreSQL", "PostgreSQL is an open-source relational database."),
+  mysql: database("MySQL", "MySQL is an open-source relational database."),
+  linear: workTool("Linear", "Linear is an issue tracker for software teams.", "teams", "issue", [
+    "Create Linear issues from bug reports, with every response included.",
+    "Send feature requests to the appropriate team's backlog.",
+    "Eliminate manual data entry for engineering teams.",
+  ]),
+  trello: workTool("Trello", "Trello organizes work on boards, lists and cards.", "boards and lists", "card", [
+    "Create a Trello card from every form submission.",
+    "Add job applications to a review list.",
+    "Track each request through your board.",
+  ]),
+  clickup: workTool("ClickUp", "ClickUp is a work management platform for tasks, documents and projects.", "spaces and lists", "task", [
+    "Create a ClickUp task from every form submission.",
+    "Assign and track client requests.",
+    "Include every response in the task.",
+  ]),
+  monday_work: workTool("monday.com", "monday.com is a work management platform for projects, tasks and boards.", "boards", "item", [
+    "Create a monday.com item from every form submission.",
+    "Send project requests to the appropriate board with full details.",
+    "Track each request to completion.",
+  ]),
+  smartsuite: workTool("SmartSuite", "SmartSuite is a work management platform for projects, processes and data.", "solutions and tables", "record", [
+    "Create a SmartSuite record from every form submission.",
+    "Track requests and applications from start to finish.",
+    "Run SmartSuite automations on new records.",
+  ]),
+  zendesk: workTool("Zendesk", "Zendesk is a customer support platform based on tickets.", "account", "ticket", [
+    "Create Zendesk tickets from support forms, with every response included.",
+    "Offer customers a structured way to request support.",
+    "Give agents the full request in one place.",
+  ]),
+  freshdesk: workTool("Freshdesk", "Freshdesk is the Freshworks customer support platform.", "help desk", "ticket", [
+    "Create Freshdesk tickets from support forms.",
+    "Include every response in the ticket.",
+    "Manage all requests from one inbox.",
+  ]),
+  intercom: workTool("Intercom", "Intercom is a customer messaging platform for sales and support.", "workspace", "conversation", [
+    "Start an Intercom conversation from every form submission.",
+    "Send support requests to your support team.",
+    "Include every response in the conversation.",
+  ]),
   google_docs: {
-    about: "Google Docs is Google's word processor. Teams write, edit and share documents in the browser, and several people can work on the same document at once.",
-    permissions: ["Read the template document you link.", "Create a new document from that template for every form fill."],
-    useCases: ["Every form fill creates a filled-in document, like a proposal or an intake summary.", "Answers drop into the right spots in your template, keeping your styling.", "Each person gets their own document, ready to share."],
+    about: "Google Docs is Google's online word processor.",
+    permissions: ["Read the template document you link.", "Create one document from that template for each form submission."],
+    useCases: ["Generate proposals or intake summaries from form submissions.", "Insert responses into your template and preserve its formatting.", "Create a separate document for each respondent."],
   },
   docusign: {
-    about: "DocuSign is the most used tool for signing documents online. Businesses use it to send contracts, agreements and forms that people sign from any device.",
-    permissions: ["See your DocuSign templates.", "Send a document from a template to the person who filled your form.", "Fill the document with their answers before it's sent."],
-    useCases: ["After someone fills your form, they get a contract to sign right away.", "Their name and answers are already filled in.", "No more sending the same agreement by hand."],
+    about: "DocuSign is an electronic signature platform for contracts and agreements.",
+    permissions: ["View your DocuSign templates.", "Send a document from a template to the respondent.", "Prefill the document with form responses."],
+    useCases: ["Send a contract for signature when a form is submitted.", "Prefill names and responses in the agreement.", "Automate recurring agreements."],
   },
   pandadoc: {
-    about: "PandaDoc creates proposals, quotes and contracts that people can sign online. Sales teams use its templates to send good-looking documents in minutes.",
-    permissions: ["See your PandaDoc templates.", "Create and send a document from a template.", "Fill it with the person's answers."],
-    useCases: ["A filled form turns into a proposal or quote, sent to sign.", "Prices and details come from the person's answers.", "Your sales team stops building documents by hand."],
+    about: "PandaDoc is a platform for creating proposals, quotes and contracts with electronic signatures.",
+    permissions: ["View your PandaDoc templates.", "Create and send documents from a template.", "Prefill documents with form responses."],
+    useCases: ["Generate a proposal or quote from a form submission and send it for signature.", "Prefill prices and details from form responses.", "Automate document creation for your sales team."],
   },
-  google_drive: {
-    about: "Google Drive is Google's cloud storage for files and folders. Teams keep their documents there and share them with each other and with clients.",
-    permissions: ["Create folders inside the folder you pick.", "Upload the files people send through your forms.", "Only work inside that folder."],
-    useCases: ["Files people upload in your forms are saved to Google Drive automatically.", "Each fill gets its own folder, named so you can find it.", "Resumes, photos and documents end up where your team already looks."],
-  },
-  onedrive: {
-    about: "OneDrive is Microsoft's cloud storage for files and folders. It comes with Microsoft 365, so teams that use Word and Excel often keep their files there.",
-    permissions: ["Create folders inside the folder you pick.", "Upload the files people send through your forms.", "Only work inside that folder."],
-    useCases: ["Files people upload in your forms are saved to OneDrive automatically.", "Each fill gets its own folder, named so you can find it.", "Resumes, photos and documents end up where your team already looks."],
-  },
-  dropbox: {
-    about: "Dropbox is cloud storage for keeping and sharing files. People use it to back up files, send large files and work on shared folders with a team.",
-    permissions: ["Create folders inside the folder you pick.", "Upload the files people send through your forms.", "Only work inside that folder."],
-    useCases: ["Files people upload in your forms are saved to Dropbox automatically.", "Each fill gets its own folder, named so you can find it.", "Resumes, photos and documents end up where your team already looks."],
-  },
-  box: {
-    about: "Box is cloud storage and file sharing made for businesses. Larger companies use it because of its security controls and its record of who opened what.",
-    permissions: ["Create folders inside the folder you pick.", "Upload the files people send through your forms.", "Only work inside that folder."],
-    useCases: ["Files people upload in your forms are saved to Box automatically.", "Each fill gets its own folder, named so you can find it.", "Resumes, photos and documents end up where your team already looks."],
-  },
+  google_drive: storage("Google Drive", "Google Drive is Google's cloud storage for files and folders."),
+  onedrive: storage("OneDrive", "OneDrive is Microsoft's cloud storage, included with Microsoft 365."),
+  dropbox: storage("Dropbox", "Dropbox is a cloud storage and file sharing service."),
+  box: storage("Box", "Box is a cloud storage and file sharing platform for businesses."),
   s3: {
-    about: "Amazon S3 is Amazon's storage for files of any size. Developers use it to keep files for apps and websites.",
-    permissions: ["Write files into the bucket you choose, with the key you enter."],
-    useCases: ["Files people upload in your forms are copied to your own S3 bucket.", "Keep every upload in storage you control.", "Your other systems can pick up the files from S3."],
+    about: "Amazon S3 is Amazon's object storage service.",
+    permissions: ["Write files to the bucket you select, using the key you enter."],
+    useCases: ["Copy form uploads to your own S3 bucket.", "Store all uploads in infrastructure you control.", "Make files available to your other systems."],
   },
   teams: {
-    about: "Microsoft Teams is Microsoft's chat and meeting app for work. Teams talk in channels, share files and hold video calls, all inside Microsoft 365.",
-    permissions: ["See your teams and channels.", "Post messages in the channel you pick."],
-    useCases: ["Get a message in Teams every time someone fills a form.", "Your sales channel hears about hot leads right away.", "Workflows can post updates, like a lead replying."],
+    about: "Microsoft Teams is Microsoft's messaging and meeting platform.",
+    permissions: ["View your teams and channels.", "Post messages in the channel you select."],
+    useCases: ["Post a notification in Teams for every form submission.", "Alert your sales channel to new leads.", "Post updates from workflows."],
   },
   discord: {
-    about: "Discord is a chat app for communities and teams. Groups talk in channels by text, voice and video, and many online communities live there.",
+    about: "Discord is a messaging platform for communities and teams.",
     permissions: ["Post messages in the channel you link."],
-    useCases: ["Get a Discord message every time someone fills a form.", "Your community team sees new sign-ups as they happen.", "Workflows can post updates to your server."],
+    useCases: ["Post a Discord notification for every form submission.", "Alert your community team to new sign-ups.", "Post updates from workflows."],
   },
   twilio: {
-    about: "Twilio lets businesses send text messages and make phone calls through software. Companies use it for reminders, alerts and two-way texting with customers.",
-    permissions: ["Send text messages from your Twilio number.", "Get replies, like STOP, so people who opt out stop getting texts.", "See whether each text was delivered."],
-    useCases: ["Send a text from a workflow.", "Text new leads right after they fill your form.", "People who reply STOP are never texted again."],
+    about: "Twilio is a communications platform for text messages and phone calls.",
+    permissions: ["Send text messages from your Twilio number.", "Receive replies, including STOP requests.", "View the delivery status of each message."],
+    useCases: ["Send a text message from a workflow.", "Text new leads after they submit a form.", "Honor opt-outs automatically when a contact replies STOP."],
   },
-  typeform: {
-    about: "Typeform is a form builder known for showing one question at a time. People use it for surveys, quizzes and lead forms that feel like a conversation.",
-    permissions: ["Claritia only receives the answers Typeform sends to it.", "Claritia can't see or change anything else in your Typeform account."],
-    useCases: ["Keep using Typeform forms and still get every answer into Claritia.", "Send Typeform leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Typeform forms."],
-  },
-  tally: {
-    about: "Tally is a simple, free form builder. You make a form the way you write a document, and it's popular with startups and creators.",
-    permissions: ["Claritia only receives the answers Tally sends to it.", "Claritia can't see or change anything else in your Tally account."],
-    useCases: ["Keep using Tally forms and still get every answer into Claritia.", "Send Tally leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Tally forms."],
-  },
-  webflow: {
-    about: "Webflow is a website builder for designers. It lets teams design and launch websites without code, and every site can have its own forms.",
-    permissions: ["Claritia only receives the answers Webflow sends to it.", "Claritia can't see or change anything else in your Webflow account."],
-    useCases: ["Keep using Webflow forms and still get every answer into Claritia.", "Send Webflow leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Webflow forms."],
-  },
-  stripe_pay: {
-    about: "Stripe is the payments platform millions of businesses use to take card payments online. Money from each payment goes into your Stripe account and then to your bank.",
-    permissions: ["Take payments on your forms, paid straight into your Stripe account.", "Show you whether your account is ready to take payments."],
-    useCases: ["Charge a deposit or a fee when people send a form.", "Money goes straight to your Stripe account.", "People pay by card right after they send it."],
-  },
-  paypal: {
-    about: "PayPal is an online payments service used around the world. Many people already have an account, so they can pay without typing a card number.",
-    permissions: ["Take payments on your forms, paid into your PayPal account."],
-    useCases: ["Let people pay with PayPal when they send a form.", "Reach people who'd rather not type a card number.", "Money goes straight to your PayPal account."],
-  },
-  square: {
-    about: "Square takes payments online and in person. Many shops, cafes and service businesses already use it for their card readers and online sales.",
-    permissions: ["Take payments on your forms, paid into your Square account."],
-    useCases: ["Charge on your forms with the same account you use in your shop.", "Money goes straight to your Square account.", "People pay by card right after they send it."],
-  },
-  segment: {
-    about: "Segment collects data about what your customers do and sends it to your other tools. Teams use it so every tool sees the same customer data.",
-    permissions: ["Send events to Segment, like a form fill or an email click."],
-    useCases: ["See form fills in Segment next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
-  },
-  posthog: {
-    about: "PostHog is a product analytics tool. Teams use it to see what people do in their app, watch session replays and turn features on and off.",
-    permissions: ["Send events to PostHog, like a form fill or an email click."],
-    useCases: ["See form fills in PostHog next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
-  },
-  mixpanel: {
-    about: "Mixpanel is a product analytics tool. It shows what people do in your app or website, like which features they use and where they drop off.",
-    permissions: ["Send events to Mixpanel, like a form fill or an email click."],
-    useCases: ["See form fills in Mixpanel next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
-  },
-  amplitude: {
-    about: "Amplitude is a product analytics tool. Teams use it to understand how people use their product and which changes help them stick around.",
-    permissions: ["Send events to Amplitude, like a form fill or an email click."],
-    useCases: ["See form fills in Amplitude next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
-  },
+  typeform: formTool("Typeform", "Typeform is a form builder for conversational forms, surveys and quizzes."),
+  tally: formTool("Tally", "Tally is a form builder with a document-style editor."),
+  webflow: formTool("Webflow", "Webflow is a visual website builder with built-in forms."),
+  stripe_pay: payments("Stripe", "Stripe is an online payments platform. Payments are deposited to your Stripe account.", [
+    "Collect a deposit or fee when a form is submitted.",
+    "Receive funds directly in your Stripe account.",
+    "Accept card payments at submission.",
+  ], ["View whether your account is ready to accept payments."]),
+  paypal: payments("PayPal", "PayPal is an online payments service available worldwide.", [
+    "Accept PayPal payments when a form is submitted.",
+    "Offer an alternative to card payments.",
+    "Receive funds directly in your PayPal account.",
+  ]),
+  square: payments("Square", "Square is a payments platform for online and in-person sales.", [
+    "Use one Square account for online and in-person payments.",
+    "Receive funds directly in your Square account.",
+    "Accept card payments at submission.",
+  ]),
+  segment: analytics("Segment", "Segment is a customer data platform that collects data and routes it to other tools."),
+  posthog: analytics("PostHog", "PostHog is a product analytics platform with session replay and feature flags."),
+  mixpanel: analytics("Mixpanel", "Mixpanel is a product analytics platform."),
+  amplitude: analytics("Amplitude", "Amplitude is a product analytics platform."),
   meta_ads: {
-    about: "Meta Ads runs ads on Facebook and Instagram. Businesses pay to show ads to people based on their interests, location and more.",
-    permissions: ["Send conversions to Meta, like a form fill or an email click.", "Read your campaigns' numbers, and send a list you link as an audience."],
-    useCases: ["Tell Meta which ads brought in real leads, so it shows your ads to more people like them.", "Count form fills as conversions, not just clicks.", "Spend less to get each lead."],
+    about: "Meta Ads is the advertising platform for Facebook and Instagram.",
+    permissions: ["Send conversions to Meta, such as form submissions and email clicks.", "Read campaign performance, and sync a linked list as an audience."],
+    useCases: ["Report qualified leads to Meta to improve ad delivery.", "Track form submissions as conversions.", "Reduce cost per lead."],
   },
   google_ads: {
-    about: "Google Ads runs ads on Google Search, YouTube and across millions of websites. You pay when people click, and Google tries to show ads to people likely to buy.",
-    permissions: ["Send conversions to Google Ads, like a form fill or an email click.", "Read your campaigns' numbers, and send a list you link as a Customer Match audience."],
-    useCases: ["Tell Google which ads brought in real leads, so it bids smarter.", "Count form fills as conversions, not just clicks.", "See your true cost for each lead."],
+    about: "Google Ads is the advertising platform for Google Search, YouTube and partner websites.",
+    permissions: ["Send conversions to Google Ads, such as form submissions and email clicks.", "Read campaign performance, and sync a linked list as a Customer Match audience."],
+    useCases: ["Report qualified leads to Google to improve bidding.", "Track form submissions as conversions.", "Measure the cost of each lead."],
   },
   linkedin_ads: {
-    about: "LinkedIn Ads shows ads to people on LinkedIn by job title, company, industry and more. Businesses use it to reach the people who buy for their company.",
-    permissions: ["Read your ad accounts, campaigns and their numbers.", "Send a list you link to LinkedIn as a matched audience."],
-    useCases: ["See what each LinkedIn campaign spends and how many leads it brings.", "Show ads to people already on your email lists.", "Compare LinkedIn with Google and Meta on one page."],
+    about: "LinkedIn Ads is LinkedIn's advertising platform, with targeting by job title, company and industry.",
+    permissions: ["Read your ad accounts, campaigns and performance.", "Sync a linked list as a matched audience."],
+    useCases: ["Track spend and leads for every LinkedIn campaign.", "Advertise to contacts on your email lists.", "Compare LinkedIn with Google and Meta."],
   },
   zapier: {
-    about: "Zapier connects thousands of apps with automations called Zaps. Each Zap watches for something in one app and then does something in another, with no code.",
-    permissions: ["Start your Zaps when a form is filled."],
-    useCases: ["Send form fills to any of Zapier's thousands of apps.", "Build your own automations without code.", "Connect tools Claritia doesn't have yet."],
+    about: "Zapier connects applications with automated workflows called Zaps.",
+    permissions: ["Start your Zaps when a form is submitted."],
+    useCases: ["Send form submissions to thousands of applications.", "Build custom automations without code.", "Connect tools that Claritia doesn't support directly."],
   },
   make: {
-    about: "Make builds visual automations, called scenarios, that connect your apps. You drag steps onto a canvas to move data between tools, with no code.",
-    permissions: ["Start your scenarios when a form is filled."],
-    useCases: ["Send form fills to any app Make supports.", "Build step-by-step automations on a visual canvas.", "Connect tools Claritia doesn't have yet."],
+    about: "Make is a visual automation platform for connecting applications.",
+    permissions: ["Start your scenarios when a form is submitted."],
+    useCases: ["Send form submissions to any application Make supports.", "Build multi-step automations on a visual canvas.", "Connect tools that Claritia doesn't support directly."],
   },
 };
 

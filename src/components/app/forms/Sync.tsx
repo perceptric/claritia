@@ -70,7 +70,7 @@ function useTargets({ sb, ws, dests, sources, failed, formId }: Props) {
         kind: s.kind,
         logo: <BrandLogo domain={entryOf(s.kind)?.domain ?? ""} name={s.name} size={28} />,
         title: s.name,
-        sub: !d ? "Not sending leads" : d.paused ? "Paused" : n ? `${n} didn't sync this week` : `Synced ${(sent.data?.[d.id] ?? 0).toLocaleString("en-US")} this month`,
+        sub: !d ? "Lead sync off" : d.paused ? "Paused" : n ? `${n} failed to sync this week` : `Synced ${(sent.data?.[d.id] ?? 0).toLocaleString("en-US")} this month`,
         bad: !!n,
         on: !!d && !d.paused,
       };
@@ -212,7 +212,7 @@ export function SyncGroup(props: Props) {
       {offers.length ? (
         <div className={CARD}>
           <div className="flex flex-wrap items-center gap-[10px] border-b border-line px-[16px] py-[12px]">
-            <span className="flex-1 font-medium text-ink">Add a tool</span>
+            <span className="flex-1 font-medium text-ink">Add integration</span>
             <label className="flex h-[34px] w-[220px] max-w-full items-center gap-[8px] rounded-md bg-card px-[10px] shadow-input">
               <Ic n="search" className="shrink-0 text-muted" />
               <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search tools" aria-label="Search tools" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
@@ -224,7 +224,7 @@ export function SyncGroup(props: Props) {
             <div className="border-t border-line px-[16px] py-[10px]">
               <button type="button" className={GHOST_SM} onClick={() => setAll(true)}>
                 <Ic n="chev" s={12} />
-                {`Show all ${offers.length} tools`}
+                {`Show all ${offers.length} integrations`}
               </button>
             </div>
           ) : null}
@@ -265,9 +265,9 @@ function Start({ logo, name, kind = null, button, onClick, busy = false }: { log
       </div>
       {inRow ? (
         <ol className="flex list-decimal flex-col gap-[4px] pl-[18px] text-[13px] leading-[1.5] text-body">
-          <li>{button.startsWith("Connect") ? `Sign in to ${name} and let Claritia add things to it.` : `Press the button. ${name} is connected already.`}</li>
-          <li>Pick where each answer should go.</li>
-          <li>Send one test answer from your form and check that it arrived.</li>
+          <li>{button.startsWith("Connect") ? `Sign in to ${name} and authorize Claritia.` : `${name} is already connected. Select the button to continue.`}</li>
+          <li>Choose a destination for each field.</li>
+          <li>Submit a test response and confirm that it arrives.</li>
         </ol>
       ) : null}
       <GoButton onClick={onClick} disabled={busy}>
@@ -309,7 +309,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
   };
   const save = (body: object) => postJson(session, "/api/forms/destination", { workspaceId: ws.id, formId, ...body });
   const fails = useQuery(`form:${formId}:fails:${d?.id ?? ""}:${failed[d?.id ?? ""] ?? 0}`, async () => (d ? ((must(await sb.from("deliveries").select("id, error").eq("destination_id", d.id).eq("status", "failed").order("created_at", { ascending: false }).limit(200)) ?? []) as { id: string; error: string | null }[]) : []));
-  if (!d) return <Start logo={logo} name={source.name} kind={source.kind} button={`Send leads to ${source.name}`} busy={busy} onClick={() => void run(() => save({ kind: "source", sourceId: source.id, name: source.name }), `Leads go to ${source.name} now`)} />;
+  if (!d) return <Start logo={logo} name={source.name} kind={source.kind} button={`Send leads to ${source.name}`} busy={busy} onClick={() => void run(() => save({ kind: "source", sourceId: source.id, name: source.name }), `Lead sync to ${source.name} is on`)} />;
   const r: SyncRules = rulesOf(d.config) ?? BEFORE;
   const set = (patch: Partial<SyncRules>) => void run(() => save({ id: d.id, kind: "source", sourceId: d.source_id, name: d.name, rules: { ...r, ...patch } }));
   const list = fails.data ?? [];
@@ -327,13 +327,13 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
       {list.length ? (
         <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead failed to sync" : "leads failed to sync"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
-          <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.filter((x) => !x.error?.startsWith(DUPLICATE)).map((x) => x.id) })), "Sent again")}>
-            Send again
+          <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.filter((x) => !x.error?.startsWith(DUPLICATE)).map((x) => x.id) })), "Resent")}>
+            Resend
           </button>
           {dupes.length ? (
-            <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_create_anyway", { p_ids: dupes.map((x) => x.id) })), "Made anyway")}>
+            <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_create_anyway", { p_ids: dupes.map((x) => x.id) })), "Created")}>
               Create anyway
             </button>
           ) : null}
@@ -343,8 +343,8 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
       <div className={CARD}>
         {source.kind === "salesforce" ? (
           <div className={CROW}>
-            <RowText title="Make them as" />
-            <Seg label="Make them as" value={r.create} onChange={(v) => set({ create: v })} options={[{ value: "Contact", label: "Contacts" }, { value: "Lead", label: "Leads" }]} />
+            <RowText title="Create as" />
+            <Seg label="Create as" value={r.create} onChange={(v) => set({ create: v })} options={[{ value: "Contact", label: "Contacts" }, { value: "Lead", label: "Leads" }]} />
           </div>
         ) : null}
         <div className={CROW}>
@@ -353,12 +353,12 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
             label={`When the email is already in ${source.name}`}
             value={r.exists === "never" ? "skip" : "update"}
             onChange={(v) => set({ exists: v === "skip" ? "never" : r.exists === "never" ? "if_empty" : r.exists })}
-            options={[{ value: "update", label: "Update it" }, { value: "new", label: "Make a new one", disabled: true, title: `${source.name} keeps one contact per email` }, { value: "skip", label: "Leave it" }]}
+            options={[{ value: "update", label: "Update the record" }, { value: "new", label: "Create a new record", disabled: true, title: `${source.name} stores one contact per email address` }, { value: "skip", label: "Skip" }]}
           />
         </div>
         <div className={CROW}>
-          <RowText title="Owner" sub={r.assign === "claritia" ? `The person Routing picks. Records ${source.name} already owns keep their owner.` : `${source.name}'s own assignment rules decide`} />
-          <Seg label="Owner" value={r.assign} onChange={(v) => set({ assign: v, owner: v === "claritia" ? "keep" : r.owner })} options={[{ value: "claritia", label: "Routing's pick" }, { value: "crm", label: `${source.name} decides` }]} />
+          <RowText title="Owner" sub={r.assign === "claritia" ? `Assigned by Routing. Records already owned in ${source.name} keep their owner.` : `Assigned by ${source.name}'s assignment rules`} />
+          <Seg label="Owner" value={r.assign} onChange={(v) => set({ assign: v, owner: v === "claritia" ? "keep" : r.owner })} options={[{ value: "claritia", label: "Assigned by Routing" }, { value: "crm", label: `Assigned by ${source.name}` }]} />
         </div>
         <div className={CROW}>
           <RowText title="Send email consent" sub={`As ${source.name} subscription status`} />
@@ -369,7 +369,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
       <div className={CARD}>
         <div className={`${CROW} min-h-[44px]`}>
           <RowText title="Fields" />
-          <span className="text-[12px] text-muted">Change them on each question in Build</span>
+          <span className="text-[12px] text-muted">Edit field mapping on each question in Build</span>
         </div>
         <table className="w-full border-collapse border-t border-line text-[13px]">
           <thead>
@@ -407,17 +407,17 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
       </div>
       <div className={CARD}>
         <div className={CROW}>
-          <RowText title={d.paused ? `Send to ${source.name} again` : `Stop sending to ${source.name}`} sub="Leads keep going to Claritia" />
+          <RowText title={d.paused ? `Resend to ${source.name}` : `Stop sending to ${source.name}`} sub="Claritia keeps receiving leads" />
           <button
             type="button"
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop sending leads to ${source.name}`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
+              if (!d.paused && !(await askConfirm(`Stop sending leads to ${source.name}`, { body: "Claritia keeps receiving leads. You can turn sync back on at any time.", ok: "Turn off", danger: true }))) return;
               await quick(
                 (ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !d.paused } : x)),
                 async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })),
-                d.paused ? `Leads go to ${source.name} again` : `Stopped sending to ${source.name}`,
+                d.paused ? `Lead sync to ${source.name} resumed` : `Stopped sending to ${source.name}`,
               );
             }}
           >
@@ -482,7 +482,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
   const lists = useQuery(`tool_lists:${source.id}`, async () => {
     const res = await fetch(`/api/forms/tool-lists?workspaceId=${encodeURIComponent(ws.id)}&sourceId=${encodeURIComponent(source.id)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
     const j = (await res.json().catch(() => ({}))) as { lists?: { id: string; name: string }[]; error?: string };
-    if (!j.lists) throw new UserError(j.error ?? "Couldn't read the lists.");
+    if (!j.lists) throw new UserError(j.error ?? "The lists couldn't be loaded.");
     return j.lists;
   });
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -500,7 +500,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
       value={value}
       options={options}
       ariaLabel={word}
-      placeholder={lists.data ? `Pick a ${word.toLowerCase()}` : "Reading…"}
+      placeholder={lists.data ? `Select a ${word.toLowerCase()}` : "Reading…"}
       disabled={!lists.data || busy}
       className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
       onChange={(id) => onPick({ id, name: lists.data?.find((l) => l.id === id)?.name ?? id })}
@@ -521,7 +521,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
           </div>
         </div>
         <ErrorNote message={error || lists.error} onRetry={!error && lists.error ? lists.reload : undefined} />
-        <GoButton disabled={!pickNew || busy} onClick={() => void run(() => save({ list: pickNew }), `Leads join ${pickNew?.name ?? source.name} now`)}>
+        <GoButton disabled={!pickNew || busy} onClick={() => void run(() => save({ list: pickNew }), `Leads are now added to ${pickNew?.name ?? source.name}`)}>
           {busy ? <Spinner size={12} /> : null}
           {`Add leads to ${source.name}`}
         </GoButton>
@@ -549,10 +549,10 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
       {list.length ? (
         <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead failed to sync" : "leads failed to sync"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
-          <button type="button" className={GHOST_SM} disabled={busy || !pick.list} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Sent again")}>
-            Send again
+          <button type="button" className={GHOST_SM} disabled={busy || !pick.list} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Resent")}>
+            Resend
           </button>
         </div>
       ) : null}
@@ -560,7 +560,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
       <div className={CARD}>
         <div className={CROW}>
           <RowText title={word} />
-          {listPicker(pick.list?.id ?? "", (l) => void run(() => save({ id: d.id, list: l }), `Leads join ${l.name} now`))}
+          {listPicker(pick.list?.id ?? "", (l) => void run(() => save({ id: d.id, list: l }), `Leads are now added to ${l.name}`))}
         </div>
         {entry?.tags ? (
           <div className={CROW}>
@@ -596,19 +596,19 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
         ) : null}
         <div className={CROW}>
           <RowText title="Subscribe" />
-          <Seg label="Subscribe" value={r.consent ? "consent" : "all"} onChange={(v) => void run(() => save({ id: d.id, rules: { ...r, consent: v === "consent" } }))} options={[{ value: "consent", label: "Who ticked consent" }, { value: "all", label: "Everyone" }]} />
+          <Seg label="Subscribe" value={r.consent ? "consent" : "all"} onChange={(v) => void run(() => save({ id: d.id, rules: { ...r, consent: v === "consent" } }))} options={[{ value: "consent", label: "With consent only" }, { value: "all", label: "Everyone" }]} />
         </div>
       </div>
       <div className={CARD}>
         <div className={CROW}>
-          <RowText title={d.paused ? `Send to ${source.name} again` : `Stop sending to ${source.name}`} />
+          <RowText title={d.paused ? `Resend to ${source.name}` : `Stop sending to ${source.name}`} />
           <button
             type="button"
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop adding leads to ${source.name}`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
-              await run(async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })), d.paused ? `Leads go to ${source.name} again` : `Stopped sending to ${source.name}`);
+              if (!d.paused && !(await askConfirm(`Stop adding leads to ${source.name}`, { body: "Claritia keeps receiving leads. You can turn sync back on at any time.", ok: "Turn off", danger: true }))) return;
+              await run(async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })), d.paused ? `Lead sync to ${source.name} resumed` : `Stopped sending to ${source.name}`);
             }}
           >
             {d.paused ? "Turn on" : "Turn off"}
@@ -633,7 +633,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
   const templates = useQuery(byLink ? null : `tool_targets:${source.id}`, async () => {
     const res = await fetch(`/api/forms/tool-targets?workspaceId=${encodeURIComponent(ws.id)}&sourceId=${encodeURIComponent(source.id)}`, { headers });
     const j = (await res.json().catch(() => ({}))) as { targets?: Target[]; error?: string };
-    if (!j.targets) throw new UserError(j.error ?? "Couldn't read the templates.");
+    if (!j.targets) throw new UserError(j.error ?? "The templates couldn't be loaded.");
     return j.targets;
   });
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -653,7 +653,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
       const t = (await postJson<{ target: Target }>(session, "/api/forms/tool-targets", { workspaceId: ws.id, sourceId: source.id, action: "link", link: l })).target;
       await save(t);
       setLink("");
-    }, "Each fill makes a doc from that template now");
+    }, "A document is now created for each submission");
   };
   return (
     <>
@@ -694,21 +694,21 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
               value={target?.id ?? ""}
               options={[...(templates.data ?? []), ...(target && !templates.data?.some((t) => t.id === target.id) ? [target] : [])].map((t) => ({ value: t.id, label: t.name }))}
               ariaLabel="Template"
-              placeholder={templates.data ? "Pick a template" : "Reading…"}
+              placeholder={templates.data ? "Choose a template" : "Reading…"}
               disabled={!templates.data || busy}
               className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
               onChange={(id) => {
                 const t = templates.data?.find((x) => x.id === id);
-                if (t) void run(() => save(t), `Each fill gets ${t.name} now`);
+                if (t) void run(() => save(t), `${t.name} is now created for each submission`);
               }}
             />
           </div>
         )}
         {d ? (
           <div className={CROW}>
-            <RowText title="A document for each fill" sub={week ? `${week} didn't go this week` : undefined} tone={week ? "bad" : undefined} />
+            <RowText title="Document per submission" sub={week ? `${week} failed this week` : undefined} tone={week ? "bad" : undefined} />
             <Tg
-              label="A document for each fill"
+              label="Document per submission"
               on={!d.paused}
               onChange={(on) => {
                 patchDests?.((ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !on } : x)));
@@ -732,7 +732,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop making documents in ${source.name}`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop creating documents in ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -762,7 +762,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
   const folders = useQuery(listable ? `tool_targets:${source.id}` : null, async () => {
     const res = await fetch(`/api/forms/tool-targets?workspaceId=${encodeURIComponent(ws.id)}&sourceId=${encodeURIComponent(source.id)}`, { headers });
     const j = (await res.json().catch(() => ({}))) as { targets?: Target[]; error?: string };
-    if (!j.targets) throw new UserError(j.error ?? "Couldn't read the folders.");
+    if (!j.targets) throw new UserError(j.error ?? "The folders couldn't be loaded.");
     return j.targets;
   });
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -777,7 +777,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
     void run(async () => {
       const r = await postJson<{ target: Target }>(session, "/api/forms/tool-targets", { workspaceId: ws.id, sourceId: source.id, action: "folder", name: `${form.title?.trim() || "Form"} uploads` });
       await save(r.target);
-    }, "Files go to the new folder now");
+    }, "Files are now saved to the new folder");
   const target = d ? targetOf(d.config) : null;
   const week = d ? (failed[d.id] ?? 0) : 0;
   return (
@@ -798,12 +798,12 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
                   value={target?.id ?? ""}
                   options={[...(folders.data ?? []), ...(target && !folders.data?.some((t) => t.id === target.id) ? [target] : [])].map((t) => ({ value: t.id, label: t.name }))}
                   ariaLabel="Folder"
-                  placeholder={folders.data ? "Pick a folder" : "Reading…"}
+                  placeholder={folders.data ? "Select a folder" : "Reading…"}
                   disabled={!folders.data || busy}
                   className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
                   onChange={(id) => {
                     const t = folders.data?.find((x) => x.id === id);
-                    if (t) void run(() => save(t), `Files go to ${t.name} now`);
+                    if (t) void run(() => save(t), `Files are now saved to ${t.name}`);
                   }}
                 />
               ) : null}
@@ -815,9 +815,9 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
         ) : null}
         {d && (target || s3) ? (
           <div className={CROW}>
-            <RowText title="Copy each fill's files" sub={week ? `${week} didn't copy this week` : undefined} tone={week ? "bad" : undefined} />
+            <RowText title="Copy uploaded files" sub={week ? `${week} failed to copy this week` : undefined} tone={week ? "bad" : undefined} />
             <Tg
-              label="Copy each fill's files"
+              label="Copy uploaded files"
               on={!d.paused}
               onChange={(on) => {
                 patchDests?.((ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !on } : x)));
@@ -836,7 +836,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
         ) : null}
       </div>
       {s3 && !d ? (
-        <GoButton disabled={busy} onClick={() => void run(() => save(), `Files go to ${source.name} now`)}>
+        <GoButton disabled={busy} onClick={() => void run(() => save(), `Files are now saved to ${source.name}`)}>
           {busy ? <Spinner size={12} /> : null}
           {`Copy files to ${source.name}`}
         </GoButton>
@@ -885,9 +885,9 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
       {d ? (
         <div className={CARD}>
           <div className={CROW}>
-            <RowText title="Form Submitted event on each fill" sub={week ? `${week} didn't go this week` : undefined} tone={week ? "bad" : undefined} />
+            <RowText title="Form Submitted event per submission" sub={week ? `${week} failed this week` : undefined} tone={week ? "bad" : undefined} />
             <Tg
-              label="Form Submitted event on each fill"
+              label="Form Submitted event per submission"
               on={!d.paused}
               onChange={(on) => {
                 patchDests?.((ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !on } : x)));
@@ -907,10 +907,10 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
       ) : (
         <GoButton
           disabled={busy}
-          onClick={() => void run(() => postJson(session, "/api/forms/destination", { workspaceId: ws.id, formId, kind: "source", sourceId: source.id, name: source.name }), `Fills go to ${source.name} now`)}
+          onClick={() => void run(() => postJson(session, "/api/forms/destination", { workspaceId: ws.id, formId, kind: "source", sourceId: source.id, name: source.name }), `Submissions are now sent to ${source.name}`)}
         >
           {busy ? <Spinner size={12} /> : null}
-          {`Send fills to ${source.name}`}
+          {`Send submissions to ${source.name}`}
         </GoButton>
       )}
       {d ? (
@@ -919,7 +919,7 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop sending fills to ${source.name}`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop sending submissions to ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -941,7 +941,7 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
   const channels = useQuery(pick ? `tool_targets:${source.id}` : null, async () => {
     const res = await fetch(`/api/forms/tool-targets?workspaceId=${encodeURIComponent(ws.id)}&sourceId=${encodeURIComponent(source.id)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
     const j = (await res.json().catch(() => ({}))) as { targets?: Target[]; error?: string };
-    if (!j.targets) throw new UserError(j.error ?? "Couldn't read the channels.");
+    if (!j.targets) throw new UserError(j.error ?? "The channels couldn't be loaded.");
     return j.targets;
   });
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -970,21 +970,21 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
               value={target?.id ?? ""}
               options={[...(channels.data ?? []), ...(target && !channels.data?.some((t) => t.id === target.id) ? [target] : [])].map((t) => ({ value: t.id, label: t.name }))}
               ariaLabel="Channel"
-              placeholder={channels.data ? "Pick a channel" : "Reading…"}
+              placeholder={channels.data ? "Select a channel" : "Reading…"}
               disabled={!channels.data || busy}
               className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
               onChange={(id) => {
                 const t = channels.data?.find((x) => x.id === id);
-                if (t) void run(() => save(t), `Alerts go to ${t.name} now`);
+                if (t) void run(() => save(t), `Notifications are now sent to ${t.name}`);
               }}
             />
           </div>
         ) : null}
         {d ? (
           <div className={CROW}>
-            <RowText title="Alert on each fill" sub={week ? `${week} didn't go this week` : undefined} tone={week ? "bad" : undefined} />
+            <RowText title="Notification per submission" sub={week ? `${week} failed this week` : undefined} tone={week ? "bad" : undefined} />
             <Tg
-              label="Alert on each fill"
+              label="Notification per submission"
               on={!d.paused}
               onChange={(on) => {
                 patchDests?.((ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !on } : x)));
@@ -1003,9 +1003,9 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
         ) : null}
       </div>
       {!d && !pick ? (
-        <GoButton disabled={busy} onClick={() => void run(() => save(), `Alerts go to ${source.name} now`)}>
+        <GoButton disabled={busy} onClick={() => void run(() => save(), `Notifications are now sent to ${source.name}`)}>
           {busy ? <Spinner size={12} /> : null}
-          {`Alert ${source.name} on each fill`}
+          {`Notify ${source.name} on each submission`}
         </GoButton>
       ) : null}
       {d ? (
@@ -1014,7 +1014,7 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop alerts in ${source.name}`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop notifications in ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -1059,7 +1059,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
   const sql = source.kind === "postgres" || source.kind === "mysql";
   const word = TARGET_WORD[source.kind] ?? "Table";
   // A work tool makes an item per fill; the sheets and databases a row.
-  const goes = entryOf(source.kind)?.work ? "Fills go" : "Rows go";
+  const goes = entryOf(source.kind)?.work ? "Destination" : "Destination";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
@@ -1073,7 +1073,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
   const targets = useQuery(google || sql ? null : `tool_targets:${source.id}`, async () => {
     const res = await fetch(`/api/forms/tool-targets?workspaceId=${encodeURIComponent(ws.id)}&sourceId=${encodeURIComponent(source.id)}`, { headers });
     const j = (await res.json().catch(() => ({}))) as { targets?: Target[]; error?: string };
-    if (!j.targets) throw new UserError(j.error ?? `Couldn't read the ${word.toLowerCase()}s.`);
+    if (!j.targets) throw new UserError(j.error ?? `The ${word.toLowerCase()}s couldn't be loaded.`);
     return j.targets;
   });
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -1085,18 +1085,18 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
   };
   const save = (target: Target) => postJson(session, "/api/forms/destination", { workspaceId: ws.id, formId, kind: "source", sourceId: source.id, name: source.name, ...(d ? { id: d.id } : {}), target });
   const sheet = async (body: object) => (await postJson<{ target: Target }>(session, "/api/forms/tool-targets", { workspaceId: ws.id, sourceId: source.id, ...body })).target;
-  const makeNew = () => void run(async () => save(await sheet({ action: "create", name: form.title?.trim() || "Form fills" })), "Rows go to the new sheet now");
+  const makeNew = () => void run(async () => save(await sheet({ action: "create", name: form.title?.trim() || "Form submissions" })), "Rows are now added to the new sheet");
   const takeLink = () => {
     const l = link.trim();
     if (!l) return;
     void run(async () => {
       await save(await sheet({ action: "link", link: l }));
       setLink("");
-    }, `Rows go to that ${thing} now`);
+    }, `Rows are now added to that ${thing}`);
   };
   const takeTable = () => {
     const t = table.trim();
-    if (t) void run(() => sheet({ action: "table", name: t }).then(save), `Rows go to ${t} now`);
+    if (t) void run(() => sheet({ action: "table", name: t }).then(save), `Rows are now added to ${t}`);
   };
   const fails = useQuery(`form:${formId}:fails:${d?.id ?? ""}:${failed[d?.id ?? ""] ?? 0}`, async () => (d ? ((must(await sb.from("deliveries").select("id, error").eq("destination_id", d.id).eq("status", "failed").order("created_at", { ascending: false }).limit(200)) ?? []) as { id: string; error: string | null }[]) : []));
   const target = d ? targetOf(d.config) : null;
@@ -1105,7 +1105,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
       value={target?.id ?? ""}
       options={[...(targets.data ?? []), ...(target && !targets.data?.some((t) => t.id === target.id) ? [target] : [])].map((t) => ({ value: t.id, label: t.name }))}
       ariaLabel={word}
-      placeholder={targets.data ? `Pick a ${word.toLowerCase()}` : "Reading…"}
+      placeholder={targets.data ? `Select a ${word.toLowerCase()}` : "Reading…"}
       disabled={!targets.data || busy}
       className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
       onChange={(id) => {
@@ -1116,7 +1116,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
   );
   const linkRow = (
     <div className={CROW}>
-      <RowText title={target ? `Use another ${thing}` : xl ? "Or paste its link" : "Use a sheet I have"} />
+      <RowText title={target ? `Use another ${thing}` : xl ? "Paste a link" : "Use an existing sheet"} />
       <div className="flex min-w-0 flex-1 items-center justify-end gap-[6px] max-[860px]:basis-full">
         <input
           value={link}
@@ -1209,10 +1209,10 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
       {list.length ? (
         <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "fill didn't" : "fills didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "submission failed to sync" : "submissions failed to sync"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
-          <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Sent again")}>
-            Send again
+          <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Resent")}>
+            Resend
           </button>
         </div>
       ) : null}
@@ -1258,7 +1258,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
           <>
             {linkRow}
             <div className={CROW}>
-              <RowText title="Start a new sheet" />
+              <RowText title="Create a new sheet" />
               <button type="button" className={GHOST_SM} disabled={busy} onClick={makeNew}>
                 New sheet
               </button>
@@ -1268,13 +1268,13 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
       </div>
       <div className={CARD}>
         <div className={CROW}>
-          <RowText title={d.paused ? `Send to ${source.name} again` : `Stop sending to ${source.name}`} />
+          <RowText title={d.paused ? `Resend to ${source.name}` : `Stop sending to ${source.name}`} />
           <button
             type="button"
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop sending fills to ${source.name}`, { body: "Fills stay in Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
+              if (!d.paused && !(await askConfirm(`Stop sending submissions to ${source.name}`, { body: "Submissions stay in Claritia. You can turn this back on at any time.", ok: "Turn off", danger: true }))) return;
               await run(async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })), d.paused ? `${goes} to ${source.name} again` : `Stopped sending to ${source.name}`);
             }}
           >
@@ -1319,7 +1319,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
         name = new URL(url).hostname || name;
       } catch {}
       const r = await postJson<{ secret?: string }>(session, "/api/forms/destination", { workspaceId: ws.id, formId, kind: "webhook", name, url });
-      if (r.secret) await tell("Signing secret", `Shown once. It signs the x-claritia-signature header.\n\n${r.secret}`);
+      if (r.secret) await tell("Signing secret", `Shown once. Used to sign the x-claritia-signature header. ${r.secret}`);
     });
   };
   return (
@@ -1329,7 +1329,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
       <div className={CARD}>
         {hooks.map((h) => (
           <div key={h.id} className={CROW}>
-            <RowText title={h.name} sub={h.paused ? "Paused" : "Signed, retried, the same body every try"} />
+            <RowText title={h.name} sub={h.paused ? "Paused" : "Signed, with automatic retries and a consistent payload"} />
             <button type="button" className={GHOST_SM} onClick={() => void quick((ds) => ds.map((x) => (x.id === h.id ? { ...x, paused: !h.paused } : x)), async () => must(await sb.rpc("form_destination_pause", { p_id: h.id, p_paused: !h.paused })))}>
               {h.paused ? "Turn on" : "Pause"}
             </button>
@@ -1347,7 +1347,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
           </div>
         ))}
         <div className={CROW}>
-          <RowText title="Add a webhook" sub="Signed, retried, the same body every try" />
+          <RowText title="Add a webhook" sub="Signed, with automatic retries and a consistent payload" />
           <button type="button" className={GHOST_SM} onClick={() => void add()}>
             Add
           </button>

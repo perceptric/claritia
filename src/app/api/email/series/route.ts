@@ -18,16 +18,16 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const text = await request.text();
-  if (text.length > 200_000) return bad("That's too big.", 413);
+  if (text.length > 200_000) return bad("This request is too large.", 413);
   const b = (JSON.parse(text || "{}") ?? {}) as { workspaceId?: unknown; step?: unknown; message?: unknown; group?: unknown; history?: unknown; items?: unknown; index?: unknown; kitId?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const message = typeof b.message === "string" ? b.message.trim().slice(0, 4000) : "";
-  if (!message) return bad("Say what to write.");
+  if (!message) return bad("Describe the content.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const model = claudeChat();
-  if (!model) return bad("The AI isn't set up on the server (ANTHROPIC_API_KEY).", 503);
+  if (!model) return bad("The AI isn't configured on the server (ANTHROPIC_API_KEY).", 503);
   const rpc = (fn: string, args: Record<string, unknown>) => db.rpc(fn, args);
   const history = (Array.isArray(b.history) ? b.history : [])
     .filter((h): h is { role: "user" | "assistant"; text: string } => !!h && (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     if (b.step === "build") {
       const items: PlanItem[] = readPlan({ emails: b.items });
       const index = typeof b.index === "number" && Number.isInteger(b.index) ? b.index : -1;
-      if (!items[index]) return bad("Pick an email of the plan.");
+      if (!items[index]) return bad("Select an email of the plan.");
       const kitId = typeof b.kitId === "string" && isUuid(b.kitId) ? b.kitId : undefined;
       const doc = seriesStartDoc(index, kitId);
       const parts = await emailChatParts(db, ws, doc);

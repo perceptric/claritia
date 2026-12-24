@@ -45,11 +45,11 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="mr-1 text-[13px] font-medium text-muted">Fills from</span>
+        <span className="mr-1 text-[13px] font-medium text-muted">Submissions from</span>
         {on.map((f) => (
           <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-card py-0.5 pr-1 pl-3 text-[13px] font-medium text-ink shadow-chip">
             <span className="min-w-0 break-words">{f.name}</span>
-            <IconButton label={`Stop adding fills of ${f.name}`} onClick={() => void set(f.id, false)} className="size-5">
+            <IconButton label={`Stop adding submissions from ${f.name}`} onClick={() => void set(f.id, false)} className="size-5">
               <X size={11} />
             </IconButton>
           </span>
@@ -149,8 +149,8 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-light px-4 py-2.5">
                 <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name || "Pasted"}</span>
                 <span className="text-muted">{r.list_name}</span>
-                {r.held ? <Badge tone="amber">{n(r.held)} waiting for an owner</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
-                {left ? <span className="text-[13px] text-muted">{n(left)} left out</span> : null}
+                {r.held ? <Badge tone="amber">{n(r.held)} awaiting owner approval</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
+                {left ? <span className="text-[13px] text-muted">{n(left)} excluded</span> : null}
                 {r.shared ? <span className="text-[13px] text-muted">{n(r.shared)} shared {r.shared === 1 ? "inbox" : "inboxes"}</span> : null}
                 <span className="ml-auto text-[13px] text-muted">{timeAgo(r.created_at)}</span>
               </li>

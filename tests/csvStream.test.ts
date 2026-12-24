@@ -33,7 +33,7 @@ test("the delimiter comes from the header line, even when that line arrives in p
   assert.deepEqual(streamed("email\nx@y.com", []), [["email"], ["x@y.com"]]);
 });
 
-test("a person from a row follows the picked fields", () => {
+test("a person from a row follows the selected fields", () => {
   const p = personFrom(["Email", "Name", "Plan"], ["email", "full_name", "custom"], ["ana@acme.com", "Ana Maria Lopez", "Pro"]);
   assert.deepEqual(p, { email: "ana@acme.com", first_name: "Ana", last_name: "Maria Lopez", fields: { plan: "Pro" } });
 });

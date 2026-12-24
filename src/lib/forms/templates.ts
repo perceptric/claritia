@@ -13,7 +13,7 @@ const base = (fields: Field[], o: Partial<Form> = {}): Form => ({
   submit: { label: "Submit" },
   consent: { mode: "by_region", label: DEFAULT_CONSENT },
   spam: { minSeconds: 2, turnstile: false },
-  after: { end: { kind: "message", title: "Thanks, we got it.", text: "We'll be in touch soon." } },
+  after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We'll be in touch soon." } },
   ...o,
 });
 
@@ -179,7 +179,7 @@ export const TEMPLATES: Template[] = [
           f({ key: "email", type: "email", label: "Work email", required: true, check: "work_email" }),
           f({ key: "name", type: "text", label: "Full name", required: true, width: "half" }),
           f({ key: "company", type: "text", label: "Company", required: true, width: "half" }),
-          f({ key: "q.need", type: "textarea", label: "What do you need?", required: true }),
+          f({ key: "q.need", type: "textarea", label: "How we can help", required: true }),
           seats,
           plan,
           f({ key: "q.estimate", type: "calc", label: "Estimated price a month", required: false, calc: { formula: `{${seats.id}} * {${plan.id}}`, format: "money", currency: "USD", decimals: 0 } }),

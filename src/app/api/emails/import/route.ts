@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   // An owner answers an import that waits.
   if (typeof b.importId === "string") {
-    if (role !== "owner") return bad("Only an owner can add these people.", 403);
+    if (role !== "owner") return bad("Only a workspace owner can add these contacts.", 403);
     if (!isUuid(b.importId) || (b.action !== "add" && b.action !== "discard")) return bad("Import not found.", 404);
     const held = await db.from("contact_imports").select("id, list_id, people, file_name").eq("id", b.importId).eq("workspace_id", ws).maybeSingle();
     if (held.error) return fail(held.error, 500);
@@ -86,18 +86,18 @@ export async function POST(request: Request) {
   if (!list && !one) return bad("List not found.", 404);
   const fileName = typeof b.fileName === "string" ? b.fileName.trim().slice(0, 200) : "";
   const given = Array.isArray(b.rows) ? (b.rows as Given[]) : null;
-  if (given && given.length > MAX) return bad("Import up to 5,000 people at a time.");
+  if (given && given.length > MAX) return bad("Import up to 5,000 contacts at a time.");
   const cleaned = given ? cleanPeople(given.filter((g) => g && typeof g === "object")) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
   const { skipped, disposable, role: shared, fixed } = cleaned;
   // Domains that can't take mail are left out like throwaway ones (docs/optimize-plan.md O2); DNS trouble keeps them.
   const { rows, dead } = await dropDeadDomains((fn, args) => db.rpc(fn, args), cleaned.rows);
-  if (!rows.length) return bad(disposable ? "Those are all throwaway addresses." : dead ? "None of those domains take email." : given ? "No emails in that column. Check which column holds the email." : "Add one email a line.");
-  if (rows.length > MAX) return bad("Import up to 5,000 people at a time.");
+  if (!rows.length) return bad(disposable ? "All of these addresses are disposable." : dead ? "None of these domains accept email." : given ? "No emails in that column. Check which column holds the email." : "Enter one email per line.");
+  if (rows.length > MAX) return bad("Import up to 5,000 contacts at a time.");
   const owns = list ? await db.from("lists").select("id, name").eq("id", list).eq("workspace_id", ws).maybeSingle() : null;
   if (list && !owns?.data) return bad("List not found.", 404);
   const listName = (owns?.data as { name: string } | undefined)?.name ?? "";
   const consent = b.consent === true;
-  if (!list && !consent && role !== "owner") return bad("Tick that they agreed to get email, or ask an owner to add them.", 403);
+  if (!list && !consent && role !== "owner") return bad("Confirm that these contacts consented to email, or ask a workspace owner to add them.", 403);
   const rowsIn = given?.length ?? rows.length + skipped + disposable + dead;
   if (!consent && role !== "owner") {
     const { error } = await db.from("contact_imports").insert({ workspace_id: ws, list_id: list, people: rows, file_name: fileName, created_by: auth.user.id });

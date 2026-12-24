@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
     if (b.action === "connect") {
       const route = readRoute(b.route);
-      if (!route) return bad("Pick how Tia adds it.");
+      if (!route) return bad("Select how Tia adds it.");
       return Response.json({ url: await connectUrl(route, c.ws) });
     }
 
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     const site = cleanDomain(b.site);
     if (b.action === "look") {
       if (slow("look", LOOKS_A_MINUTE))
-        return bad("Too many tries. Wait a minute.", TOO_MANY);
+        return bad("Too many attempts. Wait a minute.", TOO_MANY);
       const [known, connected] = await Promise.all([
         knownSite(c.db, c.ws, site),
         connections(c.db, c.ws),
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       return Response.json({ key: await siteKey(c.db, c.ws, site) });
     if (b.action === "check") {
       if (slow("look", LOOKS_A_MINUTE))
-        return bad("Too many tries. Wait a minute.", TOO_MANY);
+        return bad("Too many attempts. Wait a minute.", TOO_MANY);
       const known = await knownSite(c.db, c.ws, site);
       if (!known) return Response.json({ found: false });
       if (known.seen) return Response.json({ found: true });
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
       const to = devAddress(b.email);
       if (!to) return bad("Enter a valid email.");
       if (slow("send", SENDS_A_MINUTE))
-        return bad("Too many tries. Wait a minute.", TOO_MANY);
+        return bad("Too many attempts. Wait a minute.", TOO_MANY);
       const ws = await c.db
         .from("workspaces")
         .select("name")
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
         "Your team";
       const mail = developerMail({
         team,
-        from: c.auth.user.email ?? "A teammate",
+        from: c.auth.user.email ?? "A team member",
         site,
         key,
         platform: readBuilt(b.platform),
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       });
       if (err) {
         console.error("[visitors/install] email not sent:", err);
-        return bad("The email didn't send. Try again in a moment.", 503);
+        return bad("The email couldn't be sent. Try again in a moment.", 503);
       }
       await audit("visitors.developer", {
         site,
@@ -167,16 +167,16 @@ export async function POST(request: Request) {
     }
 
     const route = readRoute(b.route);
-    if (!route) return bad("Pick how Tia adds it.");
+    if (!route) return bad("Select how Tia adds it.");
     const repo = typeof b.repo === "string" ? b.repo : null;
     if (b.action === "plan") {
       if (slow("look", LOOKS_A_MINUTE))
-        return bad("Too many tries. Wait a minute.", TOO_MANY);
+        return bad("Too many attempts. Wait a minute.", TOO_MANY);
       return Response.json({ plan: await plan(c.db, c.ws, route, site, key, repo) });
     }
     if (b.action === "run") {
       if (slow("run", RUNS_A_MINUTE))
-        return bad("Too many tries. Wait a minute.", TOO_MANY);
+        return bad("Too many attempts. Wait a minute.", TOO_MANY);
       const done = await run(c.db, c.ws, route, site, key, repo);
       await audit("visitors.install", {
         site,

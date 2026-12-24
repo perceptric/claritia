@@ -20,18 +20,18 @@ export type Line = {
 
 const TITLES: Record<StepResult["step"], string> = {
   sla: "Follow-up time",
-  spam: "Filter out junk",
+  spam: "Spam filter",
   check: "Checks",
   account: "Same company, same owner",
   keep: "Keep their owner",
   owners: "Existing owner",
-  rules: "Who gets which leads",
+  rules: "Assignment rules",
   queue: "Team",
   fallback: "Fallback",
-  backup: "If nobody can receive it",
-  hand: "By hand",
+  backup: "If no one is available",
+  hand: "Manual",
 };
-const METHOD_WORDS: Record<Method, string> = { rr: "take turns", weighted: "some get more", load: "fewest meetings first" };
+const METHOD_WORDS: Record<Method, string> = { rr: "round robin", weighted: "weighted", load: "fewest meetings first" };
 
 export function dateWords(ms: number, tz = "UTC", now = Date.now()): string {
   const days = (ms - now) / 86_400_000;
@@ -58,15 +58,15 @@ export function whyWords(why: Why | "none", until?: number | null, rep?: { capDa
     case "hours":
       return "is outside their working hours";
     case "out_of_scope":
-      return "isn't someone this policy assigns to";
+      return "isn't a recipient in this policy";
     case "passed":
-      return "already let this lead wait";
+      return "already exceeded the response time for this lead";
     default:
-      return "can't take it";
+      return "isn't available";
   }
 }
 
-const ACTION_WORDS = { keep: "Kept anyway.", backup: "Backup:", route: "Routed on." } as const;
+const ACTION_WORDS = { keep: "Owner kept.", backup: "Backup:", route: "Routed on." } as const;
 
 export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territories?: Territory[] } = {}): Line[] {
   const user = (id: string): Part => ({ text: f.reps[id]?.name || "Someone", kind: "user", id });
@@ -76,7 +76,7 @@ export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territo
     const title = TITLES[s.step];
     switch (s.step) {
       case "sla":
-        return { step: s.step, mark: "miss", title, parts: [user(s.user), ` didn't act within ${minutesWords(s.minutes)}. Passed on.`] };
+        return { step: s.step, mark: "miss", title, parts: [user(s.user), ` didn't respond within ${minutesWords(s.minutes)}. Reassigned.`] };
       case "spam": {
         if (s.off) return { step: s.step, mark: "skip", title, parts: ["Off."] };
         if (s.allowed) return { step: s.step, mark: "ok", title, parts: ["On the allow list."] };
@@ -91,27 +91,27 @@ export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territo
         const co: Part = { text: s.company?.name ?? "The company", kind: "company", id: s.company?.id ?? "" };
         const dom = s.company?.domain ? ` (${s.company.domain})` : "";
         if (s.miss === "no_owner") return { step: s.step, mark: "skip", title, parts: [co, `${dom} has no owner.`] };
-        if (s.miss === "unmapped") return { step: s.step, mark: "skip", title, parts: [co, `${dom} is owned in the CRM by someone not linked to a teammate.`] };
+        if (s.miss === "unmapped") return { step: s.step, mark: "skip", title, parts: [co, `${dom} is owned in the CRM by a user not linked to a team member.`] };
         const via = s.via === "opp" ? [`'s open opportunity${s.opp ? ` "${s.opp}"` : ""} is owned by `] : [`${dom} is owned by `];
         const parts: Part[] = [co, ...via, user(s.owner!), "."];
         if (s.unavailable) {
           parts.push(" ", user(s.unavailable.user), ` ${whyWords(s.unavailable.why, s.unavailable.until, f.reps[s.unavailable.user], f.now)}.`);
           if (s.action) parts.push(` ${ACTION_WORDS[s.action]}`);
           if (s.backup) parts.push(" ", user(s.backup), ".");
-          else if (s.action === "backup") parts.push(" No backup can take it. Routed on.");
+          else if (s.action === "backup") parts.push(" No backup is available. Routing continued.");
         }
         return { step: s.step, mark: s.ok ? "ok" : "miss", title, parts };
       }
       case "keep": {
         if (s.off) return { step: s.step, mark: "skip", title, parts: ["Off."] };
         if (s.miss === "no_owner") return { step: s.step, mark: "skip", title, parts: [`${f.lead.name || "The lead"} had no owner.`] };
-        if (s.miss === "unmapped") return { step: s.step, mark: "skip", title, parts: ["The CRM owner isn't linked to a teammate."] };
+        if (s.miss === "unmapped") return { step: s.step, mark: "skip", title, parts: ["The CRM owner isn't linked to a team member."] };
         const parts: Part[] = [`${f.lead.name || "The lead"} is owned by `, user(s.owner!), "."];
         if (s.unavailable) {
           parts.push(" ", user(s.unavailable.user), ` ${whyWords(s.unavailable.why, s.unavailable.until, f.reps[s.unavailable.user], f.now)}.`);
           if (s.action) parts.push(` ${ACTION_WORDS[s.action]}`);
           if (s.backup) parts.push(" ", user(s.backup), ".");
-          else if (s.action === "backup") parts.push(" No backup can take it. Routed on.");
+          else if (s.action === "backup") parts.push(" No backup is available. Routing continued.");
         }
         return { step: s.step, mark: s.ok ? "ok" : "miss", title, parts };
       }
@@ -136,8 +136,8 @@ export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territo
         const q: Part = { text: s.queue.name, kind: "queue", id: s.queue.id };
         const unit = s.queue.method === "load" ? "meetings this week" : `of the last ${s.window}`;
         const more = s.others.map((x): Part[] => [user(x.user), x.why ? ` ${whyWords(x.why, x.until, f.reps[x.user], f.now)}.` : s.queue.method === "load" ? ` has ${x.n} meetings this week.` : ` had ${x.n}.`]);
-        if (!s.picked) return { step: s.step, mark: "miss", title, parts: [q, `, ${METHOD_WORDS[s.queue.method]}. No one can take it.`], ...(more.length ? { more } : {}) };
-        const had = s.queue.method === "load" ? ` has ${s.pickedN ?? 0} ${unit}.` : s.window === 0 ? " takes the queue's first lead." : ` had ${s.pickedN ?? 0} ${unit}.`;
+        if (!s.picked) return { step: s.step, mark: "miss", title, parts: [q, `, ${METHOD_WORDS[s.queue.method]}. No one is available.`], ...(more.length ? { more } : {}) };
+        const had = s.queue.method === "load" ? ` has ${s.pickedN ?? 0} ${unit}.` : s.window === 0 ? " receives the team's first lead." : ` had ${s.pickedN ?? 0} ${unit}.`;
         return { step: s.step, mark: "ok", title, parts: [q, `, ${METHOD_WORDS[s.queue.method]}. `, user(s.picked), had], ...(more.length ? { more } : {}) };
       }
       case "check":
@@ -145,7 +145,7 @@ export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territo
           step: s.step,
           mark: "miss",
           title,
-          parts: [s.reason === "multiple_companies" ? `${s.count ?? "Several"} companies could be this lead's. Held for review.` : `A form answer doesn't fit its mapping${s.field ? ` (${s.field})` : ""}. Held for review.`],
+          parts: [s.reason === "multiple_companies" ? `${s.count ?? "Several"} companies could be this lead's. Held for review.` : `A form answer doesn't match its field mapping${s.field ? ` (${s.field})` : ""}. Held for review.`],
         };
       case "owners": {
         if (s.off) return { step: s.step, mark: "skip", title, parts: ["Off."] };
@@ -154,27 +154,27 @@ export function explain(d: Decision, f: Facts, o: { fields?: FieldDef[]; territo
           .filter((c) => !c.picked)
           .map((c): Part[] =>
             !c.user
-              ? [`${kindWords(c.kind)} ${c.miss === "no_company" ? "isn't known" : c.miss === "unmapped" ? "is owned by someone not linked to a teammate" : "has no owner"}.`]
+              ? [`${kindWords(c.kind)} ${c.miss === "no_company" ? "isn't known" : c.miss === "unmapped" ? "is owned by a user not linked to a team member" : "has no owner"}.`]
               : c.miss === "same_person"
                 ? [`${kindWords(c.kind)}'s owner is the same person.`]
                 : [user(c.user), ` ${whyWords(c.why ?? "none", c.until, f.reps[c.user], f.now)}. Skipped.`],
           );
         const picked = s.candidates.find((c) => c.picked);
-        if (!picked?.user) return { step: s.step, mark: "skip", title, parts: ["No existing owner can take it."], ...(more.length ? { more } : {}) };
+        if (!picked?.user) return { step: s.step, mark: "skip", title, parts: ["No existing owner is available."], ...(more.length ? { more } : {}) };
         const kept = picked.user === f.owner?.user;
         return { step: s.step, mark: "ok", title, parts: [user(picked.user), kept ? " already owns this contact." : ` owns ${picked.kind === "company" ? "the company" : "the contact"}. New owner.`], ...(more.length ? { more } : {}) };
       }
       case "backup": {
         if (s.ok && s.picked) return { step: s.step, mark: "ok", title, parts: ["Backup: ", user(s.picked), "."] };
-        if (s.why === "review") return { step: s.step, mark: "miss", title, parts: ["Nobody can receive it. Sent to review."] };
-        if (s.why === "same_destination") return { step: s.step, mark: "miss", title, parts: ["The backup is the destination that has nobody. Sent to review."] };
+        if (s.why === "review") return { step: s.step, mark: "miss", title, parts: ["No one is available. Sent to review."] };
+        if (s.why === "same_destination") return { step: s.step, mark: "miss", title, parts: ["The backup has no available members. Sent to review."] };
         if (s.to?.kind === "user" && s.why && s.why !== "none") return { step: s.step, mark: "miss", title, parts: ["The backup, ", user(s.to.id), ` ${whyWords(s.why, null, f.reps[s.to.id], f.now)}. Sent to review.`] };
-        return { step: s.step, mark: "miss", title, parts: [`Nobody in ${s.to?.name ?? "the backup"} can take it. Sent to review.`] };
+        return { step: s.step, mark: "miss", title, parts: [`No one in ${s.to?.name ?? "the backup"} is available. Sent to review.`] };
       }
       case "hand":
         return { step: s.step, mark: "ok", title, parts: s.by_user ? ["Assigned to ", user(s.user), " by ", user(s.by_user), "."] : ["Assigned to ", user(s.user), "."] };
       case "fallback": {
-        if (s.why === "none") return { step: s.step, mark: "miss", title, parts: [s.queue ? "No one in the fallback can take it. Unassigned." : "No fallback set. Unassigned."] };
+        if (s.why === "none") return { step: s.step, mark: "miss", title, parts: [s.queue ? "No one in the fallback is available. Unassigned." : "No fallback set. Unassigned."] };
         if (s.picked) return { step: s.step, mark: "ok", title, parts: s.queue ? [{ text: s.queue.name, kind: "queue", id: s.queue.id }, ": ", user(s.picked), "."] : [user(s.picked), "."] };
         return { step: s.step, mark: "miss", title, parts: ["The fallback ", `${whyWords(s.why ?? "none", null, undefined, f.now)}. Unassigned.`] };
       }
@@ -208,10 +208,10 @@ export function resultWords(d: Pick<Decision, "result">, f: Pick<Facts, "reps">)
 /** The deciding step as a short phrase for the Log's Path column: "Matched Acme", "Rule: EMEA → round robin". */
 export function pathWords(d: Decision): string {
   const r = d.result;
-  if (r.kind === "held" && r.reason === "source_mapping_mismatch") return "Held: form answer doesn't fit its mapping";
+  if (r.kind === "held" && r.reason === "source_mapping_mismatch") return "Held: form answer doesn't match its field mapping";
   if (r.kind === "held" && r.reason === "multiple_companies") return "Held: several possible companies";
   if (r.kind === "held") return `Held: ${r.signals.map((s) => SIGNAL_WORDS[s].toLowerCase()).join(", ")}`;
-  if (r.kind === "unassigned") return "No one could take it";
+  if (r.kind === "unassigned") return "No one was available";
   if (r.by === "account" && r.rule) return `Rule: ${d.steps.find((s): s is Extract<StepResult, { step: "rules" }> => s.step === "rules")?.rule?.name ?? "?"} → owner`;
   if (r.by === "account") {
     const a = d.steps.find((s): s is Extract<StepResult, { step: "account" }> => s.step === "account");
@@ -221,7 +221,7 @@ export function pathWords(d: Decision): string {
   if (r.by === "fallback") return "Fallback";
   if (r.by === "backup") return "Backup";
   if (r.by === "rule") return `Rule: ${d.steps.find((s): s is Extract<StepResult, { step: "rules" }> => s.step === "rules")?.rule?.name ?? "?"} → person`;
-  if (r.by === "hand") return d.steps.some((s) => s.step === "sla") ? "Response time missed: manager" : "By hand";
+  if (r.by === "hand") return d.steps.some((s) => s.step === "sla") ? "Response time missed: manager" : "Manual";
   const rule = d.steps.find((s): s is Extract<StepResult, { step: "rules" }> => s.step === "rules")?.rule;
   const q = d.steps.find((s): s is Extract<StepResult, { step: "queue" }> => s.step === "queue");
   const words = `Rule: ${rule?.name ?? "?"} → ${q ? METHOD_WORDS[q.queue.method] : "queue"}`;

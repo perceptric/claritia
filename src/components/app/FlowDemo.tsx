@@ -12,7 +12,7 @@ const TYPE = 55; // ms per typed character
 const FIELDS = [
   { label: "Name", hint: "Your name", value: "Ana Lima", at: 500 },
   { label: "Work email", hint: "you@company.com", value: "ana@acme.com", at: 1200 },
-  { label: "What do you need?", hint: "A few words", value: "A demo for our team", at: 2100 },
+  { label: "How we can help", hint: "A short description", value: "A demo for our team", at: 2100 },
 ] as const;
 const SEND = 3500; // the Send pill is pressed
 const SENT = 3700;
@@ -20,7 +20,7 @@ const EMAILS = 4400; // the follow-up step starts
 const MAILS = [
   { title: "Thanks for reaching out", when: "Now", at: EMAILS + 300 },
   { title: "Your demo guide", when: "Next day", at: EMAILS + 1300 },
-  { title: "Checking in", when: "In 3 days", at: EMAILS + 2300 },
+  { title: "Following up", when: "In 3 days", at: EMAILS + 2300 },
 ] as const;
 const SENT_AFTER = 700;
 const END = EMAILS + 5200; // the loop starts again
@@ -65,7 +65,7 @@ export function FlowDemo({ className = "" }: { className?: string }) {
   const stepEnd = step === 0 ? EMAILS : END;
   const leaving = t >= stepEnd - LEAVE;
   return (
-    <div className={`w-full ${className}`} role="img" aria-label="A visitor fills a form and the follow-up emails go out.">
+    <div className={`w-full ${className}`} role="img" aria-label="A visitor submits a form and the follow-up emails are sent.">
       <div aria-hidden="true" className="flex flex-col gap-4">
         <Steps step={step} />
         <div className="min-h-[318px] rounded-xl bg-card p-5 shadow-hover">

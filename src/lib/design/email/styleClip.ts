@@ -122,9 +122,9 @@ export function putTextStyle(e: EmailEdit, id: string, part: EmailPartKey, style
 /** Saves how an element's text looks as a new text style, and puts it on the element. */
 export function saveTextStyle(e: EmailEdit, id: string, part: EmailPartKey, name: string): EmailEdit | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the style." };
+  if (!clean) return { error: "Enter a style name." };
   const em = e.system.email ?? { globals: {}, classes: [] };
-  if (em.classes.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return { error: `There's already a style called ${clean}.` };
+  if (em.classes.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return { error: `A style named ${clean} already exists.` };
   if (em.classes.length >= LIMITS.classes) return { error: "This design system has too many styles." };
   const ids = { ...e.system, classes: [...e.system.classes, ...em.classes.map((c) => ({ ...c, styles: {} }))] };
   const cls: EmailClass = { id: newClassId(ids), name: clean, styles: everyText(typeRule(e, id, part)) };

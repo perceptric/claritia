@@ -65,7 +65,7 @@ async function composio<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok)
     throw new UserError(
       res.status === 401
-        ? "The server's Composio key was turned down."
+        ? "Composio rejected the server's key."
         : `Composio: ${body?.error?.message ?? res.status}`.slice(0, 200),
     );
   return body;
@@ -105,7 +105,7 @@ async function toolFetch(
 export async function connectUrl(r: Route, ws: string): Promise<string> {
   if (!viaComposio(r)) throw new UserError("Connect it in Apps.");
   if (!composioKey())
-    throw new UserError("Sign-ins aren't set up on this server yet.");
+    throw new UserError("Sign-ins aren't available on this server yet.");
   const auth_config_id = await authConfigFor(INSTALL_TOOLS[r]);
   const d = await composio<{ redirect_url?: string }>(
     "/api/v3.1/connected_accounts/link",
@@ -155,7 +155,7 @@ export function cleanDomain(raw: unknown): string {
     .replace(/^https?:\/\//, "")
     .replace(/[/?#].*$/, "");
   if (!DOMAIN.test(d))
-    throw new UserError("Enter your site's address, like acme.com.");
+    throw new UserError("Enter your site's address, such as acme.com.");
   return d;
 }
 
@@ -168,14 +168,14 @@ async function readPage(
   domain: string,
 ): Promise<{ url: string; text: string }> {
   if (await hostIsPrivate(domain))
-    throw new UserError("That address isn't on the public internet.");
+    throw new UserError("This URL isn't publicly accessible.");
   const page = await fetchText(
     `https://${domain}/`,
     "text/html",
     600_000,
     10_000,
   );
-  if (!page) throw new UserError(`${domain} didn't answer.`);
+  if (!page) throw new UserError(`${domain} didn't respond.`);
   return page;
 }
 
@@ -200,7 +200,7 @@ export async function siteKey(
   });
   if (error) throw dbError(error);
   if (typeof data !== "string" || !/^[0-9a-f]{32}$/.test(data))
-    throw new UserError("Couldn't make the site's key. Try again.");
+    throw new UserError("The site key couldn't be created. Try again.");
   return data;
 }
 
@@ -339,7 +339,7 @@ export async function plan(
         route: r,
         kind: "change",
         target: keys.site,
-        steps: ["Install the Claritia plugin", "Turn it on with your site key"],
+        steps: ["Install the Claritia plugin", "Activate it with your site key"],
       };
 }
 
@@ -366,8 +366,8 @@ export async function run(
       repo,
     });
     if (p.kind === "already")
-      return { route: r, live: false, label: `${p.repo} has it already` };
-    if (p.kind !== "change") throw new UserError("Pick the repository first.");
+      return { route: r, live: false, label: `${p.repo} already has the tag` };
+    if (p.kind !== "change") throw new UserError("Select the repository first.");
     const pr = await githubRun(await toolFetch("github", ws), p, {
       site: domain,
       key,
@@ -405,7 +405,7 @@ export async function run(
     await shopifyRun(fetch, { shop: keys.site, token: keys.secret }, { key });
   else {
     if (await hostIsPrivate(keys.site.split("/")[0]!))
-      throw new UserError("That address isn't on the public internet.");
+      throw new UserError("This URL isn't publicly accessible.");
     await wordpressRun(
       fetch,
       { site: keys.site, username: keys.username ?? "", password: keys.secret },

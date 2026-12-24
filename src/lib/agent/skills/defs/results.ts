@@ -5,7 +5,7 @@ import type { Def } from "./shared.ts";
 export const RESULTS: Def[] = [
   {
     slug: "how-did-it-do",
-    title: "Check results",
+    title: "Review results",
     group: "results",
     speed: "quick",
     result: "Report",
@@ -20,7 +20,7 @@ export const RESULTS: Def[] = [
     ],
     description:
       'Says how a campaign, email or post did against its goal, what worked, and one thing to do next. Use it when someone says "how did it do", "results", "how\'s the campaign going", "did my email work" or "numbers on". Do not use it for the week across everything (use Weekly digest).',
-    starter: "How did ",
+    starter: "Report on ",
     body: `The number against the goal first, then what drove it, then one next step.
 
 ## When to use
@@ -65,15 +65,15 @@ Three lines (the number, the sources, the next step), then a small table when th
       "social_results",
     ],
     description:
-      'One short read of the last 7 days against the 7 before: sign-ups, emails sent and opened, the best form and email, new companies on the site, and campaigns that need someone. Use it when someone says "weekly report", "this week", "digest", "how are we doing" or "Monday update". Do not use it for one campaign (use Check results).',
-    starter: "How did this week go?",
+      'One short read of the last 7 days against the 7 before: sign-ups, emails sent and opened, the best form and email, new companies on the site, and campaigns that need someone. Use it when someone says "weekly report", "this week", "digest", "how are we doing" or "Monday update". Do not use it for one campaign (use Review results).',
+    starter: "Create this week's digest",
     body: `Five numbers with their change, and what needs someone.
 
 ## When to use
 - The start of the week, or any time someone asks how things are going overall.
 
 ## When not to use
-- One campaign or email: use Check results.
+- One campaign or email: use Review results.
 
 ## What you have
 - workspace_numbers, form_overview, visitor_feed, list_campaigns, social_results.
@@ -91,7 +91,7 @@ Five lines, each a number and its change, then Needs you.`,
   },
   {
     slug: "where-people-stop",
-    title: "Where people stop",
+    title: "Analyze form drop-off",
     group: "results",
     speed: "quick",
     result: "Answer",
@@ -99,7 +99,7 @@ Five lines, each a number and its change, then Needs you.`,
     tools: ["form_overview", "form_results", "get_form", "edit_form"],
     description:
       'Finds the field or page where people give up on a form and suggests the change most likely to lift fills. Use it when someone says "people don\'t finish my form", "drop-off", "why so few fills" or "form conversion". Do not use it to build a new form (use Build a lead form).',
-    starter: "Where do people stop on ",
+    starter: "Analyze drop-off on ",
     body: `The worst step in a form, with its numbers, and one change to try.
 
 ## When to use
@@ -125,7 +125,7 @@ The worst step with numbers, and the change.`,
   },
   {
     slug: "which-source-brings-sign-ups",
-    title: "Best sign-up sources",
+    title: "Top sign-up sources",
     group: "results",
     speed: "quick",
     result: "Answer",
@@ -137,15 +137,15 @@ The worst step with numbers, and the change.`,
       "workspace_numbers",
     ],
     description:
-      'Ranks where sign-ups come from (each campaign tag, social network, search, AI answers, direct) over 30 or 90 days, and says where to put more effort. Use it when someone says "where do leads come from", "best channel", "attribution" or "is LinkedIn working". Do not use it for one campaign\'s results (use Check results).',
-    starter: "Where do my sign-ups come from?",
+      'Ranks where sign-ups come from (each campaign tag, social network, search, AI answers, direct) over 30 or 90 days, and says where to put more effort. Use it when someone says "where do leads come from", "best channel", "attribution" or "is LinkedIn working". Do not use it for one campaign\'s results (use Review results).',
+    starter: "Show my top sign-up sources",
     body: `Sources ranked by sign-ups, with one place to put more effort.
 
 ## When to use
 - Deciding where to spend time next.
 
 ## When not to use
-- One campaign: use Check results.
+- One campaign: use Review results.
 
 ## What you have
 - form_results by utm_source and utm_campaign, get_campaign, visitor_feed, workspace_numbers.

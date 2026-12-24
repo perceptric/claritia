@@ -54,8 +54,8 @@ export function AiTag() {
   return (
     <span
       role="img"
-      aria-label="Made by Tia"
-      title="Made by Tia"
+      aria-label="Created by Tia"
+      title="Created by Tia"
       className="inline-flex size-[18px] shrink-0 items-center justify-center align-middle text-lilac"
     >
       <Sparkle size={15} />

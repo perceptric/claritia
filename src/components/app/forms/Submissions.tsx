@@ -50,24 +50,24 @@ export type ShareWay = "link" | "site" | "qr";
 const SELECT = "id, created_at, values, hidden, spam, spam_reason, form_version, contact_id, over_cap, contacts(email, first_name, last_name, owner_user_id, score), deliveries(id, status, error, external_url, destination_id, updated_at)";
 const PAGE = 50;
 export const SPAM_WORDS: Record<string, string> = {
-  trap: "Filled the hidden box",
-  too_fast: "Faster than a person can type",
-  marked: "Marked by you",
-  turnstile: "Failed the bot check",
-  site: "Not on your site list",
-  rate: "Over the hourly limit",
-  throwaway: "Throwaway email",
-  routing: "Failed the spam check",
+  trap: "Honeypot field completed",
+  too_fast: "Submitted too quickly",
+  marked: "Marked manually",
+  turnstile: "Failed bot detection",
+  site: "Domain not allowed",
+  rate: "Hourly limit exceeded",
+  throwaway: "Disposable email",
+  routing: "Flagged by the spam filter",
 };
 const SPAM_WHY: Record<string, string> = {
-  trap: "It filled a box people never see.",
-  too_fast: "It was sent faster than a person can type.",
-  marked: "Someone on the team marked it.",
-  turnstile: "It didn't pass the bot check.",
-  site: "It came from a site that isn't on the form's list.",
-  rate: "The form took more answers than its hourly limit.",
-  throwaway: "The email is a throwaway inbox.",
-  routing: "It failed the spam check before routing.",
+  trap: "A hidden honeypot field was completed.",
+  too_fast: "The form was submitted faster than the minimum completion time.",
+  marked: "A team member marked this submission as spam.",
+  turnstile: "The submission failed bot detection.",
+  site: "The submission came from a domain that isn't allowed.",
+  rate: "The form exceeded its hourly submission limit.",
+  throwaway: "The email address belongs to a disposable provider.",
+  routing: "The spam filter flagged this submission.",
 };
 
 /** The days the numbers on top cover: the range picked, or the last 12 months for Any time. */
@@ -155,7 +155,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
   };
   const nameOf = (s: Fill) => [s.contacts?.first_name, s.contacts?.last_name].filter(Boolean).join(" ") || String(s.values.name ?? [s.values.first_name, s.values.last_name].filter(Boolean).join(" ") ?? "");
   const emailOf = (s: Fill) => s.contacts?.email ?? String(s.values.email ?? "");
-  const rep = (s: Fill) => (s.contacts?.owner_user_id ? (people.data?.byId.get(s.contacts.owner_user_id)?.name ?? "Former teammate") : s.contact_id ? "Not routed" : "");
+  const rep = (s: Fill) => (s.contacts?.owner_user_id ? (people.data?.byId.get(s.contacts.owner_user_id)?.name ?? "Former team member") : s.contact_id ? "Not routed" : "");
   const syncCell = (s: Fill) => {
     const failed = s.deliveries.find((d) => d.status === "failed");
     if (failed) return <Badge tone="red">Not synced</Badge>;
@@ -205,7 +205,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
       if (!ids.length) return;
       must(await sb.rpc("deliveries_replay", { p_ids: ids }));
       reload();
-    }, "Sent again");
+    }, "Resent");
   const markSpam = (list: Fill[], spam: boolean) =>
     run(
       () =>
@@ -228,19 +228,19 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
             }
           },
         ),
-      spam ? "Moved to Spam" : "Moved to Answers",
+      spam ? "Moved to Spam" : "Moved to Submissions",
     );
   const remove = async (list: Fill[]) => {
     const n = list.length;
-    if (!(await askConfirm(`Delete ${n === 1 ? "this answer" : `${n} answers`}`, { body: "The answers go. The contacts stay. HubSpot keeps what it already has.", ok: "Delete", danger: true }))) return;
-    await run(() => drop(list.map((r) => r.id), async () => void must(await sb.rpc("submissions_delete", { p_ids: list.map((r) => r.id) }))), n === 1 ? "Answer deleted" : `${n} answers deleted`);
+    if (!(await askConfirm(`Delete ${n === 1 ? "this submission" : `${n} submissions`}`, { body: "The submissions are deleted. Contacts and records already synced to HubSpot are kept.", ok: "Delete", danger: true }))) return;
+    await run(() => drop(list.map((r) => r.id), async () => void must(await sb.rpc("submissions_delete", { p_ids: list.map((r) => r.id) }))), n === 1 ? "Submission deleted" : `${n} submissions deleted`);
   };
   const exportAll = () =>
     run(async () => {
       const res = await fetch(`/api/forms/${formId}/export?filters=${encodeURIComponent(fkey)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The download didn't finish. Try again.");
+      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The download couldn't be completed. Try again.");
       download(await res.blob(), /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "answers.csv");
-    }, "Your spreadsheet downloads in a moment.");
+    }, "Your download will begin shortly.");
   const exportPicked = () => {
     const cols = allCols;
     const lines = [...csvHead(cols), ...picked.map((s) => csvRow(cols, s))].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","));
@@ -267,8 +267,8 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
   const all = rows ?? [];
   const head: [string, string][] =
     view === "spam"
-      ? [["user", "Person"], ["shield", "Why"], ["globe", "Page"], ["clock", "Sent"]]
-      : [["user", "Person"], ...(hasCompany ? [["bldg", "Company"] as [string, string]] : []), ...shownCols.map((c): [string, string] => [FIELD_ICONS[c.field?.type ?? ""] ?? "para", c.label]), ["pin", "Came from"], ["branch", "Owner"], ["sync", "Your tools"], ["clock", "Sent"]];
+      ? [["user", "Contact"], ["shield", "Reason"], ["globe", "Page"], ["clock", "Submitted"]]
+      : [["user", "Contact"], ...(hasCompany ? [["bldg", "Company"] as [string, string]] : []), ...shownCols.map((c): [string, string] => [FIELD_ICONS[c.field?.type ?? ""] ?? "para", c.label]), ["pin", "Source"], ["branch", "Owner"], ["sync", "Integrations"], ["clock", "Submitted"]];
 
   const rangePick = (
     <button type="button" className={GHOST} aria-label={`Dates, ${rangeLabel}`} aria-haspopup="listbox" onClick={(e) => setRangeAt(e.currentTarget)}>
@@ -299,7 +299,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
               <b className="font-semibold">{`${sel.size} selected`}</b>
               <span className="flex-1" />
               <BulkBtn onClick={exportPicked}>Download</BulkBtn>
-              {view === "spam" ? <BulkBtn onClick={() => void markSpam(picked, false)}>Not spam</BulkBtn> : <BulkBtn onClick={() => void replay(picked)}>{`Send to ${dests.find((d) => d.kind === "source")?.name ?? "CRM"} again`}</BulkBtn>}
+              {view === "spam" ? <BulkBtn onClick={() => void markSpam(picked, false)}>Not spam</BulkBtn> : <BulkBtn onClick={() => void replay(picked)}>{`Resend to ${dests.find((d) => d.kind === "source")?.name ?? "CRM"}`}</BulkBtn>}
               <BulkBtn onClick={() => void remove(picked)}>Delete</BulkBtn>
               <BulkBtn onClick={() => setSel(new Set())} label="Clear">
                 <Ic n="x" />
@@ -308,17 +308,17 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
           ) : unused ? null : (
             <div className="flex shrink-0 flex-wrap items-center gap-[8px] border-b border-line px-4 py-[10px] sm:px-6">
               <Seg
-                label="Answers"
+                label="Submissions"
                 value={view}
                 onChange={(v) => (setView(v), setOpen(null), setSel(new Set()), setRows(null))}
                 options={[
-                  { value: "leads", label: <><Ic n="inbox" />Answers <SegN n={counts.data?.leads ?? "–"} /></> },
+                  { value: "leads", label: <><Ic n="inbox" />Submissions <SegN n={counts.data?.leads ?? "–"} /></> },
                   { value: "spam", label: <><Ic n="shield" />Spam <SegN n={counts.data?.spam ?? "–"} /></> },
                 ]}
               />
                 <label className={`flex h-[32px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted ${openRow ? "w-[170px]" : "w-[240px]"}`}>
                   <Ic n="search" />
-                  <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search answers" aria-label="Search answers" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
+                  <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search submissions" aria-label="Search submissions" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
                 </label>
               <span className="flex-1" />
               {openRow || !answerCols.length ? null : (
@@ -327,7 +327,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                   Columns
                 </button>
               )}
-              <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Download as a spreadsheet" aria-label="Download as a spreadsheet">
+              <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Export as CSV" aria-label="Export as CSV">
                 <Ic n="down" />
                 {openRow ? null : "Download"}
               </button>
@@ -349,18 +349,18 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
               <Loading />
             ) : !rows.length ? (
               q ? (
-                <EmptyLine icon="search" title="No match" />
+                <EmptyLine icon="search" title="No results" />
               ) : view === "spam" ? (
-                <EmptyLine icon="shield" title="No spam caught">
+                <EmptyLine icon="shield" title="No spam detected">
                   {props.onJunk ? (
                     <button type="button" className={GHOST} onClick={props.onJunk}>
                       <Ic n="shield" />
-                      Keep junk out
+                      Spam protection
                     </button>
                   ) : null}
                 </EmptyLine>
               ) : (
-                <EmptyLine icon="inbox" title="No answers in these days" />
+                <EmptyLine icon="inbox" title="No submissions in this period" />
               )
             ) : (
               <table className="w-full border-collapse text-[13px]">
@@ -379,7 +379,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 <tbody>
                   {rows.map((s) => {
                     const who = s.locked ? (
-                      <Badge tone="violet">Upgrade to see</Badge>
+                      <Badge tone="violet">Upgrade to view</Badge>
                     ) : (
                       <div className="flex flex-col py-[8px] leading-[1.3]">
                         <b className="font-medium whitespace-normal text-ink [overflow-wrap:anywhere]">{nameOf(s) || emailOf(s)}</b>
@@ -388,7 +388,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                     );
                     const cells: React.ReactNode[] =
                       view === "spam"
-                        ? [who, <Badge key="w" tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge>, (s.hidden.page ?? "").replace(/^https?:\/\//, "") || "Its own link", ago(s.created_at)]
+                        ? [who, <Badge key="w" tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge>, (s.hidden.page ?? "").replace(/^https?:\/\//, "") || "Direct link", ago(s.created_at)]
                         : [
                             who,
                             ...(hasCompany ? [String(s.values.company ?? "") || NONE] : []),
@@ -462,7 +462,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
             onPdf={() =>
               void run(async () => {
                 const res = await fetch(`/api/forms/submissions/${openRow.id}/pdf`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-                if (!res.ok) throw new UserError("The PDF didn't download. Try again.");
+                if (!res.ok) throw new UserError("The PDF couldn't be downloaded. Try again.");
                 download(await res.blob(), `fill-${openRow.id.slice(0, 8)}.pdf`);
               }, "PDF downloaded")
             }
@@ -510,7 +510,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 </div>
               ))
             ) : (
-              <p className="px-[6px] py-[8px] text-muted">No other answers</p>
+              <p className="px-[6px] py-[8px] text-muted">No additional answers</p>
             )}
           </div>
         </Popover>
@@ -552,9 +552,9 @@ const EmptyLine = ({ icon, title, children }: { icon: string; title: string; chi
 );
 
 const WAYS: { way: ShareWay; icon: string; hue: Hue; title: string; act: string }[] = [
-  { way: "link", icon: "link", hue: "lilac", title: "Send the link", act: "Copy link" },
-  { way: "site", icon: "globe", hue: "sky", title: "Put it on your website", act: "Show me how" },
-  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code", act: "Get the code" },
+  { way: "link", icon: "link", hue: "lilac", title: "Send link", act: "Copy link" },
+  { way: "site", icon: "globe", hue: "sky", title: "Embed on your website", act: "View instructions" },
+  { way: "qr", icon: "qr", hue: "orange", title: "QR code", act: "Get QR code" },
 ];
 /** Before the first answer: three ways to get one. */
 function FirstAnswer({ live, ever, rangeLabel, range, onCopy, onShare }: { live: boolean; /** The range leaves older answers out. */ ever: boolean; rangeLabel: string; range: React.ReactNode; onCopy: () => void; onShare?: (way: ShareWay) => void }) {
@@ -562,7 +562,7 @@ function FirstAnswer({ live, ever, rangeLabel, range, onCopy, onShare }: { live:
     <div data-results-empty="" className="mx-auto flex max-w-[680px] flex-col gap-[20px] px-4 py-[40px] sm:px-6">
       <div className="flex flex-wrap items-start gap-[12px]">
         <div className="min-w-0 flex-[1_1_300px]">
-          <h2 className="m-0 text-[22px] leading-[1.25] font-bold tracking-[-0.025em] text-ink">{ever ? `No answers in the ${rangeLabel.toLowerCase()}` : "No answers yet"}</h2>
+          <h2 className="m-0 text-[22px] leading-[1.25] font-bold tracking-[-0.025em] text-ink">{ever ? `No submissions in the ${rangeLabel.toLowerCase()}` : "No submissions yet"}</h2>
           {live ? null : <p className="m-0 mt-[4px] text-[13px] text-muted">Publish the form first</p>}
         </div>
         {range}
@@ -605,7 +605,7 @@ function BulkBtn({ children, onClick, label }: { children: React.ReactNode; onCl
 
 /** One fill: its answers, the lead, where it went, where it came from. */
 type Pay = { status?: string; amount?: number; currency?: string };
-const PAY_WORDS: Record<string, [string, "green" | "amber" | "gray" | "red"]> = { paid: ["Paid", "green"], open: ["Not paid yet", "amber"], expired: ["Payment not finished", "gray"], failed: ["Payment failed", "red"], refunded: ["Refunded", "gray"] };
+const PAY_WORDS: Record<string, [string, "green" | "amber" | "gray" | "red"]> = { paid: ["Paid", "green"], open: ["Payment pending", "amber"], expired: ["Payment incomplete", "gray"], failed: ["Payment failed", "red"], refunded: ["Refunded", "gray"] };
 
 function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onReplay, onSpam, onDelete, onFix, onOpenFile, onPdf, loadPay }: {
   s: Fill;
@@ -655,13 +655,13 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
   const crmName = dests.find((d) => d.kind === "source")?.name ?? "the CRM";
   const page = (s.hidden.page ?? "").replace(/^https?:\/\//, "");
   return (
-    <aside aria-label="One answer" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:rounded-t-2xl max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-[0_-12px_32px_rgb(0_0_0/0.12)]">
+    <aside aria-label="Submission" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:rounded-t-2xl max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-[0_-12px_32px_rgb(0_0_0/0.12)]">
       <div className="flex items-start gap-[4px] border-b border-line pt-[14px] pr-[10px] pb-[12px] pl-[20px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <Eyebrow>{ago(s.created_at)}</Eyebrow>
           <b className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">{name}</b>
           <div className="mt-[4px] flex flex-wrap gap-[6px]">
-            {s.locked ? <Badge tone="violet">Upgrade to see</Badge> : null}
+            {s.locked ? <Badge tone="violet">Upgrade to view</Badge> : null}
             {s.spam ? <Badge tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge> : s.contacts?.score != null ? <Badge>{`Score ${s.contacts.score}`}</Badge> : null}
             {pay?.status && PAY_WORDS[pay.status] ? <Badge tone={PAY_WORDS[pay.status]![1]}>{`${PAY_WORDS[pay.status]![0]}${pay.amount && pay.currency ? ` ${new Intl.NumberFormat("en-US", { style: "currency", currency: pay.currency.toUpperCase() }).format(pay.amount / (pay.currency === "jpy" ? 1 : 100))}` : ""}`}</Badge> : null}
           </div>
@@ -690,19 +690,19 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
           ))}
         </PanelSection>
         {s.spam ? (
-          <PanelSection icon={<Ic n="shield" />} title="Why it's spam" summary={SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"} open={open === "why"} onToggle={() => toggle("why")}>
-            <p className="m-0 text-muted">{SPAM_WHY[s.spam_reason ?? ""] ?? "It looked like spam."}</p>
+          <PanelSection icon={<Ic n="shield" />} title="Spam reason" summary={SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"} open={open === "why"} onToggle={() => toggle("why")}>
+            <p className="m-0 text-muted">{SPAM_WHY[s.spam_reason ?? ""] ?? "Flagged as spam."}</p>
             <button type="button" className={`${GHOST_SM} self-start`} onClick={() => onSpam(false)}>
-              Not spam, let it in
+              Mark as not spam
             </button>
           </PanelSection>
         ) : (
           <PanelSection icon={<Ic n="user" />} title="Lead" summary={rep && rep !== "Not routed" ? `Routed to ${rep}` : "Not routed"} open={open === "lead"} onToggle={() => toggle("lead")}>
             <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[13px]">
-              <span className="text-muted">Person</span>
+              <span className="text-muted">Contact</span>
               <span>{name || "None"}</span>
               <span className="text-muted">Routed to</span>
-              <span>{rep || "Not yet"}</span>
+              <span>{rep || "Unassigned"}</span>
               <span className="text-muted">Score</span>
               <span>{s.contacts?.score ?? "None"}</span>
             </div>
@@ -712,7 +712,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
           <PanelSection
             icon={<Ic n="sync" />}
             title="Sync"
-            summary={failed.length ? `Didn't reach ${destName(failed[0]!.destination_id)}` : s.deliveries.length ? `Claritia and ${destName(s.deliveries[0]!.destination_id)}` : "Claritia"}
+            summary={failed.length ? `Failed to sync to ${destName(failed[0]!.destination_id)}` : s.deliveries.length ? `Claritia and ${destName(s.deliveries[0]!.destination_id)}` : "Claritia"}
             tone={failed.length ? "bad" : undefined}
             open={open === "sync"}
             onToggle={() => toggle("sync")}
@@ -721,7 +721,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
               <BrandLogo domain="tryclaritia.com" name="Claritia" size={18} />
               <span className="min-w-0 flex-1">
                 <b className="block font-medium text-ink">Claritia contact</b>
-                <span className="text-[12px] text-muted">{`Made ${ago(s.created_at).toLowerCase()}`}</span>
+                <span className="text-[12px] text-muted">{`Created ${ago(s.created_at).toLowerCase()}`}</span>
               </span>
               {s.contact_id ? (
                 <Badge tone="green" dot>
@@ -736,7 +736,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
                 {destLogo(d.destination_id)}
                 <span className="min-w-0 flex-1">
                   <b className="block font-medium text-ink">{destName(d.destination_id)}</b>
-                  <span className="block text-[12px] whitespace-normal text-muted">{d.status === "failed" ? d.error || "It didn't go" : d.status === "done" ? "Contact updated" : "Sends when they finish the form"}</span>
+                  <span className="block text-[12px] whitespace-normal text-muted">{d.status === "failed" ? d.error || "Sync failed" : d.status === "done" ? "Contact updated" : "Syncs when the form is completed"}</span>
                 </span>
                 {d.status === "failed" ? (
                   <button type="button" className={GHOST_SM} onClick={onReplay}>
@@ -753,21 +753,21 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
             ))}
             {fix ? (
               <button type="button" className={LINK} onClick={() => onFix(fix.id)}>
-                {`Fix how ${fix.label} maps to ${crmName}`}
+                {`Edit the ${fix.label} mapping to ${crmName}`}
               </button>
             ) : null}
           </PanelSection>
         )}
-        <PanelSection icon={<Ic n="globe" />} title="Where it came from" summary={page || "Hosted page"} open={open === "src"} onToggle={() => toggle("src")}>
+        <PanelSection icon={<Ic n="globe" />} title="Attribution" summary={page || "Hosted page"} open={open === "src"} onToggle={() => toggle("src")}>
           <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[13px]">
             <span className="text-muted">Page</span>
             <span className="truncate font-mono text-[12px]">{page || "Hosted page"}</span>
             <span className="text-muted">Campaign</span>
             <span>{s.hidden.utm_campaign || s.hidden.utm_source || "None"}</span>
-            <span className="text-muted">Came by</span>
+            <span className="text-muted">Channel</span>
             <span>{channelLabel(s.hidden.channel) || "Not recorded"}{s.hidden.personal === "yes" && s.hidden.channel !== "personal" ? ", personal link" : ""}</span>
-            <span className="text-muted">Came from</span>
-            <span className="truncate">{(s.hidden.referrer ?? "").replace(/^https?:\/\//, "") || "Typed in or a bookmark"}</span>
+            <span className="text-muted">Source</span>
+            <span className="truncate">{(s.hidden.referrer ?? "").replace(/^https?:\/\//, "") || "Direct"}</span>
           </div>
         </PanelSection>
       </div>

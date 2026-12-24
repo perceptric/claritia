@@ -166,9 +166,9 @@ try {
   await host.getByLabel(/^Work email/).fill("ana@acme.com");
   await host.locator("button[type=submit]").dblclick();
   await host.locator("[role=status]").waitFor();
-  check((await fills(sales)) === 1, "a double click lands one fill");
+  check((await fills(sales)) === 1, "a double click lands one submission");
   const c = (await q(`select c.email_clean, c.first_name, k.wording from submissions s join contacts c on c.id = s.contact_id left join consents k on k.contact_id = c.id where s.form_id = $1`, [sales]))[0];
-  check(c?.email_clean === "ana@acme.com" && c?.first_name === "Ana" && !!c?.wording, "the fill made the contact with its consent wording");
+  check(c?.email_clean === "ana@acme.com" && c?.first_name === "Ana" && !!c?.wording, "the submission made the contact with its consent wording");
 
   // Can't reach us: the visitor is done, the fill waits in localStorage, and lands once after a reload.
   down = true;
@@ -182,7 +182,7 @@ try {
   await host.locator("button[type=submit]").click();
   await host.locator("[role=status]").waitFor();
   const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("clr_form_queue") || "[]").length);
-  check(queued === 1 && (await fills(sales)) === 1, "a fill that can't be sent shows the thank-you and waits in the browser");
+  check(queued === 1 && (await fills(sales)) === 1, "a submission that can't be sent shows the thank-you and waits in the browser");
   down = false;
   await page.reload();
   await host.locator("form").waitFor();
@@ -208,7 +208,7 @@ try {
   await page.goto(`${base}/?form=${partner}`);
   await host.locator("form").waitFor();
   const box = host.locator("button.bx").first();
-  check((await host.locator("button.bx").count()) === 1, "the region list stays hidden until a country is picked");
+  check((await host.locator("button.bx").count()) === 1, "the region list stays hidden until a country is selected");
   await box.click();
   await page.keyboard.type("United States");
   await page.keyboard.press("ArrowDown");
@@ -221,7 +221,7 @@ try {
   await page.keyboard.type("Tex");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  check((await region.textContent())?.includes("Texas") === true, "the region list follows the country picked");
+  check((await region.textContent())?.includes("Texas") === true, "the region list follows the country selected");
   await host.getByLabel(/^Work email/).fill("pia@agency.io");
   await host.getByLabel(/^Company/).fill("Agency");
   await host.getByLabel(/^Website/).fill("agency.io");
@@ -230,7 +230,7 @@ try {
   await host.locator("button[type=submit]").click();
   await host.locator(".dn").waitFor();
   const pv = (await q(`select "values" from submissions where form_id = $1`, [partner]))[0]?.values ?? {};
-  check(pv.region === "Texas" && pv.country === "US", `the fill saves the country and region (${JSON.stringify({ country: pv.country, region: pv.region })})`);
+  check(pv.region === "Texas" && pv.country === "US", `the submission saves the country and region (${JSON.stringify({ country: pv.country, region: pv.region })})`);
   await page.waitForTimeout(300);
   const fs = (await q(`select sent, fields from form_field_sessions where form_id = $1`, [partner]))[0];
   check(!!fs?.sent && Object.keys(fs.fields).length >= 5, "a sent form leaves one field summary, and never the answers");
@@ -301,9 +301,9 @@ try {
   await frame.locator("claritia-form button[type=submit]").click();
   await frame.locator("claritia-form [role=status]").waitFor();
   await page.waitForFunction(() => !!(window as unknown as { relay?: unknown }).relay, null, { timeout: 5000 });
-  check(JSON.stringify(await page.evaluate(() => (window as unknown as { relay: unknown }).relay)) === JSON.stringify(["form", "em@acme.com"]), "the fill hands the email to the site script on the page around the frame");
+  check(JSON.stringify(await page.evaluate(() => (window as unknown as { relay: unknown }).relay)) === JSON.stringify(["form", "em@acme.com"]), "the submission hands the email to the site script on the page around the frame");
   const em = (await q(`select hidden from submissions where form_id = $1`, [framedMsg]))[0]?.hidden ?? {};
-  check(em.utm_source === "news" && em.gclid === "g1" && em.first_utm_source === "news" && em.page === `${base}/`, `the fill keeps the outer page and its UTMs (${JSON.stringify(em)})`);
+  check(em.utm_source === "news" && em.gclid === "g1" && em.first_utm_source === "news" && em.page === `${base}/`, `the submission keeps the outer page and its UTMs (${JSON.stringify(em)})`);
   await page.route("https://example.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>thanks</title>" }));
   await page.goto(`${base}/?embed=${framedGo}`);
   await frame.locator("claritia-form form").waitFor({ timeout: 10_000 });

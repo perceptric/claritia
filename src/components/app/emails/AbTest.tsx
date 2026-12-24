@@ -62,7 +62,7 @@ export function abProblem(ab: AbState, ready: number): string {
   if (ab.versions.some((v) => !v.subject.trim()))
     return "Add a subject to each version.";
   return perVersion(ab, ready) < AB_MIN_PER_VERSION
-    ? `Each version needs at least ${AB_MIN_PER_VERSION} people in the test.`
+    ? `Each version requires at least ${AB_MIN_PER_VERSION} contacts in the test.`
     : "";
 }
 
@@ -179,7 +179,7 @@ export function AbTest({
                   value={v.source}
                   onChange={(source) => setVersion(i, { source })}
                   options={[
-                    { value: "", label: "Same email as A" },
+                    { value: "", label: "Same content as A" },
                     ...others.map((o) => ({
                       value: o.id,
                       label: o.name,
@@ -218,7 +218,7 @@ export function AbTest({
                 onChange={(share) => set({ share })}
                 options={SHARES.map((s) => ({
                   value: s,
-                  label: `${s}% of people`,
+                  label: `${s}% of contacts`,
                 }))}
                 className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
               />
@@ -238,18 +238,18 @@ export function AbTest({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <FieldName>Pick the winner by</FieldName>
+            <FieldName>Winning metric</FieldName>
             <Segmented
               value={ab.by}
               options={BY}
               onChange={(by) => set({ by })}
-              label="Pick the winner by"
+              label="Winning metric"
               size="sm"
             />
           </div>
           {each !== null && inTest !== null && ready !== null ? (
             <span className="text-[13px] break-words text-muted">
-              {n(inTest)} in the test, {n(each)} each. The winner goes to{" "}
+              {n(inTest)} in the test group, {n(each)} each. The winning version is sent to{" "}
               {n(ready - inTest)} more at{" "}
               {pickAt.toLocaleString("en-US", {
                 weekday: "short",

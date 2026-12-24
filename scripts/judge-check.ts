@@ -103,7 +103,7 @@ function scripted(reply: Omit<JudgeReply, "usage">) {
 // 2. A flaky page: nothing failed on the page, the text was just late. The evidence says so.
 {
   const { judge, seen } = scripted({ verdict: "flaky", reason: "The Saved message appeared after the wait ended." });
-  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "Open the page" }, { kind: "check", label: "Check: It says saved" }], judge);
+  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "View page" }, { kind: "check", label: "Check: It says saved" }], judge);
   const r = seen[0];
   check(run.verdict === "flaky", `a flaky failure is saved as flaky (${run.verdict})`);
   check(!!r && r.failedRequests.length === 0 && r.consoleErrors.length === 0 && r.failed.retried, "on a flaky page the Judge sees no errors and no failed requests");
@@ -129,7 +129,7 @@ function scripted(reply: Omit<JudgeReply, "usage">) {
 {
   usage.credits_used = 200;
   const { judge, seen } = scripted({ verdict: "flaky", reason: "x" });
-  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "Open the page" }, { kind: "check", label: "Check: It says saved" }], judge);
+  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "View page" }, { kind: "check", label: "Check: It says saved" }], judge);
   check(run.status === "failed" && run.verdict === null && seen.length === 0, "with no credits left, the failure isn't judged");
   check(!retries.includes(run.id), "an unjudged failure isn't re-run");
   usage.credits_used = 0;
@@ -140,7 +140,7 @@ function scripted(reply: Omit<JudgeReply, "usage">) {
   const broken: Judge = async () => {
     throw new Error("529");
   };
-  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "Open the page" }, { kind: "check", label: "Check: It says saved" }], broken);
+  const run = await judged(`  // step 1: Open the page\n  await page.goto('/slow');\n  // step 2: check: It says saved\n  await expect(page.getByText('Saved')).toBeVisible();`, [{ kind: "do", label: "View page" }, { kind: "check", label: "Check: It says saved" }], broken);
   check(run.status === "failed" && run.verdict === null && !!run.finished_at, "a Judge error leaves no verdict and the run finishes");
 }
 

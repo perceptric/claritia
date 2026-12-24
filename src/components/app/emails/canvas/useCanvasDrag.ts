@@ -174,7 +174,7 @@ export function useCanvasDrag(env: Env) {
     if (!toDoc) return;
     if (src.kind === "new") {
       const r = src.make(toDoc, t.drop, t.email);
-      if (!r) return e.onRefuse("This email is full.");
+      if (!r) return e.onRefuse("This email has reached its size limit.");
       ed.change({ emails: { [t.email]: { doc: r.doc } } }, { label: `Add ${src.label}` });
       e.onDone(t.email, r.id, `${src.label} added`);
       return src.after?.(t.email, r.id);
@@ -197,12 +197,12 @@ export function useCanvasDrag(env: Env) {
     }
     if (copy) {
       const r = copyElTo(fromDoc, toDoc, src.id, t.drop, rules);
-      if ("error" in r) return e.onRefuse(r.error === "full" ? "This email is full." : "That couldn't be copied.");
+      if ("error" in r) return e.onRefuse(r.error === "full" ? "This email has reached its size limit." : "The item couldn't be copied.");
       ed.change({ emails: { [t.email]: { doc: r.to } } }, { label: src.email === t.email ? `Copy ${kind}` : `Copy ${kind} to ${toName}` });
       return e.onDone(t.email, r.id, src.email === t.email ? `${kind} copied` : `${kind} copied to ${toName}`);
     }
     const r = transferEl(fromDoc, toDoc, src.id, t.drop, rules);
-    if ("error" in r) return e.onRefuse(r.error === "full" ? "This email is full." : "That couldn't be moved.");
+    if ("error" in r) return e.onRefuse(r.error === "full" ? "This email has reached its size limit." : "The item couldn't be moved.");
     ed.change({ emails: { [src.email]: { doc: r.from }, [t.email]: { doc: r.to } } }, { label: `Move ${kind} to ${toName}` });
     e.onDone(t.email, r.id, `${kind} moved to ${toName}`);
   };

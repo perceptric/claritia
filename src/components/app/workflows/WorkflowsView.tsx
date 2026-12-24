@@ -63,7 +63,7 @@ function TemplatePicker({ sb, ws, navigate }: ViewProps) {
     <Page icon={<Branch size={16} />} title="New workflow" back={{ label: "Workflows", onClick: () => navigate("workflows") }}>
       <ErrorNote message={error} className="mb-3" />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Card name="Start blank" line="A trigger and nothing else" disabled={!!busy} busy={busy === "blank"} onClick={() => create("blank", "Untitled workflow", emptyBody())} />
+        <Card name="Start blank" line="Trigger only" disabled={!!busy} busy={busy === "blank"} onClick={() => create("blank", "Untitled workflow", emptyBody())} />
         {TEMPLATES.map((t) => (
           <Card key={t.key} name={t.name} line={t.line} disabled={!!busy} busy={busy === t.key} onClick={() => create(t.key, t.name, t.body())} />
         ))}

@@ -67,8 +67,8 @@ export function nextState(o: { status: DomainState; certOk: boolean }, dnsOk: bo
 
 /** The plain line for a domain that isn't serving yet, or null when it is. */
 export function domainError(host: string, target: string, dnsOk: boolean, certOk: boolean): string | null {
-  if (!dnsOk) return `The CNAME for ${host} doesn't point at ${target} yet.`;
+  if (!dnsOk) return `The CNAME record for ${host} doesn't point to ${target} yet.`;
   if (certOk) return null;
-  if (!certificatesOn()) return "Secure links aren't set up on this server yet.";
-  return "Waiting for the secure link. It's usually ready a few minutes after the DNS.";
+  if (!certificatesOn()) return "SSL certificates aren't available on this server yet.";
+  return "Waiting for the SSL certificate. It's usually issued a few minutes after DNS verification.";
 }

@@ -113,7 +113,7 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
     }
     case "update_field": {
       const at = find(form, op.id);
-      if (!at) return { error: "That field is gone." };
+      if (!at) return { error: "That field no longer exists." };
       const cur = form.steps[at.step].fields[at.index];
       const next = { ...cur, ...op.patch, id: cur.id } as Field;
       if (op.patch.options) next.options = choices(op.patch.options);
@@ -161,7 +161,7 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
       if (next.type !== "grid") delete next.grid;
       else next.grid ??= { rows: [{ value: "Row 1", label: "Row 1" }], cols: [{ value: "Poor", label: "Poor" }, { value: "Good", label: "Good" }, { value: "Great", label: "Great" }] };
       if (next.type !== "group") delete next.group;
-      else next.group ??= { fields: [{ id: newId(), key: "q.name" as FieldKey, type: "text", label: "Name", required: true }], max: 5, add: "Add another" };
+      else next.group ??= { fields: [{ id: newId(), key: "q.name" as FieldKey, type: "text", label: "Name", required: true }], max: 5, add: "Repeating group" };
       if (next.type !== "rating") delete next.rating;
       if (next.type !== "calc") delete next.calc;
       else {
@@ -175,8 +175,8 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
     }
     case "remove_field": {
       const at = find(form, op.id);
-      if (!at) return { error: "That field is gone." };
-      if (form.steps[at.step].fields[at.index].key === "email") return { error: "The email field stays, so each answer reaches a contact." };
+      if (!at) return { error: "That field no longer exists." };
+      if (form.steps[at.step].fields[at.index].key === "email") return { error: "The email field is required to match submissions with contacts." };
       form.steps[at.step].fields.splice(at.index, 1);
       form.rules = form.rules
         .filter((r) => r.when.field !== op.id && r.then.field !== op.id)
@@ -190,7 +190,7 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
     }
     case "move_field": {
       const at = find(form, op.id);
-      if (!at || !form.steps[op.step]) return { error: "That field or step is gone." };
+      if (!at || !form.steps[op.step]) return { error: "That field or step no longer exists." };
       const [f] = form.steps[at.step].fields.splice(at.index, 1);
       form.steps[op.step].fields.splice(Math.max(0, Math.min(op.index, form.steps[op.step].fields.length)), 0, f);
       return { form };
@@ -398,7 +398,7 @@ export function applyStrict(input: Form, op: Op, ctx: Parameters<typeof checkFor
 const OP_WORDS: Record<Cond["op"], string> = {
   is: "is",
   is_not: "isn't",
-  filled: "is filled",
+  filled: "is answered",
   empty: "is empty",
   contains: "contains",
   not_contains: "doesn't contain",
@@ -431,8 +431,8 @@ export function describeOp(op: Op, before: Form): string {
     case "add_field":
       return `Added ${op.field.label}`;
     case "update_field":
-      if (op.patch.required === true) return `Made ${label(op.id)} required`;
-      if (op.patch.required === false) return `Made ${label(op.id)} optional`;
+      if (op.patch.required === true) return `Set ${label(op.id)} as required`;
+      if (op.patch.required === false) return `Set ${label(op.id)} as optional`;
       if (op.patch.label) return `Renamed ${label(op.id)} to ${op.patch.label}`;
       return `Changed ${label(op.id)}`;
     case "remove_field":
@@ -442,7 +442,7 @@ export function describeOp(op: Op, before: Form): string {
     case "add_step":
       return `Added a page${op.title ? `: ${op.title}` : ""}`;
     case "update_step":
-      return op.title !== undefined ? `Renamed page ${op.index + 1}` : op.result !== undefined ? (op.result ? `Page ${op.index + 1} shows results` : `Page ${op.index + 1} asks questions again`) : `Changed where page ${op.index + 1} goes next`;
+      return op.title !== undefined ? `Renamed page ${op.index + 1}` : op.result !== undefined ? (op.result ? `Page ${op.index + 1} displays results` : `Page ${op.index + 1} displays its questions again`) : `Changed the page after page ${op.index + 1}`;
     case "remove_step":
       return `Removed page ${op.index + 1}`;
     case "set_rule":
@@ -452,7 +452,7 @@ export function describeOp(op: Op, before: Form): string {
     case "set_layout":
       return op.mode === "screens" ? "One question per screen" : op.mode === null ? "All questions on one page" : op.cover !== undefined ? (op.cover ? "Changed the cover" : "Removed the cover") : "Changed the layout";
     case "set_kind":
-      return op.emailOptional === true ? "Email is optional now" : op.emailOptional === false ? "Email is required now" : op.resume !== undefined ? (op.resume ? "People can save and finish later" : "Save and finish later is off") : op.copy !== undefined ? (op.copy ? "People get a PDF copy" : "PDF copy is off") : "Changed the kind of form";
+      return op.emailOptional === true ? "Email is optional now" : op.emailOptional === false ? "Email is required now" : op.resume !== undefined ? (op.resume ? "Turned on save and finish later" : "Save and finish later is off") : op.copy !== undefined ? (op.copy ? "Turned on PDF copies" : "PDF copy is off") : "Changed the form type";
     case "set_constants":
       return "Changed the settings";
     case "set_constant":
@@ -460,7 +460,7 @@ export function describeOp(op: Op, before: Form): string {
     case "set_results":
       return op.results ? "Changed the results" : "Removed the results";
     case "set_copy":
-      return op.submit ? `Button now says ${op.submit}` : "Changed the text";
+      return op.submit ? `Button text changed to ${op.submit}` : "Changed the text";
     case "set_consent":
       return op.mode === "off" ? "Turned off the consent box" : "Changed the consent box";
     case "set_spam":
@@ -468,11 +468,11 @@ export function describeOp(op: Op, before: Form): string {
     case "set_notify":
       return op.notify.on === false ? "Turned off team alerts" : op.notify.on ? "Turned on team alerts" : "Changed team alerts";
     case "set_keep":
-      return "Changed how long submissions are kept";
+      return "Changed data retention";
     case "set_share":
       return "Changed the link preview";
     case "set_access":
-      return "Changed when the form takes fills";
+      return "Changed availability";
     case "set_track":
       return "Changed the tracking";
     case "set_after":

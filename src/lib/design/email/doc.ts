@@ -181,10 +181,10 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
     case "event": {
       const where = line(r.where, 200);
       // An empty button (set on purpose) leaves the card without one, as on a meeting's System email.
-      return { ...base, type, title: line(r.title, 120), when: line(r.when, 120), url: href(r.url), button: r.button === "" ? "" : line(r.button, 60) || "Save my seat", ...(where ? { where } : {}) };
+      return { ...base, type, title: line(r.title, 120), when: line(r.when, 120), url: href(r.url), button: r.button === "" ? "" : line(r.button, 60) || "Register now", ...(where ? { where } : {}) };
     }
     case "meeting":
-      return { ...base, type, label: line(r.label, 80) || "Book a time", url: href(r.url), align };
+      return { ...base, type, label: line(r.label, 80) || "Book a meeting", url: href(r.url), align };
     case "signature": {
       const title = line(r.title, 120);
       const company = line(r.company, 120);
@@ -337,12 +337,12 @@ export function newBlock(type: BlockType, id = newEmailId()): Block {
     divider: {},
     spacer: { height: 24 },
     list: { items: ["First point", "Second point"], ordered: false },
-    quote: { text: "A short quote from a happy customer.", cite: "Name, Company" },
+    quote: { text: "Add a customer testimonial here.", cite: "Name, Company" },
     social: { links: [], align: "center" },
     video: { url: "", thumb: "", alt: "Watch the video" },
-    product: { title: "Product name", text: "One line about it.", url: "https://", button: "View" },
-    event: { title: "Event name", when: "Thursday, 10am", url: "https://", button: "Save my seat" },
-    meeting: { label: "Book a time", url: "https://", align: "left" },
+    product: { title: "Product name", text: "Short product description.", url: "https://", button: "View" },
+    event: { title: "Event name", when: "Thursday, 10am", url: "https://", button: "Register now" },
+    meeting: { label: "Book a meeting", url: "https://", align: "left" },
     signature: { name: "Your name", title: "Your title" },
     footer: {},
     html: { html: "" },

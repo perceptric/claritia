@@ -197,7 +197,7 @@ function button(ctx: Ctx, id: string, label: string, url: string, where: string,
 
 function image(ctx: Ctx, id: string, src: string, alt: string, width: number, url?: string, where = "center", part: EmailPartKey = "image", loading?: "lazy" | "eager"): string {
   if (!src) {
-    ctx.notes.push({ level: "warn", text: "An image has no picture yet.", id });
+    ctx.notes.push({ level: "warn", text: "An image block has no image.", id });
     return "";
   }
   if (!alt) ctx.notes.push({ level: "warn", text: "An image has no alt text.", id });
@@ -424,7 +424,7 @@ export function compileEmail(system: DesignSystem, given: EmailDoc, opts: Compil
   const content = style(ctx, "email", "content", isMargin);
   const bodyBg = body.base["background-color"] ?? "#ffffff";
   const sections = doc.sections.map((s) => sectionHtml(ctx, s, width)).join("");
-  if (!doc.sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type === "footer")))) ctx.notes.push({ level: "warn", text: "Marketing emails need the Footer block." });
+  if (!doc.sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type === "footer")))) ctx.notes.push({ level: "warn", text: "Marketing emails require the Footer block." });
   const fontLink = opts.fontUrl && /^https:\/\/fonts\.googleapis\.com\//.test(opts.fontUrl) ? `<!--[if !mso]><!--><link href="${escapeAttr(opts.fontUrl)}" rel="stylesheet"><!--<![endif]-->` : "";
   const { phone, hover, dark, ogsc, phoneDark } = ctx.rules;
   const styleBlock = [
@@ -466,7 +466,7 @@ ${styleBlock}
 </body>
 </html>`;
   const size = new TextEncoder().encode(html).length;
-  if (size > MAX_EMAIL_BYTES) ctx.notes.push({ level: "block", text: `This email is ${Math.round(size / 1024)} KB. Gmail cuts emails over 102 KB; keep it under 95 KB.` });
+  if (size > MAX_EMAIL_BYTES) ctx.notes.push({ level: "block", text: `This email is ${Math.round(size / 1024)} KB. Gmail clips emails over 102 KB. Keep it under 95 KB.` });
   return { html, text: emailText(doc), size, notes: ctx.notes };
 }
 

@@ -25,7 +25,7 @@ const kit = {
   voice_line: "Calm and direct.",
 };
 
-test("the card keeps only safe colors, lengths, weights and https pictures", () => {
+test("the card keeps only safe colors, lengths, weights and https images", () => {
   const c = cardOf(kit);
   assert.deepEqual(c.colors, [{ role: "primary", hex: "#2563eb" }]);
   assert.equal(c.button?.radius, "999px");

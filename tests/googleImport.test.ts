@@ -89,12 +89,12 @@ test("a form with no email asks none; labels with markup stay text", () => {
   assert.doesNotMatch(r.html, /<i>now<\/i>/);
 });
 
-test("the link: the edit link or its id; the fill-in link and Google's refusals say what to do", () => {
+test("the link: the edit link or its id; the submission-in link and Google's refusals say what to do", () => {
   assert.equal(googleFormId("https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit"), "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
   assert.equal(googleFormId(" 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 "), "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
   assert.equal(googleFormId("https://docs.google.com/forms/d/e/1FAIpQLSe_x/viewform"), null);
   assert.equal(googleFormId("not a link"), null);
-  assert.match(googleError(403), /can't open that form/);
+  assert.match(googleError(403), /can't access this form/);
   assert.match(googleError(404), /isn't there/);
   assert.match(googleError(500, "Backend"), /500: Backend/);
 });

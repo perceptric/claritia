@@ -29,7 +29,7 @@ export function StatePill({ state }: { state: HeaderState }) {
   if (state === "changed")
     return (
       <Badge tone="amber" dot>
-        Changes not live
+        Unpublished changes
       </Badge>
     );
   return (
@@ -171,7 +171,7 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
             </div>
           ))
         ) : (
-          <div className="border-t border-line px-[8px] py-[10px] text-[13px] text-muted">Nothing to fix</div>
+          <div className="border-t border-line px-[8px] py-[10px] text-[13px] text-muted">No issues found</div>
         )}
       </div>
     </Popover>
@@ -182,8 +182,8 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
 export function PublishList({ anchor, live, changes, notes, onGo, onPublish, onClose }: { anchor: HTMLElement | null; live: boolean; changes: Change[]; notes: StudioIssue[]; onGo: (where: string) => void; onPublish: () => void; onClose: () => void }) {
   return (
     <Popover anchor={anchor} onClose={onClose} width={340}>
-      <div role="dialog" aria-label={live ? "Ready to publish" : "Ready to go live"} data-publish-list="" className="flex flex-col gap-[10px] p-[14px]">
-        <b className="text-[14px] font-semibold text-ink">{live ? "Ready to publish" : "Ready to go live"}</b>
+      <div role="dialog" aria-label={live ? "Ready to publish" : "Ready to publish"} data-publish-list="" className="flex flex-col gap-[10px] p-[14px]">
+        <b className="text-[14px] font-semibold text-ink">{live ? "Ready to publish" : "Ready to publish"}</b>
         <ul className="flex flex-col gap-[8px]">
           {changes.map((c) => (
             <li key={c.text} className="flex min-w-0 items-start gap-[8px] text-[13px] leading-[1.45] text-ink">
@@ -194,7 +194,7 @@ export function PublishList({ anchor, live, changes, notes, onGo, onPublish, onC
         </ul>
         {notes.length ? (
           <div className="flex flex-col gap-[6px] border-t border-line pt-[10px]">
-            <span className={EYEBROW}>Worth a look</span>
+            <span className={EYEBROW}>Recommendations</span>
             {notes.map((n) => (
               <div key={n.text} className="flex items-start gap-[8px] text-[13px] leading-[1.45] text-body">
                 <Ic n="warn" className="mt-[3px] text-butter" />
@@ -210,7 +210,7 @@ export function PublishList({ anchor, live, changes, notes, onGo, onPublish, onC
         ) : null}
         <button type="button" data-publish-now="" className={`${BTN} w-full justify-center`} onClick={() => (onClose(), onPublish())}>
           <Ic n="up" />
-          {live ? "Publish now" : "Go live now"}
+          {live ? "Publish now" : "Publish now"}
         </button>
       </div>
     </Popover>

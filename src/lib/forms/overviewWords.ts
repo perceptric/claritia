@@ -55,6 +55,6 @@ export function funnelSteps(r: Summary): { label: string; n: number }[] {
   const reached = (i: number) => r.steps.find((s) => s.step === i)?.reached ?? 0;
   const page = (i: number) => ({ label: r.pages[i]?.trim() || `Page ${i + 1}`, n: i ? reached(i) : Math.max(reached(0), r.starts) });
   const middle = pages > 1 ? Array.from({ length: pages }, (_, i) => page(i)) : [{ label: "Started", n: Math.max(reached(0), r.starts) }];
-  const raw = [{ label: "Opened", n: r.views }, ...middle, { label: "Sent", n: r.fills }];
+  const raw = [{ label: "Viewed", n: r.views }, ...middle, { label: "Submitted", n: r.fills }];
   return raw.map((x, i) => ({ ...x, n: Math.max(...raw.slice(i).map((y) => y.n)) }));
 }

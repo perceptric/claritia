@@ -34,7 +34,7 @@ export function WhereMark({ icon, size = ICON }: { icon: WhereIcon; size?: numbe
 export function CodeBlock({ code, label = "Code" }: { code: string; label?: string }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
-    if (!(await copyText(code))) return toast({ text: "Couldn't copy. Select it and copy it yourself.", tone: "error" });
+    if (!(await copyText(code))) return toast({ text: "Copy failed. Select the text and copy it manually.", tone: "error" });
     setDone(true);
     setTimeout(() => setDone(false), COPIED_MS);
   };
@@ -109,7 +109,7 @@ export function DnsRecord({ hostname, target, found }: { hostname: string; targe
             {found === undefined ? null : (
               <Td className="text-right">
                 <Badge tone={found ? "green" : "amber"} dot>
-                  {found ? "Found" : "Not found yet"}
+                  {found ? "Found" : "Not detected"}
                 </Badge>
               </Td>
             )}

@@ -584,6 +584,6 @@ export function importPasted(text: string): Imported {
         b.input(kind, q);
     }
   }
-  if (parsed.thanks) b.setThanks("Thanks, we got it.", parsed.thanks);
+  if (parsed.thanks) b.setThanks("Thank you. Your response has been received.", parsed.thanks);
   return b.finish(parsed.name || "Imported form", { submit: parsed.submit || undefined });
 }

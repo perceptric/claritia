@@ -44,7 +44,7 @@ export const KIND_ICON: Record<ItemKind, React.ReactNode> = {
   meeting: <CalendarIcon size={14} />,
   other: <ListIcon size={14} />,
 };
-const IDEAS = ["Write every piece that isn't written yet", "Move everything a week later", "How is this campaign doing?"];
+const IDEAS = ["Write all remaining pieces", "Postpone everything by one week", "Summarize this campaign's performance"];
 const TAB_ICON: Record<PlanTab, React.ReactNode> = {
   overview: <HomeIcon size={14} />,
   tasks: <CheckCircle size={14} />,
@@ -187,7 +187,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const overview = (
     <>
       <ActionItems
-        waitingRows={pageData ? <WaitingRows data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("Describe what to change", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
+        waitingRows={pageData ? <WaitingRows data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("Describe what to change", { ok: "Request changes" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
         waitingCount={pageData ? pageData.needs.review.length + pageData.needs.approve.length + pageData.needs.late.length : 0}
         items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
       <section aria-label="Brief" className="flex min-w-0 flex-col gap-2">
@@ -201,7 +201,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
             cards={cards}
             onOpenCard={openCard}
             onMakeTask={makeTask}
-            placeholder="Who it's for, the one thing they should do, the offer, the dates. Type / for blocks."
+            placeholder="Audience, call to action, offer and key dates. Type / for blocks."
           />
         ) : (
           <Loading />
@@ -304,7 +304,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     toast("Saved as a template");
   }
   async function remove() {
-    if (!(await askConfirm(`Delete ${plan.name}`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${plan.name}`, { body: "Its emails, posts and drafts are kept.", ok: "Delete", danger: true }))) return;
     await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
     navigate("campaigns");
   }
@@ -341,7 +341,7 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
               </span>
               {i.approver === me ? (
                 <span className="flex shrink-0 flex-wrap gap-1.5">
-                  <Button size="sm" variant="ghost" onClick={() => sendBack(i.id)}>Send back</Button>
+                  <Button size="sm" variant="ghost" onClick={() => sendBack(i.id)}>Request changes</Button>
                   <Button size="sm" variant="ghost" icon={<Check size={13} />} onClick={() => approve(i.id)}>Approve</Button>
                 </span>
               ) : null}
@@ -435,7 +435,7 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
                 {i.status === "idea" ? (
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => write(i)}>
                     <AiMark size={13} />
-                    Write it
+                    Write
                   </Button>
                 ) : (
                   <Button variant="ghost" size="sm" onClick={() => approve([i])}>
@@ -468,7 +468,7 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
 function GoalBar({ done, goal }: { done: number; goal: number }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      {goal ? <Meter label="Toward the goal" value={done} max={goal} className="w-28" /> : null}
+      {goal ? <Meter label="Goal progress" value={done} max={goal} className="w-28" /> : null}
       <span className="text-[12px] text-muted tabular-nums">{goal ? `${done} / ${goal}` : done}</span>
     </span>
   );
@@ -552,7 +552,7 @@ function Props({ plan, items, signups, setPlan, people }: { plan: Plan; items: I
         <Select<PlanStatus> ariaLabel="Status" value={plan.status} onChange={(status) => setPlan({ status })} options={PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABEL[s] }))} shown={<Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>} down className={IN_PLACE} />
       </Prop>
       <Prop icon={<User size={14} />} label="Owner">
-        <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down className={IN_PLACE} />
+        <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Unassigned" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down className={IN_PLACE} />
       </Prop>
       <Prop icon={<CalendarIcon size={14} />} label="Dates">
         <DatePick plain label="Starts" value={plan.starts_on ?? ""} onChange={(v) => setPlan({ starts_on: v || null })} placeholder={plan.starts_on ? undefined : "Start"} />
@@ -570,7 +570,7 @@ function Props({ plan, items, signups, setPlan, people }: { plan: Plan; items: I
         </Prop>
       ) : null}
       <Prop icon={<Users size={14} />} label="Audience">
-        <ListField label="Audience" value={plan.audience} onSave={(audience) => setPlan({ audience })} placeholder="Lists or segments, by name" />
+        <ListField label="Audience" value={plan.audience} onSave={(audience) => setPlan({ audience })} placeholder="List or segment names" />
       </Prop>
       <Prop icon={<Message size={14} />} label="Channels">
         <ListField label="Channels" value={plan.channels} onSave={(channels) => setPlan({ channels })} placeholder="Email, LinkedIn, X" />
@@ -583,7 +583,7 @@ function Props({ plan, items, signups, setPlan, people }: { plan: Plan; items: I
 }
 
 function PlanTable({ items, open, setItem, remove, people, setApprover }: { items: Item[]; open: (i: Item) => void; setItem: (i: Item, p: Partial<Item>) => void; remove: (i: Item) => void; people: Teammate[]; setApprover: (i: Item, who: string | null) => void }) {
-  if (!items.length) return <p className="text-[13px] text-muted">Nothing planned yet. Ask Tia, or add a piece.</p>;
+  if (!items.length) return <p className="text-[13px] text-muted">No content planned. Ask Tia or add a piece.</p>;
   return (
     <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
       <table className="w-full min-w-[480px] text-[13px] xl:min-w-[680px]">
@@ -591,10 +591,10 @@ function PlanTable({ items, open, setItem, remove, people, setApprover }: { item
           <tr>
             <Th>Name</Th>
             <Th className="hidden xl:table-cell">App</Th>
-            <Th>Goes out</Th>
+            <Th>Send date</Th>
             <Th>Status</Th>
             <Th>Approver</Th>
-            <Th className="hidden xl:table-cell">Made by</Th>
+            <Th className="hidden xl:table-cell">Created by</Th>
             <Th className="w-10">
               <span className="sr-only">Remove</span>
             </Th>
@@ -614,7 +614,7 @@ function PlanTable({ items, open, setItem, remove, people, setApprover }: { item
               </Td>
               <Td className="hidden whitespace-nowrap text-muted xl:table-cell">{APP_LABEL[i.app]}</Td>
               <Td className="whitespace-nowrap">
-                <DatePick label="Goes out" value={i.goes_out?.slice(0, DAY_CHARS) ?? ""} onChange={(v) => setItem(i, { goes_out: v ? new Date(`${v}T${i.goes_out?.slice(TIME_FROM, TIME_TO) || "09:00"}:00`).toISOString() : null })} placeholder={i.goes_out ? undefined : "Pick a day"} />
+                <DatePick label="Send date" value={i.goes_out?.slice(0, DAY_CHARS) ?? ""} onChange={(v) => setItem(i, { goes_out: v ? new Date(`${v}T${i.goes_out?.slice(TIME_FROM, TIME_TO) || "09:00"}:00`).toISOString() : null })} placeholder={i.goes_out ? undefined : "Select a date"} />
               </Td>
               <Td>
                 <Select<ItemStatus> ariaLabel="Status" value={i.status} onChange={(status) => setItem(i, { status })} options={(Object.keys(STATUS_LABEL) as ItemStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} shown={<Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>} down className={IN_PLACE} />
@@ -624,13 +624,13 @@ function PlanTable({ items, open, setItem, remove, people, setApprover }: { item
                   ariaLabel="Approver"
                   value={i.approver ?? ""}
                   onChange={(v) => setApprover(i, v || null)}
-                  options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]}
-                  shown={i.approver ? <span className="inline-flex items-center gap-1.5">{shortName(people.find((m) => m.user_id === i.approver)?.email ?? "")}{i.approved_at ? <Check size={12} /> : null}</span> : <span className="text-faint">Nobody</span>}
+                  options={[{ value: "", label: "Unassigned" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]}
+                  shown={i.approver ? <span className="inline-flex items-center gap-1.5">{shortName(people.find((m) => m.user_id === i.approver)?.email ?? "")}{i.approved_at ? <Check size={12} /> : null}</span> : <span className="text-faint">Unassigned</span>}
                   down
                   className={IN_PLACE}
                 />
               </Td>
-              <Td className="hidden xl:table-cell">{i.made_by === "tia" ? <AiTag /> : <span className="text-muted">Person</span>}</Td>
+              <Td className="hidden xl:table-cell">{i.made_by === "tia" ? <AiTag /> : <span className="text-muted">Manual</span>}</Td>
               <Td>
                 <IconButton label={`Remove ${i.title}`} onClick={() => remove(i)}>
                   <Trash size={14} />
@@ -701,7 +701,7 @@ function PlanCalendar({ plan, items, open }: { plan: Plan; items: Item[]; open: 
           </section>
         );
       })}
-      {undated.length ? <p className="text-[13px] text-muted">No date yet: {undated.map((i) => i.title).join(", ")}</p> : null}
+      {undated.length ? <p className="text-[13px] text-muted">Unscheduled: {undated.map((i) => i.title).join(", ")}</p> : null}
       <p className="sr-only">{fmtDay(plan.starts_on)}</p>
     </div>
   );
@@ -726,7 +726,7 @@ function AddPiece({ add }: { add: (kind: ItemKind, title: string) => Promise<voi
         void go();
       }}
     >
-      <Select<ItemKind> ariaLabel="Kind" value={kind} onChange={setKind} options={NEW_ITEM_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
+      <Select<ItemKind> ariaLabel="Type" value={kind} onChange={setKind} options={NEW_ITEM_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
       <Input aria-label="New piece" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a piece" className="h-8 min-w-0 flex-1" />
       <Button type="submit" variant="ghost" size="sm" busy={busy} disabled={!title.trim()}>
         <Plus size={14} />
@@ -739,7 +739,7 @@ function AddPiece({ add }: { add: (kind: ItemKind, title: string) => Promise<voi
 function Results({ plan, signups }: { plan: Plan; signups: Signups }) {
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Where sign-ups came from</h2>
+      <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Sign-up sources</h2>
       {signups.by_source.length ? (
         <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
           <table className="w-full text-[13px]">
@@ -762,7 +762,7 @@ function Results({ plan, signups }: { plan: Plan; signups: Signups }) {
           </table>
         </div>
       ) : (
-        <p className="text-[13px] text-muted">Sign-ups show here once form fills carry the tag {plan.tag || "of this campaign"}.</p>
+        <p className="text-[13px] text-muted">Sign-ups appear after form submissions include the tag {plan.tag || "of this campaign"}.</p>
       )}
     </section>
   );

@@ -13,7 +13,7 @@ type Row = Record<string, unknown>;
 const calls: { fn: string; body: unknown }[] = [];
 (window as unknown as { calls: typeof calls }).calls = calls;
 const thanks = { subject: "Thanks for reaching out", preheader: "", paragraphs: ["Someone will reply within a day."], cta_label: "", cta_url: "" };
-const later = { subject: "Still want to talk?", preheader: "", paragraphs: ["Pick a time that works."], cta_label: "", cta_url: "" };
+const later = { subject: "Still want to talk?", preheader: "", paragraphs: ["Select a time that works."], cta_label: "", cta_url: "" };
 const legacyDraft: Body = {
   trigger: { kind: "form", forms: ["f1"] },
   steps: [
@@ -90,7 +90,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
           { step: "m1", path: null, note: null, at: null, email: { subject: "Thanks for reaching out", paragraphs: [], cta: null, suppressed: false, html: "<p>Hi Lee</p>" } },
           { step: "w1", path: null, note: null, at: "2026-11-17T14:00:00.000Z", email: null },
           { step: "b1", path: "no", note: null, at: null, email: null },
-          { step: "m2", path: null, note: null, at: null, email: { subject: "Still want to talk?", paragraphs: ["Pick a time that works."], cta: null, suppressed: false, html: null } },
+          { step: "m2", path: null, note: null, at: null, email: { subject: "Still want to talk?", paragraphs: ["Select a time that works."], cta: null, suppressed: false, html: null } },
         ],
       }),
       { status: 200 },

@@ -308,7 +308,7 @@ async function batch(ctx: Ctx, mode: "update" | "upsert", part: PushChange[]): P
       if (ext) return { localId: c.localId, externalId: ext };
       const err = d.errors?.find((e) => e.context?.ids?.includes(String(c.externalId)) || e.message.includes(String(c.externalId))) ?? d.errors?.[0];
       if (mode === "update" && /not found|does not exist/i.test(err?.message ?? "")) return { localId: c.localId, gone: true };
-      return { localId: c.localId, error: err?.message ?? "HubSpot didn't take this contact." };
+      return { localId: c.localId, error: err?.message ?? "HubSpot rejected this contact." };
     });
   } catch (e) {
     // One bad value fails the whole batch; send them one by one to find it.
@@ -344,7 +344,7 @@ async function timeline(ctx: Ctx, items: ActivityItem[], template: string): Prom
         const err = d.errors?.find((e) => e.context?.id?.includes(x.id) || e.message.includes(x.id));
         // Already there from an earlier try: that's the one copy.
         if (err && /already exists|duplicate|conflict/i.test(err.message)) out.push({ id: x.id, status: "sent", external_id: x.id });
-        else out.push({ id: x.id, status: err ? "failed" : "unknown", error: err?.message ?? "HubSpot didn't answer for this event." });
+        else out.push({ id: x.id, status: err ? "failed" : "unknown", error: err?.message ?? "HubSpot didn't respond for this event." });
       }
     } catch (e) {
       if (/rate limit|Stopped|Sign in again/i.test(String((e as Error).message))) throw e;

@@ -97,7 +97,7 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
       labels: task.labels,
       description: docToText((docRow.data as { doc: DocJson | null } | null)?.doc ?? null),
       piece: piece ? { kind: piece.kind, title: piece.title, id: piece.id } : null,
-      comments: comments.map((c) => `- ${c.author ? "Teammate" : "Tia"}: ${c.text.slice(0, COMMENT_CHARS)}`),
+      comments: comments.map((c) => `- ${c.author ? "Team member" : "Tia"}: ${c.text.slice(0, COMMENT_CHARS)}`),
     },
     today,
   );

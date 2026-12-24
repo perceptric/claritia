@@ -43,7 +43,7 @@ export function AllTasks(props: ViewProps & { view: string }) {
           onMove={(r, to) => actions.move(r, to, config.group)}
           dateKey="due"
           me={me}
-          empty="No tasks here."
+          empty="No tasks."
         />
       </div>
       {task ? (

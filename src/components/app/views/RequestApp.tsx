@@ -23,7 +23,7 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
     setError("");
     try {
       await postJson(session, "/api/apps/request", { workspaceId: wsId, name, note });
-      toast("Thanks, we'll let you know.");
+      toast("Thank you. We'll notify you when it's available.");
       onClose();
     } catch (e) {
       setError(errorText(e));

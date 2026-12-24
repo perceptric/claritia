@@ -59,13 +59,13 @@ export function expandComponents(doc: EmailDoc, system: DesignSystem): EmailDoc 
 /** Save a section as a new component and make the section a use of it. */
 export function saveAsComponent(e: { system: DesignSystem; doc: EmailDoc }, sectionId: string, name: string): { system: DesignSystem; doc: EmailDoc } | { error: string } {
   const clean = name.trim().slice(0, LIMITS.nameLen);
-  if (!clean) return { error: "Name the component." };
+  if (!clean) return { error: "Enter a component name." };
   const list = components(e.system);
-  if (list.length >= 100) return { error: "This design system has 100 components." };
-  if (list.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return { error: "Another component has that name." };
+  if (list.length >= 100) return { error: "This design system has reached its limit of 100 components." };
+  if (list.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return { error: "This component name is already in use." };
   const s = e.doc.sections.find((x) => x.id === sectionId);
-  if (!s) return { error: "Pick a section." };
-  if (s.columns.some((c) => c.blocks.some((b) => b.type === "html"))) return { error: "Components can't hold HTML blocks." };
+  if (!s) return { error: "Select a section." };
+  if (s.columns.some((c) => c.blocks.some((b) => b.type === "html"))) return { error: "Components can't contain HTML blocks." };
   const ids = s.columns.flatMap((c) => [c.id, ...c.blocks.map((b) => b.id)]);
   const pick = <T>(m: Record<string, T> | undefined) => Object.fromEntries(ids.filter((i) => m?.[i]).map((i) => [i, clone(m![i]!)])) as Record<string, T>;
   const styles = pick<EmailStyles>(e.doc.styles);

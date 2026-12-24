@@ -57,7 +57,7 @@ try {
   check((await p.locator('tr[data-person="lee@acme.com"]').innerText()).includes("+1 415 555 0142"), "phone shows in its own column");
   await p.reload();
   await p.locator("tr[data-person]").first().waitFor();
-  check((await p.locator("thead th").allInnerTexts()).some((h) => h.trim().startsWith("Title")), "the columns picked are kept after a reload");
+  check((await p.locator("thead th").allInnerTexts()).some((h) => h.trim().startsWith("Title")), "the columns selected are kept after a reload");
   // Sorting.
   await p.locator("thead button", { hasText: "Name" }).click();
   await p.waitForTimeout(200);
@@ -78,29 +78,29 @@ try {
   await p.keyboard.press("Escape");
   check((await p.locator('tr[data-person="lee@acme.com"] [data-edit-cell="phone"]').innerText()) === "+1 415 555 0142", "Escape leaves without saving");
   // Search by phone.
-  await p.getByLabel("Search people").fill("(415) 555");
+  await p.getByLabel("Search contacts").fill("(415) 555");
   await p.waitForTimeout(300);
   check((await p.locator("tr[data-person]").count()) === 1, "search finds a person by phone");
-  await p.getByLabel("Search people").fill("nobody-matches-this");
+  await p.getByLabel("Search contacts").fill("nobody-matches-this");
   await p.getByText("No matches", { exact: true }).waitFor();
   check((await p.getByText("No one in Everyone fits these filters.").count()) === 1, "a search with no results says no one fits");
   if (shots) await p.screenshot({ path: `${shots}/emails-audiences-nomatch.png` });
   await p.getByRole("button", { name: "Clear filters" }).click();
   // Add person.
-  await p.getByRole("button", { name: "Add person" }).click();
+  await p.getByRole("button", { name: "Add contact" }).click();
   const sheet = p.getByRole("dialog");
   await sheet.getByLabel("First name").fill("Mai");
   await sheet.getByLabel("Last name").fill("Tran");
   await sheet.getByLabel("Email").fill("mai@lotus.vn");
   await sheet.getByLabel("Country").fill("vn");
-  await sheet.getByRole("checkbox", { name: "They agreed to get email from us" }).click();
+  await sheet.getByRole("checkbox", { name: "This contact consented to receive email" }).click();
   if (shots) await p.screenshot({ path: `${shots}/emails-add-person.png` });
-  await sheet.getByRole("button", { name: "Add person" }).click();
+  await sheet.getByRole("button", { name: "Add contact" }).click();
   await p.waitForTimeout(300);
   const imp = (await calls()).filter((c) => c.fn === "import").at(-1);
   const row = (imp?.body.rows as Record<string, string>[] | undefined)?.[0];
   check(!!row && row.email === "mai@lotus.vn" && row.country === "VN" && imp!.body.consent === true && imp!.body.listId === null, "Add person sends one person with consent and no list");
-  check((await p.getByRole("status").innerText()).includes("Person added"), "a line says the person was added");
+  check((await p.getByRole("status").innerText()).includes("Contact added"), "a line says the person was added");
   check((await p.locator('tr[data-person="mai@lotus.vn"]').count()) === 1, "the new person shows in the table");
   // Edit sheet from the email.
   await p.locator('tr[data-person="ana@northwind.io"] td button', { hasText: "Ana Diaz" }).click();
@@ -119,7 +119,7 @@ try {
   const panel = await imSheet.boundingBox();
   const drop = await imSheet.locator("button", { hasText: "Drop a CSV file here" }).boundingBox();
   check(!!panel && !!drop && drop.x - panel.x >= 16 && panel.x + panel.width - (drop.x + drop.width) >= 16, `the drop area sits inside the panel's padding (${drop && panel ? Math.round(drop.x - panel.x) : "?"} px)`);
-  const consent = imSheet.getByRole("checkbox", { name: "They agreed to get email from us" });
+  const consent = imSheet.getByRole("checkbox", { name: "This contact consented to receive email" });
   const cb = await consent.boundingBox();
   check(!!cb && !!panel && cb.x - panel.x >= 16, `the consent checkbox sits inside the padding (${cb && panel ? Math.round(cb.x - panel.x) : JSON.stringify(cb)} px)`);
   await consent.click();
@@ -133,18 +133,18 @@ try {
   await p.goto(`${base}/?view=flow`);
   await p.getByText("Trigger").first().waitFor();
   const trig = p.locator("button", { hasText: "Form submitted" }).first();
-  check((await trig.innerText()).includes("The form this starts from was deleted. Pick a form."), "the trigger card says its form was deleted");
+  check((await trig.innerText()).includes("The trigger form was deleted. Select a form."), "the trigger card says its form was deleted");
   check((await p.getByRole("alert").innerText()).includes("was deleted"), "the trigger panel says it too");
   check((await p.getByText("Deleted form", { exact: true }).count()) === 1, `the deleted form shows as its own chip (${await p.getByText("Deleted form").count()})`);
   check((await p.locator("[data-publish]").getAttribute("data-publish")) === "off", "Publish stays off");
-  await p.getByRole("button", { name: "Remove the deleted form" }).click();
+  await p.getByRole("button", { name: "Remove deleted form" }).click();
   await p.getByRole("button", { name: "Contact us", pressed: false }).click();
   check((await p.getByText("was deleted").count()) === 0, "picking a form clears the problem");
   const trigger = await p.evaluate(() => (window as unknown as { body: { trigger: { forms: string[] } } }).body.trigger.forms);
-  check(JSON.stringify(trigger) === '["f1"]', `the trigger holds the picked form only (${JSON.stringify(trigger)})`);
+  check(JSON.stringify(trigger) === '["f1"]', `the trigger holds the selected form only (${JSON.stringify(trigger)})`);
   // Problems in words on the cards, no counts.
   const delayCard = p.locator("button", { hasText: "Delay" }).first();
-  check((await delayCard.innerText()).includes("Set how long to wait"), "the Delay card says what's wrong in words");
+  check((await delayCard.innerText()).includes("Set the wait time"), "the Delay card says what's wrong in words");
   check((await p.locator("button span", { hasText: /^\d+$/ }).count()) === 0, "no bare problem counts on the cards");
   // Re-entry number field.
   await p.getByRole("button", { name: "More days" }).click();
@@ -158,7 +158,7 @@ try {
   await p.getByRole("button", { name: "Less days" }).click();
   const days = await p.evaluate(() => (window as unknown as { body: { steps: { days: number }[] } }).body.steps[0]!.days);
   check(days === 1, `− and + set the days (${days})`);
-  check((await delayCard.innerText()).includes("Set how long to wait") === false, "the problem goes once there's a wait");
+  check((await delayCard.innerText()).includes("Set the wait time") === false, "the problem goes once there's a wait");
   await p.getByRole("button", { name: "At", exact: true }).click();
   const opts = await p.getByRole("option").allInnerTexts();
   check(opts[0] === "Any time" && opts.length === 97 && opts.includes("9:15 AM"), `At lists Any time and every 15 minutes (${opts.length})`);

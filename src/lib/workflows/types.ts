@@ -23,7 +23,7 @@ export const APP_EVENTS = [
   { id: "stripe.customer", label: "New Stripe customer" },
   { id: "stripe.payment", label: "Stripe payment" },
   { id: "signup", label: "New signup" },
-  { id: "website.form", label: "Website form filled" },
+  { id: "website.form", label: "Website form submitted" },
 ] as const;
 export type AppEvent = (typeof APP_EVENTS)[number]["id"];
 
@@ -84,8 +84,8 @@ export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Ent
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
 export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End"; /** Only in a form's own workflow. */ form?: true }[] = [
-  { kind: "reply", label: "Thank-you email", group: "Email", form: true },
-  { kind: "team", label: "Email your team", group: "Email", form: true },
+  { kind: "reply", label: "Confirmation email", group: "Email", form: true },
+  { kind: "team", label: "Team notification", group: "Email", form: true },
   { kind: "email", label: "Send email", group: "Email" },
   { kind: "wait", label: "Delay", group: "Time" },
   { kind: "wait_until", label: "Wait for event", group: "Time" },
@@ -116,17 +116,17 @@ export const emptyEmail = (): EmailBody => ({ subject: "", preheader: "", paragr
 
 /** One line about each kind: under it in the add menu and under its title in the panel. */
 export const STEP_LINE: Record<StepKind, string> = {
-  reply: "To the person who sent the form",
-  team: "Their answers, to the people you pick",
+  reply: "To the respondent",
+  team: "Submission data, sent to selected recipients",
   email: "Send an email",
-  wait: "Wait a set time",
-  wait_until: "Wait until they click or fill a form",
-  branch: "Take a path based on a condition",
-  split: "Split people between two paths",
-  route: "Assign the lead to the right person",
+  wait: "Pause for a set time",
+  wait_until: "Wait for a click or form submission",
+  branch: "Branch based on a condition",
+  split: "Split contacts between two paths",
+  route: "Assign the lead to a team member",
   slack: "Post to Slack",
   webhook: "Send data to another app",
-  sms: "Text their phone, with consent",
+  sms: "Send an SMS, with consent",
   whatsapp: "Send a WhatsApp template",
   chat: "Post to Teams or Discord",
   event: "Send an event to analytics",
@@ -166,7 +166,7 @@ export function newStep(kind: StepKind): Step {
     case "whatsapp":
       return { id, kind, template: "", vars: [] };
     case "chat":
-      return { id, kind, source: "", text: "A new lead just came in." };
+      return { id, kind, source: "", text: "New lead received." };
     case "event":
       return { id, kind, source: "", name: "Form Submitted" };
     default:

@@ -56,14 +56,14 @@ export async function sendAs(mb: Mailbox, raw: string, d: SendDeps = {}): Promis
         signal: AbortSignal.timeout(20_000),
       });
     } catch (e) {
-      return { status: "unknown", error: (e as Error).name === "TimeoutError" ? `No answer from ${PROVIDER_LABEL[mb.provider]} within 20 seconds.` : `Couldn't reach ${PROVIDER_LABEL[mb.provider]}.` };
+      return { status: "unknown", error: (e as Error).name === "TimeoutError" ? `No response from ${PROVIDER_LABEL[mb.provider]} within 20 seconds.` : `Couldn't reach ${PROVIDER_LABEL[mb.provider]}.` };
     }
     if (res.status === 401 && attempt === 0) {
       const r = await refresh();
       if (r) return r;
       continue;
     }
-    if (res.status === 401) return { status: "reconnect", error: `${PROVIDER_LABEL[mb.provider]} turned the sign-in down.` };
+    if (res.status === 401) return { status: "reconnect", error: `${PROVIDER_LABEL[mb.provider]} rejected the sign-in.` };
     if (res.ok) {
       const j = (await res.json().catch(() => ({}))) as { id?: string };
       return { status: "sent", id: j.id ?? res.headers.get("request-id") ?? "sent" };

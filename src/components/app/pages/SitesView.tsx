@@ -50,7 +50,7 @@ function LiveBar({ address }: { address: string }) {
     <div role="status" className="flex min-w-0 items-center gap-2.5 rounded-lg bg-sage-wash px-3.5 py-2.5 text-[13px] text-sage">
       <Check size={ICON} className="shrink-0" />
       <span className="min-w-0 break-words">
-        Pages are live at <b className="font-semibold break-all">{address}</b>
+        Pages are published at <b className="font-semibold break-all">{address}</b>
       </span>
     </div>
   );
@@ -134,7 +134,7 @@ export function SitesView(props: ViewProps) {
         {ready ? null : <Loading />}
         {ready && address ? <LiveBar address={address} /> : null}
         {ready ? (
-          <section aria-label="Ways to publish" className="min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
+          <section aria-label="Publishing options" className="min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
             <Way hue="orange" icon={<FileText size={ICON} />} title="Claritia domain" line="Default. Hosted and secured by Claritia.">
               {domainActive ? null : <Active />}
             </Way>

@@ -827,22 +827,22 @@ const GAP_BELOW = 12;
 const KIND_ICON = { text: "short", textarea: "long", email: "email", tel: "phone", url: "website", number: "number", radio: "choice", checkbox: "checks", select: "dropdown" };
 /** The common types Add a question opens on (docs/forms-guided.md); a search or the button under them reaches all. */
 const FEATURED = [
-  ["Words", ["short", "long"]],
+  ["Text", ["short", "long"]],
   ["Contact", ["name", "email", "phone"]],
   ["Choices", ["dropdown", "choice", "checks", "yesno"]],
   ["Numbers and dates", ["number", "date", "rating"]],
   ["Files", ["file"]],
 ];
 /** The five steps from a new form to one that's shared, in order. */
-const GUIDE = [["q", "Check your questions"], ["look", "Pick a look"], ["end", "Write the thank-you page"], ["pv", "Fill it in yourself"], ["pub", "Publish and share"]];
+const GUIDE = [["q", "Review questions"], ["look", "Choose a theme"], ["end", "Edit the thank-you page"], ["pv", "Test the form"], ["pub", "Publish and share"]];
 /** Ideas for Tia: the words on the button, what Tia is asked, and what's already on a form that has it. */
 const ASKS = [
-  ["Ask how they found us", "Add a dropdown that asks how they found us, with four or five common choices.", /find us|found us|hear about|heard about|source/i],
-  ["Ask for a phone number", "Add a phone number question that isn't required.", /phone|mobile|tel\b/i],
-  ["Ask when they need it", "Add a date question that asks when they need it.", /\bdate\b|when|deadline/i],
-  ["Ask about their budget", "Add a question about their budget, with four ranges to pick from.", /budget|price|spend/i],
-  ["Make the words friendlier", "Make the words on the form friendlier, and keep every question.", null],
-  ["Make it shorter", "Make the form shorter. Drop the questions we can live without.", null],
+  ["Add a referral source field", "Add a dropdown for how the respondent heard about us, with four or five common choices.", /find us|found us|hear about|heard about|source/i],
+  ["Add a phone number field", "Add an optional phone number field.", /phone|mobile|tel\b/i],
+  ["Add a timeline field", "Add a date field for when the respondent needs it.", /\bdate\b|when|deadline/i],
+  ["Add a budget field", "Add a budget field with four ranges to choose from.", /budget|price|spend/i],
+  ["Refine the copy", "Refine the copy on the form to be clear and welcoming, and keep every question.", null],
+  ["Shorten the form", "Shorten the form by removing nonessential questions.", null],
 ];
 const ASKS_SHOWN = 2;
 /** Under this width the panel sits below the form (the studio's container query). */
@@ -877,7 +877,7 @@ export const STUDIO_HTML = `
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
           <div id="host"></div>
-          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="dd tplfam" id="tplKind" aria-label="Kind" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
+          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form will appear here</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="dd tplfam" id="tplKind" aria-label="Type" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
@@ -896,21 +896,21 @@ export const STUDIO_HTML = `
       <div class="stepdock" id="stepDock"><div class="tdock" id="tDock">
         <div class="tiabar" id="tiaBar" role="status" hidden><span id="tiaBarText"></span><button type="button" class="tbu" id="tiaUndo">Undo</button><button type="button" class="tbk" id="tiaKeep">Keep</button></div>
         <div class="lastline" id="lastLine" hidden><span class="llic" aria-hidden="true">${SVG(P.check, 13)}</span><span class="lltx" id="lastText"></span><button type="button" class="llopen" id="lastOpen">Open chat</button></div>
-        <div class="about" id="about" hidden><span id="aboutText"></span><button type="button" id="aboutX" aria-label="Not about this element">${SVG(P.x, 12)}</button></div>
+        <div class="about" id="about" hidden><span id="aboutText"></span><button type="button" id="aboutX" aria-label="Remove element reference">${SVG(P.x, 12)}</button></div>
         <div class="chips" id="attached" hidden></div>
-        <div class="askcard"><div class="asks" id="asks" role="group" aria-label="Ideas for Tia"></div>
-        <form class="askbox" id="askBox"><span class="tia" aria-hidden="true">${tiaSvg(18)}<span class="mdot" id="aiDot" hidden></span></span><input id="askIn" autocomplete="off" placeholder="Tell Tia what to change, in your own words" aria-label="Ask Tia"><button class="ib tipup" type="button" id="attachBtn" data-tip="Attach a picture, PDF or text file" aria-label="Attach a file">${SVG(P.clip, 16)}</button><input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.csv,.md,.json,text/plain,text/csv,text/markdown" hidden><button class="pill" type="submit" id="send">${SVG(P.send, 14)}Ask</button></form></div>
+        <div class="askcard"><div class="asks" id="asks" role="group" aria-label="Suggestions"></div>
+        <form class="askbox" id="askBox"><span class="tia" aria-hidden="true">${tiaSvg(18)}<span class="mdot" id="aiDot" hidden></span></span><input id="askIn" autocomplete="off" placeholder="Describe the change you want" aria-label="Ask Tia"><button class="ib tipup" type="button" id="attachBtn" data-tip="Attach an image, PDF or text file" aria-label="Attach a file">${SVG(P.clip, 16)}</button><input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.csv,.md,.json,text/plain,text/csv,text/markdown" hidden><button class="pill" type="submit" id="send">${SVG(P.send, 14)}Ask</button></form></div>
       </div></div>
       </div>
       <section class="thread" id="thread" aria-label="Chat with Tia" hidden><div class="thhead"><span class="thtitle"><b id="thTitle"></b><small id="thWho"></small></span><button class="ib tipleft" type="button" id="thNew" data-tip="New chat" aria-label="New chat">${SVG(P.plus, 15)}</button><button class="ib tipleft" type="button" id="thHist" data-tip="Chats on this form" aria-label="Chats on this form" aria-pressed="false">${SVG(P.time, 15)}</button><button class="ib tipleft" type="button" id="thFold" data-tip="Close the chat" aria-label="Close the chat">${SVG(P.x, 14)}</button></div><div class="thlist" id="thList" role="list" aria-label="Chats on this form" hidden></div><div class="msgs" id="msgs" aria-live="polite"></div></section>
-      <aside class="panel" id="panel" aria-label="Questions and look" hidden>
+      <aside class="panel" id="panel" aria-label="Questions and design" hidden>
         <div class="ptabs">
-          <div class="pseg" id="pseg" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true">${SVG(P.review, 15)}Questions</button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false">${SVG(P.style, 15)}Look</button></div>
+          <div class="pseg" id="pseg" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true">${SVG(P.review, 15)}Questions</button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false">${SVG(P.style, 15)}Design</button></div>
           <div class="phead" id="phead" hidden><button class="ib tipright" type="button" id="panelBack" data-tip="Back" aria-label="Back to the questions">${SVG(P.back, 16)}</button><h2 id="selName"></h2></div>
           <button class="ib tipleft" type="button" id="chatTab" data-tip="Chat with Tia" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(16)}</span></button>
         </div>
-        <div class="pscroll" id="plist"><section class="guide" id="flowNote" aria-label="Workflow" hidden></section><section class="guide" id="guide" aria-label="Get your form ready" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
-        <section class="adds" id="adds" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, like budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
+        <div class="pscroll" id="plist"><section class="guide" id="flowNote" aria-label="Workflow" hidden></section><section class="guide" id="guide" aria-label="Setup checklist" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
+        <section class="adds" id="adds" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, such as budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
         <div class="pscroll" id="pscroll" hidden></div>
       </aside>
     </div>
@@ -1190,7 +1190,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     runCheck();
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
-  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", video: "Video", birth: "Date of birth" };
+  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Point allocation", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video response", crop: "Image with crop", video: "Video", birth: "Date of birth" };
   // The live form draws its own questions here (ClaritiaForm.still), so Edit and Preview show what visitors get: Edit
   // only picks them, Preview answers them. A few are drawn below: what's worked out or shown, and what needs the
   // visitor's device.
@@ -1223,7 +1223,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const label = hd.getAttribute("data-cl-label") || hd.getAttribute("data-cl-name") || BLOCK_NAMES[type] || "";
     const num = hd.getAttribute("data-cl-name") || "";
     if (type === "hidden") return S.mode === "edit" ? h("span", { class: "cl-hid", text: `Hidden value: ${hd.getAttribute("data-cl-param") || num}` }) : h("span");
-    if (type === "calc" && hd.hasAttribute("data-cl-hide")) return S.mode === "edit" ? h("span", { class: "cl-hid", text: `${label} (worked out, not shown)` }) : h("span");
+    if (type === "calc" && hd.hasAttribute("data-cl-hide")) return S.mode === "edit" ? h("span", { class: "cl-hid", text: `${label} (calculated, hidden)` }) : h("span");
     if (type === "video") { const src = hd.getAttribute("data-cl-src") || ""; return h("div", { class: "cl-media", text: src ? `Video: ${src}` : "Video: add a YouTube, Vimeo or Loom link in Settings" }); }
     if (type === "result") return h("div", { class: "card cl-res" }, h("span", { class: "label", text: hd.getAttribute("data-cl-label") || "Your result" }), h("b", { "data-cl-num": num, text: "—" }));
     // The parts the live form draws, with the number the Studio works out (nums, below).
@@ -1298,7 +1298,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         if (el.closest("[hidden]") || seen.has(el.name)) continue; seen.add(el.name);
         const group = [...scope.querySelectorAll(`[name="${CSS.escape(el.name)}"]`)].filter((x) => !x.closest("[hidden]"));
         const filled = el.type === "radio" || el.type === "checkbox" ? group.some((x) => x.checked) : !!el.value.trim();
-        const msg = group.some((x) => x.required) && !filled ? "Fill this in." : el.type === "email" && el.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value) ? "Enter a valid email." : limitMsg(el, group);
+        const msg = group.some((x) => x.required) && !filled ? "This field is required." : el.type === "email" && el.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value) ? "Enter a valid email." : limitMsg(el, group);
         group.forEach((x) => x.setAttribute("aria-invalid", msg ? "true" : "false"));
         const er = w.querySelector(`[data-cl-error-for="${CSS.escape(el.name)}"]`); if (er) er.textContent = msg;
         if (msg) ok = false;
@@ -1333,7 +1333,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function redirectBox() {
     const url = body().after?.url || "";
     const box = h("div", { class: "cl-rdr" });
-    if (!/^https?:\/\/\S+\.\S+/.test(url)) { box.append(h("p", { class: "cl-rdr-msg", text: "Add the page's address in Ending type" })); return box; }
+    if (!/^https?:\/\/\S+\.\S+/.test(url)) { box.append(h("p", { class: "cl-rdr-msg", text: "Add the redirect URL under Ending type" })); return box; }
     const bar = h("div", { class: "cl-rdr-bar" }, h("span", { class: "cl-rdr-url", text: url }), h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: "Open" }));
     const win = h("div", { class: "cl-rdr-win" });
     box.append(bar, win);
@@ -1350,7 +1350,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         new ResizeObserver(fit).observe(win);
         requestAnimationFrame(fit);
       } else if (look?.shot) win.append(h("img", { class: "cl-rdr-shot", src: look.shot, alt: "" }));
-      else win.append(h("p", { class: "cl-rdr-msg", text: look ? "This page can't be shown here" : "…" }));
+      else win.append(h("p", { class: "cl-rdr-msg", text: look ? "This page can't be previewed" : "…" }));
     };
     const hit = pageLooks.get(url);
     if (hit) { hit.then(show); return box; }
@@ -1457,7 +1457,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("marks"); box.innerHTML = "";
     const list = S.marks?.list || [];
     $("tiaBar").hidden = !list.length;
-    $("tiaBarText").textContent = list.length === 1 ? "Tia changed 1 question" : `Tia changed ${list.length} questions`;
+    $("tiaBarText").textContent = list.length === 1 ? "Tia updated 1 question" : `Tia updated ${list.length} questions`;
     if (!list.length || S.mode === "code" || S.logic) return;
     list.forEach((m) => {
       const ctl = src.querySelector(`[name="${CSS.escape(m.name)}"]`);
@@ -1493,7 +1493,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const el2 = byK(S.sel);
     const up = b("Move up", P.arrowUp, () => move(-1)), down = b("Move down", P.arrowDown, () => move(1));
     up.disabled = !el2?.previousElementSibling; down.disabled = !el2?.nextElementSibling;
-    fb.append(up, down, b("Copy", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), h("button", { class: "ib tipleft", "data-tip": "Ask Tia about this", "aria-label": "Ask Tia about this", html: SPARK(15), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
+    fb.append(up, down, b("Copy", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), h("button", { class: "ib tipleft", "data-tip": "Edit with Tia", "aria-label": "Edit with Tia", html: SPARK(15), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
     const f = $("frame").getBoundingClientRect(), room = $("canvas").getBoundingClientRect().left + $("canvas").clientWidth - f.left;
     const w = fb.offsetWidth || FBAR_GUESS;
     fb.style.left = `${Math.min(box.left + box.width + FBAR_GAP, room - w - FBAR_EDGE)}px`;
@@ -1522,7 +1522,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       // Just under the question, or halfway to the next one when they sit close (never over the next one's words).
       const room = nr ? nr.top - r.bottom : Infinity;
       const y = room < GAP_BELOW * 2 ? r.bottom + Math.max(0, room) / 2 : r.bottom + GAP_BELOW;
-      const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add a question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, { after: endOf(q) }); } });
+      const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, { after: endOf(q) }); } });
       const line = h("div", { class: "gapline" }, btn);
       Object.assign(line.style, { left: `${r.left - f.left}px`, width: `${r.width}px`, top: `${y - f.top}px` });
       box.append(line);
@@ -1541,10 +1541,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (S.mode === "edit") { panel(); overlay(); }
     $("hov").hidden = true;
   }
-  function move(dir) { const el = byK(S.sel); if (!el) return; const sib = dir < 0 ? el.previousElementSibling : el.nextElementSibling; if (!sib) return toast(dir < 0 ? "Already first" : "Already last"); snap(); dir < 0 ? sib.before(el) : sib.after(el); commit(); }
+  function move(dir) { const el = byK(S.sel); if (!el) return; const sib = dir < 0 ? el.previousElementSibling : el.nextElementSibling; if (!sib) return toast(dir < 0 ? "Already in the first position" : "Already in the last position"); snap(); dir < 0 ? sib.before(el) : sib.after(el); commit(); }
   function dup() { const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-k]")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); if (c.id) c.id = `${c.id}-2`; c.querySelectorAll("[id]").forEach((x) => (x.id = `${x.id}-2`)); el.after(c); S.sel = c.getAttribute("data-k"); commit(); }
   function del() {
-    const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const p = el.parentElement; el.remove(); S.sel = p && p !== src ? p.getAttribute("data-k") : null; commit(); toast("Deleted. Undo puts it back."); }
+    const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const p = el.parentElement; el.remove(); S.sel = p && p !== src ? p.getAttribute("data-k") : null; commit(); toast("Deleted. Undo to restore."); }
   function parent() { const el = byK(S.sel); const p = el?.parentElement; if (p && p !== src) select(p.getAttribute("data-k")); else toList(); }
   function askAbout() {
     const el = byK(S.sel); if (!el) return;
@@ -1650,7 +1650,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       item(P.dup, "Duplicate", () => dupStep(i)),
       item(P.clip2, "Copy to another form", () => copyPage(i)),
       item(P.time, "Timer", () => requestAnimationFrame(() => { const b = bar.querySelectorAll(".pg .pm")[i + (cover ? 1 : 0)]; if (b) timerMenu(b, i); })),
-      item(P.branch, "Show only if", () => select(steps[i].getAttribute("data-k"))),
+      item(P.branch, "Display condition", () => select(steps[i].getAttribute("data-k"))),
       h("div", { class: "msep" }),
       item(P.del, "Delete page", () => delStep(i), steps.length < 2, true),
     ];
@@ -1703,8 +1703,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     box.hidden = !api.openFormWorkflow || S.mode !== "edit" || !built() || cur?.state === "live" || cur?.state === "changed" || store.get(flowKey(), false);
     if (box.hidden) return;
     box.replaceChildren(
-      h("div", { class: "ghead" }, h("i", { class: "tk", "data-h": "amber", html: SVG(P.route, 15) }), h("div", {}, h("h3", { text: "This form has its own workflow" }), h("small", { text: "Starts when you publish" })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide", "aria-label": "Hide", html: SVG(P.x, 14), onclick: () => { store.set(flowKey(), true); flowUi(); } })),
-      h("button", { type: "button", class: "gst", id: "flowOpen", onclick: () => void openFlow(), html: `<span class="tx"><b>Open the workflow</b></span>${SVG(P.arrow, 14)}` }),
+      h("div", { class: "ghead" }, h("i", { class: "tk", "data-h": "amber", html: SVG(P.route, 15) }), h("div", {}, h("h3", { text: "Form workflow" }), h("small", { text: "Activates when you publish" })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide", "aria-label": "Hide", html: SVG(P.x, 14), onclick: () => { store.set(flowKey(), true); flowUi(); } })),
+      h("button", { type: "button", class: "gst", id: "flowOpen", onclick: () => void openFlow(), html: `<span class="tx"><b>Open workflow</b></span>${SVG(P.arrow, 14)}` }),
     );
   }
   function guideUi() {
@@ -1714,7 +1714,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     box.hidden = g.off || n === GUIDE.length || S.mode !== "edit" || !built();
     if (box.hidden) return;
     box.replaceChildren(
-      h("div", { class: "ghead" }, h("div", {}, h("h3", { text: "Get your form ready" }), h("small", { text: `${n} of ${GUIDE.length} done` })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide the guide", "aria-label": "Hide the guide", html: SVG(P.x, 14), onclick: () => { store.set(guideKey(), { ...guideNow(), off: true }); guideUi(); } })),
+      h("div", { class: "ghead" }, h("div", {}, h("h3", { text: "Setup checklist" }), h("small", { text: `${n} of ${GUIDE.length} completed` })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide checklist", "aria-label": "Hide checklist", html: SVG(P.x, 14), onclick: () => { store.set(guideKey(), { ...guideNow(), off: true }); guideUi(); } })),
       ...GUIDE.map(([k, name]) => h("button", { type: "button", class: `gst${isDone(g, k) ? " done" : ""}`, "data-guide": k, onclick: guideGo[k], html: `<span class="ck">${SVG(P.check, 12)}</span><span class="tx"><b>${name}</b></span>${SVG(P.arrow, 14)}` })),
     );
   }
@@ -1731,7 +1731,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("pvBar").hidden = !on;
     if (!on) return;
     const t = $("pvText");
-    t.textContent = "Preview. Nothing is sent.";
+    t.textContent = "Preview mode. Submissions aren't recorded.";
     if (S.skipped) t.append(" ", h("b", { text: S.skipped }));
   }
   /**
@@ -1763,11 +1763,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, html: `<i class="tk s" data-h="${typeHue(type)}">${SVG(TI(type), 14)}</i><span class="qw"></span><span class="meta"></span>`, onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } });
       b.querySelector(".qw").textContent = words;
       const meta = b.querySelector(".meta");
-      if (q.hasAttribute("data-cl-show-if")) meta.append(h("span", { class: "tipleft", role: "img", "aria-label": "Only some people", title: "Only some people", html: SVG(P.branch, 14) }));
+      if (q.hasAttribute("data-cl-show-if")) meta.append(h("span", { class: "tipleft", role: "img", "aria-label": "Conditional", title: "Conditional", html: SVG(P.branch, 14) }));
       if (isRequired(q)) meta.append(h("span", { class: "req", role: "img", "aria-label": "Required", title: "Required", html: SVG(P.star, 14) }));
       bar.append(b);
     }
-    bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": String(view), html: `<i class="tk s">${SVG(P.plus, 14)}</i><span class="qw">Add a question</span>`, onclick: () => { S.sel = null; if (S.view !== view) { S.view = view; draw(); } addsOpen(true); } }));
+    bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": String(view), html: `<i class="tk s">${SVG(P.plus, 14)}</i><span class="qw">Add question</span>`, onclick: () => { S.sel = null; if (S.view !== view) { S.view = view; draw(); } addsOpen(true); } }));
   }
   /** A question's answer box (or block), and the questions of a page, once each. */
   const controlOf = (q) => (q.matches(CONTROLS) ? q : q.querySelector(CONTROLS));
@@ -1793,7 +1793,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (c.type === "checkbox") return many ? "checks" : "agree";
     return INPUT_ICON[c.type] || (c.getAttribute("data-cl-save") === "name" ? "name" : "short");
   }
-  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Your page" : "Thank-you page"; };
+  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Custom page" : "Thank-you page"; };
   let dragPage = null, renaming = null;
   /**
    * Add page: the Welcome screen (until there is one), a plain page, a payment page, or a page copied before.
@@ -1802,14 +1802,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("pageTools");
     box.innerHTML = "";
     if (S.mode !== "edit") return;
-    const b = h("button", { class: "ib tipleft", "data-add-page": "", "aria-label": "Add a page", "data-tip": "Add a page", "aria-haspopup": "menu", html: SVG(P.plus, 16) });
+    const b = h("button", { class: "ib tipleft", "data-add-page": "", "aria-label": "Add page", "data-tip": "Add page", "aria-haspopup": "menu", html: SVG(P.plus, 16) });
     // A new page is empty: Add a question opens on it.
     const thenAdd = (fn) => () => { fn(); addsOpen(true); };
     b.onclick = () => { const copied = store.get("clr-studio-page", ""); openMenu(b, [
       menuItem(P.page, "Page", thenAdd(addPage)),
       ...(src.querySelector("[data-cl-cover]") ? [] : [menuItem(P.play, "Welcome screen", addCover)]),
       menuItem(P.payment, "Payment page", addPaymentPage),
-      ...(copied ? [h("div", { class: "msep" }), menuItem(P.dup, "Paste the copied page", () => pastePage(copied))] : []),
+      ...(copied ? [h("div", { class: "msep" }), menuItem(P.dup, "Paste copied page", () => pastePage(copied))] : []),
     ], 220); };
     box.append(b);
   }
@@ -1830,7 +1830,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const c = st.cloneNode(true);
     [c, ...c.querySelectorAll("[data-k]")].forEach((x) => x.removeAttribute("data-k"));
     store.set("clr-studio-page", c.outerHTML);
-    toast("Page copied. Paste it with Add a page.");
+    toast("Page copied. Paste it from the Add page menu.");
     pageTools();
   }
   function pastePage(html) {
@@ -1838,7 +1838,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!steps.length) { addPage(); return pastePage(html); }
     const frag = clean(html);
     const st = frag.querySelector("[data-cl-step]");
-    if (!st) return toast("The copied page can't be pasted");
+    if (!st) return toast("The copied page couldn't be pasted");
     snap();
     const page = copyStep(st);
     const taken = allNames();
@@ -1932,7 +1932,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function dupStep(i) { const st = stepsIn(src)[i]; if (!st) return; snap(); st.after(copyStep(st)); normalizeSteps(); ensureIds(); S.view = i + 1; commit(); }
   function moveStep(i, dir) { const steps = stepsIn(src), st = steps[i], other = steps[i + dir]; if (!st || !other) return; snap(); dir < 0 ? other.before(st) : other.after(st); normalizeSteps(); S.view = i + dir; commit(); }
-  function delStep(i) { const steps = stepsIn(src); if (steps.length < 2) return; snap(); steps[i].remove(); normalizeSteps(); S.view = Math.max(0, i - 1); commit(); toast("Page deleted. Undo puts it back."); }
+  function delStep(i) { const steps = stepsIn(src); if (steps.length < 2) return; snap(); steps[i].remove(); normalizeSteps(); S.view = Math.max(0, i - 1); commit(); toast("Page deleted. Undo to restore."); }
 
   // ── Styles: one rule per class or element, in the form CSS's editor block ──────────────────────────────
   const EDIT = "/* editor */";
@@ -2071,9 +2071,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     }
     if (type === "file") {
       const kinds = (bl.getAttribute("data-cl-kinds") || "pdf image office").split(/\s+/);
-      const k = h("div", { class: "icons", role: "group", "aria-label": "File kinds" });
+      const k = h("div", { class: "icons", role: "group", "aria-label": "File types" });
       for (const [v, t] of [["pdf", "PDF"], ["image", "Images"], ["office", "Office"]]) k.append(h("button", { class: "ib", "aria-pressed": String(kinds.includes(v)), text: t, style: "font-size:12px", onclick: () => { const next = kinds.includes(v) ? kinds.filter((x) => x !== v) : [...kinds, v]; if (!next.length) return; snap(); bl.setAttribute("data-cl-kinds", next.join(" ")); commit(); } }));
-      const mb = h("input", { class: "in", value: bl.getAttribute("data-cl-max") || "", placeholder: "10", "aria-label": "Largest file in MB" });
+      const mb = h("input", { class: "in", value: bl.getAttribute("data-cl-max") || "", placeholder: "10", "aria-label": "Maximum file size (MB)" });
       mb.addEventListener("change", () => { const n = Math.round(Number(mb.value)); snap(); n > 0 ? bl.setAttribute("data-cl-max", String(Math.min(n, 20))) : bl.removeAttribute("data-cl-max"); commit(); });
       B.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "File types" }), k), h("div", { class: "row2" }, h("span", { class: "lbl", text: "Max size (MB)" }), mb));
     }
@@ -2081,7 +2081,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const sc = h("input", { class: "in", value: bl.getAttribute("data-cl-scale") || "", placeholder: "5", "aria-label": "Scale" });
       sc.addEventListener("change", () => { const n = Math.round(Number(sc.value)); snap(); n >= 3 ? bl.setAttribute("data-cl-scale", String(Math.min(n, 10))) : bl.removeAttribute("data-cl-scale"); commit(); });
       const sty = bl.getAttribute("data-cl-style") || "stars";
-      const STY = [["stars", "Stars"], ["numbers", "Numbers"], ["faces", "Smileys"], ["thumbs", "Thumbs up or down"]];
+      const STY = [["stars", "Stars"], ["numbers", "Metrics"], ["faces", "Emoji scale"], ["thumbs", "Thumbs up or down"]];
       if (sty !== "faces" && sty !== "thumbs") B.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Scale" }), sc));
       B.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Display" }), pick(STY.find(([v]) => v === sty)?.[1] || "Stars", STY.map(([v, t]) => [t, () => { snap(); v === "stars" ? bl.removeAttribute("data-cl-style") : bl.setAttribute("data-cl-style", v); if (v !== "numbers") bl.removeAttribute("data-cl-zero"); commit(); }, v === sty]))));
       if (sty === "numbers") {
@@ -2089,7 +2089,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         B.append(textRow("Low label", bl.getAttribute("data-cl-low"), (v) => (v ? bl.setAttribute("data-cl-low", v) : bl.removeAttribute("data-cl-low")), "Not likely"), textRow("High label", bl.getAttribute("data-cl-high"), (v) => (v ? bl.setAttribute("data-cl-high", v) : bl.removeAttribute("data-cl-high")), "Very likely"));
       }
     }
-    if (type === "file") B.append(swRow("Open the camera on phones", bl.hasAttribute("data-cl-capture"), (on) => (on ? bl.setAttribute("data-cl-capture", "") : bl.removeAttribute("data-cl-capture"))));
+    if (type === "file") B.append(swRow("Open the camera on mobile devices", bl.hasAttribute("data-cl-capture"), (on) => (on ? bl.setAttribute("data-cl-capture", "") : bl.removeAttribute("data-cl-capture"))));
     if (type === "phone") B.append(swRow("Verify with a code", bl.hasAttribute("data-cl-verify"), (on) => (on ? bl.setAttribute("data-cl-verify", "") : bl.removeAttribute("data-cl-verify"))));
     if (type === "address") B.append(swRow("Suggest addresses", bl.hasAttribute("data-cl-auto"), (on) => (on ? bl.setAttribute("data-cl-auto", "") : bl.removeAttribute("data-cl-auto"))));
     p.append(B);
@@ -2139,18 +2139,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const askedAs = (n) => { const c = src.querySelector(`[name="${CSS.escape(n)}"],[data-cl-name="${CSS.escape(n)}"]`); return (c && fieldWords(qOf(c) || c)) || n; };
   /** Show only if: an earlier answer and what it has to be, or Always show. A page a jump skips keeps its own apart (data-cl-own). */
   function condSec(el) {
-    const box = h("div", { class: "cond" }), C = stackRow("Show only if", box);
+    const box = h("div", { class: "cond" }), C = stackRow("Display condition", box);
     C.setAttribute("data-cond", "");
     const IF = el.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if";
     const raw = el.getAttribute(IF) || "";
     const qs = [...questions(), ...[...src.querySelectorAll('[data-cl-field="birth"][data-cl-name],[data-cl-field="date"][data-cl-name]')].map((x) => ({ name: x.getAttribute("data-cl-name"), options: [] }))]
       .filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"],[data-cl-name="${CSS.escape(q.name)}"]`)));
-    if (!raw && !qs.length) { box.append(why("Needs another question first")); return C; }
+    if (!raw && !qs.length) { box.append(why("Requires another question")); return C; }
     {
       const m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*'([^']*)'$/.exec(raw) || /^([\w-]+)\s+(filled)$/.exec(raw) || /^([\w-]+)\s+(within)\s+(\d+)\s+days$/.exec(raw) || /^([\w-]+)\s+(age (?:<|>=))\s+(\d+)$/.exec(raw);
       if (raw && !m) C.append(h("p", { class: "hint0", text: raw }));
       const [q0, op0, v0] = m ? [m[1], m[2], m[3] ?? ""] : ["", "==", ""];
-      const write = (q, op, v) => { snap(); el.setAttribute(IF, op === "filled" ? `${q} filled` : op === "within" ? `${q} within ${Math.max(1, Math.round(Number(v)) || 30)} days` : op.startsWith("age") ? `${q} ${op} ${Math.min(120, Math.max(1, Math.round(Number(v)) || 18))}` : `${q} ${op} '${v}'`); commit(); };
+      const write = (q, op, v) => { snap(); el.setAttribute(IF, op === "filled" ? `${q} is answered` : op === "within" ? `${q} within ${Math.max(1, Math.round(Number(v)) || 30)} days` : op.startsWith("age") ? `${q} ${op} ${Math.min(120, Math.max(1, Math.round(Number(v)) || 18))}` : `${q} ${op} '${v}'`); commit(); };
       const q = qs.find((x) => x.name === q0);
       // What the question holds decides the rules: a choice, a date, a number, or words.
       const kindOf = (n) => { const b = src.querySelector(`[data-cl-field][data-cl-name="${CSS.escape(n)}"]`)?.getAttribute("data-cl-field"); if (b === "birth" || b === "date") return b; const x = src.querySelector(`[name="${CSS.escape(n)}"]`); const t = x?.getAttribute("type") || ""; return qs.find((y) => y.name === n)?.options.length ? "choice" : /^(date|datetime-local|month)$/.test(t) ? "date" : /^(number|range)$/.test(t) ? "number" : "text"; };
@@ -2160,12 +2160,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const first = (k) => (k === "date" ? today : k === "number" ? "10" : k === "birth" ? "18" : "");
       const valueBox = () => {
         if (op0 === "filled") return h("span");
-        if (kind === "choice") return pick(q?.options.find((o) => o.value === v0)?.label || v0 || "Pick", (q?.options || []).map((o) => [o.label, () => write(q0, op0, o.value), o.value === v0]), "Answer");
+        if (kind === "choice") return pick(q?.options.find((o) => o.value === v0)?.label || v0 || "Select", (q?.options || []).map((o) => [o.label, () => write(q0, op0, o.value), o.value === v0]), "Answer");
         const i = h("input", { class: "in", type: op0 === "within" || kind === "birth" ? "number" : kind === "date" ? "date" : kind === "number" ? "number" : "text", value: v0, "aria-label": "Value", style: "width:auto;min-width:0;flex:1" });
         i.addEventListener("change", () => write(q0, op0, i.value.trim()));
         return op0 === "within" || kind === "birth" ? h("span", { style: "display:flex;gap:6px;align-items:center;min-width:0;flex:1" }, i, h("span", { text: kind === "birth" ? "years old" : "days" })) : i;
       };
-      box.append(pick(!raw ? "Always show" : q0 ? askedAs(q0) : "Pick", [["Always show", () => { if (!raw) return; snap(); el.removeAttribute(IF); commit(); }, !raw], ...qs.map((x) => [askedAs(x.name), () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : k === "birth" ? "age <" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])], "Question"));
+      box.append(pick(!raw ? "Always visible" : q0 ? askedAs(q0) : "Select", [["Always visible", () => { if (!raw) return; snap(); el.removeAttribute(IF); commit(); }, !raw], ...qs.map((x) => [askedAs(x.name), () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : k === "birth" ? "age <" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])], "Question"));
       if (raw) box.append(
         pick(OPS.find(([o]) => o === op0)?.[1] || op0, OPS.map(([o, t]) => [t, () => write(q0, o, o === "within" ? "30" : o === "filled" ? "" : kind === "choice" ? v0 || q?.options[0]?.value || "" : v0 && op0 !== "within" ? v0 : first(kind)), o === op0]), "Match"),
         valueBox());
@@ -2328,9 +2328,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         list.append(b);
       }
     }
-    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No type matches" }));
-    if (!f) list.append(h("button", { type: "button", class: "pill addmore", id: "addAll", text: S.addAll ? "Show the common types" : `Show all ${ALL_TYPES} types`, onclick: () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); } }));
-    list.append(rowOf(SPARK(15), "sage", f ? `Have Tia write “${f}”` : "Have Tia write it", { id: "addDescribe", onclick: describeIt }));
+    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No matching field types" }));
+    if (!f) list.append(h("button", { type: "button", class: "pill addmore", id: "addAll", text: S.addAll ? "Show common types" : `Show all ${ALL_TYPES} types`, onclick: () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); } }));
+    list.append(rowOf(SPARK(15), "sage", f ? `Create “${f}” with Tia` : "Create with Tia", { id: "addDescribe", onclick: describeIt }));
     addsAct(list.querySelector("[data-add]") || $("addDescribe"));
   }
   /** The tile the arrow keys are on, and Enter adds. */
@@ -2358,7 +2358,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const nearWords = near ? (fieldWords(near) || nameOf(near)) : "";
     addsOpen(false);
     const ask = `Add a question${nearWords ? ` after "${nearWords}"` : ""}: `;
-    if (words) return void send(`${ask}${words}. Write its choices if it has any.`);
+    if (words) return void send(`${ask}${words}. Include answer choices if applicable.`);
     $("askIn").value = ask; $("askIn").focus();
   }
   $("addQ").addEventListener("input", addsUi);
@@ -2446,7 +2446,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     [...q.querySelectorAll("*")].forEach((x) => x.hasAttribute("data-k") || x.setAttribute("data-k", String(++kSeq)));
     S.sel = q.getAttribute("data-k");
     commit();
-    toast(`Changed to ${[...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === to)?.[1]}. Responses keep the field key ${nameIn(q.matches(CONTROLS) ? q : q.querySelector(CONTROLS))}.`);
+    toast(`Changed to ${[...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === to)?.[1]}. Submissions keep the field key ${nameIn(q.matches(CONTROLS) ? q : q.querySelector(CONTROLS))}.`);
   }
 
   // Jumps: kept on the question as data-cl-jump (value=>page id); written as show-ifs on the pages they skip.
@@ -2546,11 +2546,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         commit();
       });
       t.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); t.blur(); } });
-      const grip = h("button", { type: "button", class: "grip", "aria-label": `Move option ${i + 1}`, "data-tip": "Drag, or use the arrow keys", html: SVG(P.grip, 13) });
+      const grip = h("button", { type: "button", class: "grip", "aria-label": `Move option ${i + 1}`, "data-tip": "Drag or use the arrow keys to reorder", html: SVG(P.grip, 13) });
       grip.addEventListener("pointerdown", () => { gripDown = true; });
       grip.addEventListener("keydown", (e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); moveOpt(i, i + d); requestAnimationFrame(() => $("pscroll").querySelectorAll(".chs .grip")[i + d]?.focus()); });
       const rowEl = h("div", { class: "opt", draggable: "true" }, grip, t,
-        h("button", { type: "button", class: "ib", "aria-label": "Remove the option", html: SVG(P.x, 13), disabled: opts.length < 2 || null, onclick: () => {
+        h("button", { type: "button", class: "ib", "aria-label": "Remove option", html: SVG(P.x, 13), disabled: opts.length < 2 || null, onclick: () => {
           snap();
           const first = o.input && src.querySelector(`input[name="${CSS.escape(name)}"]`) === o.input;
           const keep = first ? ["required", "data-cl-label", "data-cl-id", "data-cl-key", "data-cl-save"].map((a) => [a, o.input.getAttribute(a)]).filter(([, v]) => v !== null) : [];
@@ -2579,7 +2579,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       openMenu(pasteBtn, [h("div", { style: "padding:8px;display:flex;flex-direction:column;gap:8px" }, box, h("div", {}, go))], 260);
       setTimeout(() => box.focus(), 0);
     };
-    O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add a choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
+    O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
     p.append(O);
   }
   /** One option at the end of a question's list, with its words; the saved value is the words (made unique). */
@@ -2602,11 +2602,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const opts = optionsOf(input);
     if (kind === "select") {
       const empty = [...input.options].find((o) => o.value === "");
-      O.append(textRow("Example text", empty?.textContent.trim() || "", (t) => { if (empty) empty.textContent = t || "Choose one"; else { const o = document.createElement("option"); o.value = ""; o.textContent = t || "Choose one"; o.setAttribute("data-k", String(++kSeq)); input.prepend(o); } }, "Choose one"));
+      O.append(textRow("Placeholder", empty?.textContent.trim() || "", (t) => { if (empty) empty.textContent = t || "Choose one"; else { const o = document.createElement("option"); o.value = ""; o.textContent = t || "Choose one"; o.setAttribute("data-k", String(++kSeq)); input.prepend(o); } }, "Choose one"));
     }
     if (kind === "radio" || kind === "checkbox") {
       const other = src.querySelector(`[name="${CSS.escape(`${name}_other`)}"]`);
-      O.append(swRow("Allow Other", !!other, (on) => {
+      O.append(swRow('Include "Other"', !!other, (on) => {
         if (!on) { src.querySelector(`input[name="${CSS.escape(name)}"][value="Other"]`)?.closest("label")?.remove(); other?.closest("[data-cl-show-if]")?.remove(); return; }
         const last = opts.at(-1)?.node; if (!last) return;
         const c = last.cloneNode(true); [c, ...c.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
@@ -2626,7 +2626,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       // The one that clears the others, and that any other clears: at the end of the list when it's added here.
       const inputOf = (o) => (o.node.matches("input") ? o.node : o.node.querySelector("input"));
       const none = opts.map(inputOf).find((x) => x?.hasAttribute("data-cl-none"));
-      O.append(swRow("Allow None of these", !!none, (on) => {
+      O.append(swRow('Include "None of these"', !!none, (on) => {
         if (!on) return none.value === "None of these" && opts.length > 2 ? opts.find((o) => inputOf(o) === none).node.remove() : none.removeAttribute("data-cl-none");
         const had = opts.map(inputOf).find((x) => x?.value === "None of these");
         if (!had) addChoice(input, "None of these");
@@ -2652,10 +2652,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const kinds = kindsOf(q);
     const kindName = kinds ? [...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === kinds.now)?.[1] : questionKind(q) || nameOf(q);
     const typeBox = kinds
-      ? h("button", { type: "button", class: "dd tdd", "aria-label": "Kind of answer", "aria-haspopup": "menu", html: `<span class="ddl"><i class="tk s" data-h="${typeHue(KIND_ICON[kinds.now] || "short")}">${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}</i><span></span></span>${SVG(P.chev, 12)}`, onclick: (e) => typeChangeMenu(e.currentTarget) })
+      ? h("button", { type: "button", class: "dd tdd", "aria-label": "Field type", "aria-haspopup": "menu", html: `<span class="ddl"><i class="tk s" data-h="${typeHue(KIND_ICON[kinds.now] || "short")}">${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}</i><span></span></span>${SVG(P.chev, 12)}`, onclick: (e) => typeChangeMenu(e.currentTarget) })
       : h("div", { class: "tstatic", html: `<i class="tk s" data-h="${typeHue(iconOf(q))}">${SVG(TI(iconOf(q)), 14)}</i><span></span>` });
     typeBox.querySelector("span span, span:last-child").textContent = kindName || "Question";
-    Q.append(stackRow("Kind of answer", typeBox));
+    Q.append(stackRow("Field type", typeBox));
     const req = group.some((g) => g.hasAttribute("required"));
     Q.append(h("div", { class: "row2" }, h("span", { class: "slbl", html: SVG(P.star, 14) }, "Required"), h("button", { type: "button", class: "sw", role: "switch", "aria-checked": String(req), "aria-label": "Required", onclick: () => { snap(); group.forEach((g) => g.removeAttribute("required")); if (!req) group[0].setAttribute("required", ""); commit(); } })));
     p.append(Q);
@@ -2672,13 +2672,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     };
     // Saves to: the contact field, and the answer's own key in the submissions, the CRM and the rules that read it.
     const sv = input.getAttribute("data-cl-save") || "";
-    const SAVE_TO = [["", "Only with the answers"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
-    const saveRow = () => row("Save on the contact", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
-    const nm = h("input", { class: "in", "aria-label": "Column name in Results" }); nm.value = name;
+    const SAVE_TO = [["", "Submission only"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
+    const saveRow = () => row("Contact field", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
+    const nm = h("input", { class: "in", "aria-label": "Field key" }); nm.value = name;
     nm.addEventListener("change", () => {
       const v = nm.value.trim().replace(/[^\w-]/g, "_");
       if (!v || v === name) return (nm.value = name);
-      if (allNames().has(v)) { nm.value = name; return toast("Another question already uses that name"); }
+      if (allNames().has(v)) { nm.value = name; return toast("Another field already uses this key"); }
       snap();
       group.forEach((g) => g.setAttribute("name", v));
       src.querySelectorAll(`[name="${CSS.escape(`${name}_other`)}"]`).forEach((g) => g.setAttribute("name", `${v}_other`));
@@ -2690,12 +2690,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       commit();
     });
     // Everything else, in one fold: its words under the question, who sees it, its column, then what its kind has.
-    fold(p, "more", null, "More options", [helpNow && "Help text", own && "Show only if"].filter(Boolean).join(", "), (b) => {
-      b.append(h("div", { class: "sec" }, stackRow("Help text", textBox("Help text", helpNow, setHelp)), condSec(pickTarget), stackRow("Column name in Results", nm), ...(lone ? [] : [saveRow()])));
+    fold(p, "more", null, "More options", [helpNow && "Help text", own && "Display condition"].filter(Boolean).join(", "), (b) => {
+      b.append(h("div", { class: "sec" }, stackRow("Help text", textBox("Help text", helpNow, setHelp)), condSec(pickTarget), stackRow("Field key", nm), ...(lone ? [] : [saveRow()])));
       const p = b;
       const Q2 = h("div", { class: "sec" });
       const Q = Q2;
-    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Example text", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
+    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Placeholder", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
     if (kind === "email") Q.append(swRow("Verify with a code", input.hasAttribute("data-cl-verify"), (on) => (on ? input.setAttribute("data-cl-verify", "") : input.removeAttribute("data-cl-verify"))));
       // Formatted text: a format to match, with its own words for a miss.
       if (kind === "text" && input.hasAttribute("pattern")) {
@@ -2703,7 +2703,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         const pat = input.getAttribute("pattern");
         const F = sec("Format");
         F.append(row("Format", pick(FMT.find(([v]) => v === pat)?.[1] || "Custom", FMT.map(([v, t, m]) => [t, () => { snap(); input.setAttribute("pattern", v); input.setAttribute("title", m); commit(); }, v === pat]))));
-        F.append(textRow("Pattern", pat, (v) => { try { new RegExp(v); v && input.setAttribute("pattern", v); } catch { toast("That pattern can't be read"); } }), textRow("Error message", input.getAttribute("title"), (v) => (v ? input.setAttribute("title", v) : input.removeAttribute("title")), "Check the format."));
+        F.append(textRow("Pattern", pat, (v) => { try { new RegExp(v); v && input.setAttribute("pattern", v); } catch { toast("This pattern isn't valid"); } }), textRow("Error message", input.getAttribute("title"), (v) => (v ? input.setAttribute("title", v) : input.removeAttribute("title")), "Enter a value in the correct format."));
         p.append(F);
       }
       const unitEl = q.querySelector(".cl-unit-tx");
@@ -2716,7 +2716,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (kind === "radio" && q.closest("[data-cl-quiz]")) {
         const Z = sec("Quiz");
         const right = group.find((g) => g.getAttribute("data-cl-score") === "1");
-        Z.append(row("Correct answer", pick(right ? right.value : "Pick", group.map((g) => [g.value, () => { snap(); group.forEach((x) => x.setAttribute("data-cl-score", x === g ? "1" : "0")); commit(); }, g === right]))));
+        Z.append(row("Correct answer", pick(right ? right.value : "Select", group.map((g) => [g.value, () => { snap(); group.forEach((x) => x.setAttribute("data-cl-score", x === g ? "1" : "0")); commit(); }, g === right]))));
         p.append(Z);
       }
       // Limits on a typed answer.
@@ -2741,7 +2741,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** A setting with its name over it, full width (the question's words, its type). */
   /** The icon beside each stacked heading. */
-  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Last button": P.send, "Help text": P.bulb, "Show only if": P.branch, "Column name in Results": P.layers, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link };
+  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Field type": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Submit button": P.send, "Help text": P.bulb, "Display condition": P.branch, "Field key": P.layers, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page URL": P.link };
   const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
@@ -2776,8 +2776,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const by = bl.getAttribute("data-cl-by") || "";
     const parents = questions().filter((q) => q.options.length && q.name !== bl.getAttribute("data-cl-name"));
     const parent = parents.find((q) => q.name === by);
-    const S2 = sec("Options for each answer");
-    S2.append(row("Follows", pick(by || "Pick", parents.map((q) => [q.name, () => { snap(); bl.setAttribute("data-cl-by", q.name); commit(); }, q.name === by]))));
+    const S2 = sec("Options per answer");
+    S2.append(row("Follows", pick(by || "Select", parents.map((q) => [q.name, () => { snap(); bl.setAttribute("data-cl-by", q.name); commit(); }, q.name === by]))));
     const map = {};
     for (const line of String(bl.getAttribute("data-cl-map") || "").split("\n")) { const at = line.indexOf("=>"); if (at > 0) map[line.slice(0, at).trim()] = line.slice(at + 2).split("|").map((x) => x.trim()).filter(Boolean); }
     const write = () => bl.setAttribute("data-cl-map", Object.entries(map).filter(([, xs]) => xs.length).map(([k, xs]) => `${k}=>${xs.join("|")}`).join("\n"));
@@ -2806,10 +2806,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** Repeating group: the small questions in each row, and how many rows. */
   function groupSec(p, bl) {
-    const TYPES = [["text", "Short answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "One choice"]];
+    const TYPES = [["text", "Short answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "Single choice"]];
     const read = () => String(bl.getAttribute("data-cl-fields") || "").split("|").filter(Boolean).map((x) => { const c = /^(.*?)::choice::(.*)$/.exec(x); if (c) return { label: c[1], type: "choice", options: c[2].split(";").map((o) => o.trim()).filter(Boolean) }; const at = x.lastIndexOf("::"); return { label: at > 0 ? x.slice(0, at) : x, type: at > 0 ? x.slice(at + 2) : "text" }; });
     const write = (xs) => bl.setAttribute("data-cl-fields", xs.map((x) => `${x.label.replace(/\|/g, "/")}::${x.type}${x.type === "choice" ? `::${(x.options?.length ? x.options : ["Yes", "No"]).map((o) => o.replace(/[|;]/g, "/")).join(";")}` : ""}`).join("|"));
-    const S2 = sec("Questions in each row");
+    const S2 = sec("Fields per row");
     read().forEach((x, i) => {
       const t = h("input", { class: "in", "aria-label": `Question ${i + 1}` }); t.value = x.label;
       t.addEventListener("change", () => { const v = t.value.trim(); if (!v) return; snap(); const xs = read(); xs[i].label = v; write(xs); commit(); });
@@ -2821,7 +2821,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       }
     });
     S2.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add question`, disabled: read().length >= 6 || null, onclick: () => { snap(); write([...read(), { label: `Question ${read().length + 1}`, type: "text" }]); commit(); } })));
-    S2.append(textRow("Max rows", bl.getAttribute("data-cl-max"), (v) => (/^\d+$/.test(v) && +v >= 1 && +v <= 20 ? bl.setAttribute("data-cl-max", v) : null), "5"), textRow("Button text", bl.getAttribute("data-cl-add"), (v) => (v ? bl.setAttribute("data-cl-add", v) : bl.removeAttribute("data-cl-add")), "Add another"));
+    S2.append(textRow("Max rows", bl.getAttribute("data-cl-max"), (v) => (/^\d+$/.test(v) && +v >= 1 && +v <= 20 ? bl.setAttribute("data-cl-max", v) : null), "5"), textRow("Button text", bl.getAttribute("data-cl-add"), (v) => (v ? bl.setAttribute("data-cl-add", v) : bl.removeAttribute("data-cl-add")), "Repeating group"));
     p.append(S2);
   }
   /** The rest of each block's settings: lists, the amount, the formula, a hidden value's source. */
@@ -2832,20 +2832,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const CUR = [["USD", "US dollar"], ["EUR", "Euro"], ["GBP", "Pound"], ["CAD", "Canadian dollar"], ["AUD", "Australian dollar"]];
     const curRow = () => { const c = bl.getAttribute("data-cl-currency") || "USD"; return row("Currency", pick(CUR.find(([v]) => v === c)?.[1] || c, CUR.map(([v, t]) => [t, () => { snap(); bl.setAttribute("data-cl-currency", v); commit(); }, v === c]))); };
     if (type === "payment") {
-      const M = sec("Charge");
+      const M = sec("Payment type");
       const calcs = [...src.querySelectorAll('[data-cl-field="calc"],[data-cl-field="products"]')].map((c) => c.getAttribute("data-cl-name")).filter(Boolean);
       const from = bl.getAttribute("data-cl-from") || "";
-      M.append(row("Amount", pick(from ? `The total: ${from}` : "A set amount", [["A set amount", () => { snap(); bl.removeAttribute("data-cl-from"); if (!bl.getAttribute("data-cl-amount")) bl.setAttribute("data-cl-amount", "49"); commit(); }, !from], ...calcs.map((c) => [`The total: ${c}`, () => { snap(); bl.setAttribute("data-cl-from", c); bl.removeAttribute("data-cl-amount"); commit(); }, from === c])])));
+      M.append(row("Amount", pick(from ? `Total: ${from}` : "Fixed amount", [["Fixed amount", () => { snap(); bl.removeAttribute("data-cl-from"); if (!bl.getAttribute("data-cl-amount")) bl.setAttribute("data-cl-amount", "49"); commit(); }, !from], ...calcs.map((c) => [`Total: ${c}`, () => { snap(); bl.setAttribute("data-cl-from", c); bl.removeAttribute("data-cl-amount"); commit(); }, from === c])])));
       if (!from) M.append(textRow("Price", bl.getAttribute("data-cl-amount"), (v) => (/^\d+(\.\d{1,2})?$/.test(v) ? bl.setAttribute("data-cl-amount", v) : null), "49"));
       M.append(curRow());
       M.append(swRow("Allow coupon codes", bl.hasAttribute("data-cl-coupons"), (on) => (on ? bl.setAttribute("data-cl-coupons", "") : bl.removeAttribute("data-cl-coupons"))));
       // Who takes the payment (docs/integrations-plan.md, Next step 12): Stripe, or the team's PayPal or Square.
       const via = bl.getAttribute("data-cl-pay-with") || "";
       const VIA = [["", "Stripe"], ["paypal", "PayPal"], ["square", "Square"]];
-      M.append(row("Paid with", pick(VIA.find(([v]) => v === via)?.[1] || "Stripe", VIA.map(([v, t]) => [t, () => { snap(); v ? bl.setAttribute("data-cl-pay-with", v) : bl.removeAttribute("data-cl-pay-with"); commit(); }, v === via]))));
+      M.append(row("Payment provider", pick(VIA.find(([v]) => v === via)?.[1] || "Stripe", VIA.map(([v, t]) => [t, () => { snap(); v ? bl.setAttribute("data-cl-pay-with", v) : bl.removeAttribute("data-cl-pay-with"); commit(); }, v === via]))));
       p.append(M);
     }
-    if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Picks"); M2.append(swRow("Allow several", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
+    if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Selections"); M2.append(swRow("Allow multiple", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
     if (type === "list" && bl.hasAttribute("data-cl-by")) mapSec(p, bl);
     if (type === "sum") { listSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Points"); M2.append(textRow("Total", bl.getAttribute("data-cl-total"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? bl.setAttribute("data-cl-total", v) : null), "100")); p.append(M2); }
     if (type === "range") { const M2 = sec("Range"); for (const [a, t, ph] of [["data-cl-min", "Min value", "0"], ["data-cl-max", "Max value", "100"], ["data-cl-every", "Step", "1"]]) M2.append(textRow(t, bl.getAttribute(a), (v) => (/^-?\d+(\.\d+)?$/.test(v) ? bl.setAttribute(a, v) : null), ph)); p.append(M2); }
@@ -2865,10 +2865,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const C = sec("Calculation");
       C.append(textRow("Formula", bl.getAttribute("data-cl-formula"), set("data-cl-formula"), "{guests} * 38"));
       const f = bl.getAttribute("data-cl-format") || "number";
-      C.append(row("Shows as", pick({ number: "Number", money: "Money", percent: "Percent" }[f] || f, [["Number", () => { snap(); bl.removeAttribute("data-cl-format"); commit(); }, f === "number"], ["Money", () => { snap(); bl.setAttribute("data-cl-format", "money"); commit(); }, f === "money"], ["Percent", () => { snap(); bl.setAttribute("data-cl-format", "percent"); commit(); }, f === "percent"]])));
+      C.append(row("Display mode", pick({ number: "Number", money: "Money", percent: "Percent" }[f] || f, [["Number", () => { snap(); bl.removeAttribute("data-cl-format"); commit(); }, f === "number"], ["Money", () => { snap(); bl.setAttribute("data-cl-format", "money"); commit(); }, f === "money"], ["Percent", () => { snap(); bl.setAttribute("data-cl-format", "percent"); commit(); }, f === "percent"]])));
       if (f === "money") C.append(curRow());
       C.append(textRow("Decimals", bl.getAttribute("data-cl-decimals"), (v) => (/^[0-4]$/.test(v) ? bl.setAttribute("data-cl-decimals", v) : bl.removeAttribute("data-cl-decimals")), "0"));
-      C.append(swRow("Hide on the form", bl.hasAttribute("data-cl-hide"), (on) => (on ? bl.setAttribute("data-cl-hide", "") : bl.removeAttribute("data-cl-hide"))));
+      C.append(swRow("Hide on form", bl.hasAttribute("data-cl-hide"), (on) => (on ? bl.setAttribute("data-cl-hide", "") : bl.removeAttribute("data-cl-hide"))));
       const names = [...allNames()].filter((n) => n !== bl.getAttribute("data-cl-name"));
       if (names.length) C.append(h("p", { class: "hint0", text: `Use ${names.slice(0, 6).map((n) => `{${n}}`).join(", ")}` }));
       p.append(C);
@@ -2876,9 +2876,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (type === "hidden") {
       const Hh = sec("Value");
       const from = bl.getAttribute("data-cl-from") || "param";
-      const FROM = [["param", "A value in the link"], ["page", "The page address"], ["referrer", "Where they came from"], ["static", "A set value"]];
-      Hh.append(row("Comes from", pick(FROM.find(([v]) => v === from)?.[1] || from, FROM.map(([v, t]) => [t, () => { snap(); bl.setAttribute("data-cl-from", v); commit(); }, v === from]))));
-      if (from === "param") Hh.append(textRow("Link value", bl.getAttribute("data-cl-param"), set("data-cl-param"), "ref"));
+      const FROM = [["param", "URL parameter"], ["page", "Page URL"], ["referrer", "Referrer"], ["static", "Fixed value"]];
+      Hh.append(row("Source", pick(FROM.find(([v]) => v === from)?.[1] || from, FROM.map(([v, t]) => [t, () => { snap(); bl.setAttribute("data-cl-from", v); commit(); }, v === from]))));
+      if (from === "param") Hh.append(textRow("Parameter name", bl.getAttribute("data-cl-param"), set("data-cl-param"), "ref"));
       if (from === "static") Hh.append(textRow("Value", bl.getAttribute("data-cl-value"), set("data-cl-value")));
       p.append(Hh);
     }
@@ -2897,7 +2897,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const names = [...new Set([...earlier, ...all].map(nameIn))].filter(Boolean);
     const T = h("div", { class: "sec" }, h("h4", { text: "Text" }));
     const b = h("button", { class: "pill", html: `${SVG(P.plus, 14)}Insert field value`, disabled: !names.length || null });
-    b.onclick = () => openMenu(b, names.map((n) => h("button", { class: "mi small", role: "menuitem", text: `{${n}}`, onclick: () => { closeMenu(); snap(); el.textContent = `${(el.textContent || "").trimEnd()} {${n}}`; commit(); toast("Inserted. It shows the respondent's answer."); } })), 220);
+    b.onclick = () => openMenu(b, names.map((n) => h("button", { class: "mi small", role: "menuitem", text: `{${n}}`, onclick: () => { closeMenu(); snap(); el.textContent = `${(el.textContent || "").trimEnd()} {${n}}`; commit(); toast("Inserted. Displays the respondent's answer."); } })), 220);
     T.append(h("div", {}, b));
     p.append(T);
   }
@@ -2927,7 +2927,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const title = (src.querySelector("h1")?.textContent || cur?.name || "Welcome").trim().slice(0, 120);
     const el = clean('<section data-cl-cover><h1 class="heading"></h1><p class="text"></p><button type="button" class="btn" data-cl-start>Start</button></section>').firstElementChild;
     el.querySelector("h1").textContent = title;
-    el.querySelector("p").textContent = (src.querySelector("header .text")?.textContent || "").trim().slice(0, 300) || "It takes about a minute.";
+    el.querySelector("p").textContent = (src.querySelector("header .text")?.textContent || "").trim().slice(0, 300) || "This takes about one minute.";
     [el, ...el.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
     (src.querySelector(".page") || src).prepend(el);
     S.view = "cover"; S.sel = null; S.design = false;
@@ -2960,7 +2960,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const SWATCHES_SHOWN = 8;
   const BRAND_SWATCHES = 3;
   /** Corners for the whole form: fields, buttons and the card, as Square, Soft (the theme's own) or Round. */
-  const CORNERS = [["square", "Square", [["--brand-radius", "2px"], ["--brand-btn-radius", "2px"], ["--brand-card-radius", "4px"]]], ["soft", "Soft", [["--brand-radius", ""], ["--brand-btn-radius", ""], ["--brand-card-radius", ""]]], ["round", "Round", [["--brand-radius", "14px"], ["--brand-btn-radius", "999px"], ["--brand-card-radius", "24px"]]]];
+  const CORNERS = [["square", "Square", [["--brand-radius", "2px"], ["--brand-btn-radius", "2px"], ["--brand-card-radius", "4px"]]], ["soft", "Soft", [["--brand-radius", ""], ["--brand-btn-radius", ""], ["--brand-card-radius", ""]]], ["round", "Radial", [["--brand-radius", "14px"], ["--brand-btn-radius", "999px"], ["--brand-card-radius", "24px"]]]];
   const SWATCH_COLORS = [["#111111", "black"], ["#1e6bf0", "blue"], ["#0c8c5e", "green"], ["#5429d6", "violet"], ["#d9480f", "orange"], ["#c2255c", "pink"]];
   /**
    * The Design tab (docs/forms-redesign-plan.md B7): Look as small pictures (your brand first, five styles, All 18
@@ -2982,7 +2982,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const lum = (raw) => { const hex = /^#[0-9a-f]{3}$/i.test(raw) ? `#${[...raw.slice(1)].map((c) => c + c).join("")}` : raw; const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex); return m ? (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255 : 0; };
     const setAccent = (hex) => ruleSet(":root", [["--brand-primary", hex], ["--brand-on-primary", hex ? (lum(hex) > 0.6 ? "#111111" : "#ffffff") : ""]]);
     offered.forEach(([hex, nm]) => sws.append(h("button", { type: "button", class: "swc", "aria-label": nm, "data-tip": nm, "aria-pressed": String((now || shownNow).toLowerCase() === hex.toLowerCase()), style: `background:${hex};color:${lum(hex) > 0.6 ? "#111111" : "#ffffff"}`, html: SVG(P.check, 14), onclick: () => setAccent(hex) })));
-    const more = h("button", { type: "button", class: "swc add", "aria-label": "Another color", "data-tip": "Another color", html: SVG(P.plus, 13) });
+    const more = h("button", { type: "button", class: "swc add", "aria-label": "Custom color", "data-tip": "Custom color", html: SVG(P.plus, 13) });
     more.onclick = () => {
       const hx = h("input", { class: "in", placeholder: "#hex", value: now, "aria-label": "Button and accent value" });
       hx.addEventListener("keydown", (e) => { if (e.key === "Enter") { closeMenu(); setAccent(hx.value.trim()); } });
@@ -2997,12 +2997,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const corner = (CORNERS.find(([, , vals]) => vals[0][1] === r0) || CORNERS[1])[0];
     D.append(stackRow("Corners", h("div", { class: "seg", role: "group", "aria-label": "Corners" }, ...CORNERS.map(([v, t, vals]) => h("button", { "aria-pressed": String(v === corner), text: t, onclick: () => ruleSet(":root", vals) })))));
     const last = [...src.querySelectorAll("[type=submit]")].find((x) => !x.closest("[data-cl-thanks]"));
-    if (last) { const w = wordsOf(last); D.append(stackRow("Last button", textBox("Last button", w.get(), (v) => v && w.set(v)))); }
+    if (last) { const w = wordsOf(last); D.append(stackRow("Submit button", textBox("Submit button", w.get(), (v) => v && w.set(v)))); }
     const steps = stepsIn(src);
     if (steps.length > 1) {
       const bar = src.querySelector("[data-cl-progress]");
       const on = !!bar && !bar.hasAttribute("hidden");
-      D.append(lineRow(P.progress, "teal", "Progress line", sw("Progress line", on, () => {
+      D.append(lineRow(P.progress, "teal", "Progress bar", sw("Progress bar", on, () => {
         snap();
         if (bar) on ? bar.setAttribute("hidden", "") : bar.removeAttribute("hidden");
         else { const b2 = clean('<div class="bar" data-cl-progress><i></i></div>').firstElementChild; [b2, ...b2.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); steps[0].before(b2); }
@@ -3010,14 +3010,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       })));
     }
     const logoOff = ruleGet(".page .logo", "display") === "none";
-    D.append(lineRow(P.image, "sky", "Your logo", sw("Your logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
+    D.append(lineRow(P.image, "sky", "Logo", sw("Logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
     p.append(D);
     const bgNow = ruleGet(":root", "--brand-bg");
     fold(p, "dbg", [P.style, "orange"], "Background", bgNow, (b) => {
       b.append(row("Color", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")));
     });
     fold(p, "dcss", [P.code, "gray"], "Custom CSS", "", (b) => {
-      const box = h("textarea", { class: "in code", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
+      const box = h("textarea", { class: "Active", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
       box.value = body().css || "";
       b.append(box, h("div", {}, h("button", { class: "pill", text: "Apply", onclick: () => { if (box.value === body().css) return; snap(); body().css = box.value; changed(); draw(); refresh(); } })));
     });
@@ -3052,7 +3052,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
           ];
         }),
         group("type", "Typography", () => [
-          row("Title size", segOf("Title size", [["24px", "Small"], ["", "Default"], ["40px", "Large"]], ruleGet("h1.heading", "font-size"), (v) => ruleSet("h1.heading", [["font-size", v]]))),
+          row("Heading size", segOf("Heading size", [["24px", "Small"], ["", "Default"], ["40px", "Large"]], ruleGet("h1.heading", "font-size"), (v) => ruleSet("h1.heading", [["font-size", v]]))),
           row("Questions", segOf("Question weight", [["400", "Regular"], ["", "Default"], ["700", "Bold"]], ruleGet(".label", "font-weight"), (v) => ruleSet(".label", [["font-weight", v]]))),
         ]),
         group("inputs", "Inputs", () => {
@@ -3061,13 +3061,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
           const LOOKS = { "": [[["--brand-field", ""], ["--brand-bw", ""]], []], fill: [[["--brand-field", "color-mix(in srgb, var(--brand-primary) 7%, var(--brand-surface))"], ["--brand-bw", "0px"]], []], outline: [[["--brand-field", "transparent"], ["--brand-bw", "1px"]], [["border-color", LINE]]], line: [[["--brand-field", "transparent"], ["--brand-bw", "1px"]], [["border-color", LINE], ["border-width", "0 0 1px 0"], ["border-radius", "0"], ["padding-inline", "0"]]] };
           const look = (k) => { snap(); const r = rules(); const put = (sel, pairs) => { r[sel] = r[sel] || {}; for (const [a, x] of pairs) { if (x === "") delete r[sel][a]; else r[sel][a] = x; } if (!Object.keys(r[sel]).length) delete r[sel]; }; const [rv, f] = LOOKS[k]; put(":root", rv); put(".field", [["border-color", ""], ["border-width", ""], ["border-radius", ""], ["padding-inline", ""], ...f]); put(".choice", [["border-color", f.length ? LINE : ""]]); writeRules(r); commit(); };
           return [
-            row("Style", segOf("Field style", [["", "Theme"], ["fill", "Filled"], ["outline", "Outlined"], ["line", "Line"]], now, look)),
+            row("Style", segOf("Field style", [["", "Theme"], ["fill", "Filled"], ["outline", "Outlined"], ["line", "Description"]], now, look)),
             row("Corners", segOf("Field corners", [["2px", "None"], ["", "Default"], ["14px", "Large"]], ruleGet(":root", "--brand-radius"), (v) => ruleSet(":root", [["--brand-radius", v]]))),
           ];
         }),
         group("choices", "Choices", () => [
-          row("Boxes", sw("Choices in boxes", ruleGet(".choice", "background") !== "transparent", () => { const off = ruleGet(".choice", "background") === "transparent"; ruleSet(".choice", off ? [["background", ""], ["border-color", ""], ["min-height", ""]] : [["background", "transparent"], ["border-color", "transparent"], ["min-height", "32px"]]); })),
-          row("Spacing", segOf("Choice spacing", [["4px", "Tight"], ["", "Default"], ["14px", "Roomy"]], ruleGet(".page .choices", "gap"), (v) => ruleSet(".page .choices", [["gap", v]]))),
+          row("Choice cards", sw("Show choices as cards", ruleGet(".choice", "background") !== "transparent", () => { const off = ruleGet(".choice", "background") === "transparent"; ruleSet(".choice", off ? [["background", ""], ["border-color", ""], ["min-height", ""]] : [["background", "transparent"], ["border-color", "transparent"], ["min-height", "32px"]]); })),
+          row("Spacing", segOf("Choice spacing", [["4px", "Compact"], ["", "Default"], ["14px", "Spacious"]], ruleGet(".page .choices", "gap"), (v) => ruleSet(".page .choices", [["gap", v]]))),
         ]),
         group("buttons", "Buttons", () => {
           const br = ruleGet(":root", "--brand-btn-radius");
@@ -3133,13 +3133,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const five = THEMES.slice(0, LOOKS_SHOWN);
     if (using && !five.includes(using)) five[LOOKS_SHOWN - 1] = using;
     five.forEach((th) => grid.append(tile(th.name, body().style === th.id, formPic(th.id), () => useStyle(th.id))));
-    const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", html: SVG(P.grid, 14) }, "Ready looks"), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
+    const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", html: SVG(P.grid, 14) }, "Themes"), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
     if (b?.profile) {
       const pb = h("button", { class: "profile", id: "themeProfile", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" }));
       pb.onclick = () => profileMenu(pb);
       sec.append(pb);
     }
-    if (b && looking.has(b.id)) { const st = h("div", { class: "bstatus", id: "brandStatus", html: tiaSvg(16, true) }); st.append(h("span", { text: `Reading ${b.name}'s look` })); sec.append(st); }
+    if (b && looking.has(b.id)) { const st = h("div", { class: "bstatus", id: "brandStatus", html: tiaSvg(16, true) }); st.append(h("span", { text: `Importing ${b.name}'s brand` })); sec.append(st); }
     else if (b?.lookErr) sec.append(h("div", { class: "bstatus err", id: "brandStatus" }, h("span", { text: b.lookErr }), h("button", { class: "pill", text: "Try again", onclick: () => void readLook(b, true) })));
     p.append(sec);
   }
@@ -3160,7 +3160,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       grids.replaceChildren();
       // Your own brand: type the website and Tia learns its look.
       const site = h("input", { class: "in", id: "ownSite", placeholder: "yourwebsite.com", "aria-label": "Your website", autocomplete: "off", inputmode: "url" });
-      const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: true });
+      const go = h("button", { class: "pill primary", type: "submit", text: "Import", disabled: true });
       site.addEventListener("input", () => { go.disabled = !hostOf(site.value).includes("."); });
       grids.append(h("h3", { class: "tsec", text: "Your brands" }), h("form", { class: "ownsite2", onsubmit: (e) => { e.preventDefault(); if (!hostOf(site.value).includes(".")) return; const u = site.value; close(); learnSite(u); } }, siteBox(site), go));
       if (brands.length) {
@@ -3201,7 +3201,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const hidden = [...src.querySelectorAll('[data-cl-field="hidden"][data-cl-from="param"]')];
     const chips = h("div", { class: "hchips" });
     for (const el of hidden) { const n = el.getAttribute("data-cl-param") || el.getAttribute("data-cl-name"); chips.append(h("span", { class: "hchip" }, h("span", { text: n }), h("button", { class: "ib", style: "width:20px;height:20px", "aria-label": `Remove ${n}`, html: SVG(P.x, 11), onclick: () => { snap(); el.remove(); commit(); } }))); }
-    const add = h("input", { class: "in", placeholder: "Add a name, like ref or utm_source", "aria-label": "Add a hidden field" });
+    const add = h("input", { class: "in", placeholder: "Enter a parameter name, such as ref or utm_source", "aria-label": "Add a hidden field" });
     add.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
       const v = add.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 40);
@@ -3216,7 +3216,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     });
     if (hidden.length) Hd.append(chips);
     Hd.append(add);
-    fold(p, "hidden", [P.link, "indigo"], "Values from the link", hidden.map((x) => x.getAttribute("data-cl-param") || x.getAttribute("data-cl-name")).join(", "), (b) => b.append(Hd));
+    fold(p, "hidden", [P.link, "indigo"], "URL parameters", hidden.map((x) => x.getAttribute("data-cl-param") || x.getAttribute("data-cl-name")).join(", "), (b) => b.append(Hd));
   }
   // Start blank: an email question and a send button in the brand's look, with no AI, and the Add list open on it.
   // With no brand or style picked yet, it starts in the first style, so it can publish and Tia can change it.
@@ -3263,7 +3263,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   /** The dropdowns beside the search: category and kind, each value with how many templates it shows given the other pick. */
   const TPL_MENUS = [
     { btn: "tplFam", pick: "fam", label: "Category", all: "All categories", list: () => TG.fams, has: (t, id) => inKind(t, TG.kind) && inFam(t, id) },
-    { btn: "tplKind", pick: "kind", label: "Kind", all: "All kinds", list: () => TG.kinds, has: (t, id) => inFam(t, TG.fam) && inKind(t, id) },
+    { btn: "tplKind", pick: "kind", label: "Type", all: "All types", list: () => TG.kinds, has: (t, id) => inFam(t, TG.fam) && inKind(t, id) },
   ];
   const tplPicks = (m) => [{ id: "all", label: m.all }, ...m.list()].map((x) => ({ ...x, n: TG.list.filter((t) => m.has(t, x.id)).length })).filter((x) => x.n || x.id === TG[m.pick]);
   for (const m of TPL_MENUS)
@@ -3341,7 +3341,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (r.workflowError) toast(r.workflowError);
       api.openForm(r.id);
     } catch (e) {
-      toast(userMessage(e) || "Couldn't use this template. Try again.");
+      toast(userMessage(e) || "The template couldn't be applied. Try again.");
     } finally { TG.making = ""; if (alive) { peekUi(); tplUi(); } }
   }
   /** The empty canvas: the templates, or the skeleton while Tia builds. */
@@ -3433,7 +3433,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (m !== "edit") { S.sel = null; $("hov").hidden = true; }
     if (m === "edit" && was === "preview") S.view = done ? (src.querySelector("[data-cl-thanks]") ? "thanks" : 0) : coverOn && src.querySelector("[data-cl-cover]") ? "cover" : oneMap.length ? (oneMap[stepAt] ?? 0) : stepAt;
     if (m === "preview" && was !== "preview") { stepAt = typeof S.view === "number" ? S.view : 0; previewFrom = typeof S.view === "number" ? S.view : null; done = false; coverOn = S.view === "cover" || S.view === "thanks"; }
-    if ((m === "edit" || m === "code") && S.lang) { S.lang = ""; langUi(); toast(`${m === "edit" ? "Edit" : "Code"} works on the form's own language`); }
+    if ((m === "edit" || m === "code") && S.lang) { S.lang = ""; langUi(); toast(`${m === "edit" ? "Edit" : "Code"} is only available in the form's default language`); }
     sideUi();
     if (cur) langUi();
     draw();
@@ -3520,10 +3520,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     pages.forEach((st, i) => {
       const types = questionsIn(st || src).map(iconOf);
       const own = st && ownIf(st);
-      card(i, P.page, st ? stepName(st, i) : "Page 1", types.length ? types : "No questions yet", steps.length && !flowMap.reach.has(i) ? ["ldead", "Nobody gets here"] : own ? ["lown", ifWords(own)] : null);
+      card(i, P.page, st ? stepName(st, i) : "Page 1", types.length ? types : "No questions yet", steps.length && !flowMap.reach.has(i) ? ["ldead", "Unreachable"] : own ? ["lown", ifWords(own)] : null);
       const rs = flowMap.rules[i] || [];
       const next = lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === i + 1;
-      gap(flowMap.blocks.has(i) ? "Nobody goes this way" : rs.length ? "Everyone else" : "", next);
+      gap(flowMap.blocks.has(i) ? "This path is never used" : rs.length ? "All other answers" : "", next);
       rs.forEach((x) => wires.push({ from: i, to: x.to, words: `${x.label} ${sayRule(x)}`, lit: !!lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === x.to && x.name === S.ltest?.name && x.values.includes(S.ltest.value) }));
     });
     card("thanks", P.party, endKindName(), "");
@@ -3660,7 +3660,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (all.length && asked.length) out.push(tryCard(steps, flowMap, asked, all));
     out.push(starts(steps));
     const some = [...steps.map((st, i) => [st, stepName(st, i), P.page, "gray", ownIf(st)]), ...questionsIn(src).map((q) => [q, fieldWords(q), TI(iconOf(q)), typeHue(iconOf(q)), q.getAttribute("data-cl-show-if")])].filter((x) => x[4]);
-    if (some.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Shown to some people" }), ...some.map(([el, name, ic, hue, cond]) => {
+    if (some.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Conditional questions" }), ...some.map(([el, name, ic, hue, cond]) => {
       const b = h("button", { type: "button", class: "addt", html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small></span>${SVG(P.arrow, 14)}`, onclick: () => openCond(el) });
       b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = ifWords(cond);
       return b;
@@ -3700,7 +3700,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const toBtn = pick(x.toName, later.map(([id, t]) => [t, () => { mark(id, x.c, not); put({ toId: id }); }, id === x.toId]), "Go to");
     const next = placeName(steps, x.from + 1);
     const whole = x.values.length === x.all.length;
-    const then = x.to === x.from + 1 ? `Does nothing. ${x.toName} is already next.` : whole ? `Nobody sees ${next}.` : `Everyone else: ${next}`;
+    const then = x.to === x.from + 1 ? `No effect. ${x.toName} is already next.` : whole ? `${next} is never shown.` : `Otherwise: ${next}`;
     return h("div", { class: "rule", "data-rule": x.key }, h("div", { class: "rsay" }, h("span", { text: "When" }), qBtn, opBtn, ansBtn, h("span", { text: "go to" }), toBtn),
       h("div", { class: "rfoot" }, h("p", { class: "rthen", text: then }), h("button", { type: "button", class: "ib tipleft", "aria-label": "Delete rule", "data-tip": "Delete rule", html: SVG(P.del, 15), onclick: () => writeRule(x, null) })));
   }
@@ -3709,8 +3709,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const now = asked.find(({ c }) => nameIn(c) === S.ltest?.name) || asked.find(({ c }) => nameIn(c) === all[0]?.name) || asked[0];
     if (S.ltest && nameIn(now.c) !== S.ltest.name) S.ltest = null;
     const name = nameIn(now.c), text = questionText(now.q, now.c);
-    const T = h("div", { class: "sec ltest" }, lineRow(P.route, "sage", "Try it"));
-    if (asked.length > 1) T.append(pick(text, asked.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === now.c]), "Question to try"));
+    const T = h("div", { class: "sec ltest" }, lineRow(P.route, "sage", "Test logic"));
+    if (asked.length > 1) T.append(pick(text, asked.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === now.c]), "Question to test"));
     T.append(h("div", { class: "chipsr", role: "group", "aria-label": text }, ...answersOf(now.q, now.c).map(([v, t]) => { const on = S.ltest?.value === v; return h("button", { type: "button", class: `ch${on ? " on" : ""}`, "aria-pressed": String(on), text: t, onclick: () => { S.ltest = on ? null : { name, value: v }; logicUi(); } }); })));
     const path = tryPath(steps, flowMap);
     if (path) T.append(h("p", { class: "trail", id: "ltest" }, ...path.flatMap((i, n) => [...(n ? [h("i", { "aria-hidden": "true", html: SVG(P.chev, 11) })] : []), h("span", { text: placeName(steps, i) })])));
@@ -3721,13 +3721,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const far = freeAnswer(steps, true), near = freeAnswer(steps, false), picks = choiceQs(src).length;
     const rowOf = (id, ic, hue, name, need, fn) => { const b = h("button", { type: "button", class: "addt", id, disabled: need ? true : null, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span>${need ? "<small></small>" : ""}</span>`, onclick: need ? null : fn }); b.querySelector(".nm").textContent = name; if (need) b.querySelector("small").textContent = need; return b; };
     const add = (x, toId) => () => { S.ltest = { name: nameIn(x.c), value: x.value }; writeRule(null, { q: x.q, c: x.c, values: [x.value], toId }); toast("Rule added"); };
-    const needs = (pages) => (steps.length < pages ? `Needs ${pages} pages` : "Needs a Dropdown or Pick one question on an earlier page");
+    const needs = (pages) => (steps.length < pages ? `Requires ${pages} pages` : "Requires a Dropdown or Single choice question on an earlier page");
     const conds = questionsIn(src).filter((q) => choiceQs(src).some(({ q: other }) => other !== q && other.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING));
-    const hide = rowOf("startAsk", P.branch, "lilac", "Hide a question", conds.length ? "" : picks ? "Needs a question after a Dropdown or Pick one" : "Needs a Dropdown or Pick one question", () => openMenu(hide, conds.map((q) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(iconOf(q)), 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); openCond(q); } }); b.querySelector(".nm").textContent = fieldWords(q); return b; }), 300));
-    return h("div", { class: "sec" }, h("h3", { text: "Add a rule" }), h("div", { class: "lstarts" },
-      rowOf("startSkip", P.skip, "sky", "Skip a page", far ? "" : needs(3), far && add(far, steps[far.i + 2].id)),
-      rowOf("startEnd", P.flag, "amber", "End the form early", near ? "" : needs(2), near && add(near, TO_END)),
-      hide), ...(steps.length < 2 ? [h("div", {}, h("button", { type: "button", class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 14)}<span>Add a page</span>`, onclick: () => addPage() }))] : []));
+    const hide = rowOf("startAsk", P.branch, "lilac", "Conditional question", conds.length ? "" : picks ? "Requires a question after a Dropdown or Single choice question" : "Requires a Dropdown or Single choice question", () => openMenu(hide, conds.map((q) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(iconOf(q)), 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); openCond(q); } }); b.querySelector(".nm").textContent = fieldWords(q); return b; }), 300));
+    return h("div", { class: "sec" }, h("h3", { text: "Add rule" }), h("div", { class: "lstarts" },
+      rowOf("startSkip", P.skip, "sky", "Page skip", far ? "" : needs(3), far && add(far, steps[far.i + 2].id)),
+      rowOf("startEnd", P.flag, "amber", "Early ending", near ? "" : needs(2), near && add(near, TO_END)),
+      hide), ...(steps.length < 2 ? [h("div", {}, h("button", { type: "button", class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 14)}<span>Add page</span>`, onclick: () => addPage() }))] : []));
   }
 
   // Ask Tia: the chat opens with the question sent; while Tia works the button stops it. With no brand or style yet,
@@ -3772,9 +3772,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const set = (p) => { snap(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
     const seg = choice;
     const kindRow = (k, ic, hue, name) => { const b = h("button", { type: "button", class: "addt", role: "radio", "aria-checked": String(a.kind === k), "aria-pressed": String(a.kind === k), onclick: () => { if (a.kind !== k) set({ kind: k }); }, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span></span>${a.kind === k ? SVG(P.check, 15) : ""}` }); b.querySelector(".nm").textContent = name; return b; };
-    box.append(h("div", { class: "sec" }, h("div", { class: "ekinds", role: "radiogroup", "aria-label": "After they send" }, kindRow("thanks", P.msg, "sage", "Show a message"), kindRow("page", P.link, "sky", "Open a page on your site"))));
+    box.append(h("div", { class: "sec" }, h("div", { class: "ekinds", role: "radiogroup", "aria-label": "After submission" }, kindRow("thanks", P.msg, "sage", "Show a message"), kindRow("page", P.link, "sky", "Redirect to a URL"))));
     const c1 = h("div", { class: "sec" });
-    if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page address", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(stackRow("Page address", i)); }
+    if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page URL", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(stackRow("Page URL", i)); }
     // Confetti over the thank-you once it's sent (data-cl-confetti on the thank-you, run by the form script).
     const tk = src.querySelector("[data-cl-thanks]");
     if (a.kind !== "page" && tk) {
@@ -3793,7 +3793,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       } })));
     }
     box.append(c1);
-    if (api.openFormWorkflow) box.append(h("div", { class: "sec" }, lineRow(P.email || P.msg, "sky", "Thank-you email", h("button", { type: "button", class: "pill", id: "openFlow", text: "Open workflow", onclick: () => void openFlow() }))));
+    if (api.openFormWorkflow) box.append(h("div", { class: "sec" }, lineRow(P.email || P.msg, "sky", "Confirmation email", h("button", { type: "button", class: "pill", id: "openFlow", text: "Open workflow", onclick: () => void openFlow() }))));
   }
   /** The form's own workflow, where its emails are. It's made with the form, so a form not saved yet is saved first. */
   async function openFlow() {
@@ -3805,7 +3805,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   async function ensureForm() {
     const c = cur;
     if (c.formId) return c.formId;
-    if (!built() || !brandOf(c)) { toast("Build the form first"); return ""; }
+    if (!built() || !brandOf(c)) { toast("Create the form first"); return ""; }
     try {
       if (c.name === "New form") c.name = formName();
       const r = await api.saveDraft({ formId: null, name: c.name, html: sourceHtml(), css: c.body.css, brand: brandOf(c)?.css || "", after: c.body.after, kitId: c.brandId, lang: mainLang(), langs: c.body.langs || {} });
@@ -3950,7 +3950,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const COMMON = ["en", "es", "fr", "de", "pt", "it", "nl", "ar", "he", "ja", "zh", "ko", "hi", "pl", "sv", "tr"];
   const mainLang = () => body()?.lang || brandOf(cur)?.profile?.language || "en";
   const sig = (html) => { let x = 0; for (let i = 0; i < html.length; i++) x = (x * 31 + html.charCodeAt(i)) | 0; return String(x); };
-  function staleLangs() { const now = sig(sourceHtml()); return Object.keys(body().langs || {}).filter((c) => body().langFrom?.[c] && body().langFrom[c] !== now).map((c) => ({ level: "warning", code: "lang-old", text: `The ${languageName(c)} version is older than the form. Update it in Languages.`, go: "langs" })); }
+  function staleLangs() { const now = sig(sourceHtml()); return Object.keys(body().langs || {}).filter((c) => body().langFrom?.[c] && body().langFrom[c] !== now).map((c) => ({ level: "warning", code: "lang-old", text: `The ${languageName(c)} version is out of date. Update it in Languages.`, go: "langs" })); }
   function langUi() {
     const b = $("langBtn");
     b.hidden = !cur || !built() || S.mode !== "preview";
@@ -3966,18 +3966,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const langs = Object.keys(body().langs || {});
     const now = sig(sourceHtml());
     const row = (code, main) => h("div", { class: "mrow" },
-      h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String((S.lang || mainLang()) === code), onclick: () => { closeMenu(); if (S.mode !== "preview") setMode("preview"); S.lang = main ? "" : code; langUi(); draw(); } }, h("span", { class: "nm", text: `${languageName(code)}${main ? " (the form's own)" : ""}` })),
+      h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String((S.lang || mainLang()) === code), onclick: () => { closeMenu(); if (S.mode !== "preview") setMode("preview"); S.lang = main ? "" : code; langUi(); draw(); } }, h("span", { class: "nm", text: `${languageName(code)}${main ? " (default)" : ""}` })),
       !main && body().langFrom?.[code] !== now ? h("button", { class: "pill", text: "Update", onclick: () => { closeMenu(); void translate(code); } }) : null,
       !main ? h("button", { class: "ib", "aria-label": `Remove ${languageName(code)}`, html: SVG(P.del, 14), onclick: () => { snap(); delete body().langs[code]; delete body().langFrom[code]; if (S.lang === code) S.lang = ""; changed(); langUi(); draw(); closeMenu(); } }) : null);
     const suggest = [...new Set([...(brandOf(cur)?.profile?.languages || []), ...COMMON])].filter((c) => c !== mainLang() && !langs.includes(c)).slice(0, 10);
     const add = suggest.map((c) => { const b = h("button", { class: "mi small", html: `${SVG(P.plus, 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); void translate(c); } }); b.querySelector(".nm").textContent = languageName(c); return b; });
-    openMenu($("langBtn"), [row(mainLang(), true), ...langs.map((c) => row(c, false)), h("div", { class: "msep" }), h("div", { class: "ihead" }, h("span", { text: "Add a language" })), ...add], 280);
+    openMenu($("langBtn"), [row(mainLang(), true), ...langs.map((c) => row(c, false)), h("div", { class: "msep" }), h("div", { class: "ihead" }, h("span", { text: "Add language" })), ...add], 280);
   }
   $("langBtn").onclick = () => (menuEl && menuFor === $("langBtn") ? closeMenu() : langMenu());
   async function translate(code) {
     if (S.translating || S.busy || !built()) return;
     const c = cur, html = sourceHtml();
-    S.translating = code; langUi(); toast(`Tia is writing the form in ${languageName(code)}`);
+    S.translating = code; langUi(); toast(`Tia is translating the form into ${languageName(code)}`);
     try {
       // Only the words go to Tia and come back, put back in the same places, so the page can't change shape.
       const copy = clean(html);
@@ -3986,7 +3986,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       walk(copy);
       const words = slots.map((t) => (t.node ? t.node.textContent : t.el.getAttribute(t.attr)));
       const done2 = await api.translate(words, `${languageName(code)} (${code})`);
-      if (done2.length !== slots.length) throw new UserError(`Tia couldn't write the ${languageName(code)} version. Try again.`);
+      if (done2.length !== slots.length) throw new UserError(`Tia couldn't complete the ${languageName(code)} translation. Try again.`);
       slots.forEach((t, i) => { if (t.node) t.node.textContent = done2[i]; else t.el.setAttribute(t.attr, done2[i]); });
       c.body.langs[code] = copy.innerHTML.trim();
       c.body.langFrom[code] = sig(html);
@@ -4082,7 +4082,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function switchDialog(old, b) {
     closeDialog();
-    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}` }), h("p", { class: "hint0", text: `Tia changes its look and ${old.name}'s name in its words.` }),
+    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}` }), h("p", { class: "hint0", text: `Tia updates the styling and replaces ${old.name}'s name in the text.` }),
       h("div", { class: "acts" }, h("button", { class: "pill primary", text: "Switch", onclick: () => { closeDialog(); void switchBrand(old, b); } }), h("button", { class: "pill", text: `Keep ${old.name}`, onclick: closeDialog }))));
   }
   async function switchBrand(old, b) {
@@ -4108,7 +4108,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (r.say && cur?.brandId === b.id && !TH.open?.messages.length) S.hello = r.say;
       if (cur?.brandId === b.id) { draw(); if (S.mode === "code") showCode(); }
     } catch (e) {
-      b.lookErr = userMessage(e) || `Couldn't read ${b.name}'s look.`;
+      b.lookErr = userMessage(e) || `${b.name}'s brand couldn't be loaded.`;
     } finally {
       looking.delete(b.id);
       if (alive) { brandUi(); renderLog(); }
@@ -4120,13 +4120,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // brand?"), then for its look, while Tia's corners move over a sketch of the site; the sketch ends in the brand's colors.
   let draft = { step: 1, url: "", look: null, busy: "", err: "", browser: false, stage: 0, kit: null, el: null, vars: null };
   let stageT = 0;
-  const STAGES = (host) => [`Opening ${host}`, "Finding your logo and name", "Reading your colors", "Reading your fonts", "Reading buttons and fields", "Building your form theme"];
+  const STAGES = (host) => [`Opening ${host}`, "Detecting logo and name", "Detecting colors", "Detecting fonts", "Detecting buttons and fields", "Creating your form theme"];
   // What the corners frame at each stage.
   const STAGE_AT = ["lpage", "llogo", "lhero", "lh1", "lform", "lpage"];
   function openDialog(url = "") {
     closeDialog();
     draft = { step: 1, url, look: null, busy: "", err: "", browser: false, stage: 0, kit: null, el: null, vars: null };
-    openPage("brandDlg", "Use your own brand", brandBack, h("div", { class: "dlgbox", id: "dlgBody" }));
+    openPage("brandDlg", "Import your brand", brandBack, h("div", { class: "dlgbox", id: "dlgBody" }));
     dialog();
   }
   function closeDialog() { clearInterval(stageT); stageT = 0; closePage("brandDlg"); }
@@ -4159,10 +4159,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const acts = h("div", { class: "acts" });
     low.append(h("h2", { text: "Enter your website" }));
     const site = h("input", { class: "in big", placeholder: "yourwebsite.com", value: draft.url, id: "dlgSite", "aria-label": "Website", autocomplete: "off" });
-    const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: !hostOf(draft.url).includes(".") || null });
+    const go = h("button", { class: "pill primary", type: "submit", text: "Import", disabled: !hostOf(draft.url).includes(".") || null });
     site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); sketch(); });
     acts.append(go);
-    if (draft.browser) acts.append(h("button", { class: "pill", type: "button", text: "Read it in a browser", onclick: () => void scanNow() }));
+    if (draft.browser) acts.append(h("button", { class: "pill", type: "button", text: "Retry in a browser", onclick: () => void scanNow() }));
     low.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, siteBox(site), draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
     setTimeout(() => site.focus(), 0);
   }
@@ -4248,7 +4248,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const low = el.querySelector(".llower"); low.innerHTML = "";
     const st = STAGES(host);
     const ok = draft.step === 2 ? 2 : done ? st.length : draft.stage;
-    low.append(h("h2", { text: done ? `${name || host}'s look` : draft.step === 2 ? "Confirm your brand" : `Learning ${host}` }));
+    low.append(h("h2", { text: done ? `${name || host}'s brand` : draft.step === 2 ? "Confirm your brand" : `Importing ${host}` }));
     if (draft.step !== 2 && !done) {
       const list = h("ol", { class: "lsteps", "aria-live": "polite" });
       st.forEach((t, i) => { if (i > ok) return; const now = i === ok && !draft.err; list.append(h("li", { class: i < ok ? "ok" : now ? "now" : "" }, h("span", { class: "dot", html: i < ok ? SVG(P.check, 14) : now ? tiaSvg(16, true) : "" }), h("span", { text: t }))); });
@@ -4256,10 +4256,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     }
     if (draft.step === 2) {
       const nm = h("input", { class: "in nameedit", value: draft.look.name, id: "dlgName", "aria-label": "Brand name" });
-      const yes = h("button", { class: "pill primary", text: draft.busy === "confirm" ? "Saving" : "Yes, use this brand", disabled: !!draft.busy || !draft.look.name.trim() || null, onclick: () => void confirmNow() });
+      const yes = h("button", { class: "pill primary", text: draft.busy === "confirm" ? "Saving" : "Use this brand", disabled: !!draft.busy || !draft.look.name.trim() || null, onclick: () => void confirmNow() });
       nm.addEventListener("input", () => { draft.look.name = nm.value; yes.disabled = !nm.value.trim(); el.querySelector(".lh1").textContent = nm.value || host; });
       low.append(h("div", { class: "confirm" }, draft.look.logo ? (() => { const img = h("img", { alt: "" }); tryLogo(img, [draft.look.logo], () => img.replaceWith(h("span", { class: "bempty", text: draft.look.name.charAt(0) }))); return img; })() : h("span", { class: "bempty", text: draft.look.name.charAt(0) }), h("div", { class: "t" }, nm, h("span", { text: draft.look.site }))));
-      if (!draft.look.logo) low.append(h("p", { class: "hint0", text: "No logo found on the site. Forms show the name until one is added in Settings, Brand." }));
+      if (!draft.look.logo) low.append(h("p", { class: "hint0", text: "No logo was found. Forms display the brand name until you add a logo in Settings › Brand." }));
       if (draft.err) low.append(h("div", { class: "err", text: draft.err }));
       low.append(h("div", { class: "acts" }, yes));
       return;
@@ -4270,7 +4270,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const font = fontName(draft.vars?.get("--brand-head") || draft.vars?.get("--brand-font"));
       if (font) found.append(h("span", { class: "chip" }, h("span", { class: "aa", style: "font-family:var(--brand-head, var(--brand-font))", text: "Aa" }), h("span", { text: font })));
       low.append(found);
-      low.append(h("div", { class: "acts" }, h("button", { class: "pill primary", id: "learnDone", text: "Start building", onclick: closeDialog })));
+      low.append(h("div", { class: "acts" }, h("button", { class: "pill primary", id: "learnDone", text: "Continue", onclick: closeDialog })));
       setTimeout(() => $("learnDone")?.focus(), 0);
       return;
     }
@@ -4344,10 +4344,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         kit = await api.kit(kitId).catch(() => null);
         if (kit && (kit.logo || kit.scanStatus === "done" || kit.scanStatus === "failed")) break;
       }
-      if (!kit || kit.scanStatus === "failed") throw new UserError(`Couldn't read ${host} in a browser either.`);
+      if (!kit || kit.scanStatus === "failed") throw new UserError(`${host} couldn't be loaded in a browser.`);
       draft.look = { site: host, url: `https://${host}`, name: kit.name, logo: kit.logo, logoUrl: kit.logoUrl, logoSvg: kit.logoSvg };
       draft.step = 2;
-    } catch (e) { draft.err = userMessage(e) || `Couldn't read ${host} in a browser.`; draft.browser = false; }
+    } catch (e) { draft.err = userMessage(e) || `${host} couldn't be loaded in a browser.`; draft.browser = false; }
     finally { draft.busy = ""; clearInterval(stageT); if (alive) dialog(); }
   }
   async function confirmNow() {
@@ -4376,7 +4376,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     clearInterval(stageT);
     if (!alive || !$("brandDlg") || draft.kit !== b) return;
     if (b.css) { draft.step = 4; draft.stage = 5; }
-    else draft.err = b.lookErr || `Couldn't read ${b.name}'s look.`;
+    else draft.err = b.lookErr || `${b.name}'s brand couldn't be loaded.`;
     dialog();
   }
 
@@ -4408,7 +4408,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function newThread() { TH.open = null; S.about = null; S.thList = false; aboutUi(); setSide("ai"); renderLog(); $("askIn").focus(); }
   async function dropThread(t) {
-    if (S.busy && TH.open === t) return toast("Wait for Tia to finish");
+    if (S.busy && TH.open === t) return toast("Wait until Tia is finished");
     if (api.confirmDeleteThread && !(await api.confirmDeleteThread(t.title))) return;
     TH.list = TH.list.filter((x) => x !== t);
     if (TH.open === t) TH.open = null;
@@ -4432,7 +4432,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   $("thHist").onclick = () => { S.thList = !S.thList; listUi(); };
   $("thNew").onclick = () => newThread();
 
-  const STARTS = ["A demo request that asks team size", "A new patient booking form", "An event sign-up with a plus-one", "A quote request with a file upload"];
+  const STARTS = ["A demo request form with team size", "A new patient intake form", "An event registration form with a guest option", "A quote request form with file upload"];
   function renderLog() {
     const boxEl = $("msgs"); boxEl.innerHTML = "";
     if (!cur) return;
@@ -4446,9 +4446,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const g = h("div", { class: "msg ai" }, h("div", { class: "who", html: `${tiaSvg(18)}<span>Tia</span>` }));
       if (S.hello) g.append(h("div", { class: "text", text: S.hello }));
       for (const m of log) if (m.who === "ai" && m.text) g.append(h("div", { class: "text", text: m.text }));
-      g.append(h("div", { class: "text", text: !b ? "Pick your brand or a style to start." : built() ? `Describe what to change on ${cur.name}.` : b.style ? "Describe what you want to build." : `Describe what you want to build for ${b.name}.` }));
+      g.append(h("div", { class: "text", text: !b ? "Choose your brand or a theme to begin." : built() ? `Describe what to change on ${cur.name}.` : b.style ? "Describe the form you want to create." : `Describe the form you want to create for ${b.name}.` }));
       // Before anything is built (no Design panel yet): the look is picked here, and the industry fixed in one click.
-      if (!b && loaded) g.append(h("div", {}, h("button", { class: "pill", id: "pickTheme", text: "Pick your brand or a style", onclick: themeGallery })));
+      if (!b && loaded) g.append(h("div", {}, h("button", { class: "pill", id: "pickTheme", text: "Choose a brand or theme", onclick: themeGallery })));
       if (b?.profile && !built()) { const pb = h("button", { class: "profile", id: "profileBtn", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" })); pb.onclick = () => profileMenu(pb); g.append(pb); }
       if (b && !built() && ready) g.append(h("div", { class: "starts" }, ...(b.profile ? industryOf(b.profile.industry).forms : STARTS).map((s) => h("button", { text: s, onclick: () => send(s) }))));
       boxEl.append(g);
@@ -4469,7 +4469,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const input = $("askIn");
     // The bar stays open to a click with no brand yet: it opens the chat, where the look is picked.
     input.disabled = false;
-    input.placeholder = !b ? (loaded ? "Pick your brand or a style to start" : "Loading brands") : !ready && b.lookErr ? "Try reading the brand again" : !ready ? `Reading ${b.name}'s look` : built() ? "Tell Tia what to change, in your own words" : "Describe the form";
+    input.placeholder = !b ? (loaded ? "Choose your brand or a theme to begin" : "Loading brands") : !ready && b.lookErr ? "Retry brand import" : !ready ? `Importing ${b.name}'s brand` : built() ? "Describe the change you want" : "Describe the form";
     if (!S.busy) $("send").disabled = !ready;
   }
   function aboutUi() { $("about").hidden = !S.about; $("aboutText").textContent = S.about ? `About: ${S.about.label}` : ""; }
@@ -4510,17 +4510,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         const say = tagOf(t, "say");
         reply.text = say ? say.body.trim() : "";
         const open = (n) => { const x = tagOf(t, n); return x && !x.closed; };
-        reply.status = open("form_html") ? "Building the form" : open("form_css") ? "Styling it" : patches(t).length || open("patch") ? "Changing it" : say ? "" : "Thinking";
+        reply.status = open("form_html") ? "Building the form" : open("form_css") ? "Applying styles" : patches(t).length || open("patch") ? "Applying changes" : say ? "" : "Thinking";
         // A first build paints as it streams; changes to a built form land whole.
         const now = performance.now();
         if (!wasBuilt && cur === c && now - lastPaint > 250) { lastPaint = now; const fh = tagOf(t, "form_html"), fc = tagOf(t, "form_css"); if (fc) c.body.css = fc.body; if (fh) { setSource(fh.body); stepAt = 0; done = false; } if (fh || fc) draw(); }
         if (cur === c) renderLog();
       }, ctl.signal, { brand: brandBlock, built: wasBuilt && !extra?.from, files: files.filter((f) => f.data).map(({ name, type, data }) => ({ name, type, data })) });
       finish(c, r.text, reply, wasBuilt);
-      if (r.cut) reply.err = "The answer was cut short. Ask for a smaller change.";
+      if (r.cut) reply.err = "The response was incomplete. Request a smaller change.";
     } catch (e) {
       if (e?.text) finish(c, e.text, reply, wasBuilt);
-      reply.err = e?.name === "AbortError" ? "" : userMessage(e) || "Tia didn't finish. Try again.";
+      reply.err = e?.name === "AbortError" ? "" : userMessage(e) || "Tia couldn't complete the request. Try again.";
     } finally {
       ctl = null;
       reply.live = false; reply.status = "";
@@ -4555,7 +4555,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (af?.closed) { try { const a = JSON.parse(af.body); if (["thanks", "page"].includes(a.kind)) { c.body.after = { kind: a.kind, url: String(a.url || "") }; changedSomething = true; } } catch {} }
     // Built is built: a question only stands when nothing changed.
     if (ask?.closed && !(wasBuilt && changedSomething)) { try { const a = JSON.parse(ask.body); if (a.question) reply.ask = { question: String(a.question), options: (a.options || []).map(String).slice(0, 5) }; } catch {} }
-    if (changedSomething) reply.did = (did?.closed && did.body.trim().slice(0, 60)) || (wasBuilt ? "Changed the form" : "Built the form");
+    if (changedSomething) reply.did = (did?.closed && did.body.trim().slice(0, 60)) || (wasBuilt ? "Form updated" : "Form created");
     const html = (() => { const x = next.cloneNode(true); x.querySelectorAll("[data-k]").forEach((e) => e.removeAttribute("data-k")); return x.innerHTML.trim(); })();
     c.body.html = html;
     if (changedSomething) {
@@ -4580,7 +4580,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("send").setAttribute("aria-label", b ? "Stop" : "Ask Tia");
     $("empty").classList.toggle("live", b);
     emptyUi();
-    $("emptyText").textContent = b ? "Tia is building your form" : "Your form shows here as Tia builds it";
+    $("emptyText").textContent = b ? "Tia is building your form" : "Your form will appear here";
     pubUi();
   }
   $("attachBtn").disabled = false;
@@ -4594,12 +4594,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   async function addFiles(list) {
     for (const file of [...list]) {
-      if (pending.length >= 5) { toast("Up to 5 files a message"); break; }
+      if (pending.length >= 5) { toast("Up to 5 files per message"); break; }
       const isText = /^text\//.test(file.type) || /\.(txt|csv|md|json)$/i.test(file.name);
       if (IMG.includes(file.type) && file.size > 5 * 1024 * 1024) { toast(`${file.name} is over 5 MB`); continue; }
       if (file.type === "application/pdf" && file.size > 10 * 1024 * 1024) { toast(`${file.name} is over 10 MB`); continue; }
       if (isText && file.size > 200 * 1024) { toast(`${file.name} is over 200 KB`); continue; }
-      if (!IMG.includes(file.type) && file.type !== "application/pdf" && !isText) { toast(`${file.name} isn't a picture, PDF or text file`); continue; }
+      if (!IMG.includes(file.type) && file.type !== "application/pdf" && !isText) { toast(`${file.name} isn't an image, PDF or text file`); continue; }
       if (isText) pending.push({ name: file.name, type: "text/plain", text: (await file.text()).slice(0, 200_000) });
       else { const buf = new Uint8Array(await file.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); pending.push({ name: file.name, type: file.type, data: btoa(bin) }); }
     }

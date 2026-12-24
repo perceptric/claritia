@@ -37,7 +37,7 @@ async function send(
   if (!res.ok)
     throw new Error(
       ((await res.json().catch(() => ({}))) as { error?: string }).error ||
-        "That didn't work. Try again.",
+        "Something went wrong. Try again.",
     );
 }
 

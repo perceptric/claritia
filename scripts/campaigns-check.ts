@@ -248,7 +248,7 @@ try {
 
   await everyView("list", "Attribution Webinar", async () => {
     check((await page.getByText("Planning").count()) > 0, "the table shows the status");
-    check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the table shows the way toward the goal");
+    check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Goal progress" }).count()) > 0, "the table shows the way toward the goal");
     check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Action items send social drafts to Social");
     check((await page.getByRole("tablist", { name: "Views" }).count()) === 1, "the home has saved views");
     check((await page.getByRole("button", { name: "All tasks" }).count()) === 1, "the home opens All tasks");
@@ -260,7 +260,7 @@ try {
     async () => {
       check((await page.locator('input[value="Newsletter subscribers, Trial sign-ups"]').count()) + (await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
       check((await page.getByRole("tab", { name: /Pieces/ }).count()) === 1 && (await page.getByRole("tab", { name: /Activity/ }).count()) === 1, "the campaign has its tabs");
-      check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the goal bar counts tagged fills against the goal");
+      check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("progressbar", { name: "Goal progress" }).count()) > 0, "the goal bar counts tagged fills against the goal");
       check((await page.getByText("Where it stands").count()) === 0, "no summary panel");
       check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the 4 drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
@@ -329,7 +329,7 @@ try {
   await q(`insert into source_secrets (source_id, sealed) values ($1, $2)`, [src, seal(JSON.stringify({ type: "key", values: { api_key: "cbr_brand_test", brand_id: "brand_1" } }), SECRET)]);
   await everyView("accounts", "Add an account", async () => {
     check(page.url().includes("/social/accounts"), "the old Campaigns address opens Social › Accounts");
-    check((await page.getByText("Needs reconnect").count()) === 1, "an account that lost access says Needs reconnect");
+    check((await page.getByText("Reconnection required").count()) === 1, "an account that lost access says Needs reconnect");
     check((await page.getByRole("button", { name: "Disconnect" }).count()) === 2, "each account can be disconnected");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
   }, "accounts");
@@ -344,7 +344,7 @@ try {
   check(errors.length === 0, `the accounts page has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
 
   // Social, against the v1 stand-in: the week, the list, one post, the inbox and the numbers.
-  await everyView("social-calendar", "1 draft waits for your OK.", async () => {
+  await everyView("social-calendar", "1 draft awaiting approval.", async () => {
     check((await page.getByRole("button", { name: "Approve", exact: true }).count()) === 1, "the calendar offers to approve the draft");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind Social isn't named");
   }, "/social");
@@ -352,20 +352,20 @@ try {
     check((await page.getByText("X signed out. Reconnect @acme.").count()) === 1, "a failed post says why");
     check((await page.getByRole("button", { name: "Try again" }).count()) === 1, "a failed post can go out again");
   }, "/social/posts");
-  await everyView("social-post", "Post as", async () => {
+  await everyView("social-post", "Accounts", async () => {
     check((await page.getByRole("textbox", { name: "Post" }).inputValue()).startsWith("Most teams"), "the editor holds the post");
     check((await page.getByText("X thread, 5 posts").count()) + (await page.getByText("Attribution Webinar").count()) > 0, "the post shows its campaign");
   }, `/social/post/${POST_ID}`);
   await everyView("social-inbox", "Will the replay be up for people in APAC?", async () => {
     check((await page.getByRole("button", { name: "Write with Tia" }).count()) === 1, "Tia can write the reply");
   }, "/social/inbox");
-  await everyView("social-analytics", "Sign-ups from social", async () => {
+  await everyView("social-analytics", "Social sign-ups", async () => {
     check((await page.getByText("18,420").count()) === 1, "the reach shows");
     check((await page.getByText("Tue 9:00").count()) === 1, "the best time shows");
   }, "/social/analytics");
 
   // Tia's chat box: the Claude model picker, attach and send.
-  await everyView("chat", "Give Tia a task", async () => {
+  await everyView("chat", "Assign a task to Tia", async () => {
     check((await page.getByRole("button", { name: "Attach a file" }).count()) === 1, "the chat box can attach a file");
     check((await page.getByRole("button", { name: "Send" }).isDisabled()), "Send waits for words");
     await page.getByRole("button", { name: "Model" }).click();
@@ -393,7 +393,7 @@ try {
   empty = true;
   const bare: [string, string][] = [["calendar", "/social"], ["posts", "/social/posts"], ["inbox", "/social/inbox"], ["analytics", "/social/analytics"], ["post", "/social/post/new"]];
   await inOrder(bare, ([name, path]) =>
-    everyView(`social-none-${name}`, "Connect an account to start.", async () => {
+    everyView(`social-none-${name}`, "Connect an account to get started.", async () => {
       check((await page.getByRole("button", { name: "Connect an account" }).count()) === 1, `${name} offers to connect an account`);
       check((await page.getByRole("button", { name: "New post" }).count()) === 0, `${name} hides New post with no accounts`);
       check((await page.getByText("Post to every network from one calendar").count()) === 0, `${name} shows its own screen`);

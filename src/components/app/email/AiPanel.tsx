@@ -102,7 +102,7 @@ export function AiPanel({
         {busy ? (
           <div className="flex items-center gap-2">
             <AiAvatar size={24} working />
-            <span className="text-[13px] text-muted">{busy === "three" ? "Making three versions" : "Working"}</span>
+            <span className="text-[13px] text-muted">{busy === "three" ? "Generating three versions" : "Working"}</span>
           </div>
         ) : null}
         {ask ? (
@@ -129,8 +129,8 @@ export function AiPanel({
             }
           }}
           rows={3}
-          aria-label="What to change"
-          placeholder="Make the intro shorter and add a booking button"
+          aria-label="Describe the change"
+          placeholder="Shorten the introduction and add a booking button"
           className="w-full resize-none rounded-md bg-card shadow-input px-2 py-1.5 text-[13px] text-ink outline-none placeholder:text-faint"
         />
         <div className="flex flex-wrap items-center gap-1.5">
@@ -150,19 +150,19 @@ export function AiPanel({
               const f = e.target.files?.[0];
               e.target.value = "";
               if (!f) return;
-              if (f.size > 5 * 1024 * 1024) return setError("Use a picture up to 5 MB.");
+              if (f.size > 5 * 1024 * 1024) return setError("Use an image up to 5 MB.");
               let bin = "";
               try {
                 const bytes = new Uint8Array(await f.arrayBuffer());
                 for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
               } catch {
-                return setError("That picture couldn't be read.");
+                return setError("The image couldn't be read.");
               }
               void send(text.trim() || "Build this email from the screenshot.", { image: btoa(bin) });
             }}
           />
           <Button type="button" variant="ghost" disabled={!!busy} onClick={() => shot.current?.click()}>
-            From a picture
+            From an image
           </Button>
         </div>
       </form>

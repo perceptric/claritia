@@ -39,7 +39,7 @@ test("readDoc keeps the blocks it knows and drops the rest", () => {
   assert.deepEqual(readDoc({ blocks: "x" }), { v: 1, blocks: [] });
 });
 
-test("readDoc fills missing fields, cuts long ones and keeps the limit on blocks", () => {
+test("readDoc submissions missing fields, cuts long ones and keeps the limit on blocks", () => {
   const b = readBlock({ type: "hero", id: "h1", heading: "x".repeat(SHORT_MAX + OVER), button: OVER }) as Extract<Block, { type: "hero" }>;
   assert.equal(b.heading.length, SHORT_MAX);
   assert.equal(b.button, "");
@@ -75,7 +75,7 @@ test("form ids must be record ids, and a saved booking block is dropped", () => 
 
 test("links are the page's form or a web address", () => {
   assert.equal(cleanLink("#form"), "#form");
-  assert.equal(cleanLink("#booking"), "", "the booking block is gone");
+  assert.equal(cleanLink("#booking"), "", "the booking block no longer exists");
   assert.equal(cleanLink("example.com/sale"), "https://example.com/sale");
   assert.equal(cleanLink("https://example.com"), "https://example.com/");
   assert.equal(cleanLink("javascript:alert(1)"), "");
@@ -95,13 +95,13 @@ test("checkDoc says what's missing before a page goes live", () => {
   const doc = blankDoc();
   const problems = checkDoc(doc);
   const form = doc.blocks.find((b) => b.type === "form")!;
-  assert.deepEqual(problems, [{ id: form.id, text: "Pick a form for this block." }]);
+  assert.deepEqual(problems, [{ id: form.id, text: "Select a form for this block." }]);
   const ready = readDoc({ blocks: doc.blocks.map((b) => (b.type === "form" ? { ...b, formId: FORM } : b)) });
   assert.deepEqual(checkDoc(ready), []);
   const noForm = readDoc({ blocks: [{ type: "hero", heading: "Hi", button: "Go", link: "#form" }] });
-  assert.equal(checkDoc(noForm)[0]?.text, "This button goes to a form. Add a form block.");
+  assert.equal(checkDoc(noForm)[0]?.text, "This button links to a form. Add a form block.");
   const picture = readDoc({ blocks: [{ type: "picture" }] });
-  assert.equal(checkDoc(picture)[0]?.text, "Add a picture or remove this block.");
+  assert.equal(checkDoc(picture)[0]?.text, "Add an image or remove this block.");
 });
 
 test("move, duplicate and new blocks", () => {
@@ -126,7 +126,7 @@ test("addresses", () => {
   assert.notEqual(slugProblem("Sale"), "");
 });
 
-test("Tia's answer keeps pictures and ids, and only picks the team's forms", () => {
+test("Tia's answer keeps images and ids, and only picks the team's forms", () => {
   const current = readDoc({
     blocks: [
       { type: "hero", id: "h1", heading: "Old", button: "Go", link: "#form" },
@@ -162,13 +162,13 @@ test("Tia's answer keeps pictures and ids, and only picks the team's forms", () 
   assert.deepEqual(readAnswer("nonsense", null, CTX).doc.blocks, []);
 });
 
-test("Tia's messages name the team's forms, and a picture's address stays out", () => {
+test("Tia's messages name the team's forms, and an image's address stays out", () => {
   assert.ok(writeMessage("A free class", CTX).includes("Free class"));
   assert.ok(!writeMessage("A free class", CTX).includes("Meetings"));
   const doc = readDoc({ blocks: [{ type: "picture", id: "p1", url: "https://cdn.example.com/secret.png" }] });
-  const msg = changeMessage("Make it shorter", doc, "p1", CTX);
+  const msg = changeMessage("Shorten the form", doc, "p1", CTX);
   assert.ok(!msg.includes("secret.png"));
-  assert.ok(msg.includes("Picked block: p1"));
+  assert.ok(msg.includes("Selected block: p1"));
   const schemaText = JSON.stringify(PAGE_SCHEMA);
   assert.ok(!schemaText.includes("minLength") && !schemaText.includes("maximum"));
 });

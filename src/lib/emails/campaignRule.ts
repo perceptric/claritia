@@ -15,8 +15,8 @@ export type GroupWords = { match: Group["match"]; exclude: boolean; conds: CondW
 /** The most of each kind of choice the route lists for Claude. */
 export const RULE_CHOICES_MAX = 200;
 const NAME_MAX = 80;
-const NO_ANSWER = "Tia couldn't turn that into a filter. Try other words.";
-const MADE_UP = "Tia named something this workspace doesn't have. Try other words.";
+const NO_ANSWER = "Tia couldn't create a filter from this description. Try rephrasing it.";
+const MADE_UP = "The filter refers to an item that isn't in this workspace. Try rephrasing it.";
 const ERROR_MAX = 200;
 
 const KIND_LABEL = new Map<string, string>([...KINDS.map((k) => [k.kind, k.label] as const), ...CAMPAIGN_KINDS.flatMap((g) => g.kinds.map((k) => [k.kind, k.label] as const))]);

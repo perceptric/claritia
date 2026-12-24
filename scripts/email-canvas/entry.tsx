@@ -79,7 +79,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const ws = window as unknown as { composeSpec?: ComposeSpec & { subject: string }; failCompose?: boolean };
       if (ws.failCompose) {
         ws.failCompose = false;
-        return new Response(JSON.stringify({ error: "The AI didn't answer: overloaded" }), { status: 502 });
+        return new Response(JSON.stringify({ error: "The AI didn't respond: overloaded" }), { status: 502 });
       }
       const spec = ws.composeSpec ?? { subject: "Our spring workshop", preheader: "Saturday, 10 AM.", parts: [{ kind: "hero", title: "Our spring workshop" }, { kind: "text", paragraphs: ["Two hours, hands on."] }, { kind: "button", label: "Save my seat" }] };
       return new Response(JSON.stringify({ doc: composeEmail(spec), system: null, subject: spec.subject, reply: "Wrote it.", lines: ["Wrote the email"], ask: null }), { status: 200 });
@@ -98,7 +98,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const w = window as unknown as { failSeries?: number | null };
     if (w.failSeries === body.index) {
       w.failSeries = null;
-      return new Response(JSON.stringify({ error: "The AI didn't answer: overloaded" }), { status: 502 });
+      return new Response(JSON.stringify({ error: "The AI didn't respond: overloaded" }), { status: 502 });
     }
     return new Response(JSON.stringify({ doc: { ...sample(1), settings: { width: 600, align: "center", darkMode: "auto", preheader: "Preview", lang: "en" } }, subject: body.items![body.index!]!.subject }), { status: 200 });
   }

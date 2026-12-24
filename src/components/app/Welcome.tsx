@@ -160,7 +160,7 @@ function TeamStep({ sb, session, ws, onNamed, next, page, onTyping }: StepProps 
 
   async function save() {
     const n = name.trim();
-    if (!n) return setError("Enter your team's name.");
+    if (!n) return setError("Enter your team name.");
     setError("");
     setBusy("name");
     try {
@@ -193,11 +193,11 @@ function TeamStep({ sb, session, ws, onNamed, next, page, onTyping }: StepProps 
     <StepPage
       {...page}
       title="Set up your team"
-      sub="Your forms and emails use your website's logo and colors."
+      sub="Your website's logo and colors are applied to your forms and emails."
       stage={<BrowserPicture url={host || "yourcompany.com"} blank={!host} head={<BrandHead look={{ name: name.trim(), site: host, logo: null }} />} />}
       foot={
         <Button type="submit" form={FORM} disabled={!!busy} busy={!!busy}>
-          {busy === "site" ? "Reading your site…" : busy ? "Saving…" : "Continue"}
+          {busy === "site" ? "Importing your brand…" : busy ? "Saving…" : "Continue"}
         </Button>
       }
     >
@@ -263,8 +263,8 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
     <StepPage
       {...page}
       wide
-      title="Pick the tools you use"
-      sub="You connect them after setup."
+      title="Select your tools"
+      sub="You can connect them after setup."
       stage={<ConnectPicture apps={picked.flatMap((k) => SETUP_TOOLS.filter((t) => t.kind === k)).map((t) => ({ key: t.kind, logo: <BrandLogo domain={t.domain} name={t.label} size={44} />, name: t.label, line: GROUP_LABEL[t.group] }))} />}
       foot={
         <>
@@ -309,12 +309,12 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
               </li>
             );
           })}
-          {shown.length ? null : <li className="px-4 py-6 text-center text-[13px] text-muted">No tools match.</li>}
+          {shown.length ? null : <li className="px-4 py-6 text-center text-[13px] text-muted">No matching tools.</li>}
         </ul>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[13px] text-muted">
-          <span>{picked.length ? `${picked.length} picked` : "Pick as many as you use."}</span>
+          <span>{picked.length ? `${picked.length} selected` : "Select all that apply."}</span>
           <button type="button" className="font-medium text-ink underline-offset-2 hover:underline" onClick={() => setAsking(true)}>
-            Don&apos;t see yours?
+            Not listed
           </button>
         </div>
       </div>
@@ -348,7 +348,7 @@ function DomainStep({ sb, ws, next, page }: StepProps) {
 
   async function add() {
     const domain = cleanDomain(typed);
-    if (!domain) return setError("Enter a domain like yourdomain.com or mail.yourdomain.com.");
+    if (!domain) return setError("Enter a domain, such as yourdomain.com or mail.yourdomain.com.");
     setBusy(true);
     setError("");
     try {
@@ -381,7 +381,7 @@ function DomainStep({ sb, ws, next, page }: StepProps) {
       {...page}
       wide={!!d}
       title={d ? (d.status === "verified" ? `${d.domain} is ready` : "Add these records to your DNS") : "Enter your sending domain"}
-      sub={d ? undefined : "Email from your own domain reaches more inboxes."}
+      sub={d ? undefined : "Sending from your own domain improves deliverability."}
       stage={<MailPicture from={`hello@${host || "yourcompany.com"}`} blank={!host} state={d ? (d.status === "verified" ? "ready" : "waiting") : undefined} />}
       foot={
         d ? (
@@ -399,7 +399,7 @@ function DomainStep({ sb, ws, next, page }: StepProps) {
               {busy ? "Connecting…" : "Connect domain"}
             </Button>
             <Button variant="plain" icon={false} disabled={busy} onClick={() => next(true)}>
-              I&apos;ll do this later
+              Set up later
             </Button>
           </>
         )
@@ -415,7 +415,7 @@ function DomainStep({ sb, ws, next, page }: StepProps) {
             <Records records={d.records} />
           ) : (
             <p className="flex items-center gap-2 text-sm text-muted">
-              <Spinner /> Making your records…
+              <Spinner /> Creating your records…
             </p>
           )}
         </div>
@@ -461,12 +461,12 @@ function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to
   return (
     <StepPage
       {...page}
-      title="Pick your first form"
+      title="Choose your first form"
       stage={<BrowserPicture url="yoursite.com" blank title={FIRST_FORMS.find((f) => f.id === (busy || at))?.label ?? ""} shows="form" />}
       foot={
         <>
           <Button variant="ghost" disabled={!!busy} onClick={() => finish(["templates", "forms"])}>
-            See all templates
+            View all templates
           </Button>
           <Button variant="plain" icon={false} disabled={!!busy} onClick={() => finish(["forms", "new"])}>
             Start blank
@@ -478,7 +478,7 @@ function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to
         {FIRST_FORMS.map((f) => (
           <button key={f.id} type="button" className={pick} disabled={!!busy} onPointerEnter={() => setAt(f.id)} onFocus={() => setAt(f.id)} onClick={() => void make(f)}>
             {busy === f.id ? <Spinner /> : null}
-            <span className="min-w-0 flex-1">{busy === f.id ? "Making your form…" : f.label}</span>
+            <span className="min-w-0 flex-1">{busy === f.id ? "Creating your form…" : f.label}</span>
           </button>
         ))}
       </div>
@@ -514,7 +514,7 @@ function InviteStep({ sb, session, ws, next, page }: StepProps) {
     setBusy(false);
     if (failed.length) {
       setText(failed.join(", "));
-      return setError(`Couldn't invite ${failed.join(", ")}. ${errorText(why)}`);
+      return setError(`${failed.join(", ")} couldn't be invited. ${errorText(why)}`);
     }
     next();
   }
@@ -524,7 +524,7 @@ function InviteStep({ sb, session, ws, next, page }: StepProps) {
     <StepPage
       {...page}
       title="Invite your team"
-      sub={`They get an email to join ${ws.name}.`}
+      sub={`Each person receives an email invitation to ${ws.name}.`}
       stage={<PeoplePicture title={ws.name} rows={[page.email, ...people].map((line) => ({ name: "", line }))} />}
       foot={
         <>

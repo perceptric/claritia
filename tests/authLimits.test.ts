@@ -17,7 +17,7 @@ test("the IP is the proxy's last X-Forwarded-For hop, never one the visitor wrot
   assert.equal(trustedIp(h({ "x-forwarded-for": "x".repeat(100) }), {}).length, 64);
 });
 
-test("an address counts the same however it's typed, and junk isn't one", () => {
+test("an address counts the same however it's typed, and spam isn't one", () => {
   assert.equal(cleanEmail("  Ana@Acme.COM "), "ana@acme.com");
   assert.equal(cleanEmail("ana@acme"), "");
   assert.equal(cleanEmail("ana acme.com"), "");
@@ -34,11 +34,11 @@ test("limits hold a few honest retries, and waits read plainly", () => {
 });
 
 test("sign-in errors read as one plain line", () => {
-  assert.equal(authMessage("captcha protection: request disallowed (invalid-input-response)"), "The security check didn't pass. Try again.");
+  assert.equal(authMessage("captcha protection: request disallowed (invalid-input-response)"), "The security check failed. Try again.");
   assert.equal(authMessage("email rate limit exceeded"), "Too many emails were sent in a short time. Wait a minute and try again.");
   // Our own limit's line passes through with its wait.
   assert.equal(authMessage("Too many sign-in emails. Try again in 10 minutes."), "Too many sign-in emails. Try again in 10 minutes.");
-  assert.equal(authMessage("Token has expired or is invalid"), "That code is wrong or has expired. Check the newest email.");
+  assert.equal(authMessage("Token has expired or is invalid"), "The code is incorrect or has expired. Use the code from the most recent email.");
   assert.equal(authMessage("Something else"), "Something else");
 });
 

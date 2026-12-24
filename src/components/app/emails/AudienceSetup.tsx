@@ -28,13 +28,13 @@ export const fieldsKey = (ws: string) => `audience_fields:${ws}`;
 export const tagsKey = (ws: string) => `audience_tags:${ws}`;
 export const segmentsKey = (ws: string) => `audience_segments:${ws}`;
 const n = (x: number) => x.toLocaleString("en-US");
-const people = (x: number) => `${n(x)} ${x === 1 ? "person" : "people"}`;
+const people = (x: number) => `${n(x)} ${x === 1 ? "contact" : "contacts"}`;
 const TYPES = [
   { value: "text", label: "Text" },
   { value: "number", label: "Number" },
   { value: "date", label: "Date" },
   { value: "checkbox", label: "Yes or no" },
-  { value: "select", label: "Pick one" },
+  { value: "select", label: "Single select" },
 ];
 const PREVIEW_ROWS = 5;
 const DAYS_MAX = 365;
@@ -71,7 +71,7 @@ export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: st
     async () => {
       const which = { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_list: list?.id ?? null };
       const out = must(await sb.rpc("reader_export_rows", { ...which, p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
-      if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? list?.name ?? "Everyone"}.csv`);
+      if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? list?.name ?? "All contacts"}.csv`);
       must(await sb.rpc("reader_export_start", which));
       toast("Export started. We'll email you the link.");
     },
@@ -100,7 +100,7 @@ export function FieldsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head })
     if (name) await run(async () => must(await sb.rpc("audience_field_save", { p_ws: ws, p_key: f.key, p_label: name, p_type: f.type, p_options: f.options })), "Saved", keys);
   };
   const remove = async (f: FieldRow) => {
-    const body = f.used ? `${people(f.used)} have it. Their values go too.` : undefined;
+    const body = f.used ? `${people(f.used)} have a value. These values are also deleted.` : undefined;
     if (!(await askConfirm(`Delete ${f.label}`, { body, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_field_delete", { p_ws: ws, p_key: f.key, p_count: f.used })), "Deleted", keys);
   };
@@ -122,7 +122,7 @@ export function FieldsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head })
               <tr>
                 <Th>Field</Th>
                 <Th>Type</Th>
-                <Th>People</Th>
+                <Th>Contacts</Th>
                 <Th>Key</Th>
                 <Th className="w-24 pr-4">{""}</Th>
               </tr>
@@ -231,7 +231,7 @@ export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   };
   const merge = async (t: TagRow, into: string) => {
     const other = list.data?.find((x) => x.id === into);
-    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}`, { body: `${people(t.count)} get ${other.name}, and ${t.name} is deleted.`, ok: "Merge" }))) return;
+    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}`, { body: `${people(t.count)} will be tagged ${other.name}, and ${t.name} will be deleted.`, ok: "Merge" }))) return;
     await run(async () => must(await sb.rpc("audience_tag_merge", { p_ws: ws, p_from: t.id, p_into: into })), "Merged", keys);
   };
   const remove = async (t: TagRow) => {
@@ -255,7 +255,7 @@ export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
             <thead>
               <tr>
                 <Th>Tag</Th>
-                <Th>People</Th>
+                <Th>Contacts</Th>
                 <Th className="pr-4">{""}</Th>
               </tr>
             </thead>
@@ -366,7 +366,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
               <Segmented<"all" | "any"> value={g.match} options={[{ value: "all", label: "All of" }, { value: "any", label: "Any of" }]} onChange={(m) => setGroup(gi, { ...g, match: m })} label="Match" size="sm" />
               <span className="flex-1" />
               <Checkbox on={g.exclude} onChange={(x) => setGroup(gi, { ...g, exclude: x })}>
-                Leave these out
+                Exclude
               </Checkbox>
               {rule.groups.length > 1 ? (
                 <IconButton label="Remove group" onClick={() => setGroup(gi, null)}>
@@ -429,7 +429,7 @@ const PARTS: Record<CondKind, Part> = {
   stars: (c, set, ch) => (
     <>
       {topic(c, set, ch)}
-      {pick(STAR_VALUES, c.value, (v) => set({ value: v }), "Stars")}
+      {pick(STAR_VALUES, c.value, (v) => set({ value: v }), "Engagement rating")}
     </>
   ),
   joined: (c, set, ch) => (
@@ -451,7 +451,7 @@ const PARTS: Record<CondKind, Part> = {
     </span>
   ),
   paid: topic,
-  country: (c, set) => text(c.value, (v) => set({ value: v.toUpperCase() }), "Country, like US"),
+  country: (c, set) => text(c.value, (v) => set({ value: v.toUpperCase() }), "Country code, such as US"),
   list: (c, set, ch) => pick(ch.lists, c.list, (v) => set({ list: v }), "List"),
   segment: (c, set, ch) => pick(ch.segments, c.segment, (v) => set({ segment: v }), "Segment"),
   form: (c, set, ch) => (
@@ -481,7 +481,7 @@ function within(c: Raw, set: (p: Raw) => void) {
   const ever = c.days === undefined || c.days === null;
   return (
     <span className="flex flex-wrap items-center gap-2 text-[13px] text-body">
-      <Select<string> value={ever ? "ever" : "days"} options={EVER} onChange={(v) => set({ days: v === "ever" ? undefined : DEFAULT_DAYS })} ariaLabel="When" className="w-[120px]" />
+      <Select<string> value={ever ? "ever" : "days"} options={EVER} onChange={(v) => set({ days: v === "ever" ? undefined : DEFAULT_DAYS })} ariaLabel="Time period" className="w-[120px]" />
       {ever ? null : (
         <>
           <NumberField value={Number(c.days) || 1} onChange={(v) => set({ days: v })} min={1} max={DAYS_MAX} label="Days" className="w-[100px]" /> days
@@ -497,7 +497,7 @@ export function CondParts({ cond, choices, onChange }: { cond: Cond; choices: Ch
   const set = (p: Raw) => onChange({ ...raw, ...p } as unknown as Cond);
   return (
     <>
-      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="How" className="w-[150px]" />
+      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[150px]" />
       {PARTS[cond.kind](raw, set, choices)}
     </>
   );
@@ -509,7 +509,7 @@ function CondRow({ cond, choices, onChange }: { cond: Cond; choices: Choices; on
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="w-[120px] shrink-0 text-[13px] font-medium text-ink">{KINDS.find((k) => k.kind === cond.kind)?.label ?? "Paid plan"}</span>
-      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="How" className="w-[140px]" />
+      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[140px]" />
       {PARTS[cond.kind](raw, set, choices)}
       <IconButton label="Remove condition" onClick={() => onChange(null)}>
         <X size={14} />

@@ -151,7 +151,7 @@ export function snowflakeJwt(account: string, user: string, privateKey: string, 
 
 async function runSnowflake(ctx: Ctx, sql: string, cursor: string, limit: number): Promise<Result> {
   const account = ctx.secret("account").trim();
-  if (!/^[A-Za-z0-9_.-]{3,100}$/.test(account)) throw new UserError("Enter the account identifier, like myorg-myaccount.");
+  if (!/^[A-Za-z0-9_.-]{3,100}$/.test(account)) throw new UserError("Enter the account identifier, such as myorg-myaccount.");
   const base = `https://${account.toLowerCase()}.snowflakecomputing.com/api/v2/statements`;
   const headers = { authorization: `Bearer ${snowflakeJwt(account, ctx.secret("user"), ctx.secret("private_key"))}`, "x-snowflake-authorization-token-type": "KEYPAIR_JWT" };
   const b = bindCursor(wrap(sql, ctx.query?.cursor ?? "1", limit), () => "?");
@@ -175,7 +175,7 @@ async function runSnowflake(ctx: Ctx, sql: string, cursor: string, limit: number
 
 async function runDatabricks(ctx: Ctx, sql: string, cursor: string, limit: number): Promise<Result> {
   const host = ctx.secret("host").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (!/^[a-z0-9.-]+\.(cloud\.databricks\.com|azuredatabricks\.net|gcp\.databricks\.com)$/i.test(host)) throw new UserError("Enter the workspace address, like dbc-123.cloud.databricks.com.");
+  if (!/^[a-z0-9.-]+\.(cloud\.databricks\.com|azuredatabricks\.net|gcp\.databricks\.com)$/i.test(host)) throw new UserError("Enter the workspace address, such as dbc-123.cloud.databricks.com.");
   const b = bindCursor(wrap(sql, ctx.query?.cursor ?? "1", limit), () => ":cursor");
   type DbOut = { statement_id: string; status: { state: string; error?: { message: string } }; manifest?: { schema: { columns: { name: string }[] } }; result?: { data_array?: unknown[][] } };
   const headers = { authorization: `Bearer ${ctx.secret("token")}` };

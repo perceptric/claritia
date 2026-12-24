@@ -19,7 +19,7 @@ test("the template search puts the closest form first", () => {
   assert.ok(findTemplates("", 3).length === 3);
 });
 
-test("a form from a template or a page is built and checked, in the style picked", () => {
+test("a form from a template or a page is built and checked, in the style selected", () => {
   const t = guestForm({ name: "Trial", template: "fitness.trial-class", style: "mint" });
   assert.ok(!("error" in t));
   if (!("error" in t)) assert.ok(t.questions.includes("Email"));

@@ -2,7 +2,7 @@
 
 // Share, a page of the form under its own header (docs/forms-guided.md): on the left, where people will see the form
 // (Send a link, On your website, As a popup, Print a QR code), then the steps for the one
-// picked; on the right, how it looks there. More ways holds the rest: email it from here, a landing page, and the
+// picked; on the right, how it looks there. More options holds the rest: email it from here, a landing page, and the
 // form's own HTML and CSS. One black button on each; while the header holds Publish, that one is the black one.
 
 import { useState } from "react";
@@ -47,15 +47,15 @@ const LIVE_ON_MAX = 3;
 const OVER_MODES: { value: Over; label: string }[] = [
   { value: "popup", label: "Popup" },
   { value: "slider", label: "Slider" },
-  { value: "popover", label: "Corner button" },
+  { value: "popover", label: "Floating button" },
   { value: "sidetab", label: "Side tab" },
   { value: "sticky", label: "Sticky bar" },
 ];
 const OPENS: { value: Opens; label: string }[] = [
-  { value: "click", label: "On a button" },
+  { value: "click", label: "Button click" },
   { value: "10", label: "After 10 seconds" },
   { value: "30", label: "After 30 seconds" },
-  { value: "exit", label: "When leaving" },
+  { value: "exit", label: "Exit intent" },
 ];
 const SIZES: { value: "s" | "m" | "l"; label: string }[] = [
   { value: "s", label: "Small" },
@@ -82,13 +82,13 @@ const SELECT = "h-8 rounded-sm px-2.5 text-[13px] text-ink shadow-outline hover:
 
 type WayRow = { way: Way; icon: string; hue: Hue; title: string };
 const WAYS: WayRow[] = [
-  { way: "link", icon: "link", hue: "lilac", title: "Send a link" },
-  { way: "site", icon: "globe", hue: "sky", title: "On your website" },
-  { way: "popup", icon: "popup", hue: "amber", title: "As a popup" },
-  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code" },
+  { way: "link", icon: "link", hue: "lilac", title: "Share link" },
+  { way: "site", icon: "globe", hue: "sky", title: "Website embed" },
+  { way: "popup", icon: "popup", hue: "amber", title: "Popup" },
+  { way: "qr", icon: "qr", hue: "orange", title: "QR code" },
 ];
 const MORE: WayRow[] = [
-  { way: "email", icon: "mail", hue: "pink", title: "Email it from here" },
+  { way: "email", icon: "mail", hue: "pink", title: "Send by email" },
   { way: "page", icon: "layout", hue: "teal", title: "Landing page" },
   { way: "code", icon: "code", hue: "gray", title: "HTML and CSS" },
 ];
@@ -108,9 +108,9 @@ export function SharePage(props: Props) {
   const shown = [...WAYS, ...more.filter((x) => x.way === way)];
   const pick = (
     <>
-      {!row.version ? <Note text="Publish before you share" /> : props.changed ? <Note text="Your latest changes aren't live yet" /> : null}
-      <h2 className="m-0 text-[18px] font-bold tracking-[-0.018em] text-ink">Where people will see it</h2>
-      <div role="radiogroup" aria-label="Where people will see it" className={`${CARD} shrink-0 overflow-hidden`}>
+      {!row.version ? <Note text="Publish the form before sharing" /> : props.changed ? <Note text="Your latest changes aren't published" /> : null}
+      <h2 className="m-0 text-[18px] font-bold tracking-[-0.018em] text-ink">Share</h2>
+      <div role="radiogroup" aria-label="Share" className={`${CARD} shrink-0 overflow-hidden`}>
         {shown.map((x) => (
           <button key={x.way} type="button" role="radio" aria-checked={way === x.way} data-way={x.way} onClick={() => onWay(x.way)} className={`flex w-full items-center gap-[12px] border-t border-line px-[14px] py-[10px] text-left transition-colors duration-[120ms] first:border-t-0 ${way === x.way ? "bg-paper-deep" : "hover:bg-paper"}`}>
             <HueTile hue={x.hue} size={32}>
@@ -126,7 +126,7 @@ export function SharePage(props: Props) {
   const moreWays = (
     <Button variant="plain" size="sm" className="self-start" aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => setMenu(menu ? null : e.currentTarget)}>
       <Ic n="more" />
-      More ways
+      More options
     </Button>
   );
   const parts = { ...props, pick, moreWays, places: places.data ?? null };
@@ -188,7 +188,7 @@ function Preview({ row, o }: { row: Props["row"]; o: FormEmbed }) {
   // A popup or slider is open, to be seen.
   const code = formEmbedCode(origin(), row.id, { ...o, opens: "click", once: false }).replace("<claritia-form ", "<claritia-form demo ");
   const opener = o.mode === "popup" || o.mode === "slider" ? `var f=document.querySelector("claritia-form");f&&f.open&&f.open();` : "";
-  if (!row.version) return <span className="m-auto text-[13px] text-muted">Shows once the form is live</span>;
+  if (!row.version) return <span className="m-auto text-[13px] text-muted">Available after publishing</span>;
   return (
     <div data-share-preview={phone ? "phone" : "desktop"} className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3">
       <Seg<"desktop" | "phone">
@@ -197,12 +197,12 @@ function Preview({ row, o }: { row: Props["row"]; o: FormEmbed }) {
         value={phone ? "phone" : "desktop"}
         onChange={(v) => setPhone(v === "phone")}
         options={[
-          { value: "desktop", title: "On a computer", label: <Ic n="monitor" /> },
-          { value: "phone", title: "On a phone", label: <Ic n="phone" /> },
+          { value: "desktop", title: "Desktop", label: <Ic n="monitor" /> },
+          { value: "phone", title: "Mobile", label: <Ic n="phone" /> },
         ]}
       />
       <div className="flex min-h-[380px] w-full flex-1 flex-col" style={phone ? { maxWidth: PHONE_W } : undefined}>
-        <SitePreview key={`${phone}:${o.mode}:${o.size}:${o.clear}:${o.width}:${o.height}`} code={code} after={opener} label="How it looks on a site" fill />
+        <SitePreview key={`${phone}:${o.mode}:${o.size}:${o.clear}:${o.width}:${o.height}`} code={code} after={opener} label="Preview on a website" fill />
       </div>
     </div>
   );
@@ -238,14 +238,14 @@ function LinkLine({ sb, session, ws, row, quiet, onWay }: Props) {
       const r = must(await sb.rpc("form_set_slug", { p_form: row.id, p_slug: typed.trim().replace(END_DASHES, "") })) as LinkParts;
       parts.set(r);
       setTyped(null);
-      note.show(r.slug ? "Link ending saved" : "Link ending removed");
+      note.show(r.slug ? "URL slug saved" : "URL slug removed");
     } catch (e) {
       setErr(errorText(e));
     }
   };
   return (
     <div className="flex min-w-0 flex-col gap-2">
-        <FieldName>Your link</FieldName>
+        <FieldName>Form link</FieldName>
         <div data-share-link={link} className="flex h-9 min-w-0 items-center overflow-hidden rounded-md bg-card shadow-input">
           {parts.data ? (
             <>
@@ -253,7 +253,7 @@ function LinkLine({ sb, session, ws, row, quiet, onWay }: Props) {
                 {prefix}
               </span>
               <input
-                aria-label="Link ending"
+                aria-label="URL slug"
                 value={shown}
                 placeholder={slugOf(row.name)}
                 maxLength={50}
@@ -276,11 +276,11 @@ function LinkLine({ sb, session, ws, row, quiet, onWay }: Props) {
           </Button>
           <Button variant="ghost" disabled={!row.version} onClick={() => window.open(link, "_blank", "noopener")}>
             <Ic n="ext" />
-            Open it
+            Open
           </Button>
           <Button variant="ghost" onClick={() => onWay("email")}>
             <Ic n="mail" />
-            Email it from here
+            Send by email
           </Button>
         </div>
       <ErrorNote message={err || (parts.error ?? "")} onClose={err ? () => setErr("") : undefined} />
@@ -309,7 +309,7 @@ function LinkWay(props: Parts) {
   );
 }
 
-const QR_STEPS = ["Download it. SVG is best for big prints", "Print it at least 3 cm wide", "Test it with your phone"];
+const QR_STEPS = ["Download the code. Use SVG for large formats", "Print at a minimum width of 3 cm", "Scan the code to test it"];
 
 /** Print a QR code: the steps with its downloads, beside the code on a card. Always the id link, so a printed code keeps working when the ending changes. */
 function QrWay(props: Parts) {
@@ -361,12 +361,12 @@ function Steps({ items, under }: { items: string[]; under?: { at: number; node: 
 }
 
 /** The heights as Select options: "Grows with the form", then fixed pixels. */
-const heightOptions = HEIGHTS.map((h) => ({ value: h, label: h ? `${h} px` : "Grows with the form" }));
+const heightOptions = HEIGHTS.map((h) => ({ value: h, label: h ? `${h} px` : "Automatic" }));
 
 // The step that pastes the code. Matches "Paste into a Code Embed", rejects "Publish your site".
 // https://regex101.com/?regex=%5Epaste&flags=i&testString=Paste%20into%20a%20Code%20Embed
 const PASTES = /^paste/i;
-const TEST_IT = "Send a test answer";
+const TEST_IT = "Submit a test response";
 
 // Send-button words that say nothing on a button that opens the form.
 // Matches "", "Submit", "send", rejects "Book my demo".
@@ -383,7 +383,7 @@ function CodeWay({ over, ...props }: Parts & { over: boolean }) {
   const builder = PLATS.find((p) => p.v === plat)?.l ?? "your site";
   const steps = [...embedSteps(plat, overPage(o.mode)), TEST_IT];
   const mail = `mailto:?subject=${encodeURIComponent(`Add the ${row.name} form to our site`)}&body=${encodeURIComponent(
-    [`Could you add our ${row.name} form to the site? In ${builder}:`, ...steps.map((s, i) => `${i + 1}. ${s}`), "", "The code:", code].join("\n"),
+    [`Please add the ${row.name} form to our site. In ${builder}:`, ...steps.map((s, i) => `${i + 1}. ${s}`), "", "The code:", code].join("\n"),
   )}`;
   const opensOn = o.mode === "popup" || o.mode === "slider";
   const clickOpens = opensOn && (o.opens ?? "click") === "click";
@@ -392,27 +392,27 @@ function CodeWay({ over, ...props }: Parts & { over: boolean }) {
   return (
     <Split {...props} side={<Preview row={row} o={o} />}>
       <div className="flex min-w-0 flex-col items-start gap-2">
-        <FieldName>Website tool</FieldName>
+        <FieldName>Website platform</FieldName>
         <BuilderPick value={plat} onChange={setPlat} />
       </div>
       {opensOn ? (
         <div className="flex min-w-0 flex-col items-start gap-2">
-          <FieldName>When it opens</FieldName>
-          <Select<Opens> value={opens.value} ariaLabel="When it opens" down className={SELECT} options={OPENS} onChange={(v) => set({ opens: v })} />
+          <FieldName>Trigger</FieldName>
+          <Select<Opens> value={opens.value} ariaLabel="Trigger" down className={SELECT} options={OPENS} onChange={(v) => set({ opens: v })} />
         </div>
       ) : null}
       <Steps items={steps} under={{ at: Math.max(0, steps.findIndex((s) => PASTES.test(s))), node: <CodeBox code={code} embed wrap primary={!quiet} disabled={!row.version} /> }} />
       <a href={mail} className="press inline-flex h-7 items-center gap-1.5 self-start rounded-sm px-2.5 text-[13px] font-medium text-body hover:bg-hover hover:text-ink">
         <Ic n="mail" />
-        Send to a teammate
+        Send instructions
       </a>
       <div className="flex min-w-0 flex-col gap-2">
-        <FieldName>How it looks</FieldName>
+        <FieldName>Appearance</FieldName>
         <div className={CARD}>
           {over ? (
             <>
-              <Row label="Shows as">
-                <Select<Over> value={o.mode as Over} ariaLabel="Shows as" down align="right" className={SELECT} options={OVER_MODES} onChange={(mode) => set({ mode })} />
+              <Row label="Display mode">
+                <Select<Over> value={o.mode as Over} ariaLabel="Display mode" down align="right" className={SELECT} options={OVER_MODES} onChange={(mode) => set({ mode })} />
               </Row>
               {o.mode === "popup" ? (
                 <Row label="Size">
@@ -424,17 +424,17 @@ function CodeWay({ over, ...props }: Parts & { over: boolean }) {
                   <input value={o.text ?? ""} maxLength={40} aria-label={textLabel} onChange={(e) => set({ text: e.target.value })} className="h-8 w-[180px] min-w-0 rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input outline-none" />
                 </Row>
               ) : null}
-              <Row label="Full screen on phones">
-                <Toggle label="Full screen on phones" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
+              <Row label="Full screen on mobile">
+                <Toggle label="Full screen on mobile" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
               </Row>
             </>
           ) : (
             <>
-              <Row label="Fit the page width">
-                <Toggle label="Fit the page width" on={!o.width} onChange={(fit) => set({ width: fit ? null : FIXED_WIDTH })} />
+              <Row label="Full width">
+                <Toggle label="Full width" on={!o.width} onChange={(fit) => set({ width: fit ? null : FIXED_WIDTH })} />
               </Row>
-              <Row label="Clear background">
-                <Toggle label="Clear background" on={!!o.clear} onChange={(clear) => set({ clear })} />
+              <Row label="Transparent background">
+                <Toggle label="Transparent background" on={!!o.clear} onChange={(clear) => set({ clear })} />
               </Row>
               <Row label="Height">
                 <Select<number> value={o.height ?? 0} ariaLabel="Height" down align="right" className={SELECT} options={heightOptions} onChange={(h) => set({ height: h || null })} />
@@ -464,14 +464,14 @@ function LiveOn({ places }: { places: Places | null }) {
   if (!pages.length) return null;
   return (
     <div data-live-on="" className="flex min-w-0 flex-wrap items-center gap-2">
-      <FieldName>Live on</FieldName>
+      <FieldName>Embedded on</FieldName>
       {pages.map((p) => (
         <span key={p.page} className="inline-flex min-w-0 items-center gap-2">
           <span title={p.url} className="inline-flex max-w-[260px] min-w-0 items-center gap-1 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[12px] text-body">
             <Ic n="check" s={12} />
             <span className="min-w-0 truncate">{p.page}</span>
           </span>
-          <span className="text-[12px] text-faint">{`Seen ${ago(p.at).toLowerCase()}`}</span>
+          <span className="text-[12px] text-faint">{`Last detected ${ago(p.at).toLowerCase()}`}</span>
         </span>
       ))}
     </div>
@@ -521,7 +521,7 @@ function PageWay({ error, ...props }: Parts & { error: string }) {
           ))}
         </div>
       ) : places ? (
-        <p className="m-0 text-[13px] text-muted">No landing page holds this form yet.</p>
+        <p className="m-0 text-[13px] text-muted">No landing pages use this form.</p>
       ) : null}
       <Button variant={quiet ? "ghost" : "primary"} className="self-start" busy={busy} onClick={() => void create()}>
         <Ic n="plus" />

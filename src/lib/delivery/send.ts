@@ -103,7 +103,7 @@ async function post(url: string, body: string, headers: Record<string, string>, 
   try {
     return await fetcher(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Claritia-Forms/1", ...headers }, body, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (e) {
-    return { status: "retry", error: (e as Error).name === "TimeoutError" ? "No answer within 15 seconds." : `Couldn't reach it: ${(e as Error).message}`.slice(0, 300) };
+    return { status: "retry", error: (e as Error).name === "TimeoutError" ? "No response within 15 seconds." : `Couldn't reach it: ${(e as Error).message}`.slice(0, 300) };
   }
 }
 
@@ -138,7 +138,7 @@ async function toSource(t: Taken, d: SendDeps): Promise<Result> {
   // A sheet whose sign-in is gone still owes this fill a row, contact or not.
   if (!dep && (t.contact || targetOf(t.destination.config))) return { status: "failed", error: `Connect ${t.destination.name} again.` };
   if (!t.contact || !dep) return { status: "skipped", reason: "No contact to send." };
-  if (!dep.connector.push) return { status: "failed", error: `${t.destination.name} doesn't take new contacts from Claritia yet.` };
+  if (!dep.connector.push) return { status: "failed", error: `${t.destination.name} doesn't accept new contacts from Claritia yet.` };
   if (dep.ctx.source.status === "paused") return { status: "retry", error: `${t.destination.name} is paused in Settings › Tools.`, retryAfterS: 1800 };
   const outcome = new Map<string, PushOutcome>();
   try {
@@ -147,7 +147,7 @@ async function toSource(t: Taken, d: SendDeps): Promise<Result> {
     const rules = rulesOf(t.destination.config);
     // Email tools join the destination's list, with its tags (docs/integrations-plan.md step 1).
     const pick = listOf(t.destination.config);
-    if (dep.connector.audiences && !pick.list) return { status: "failed", error: "Pick a list in the form's Sync tab." };
+    if (dep.connector.audiences && !pick.list) return { status: "failed", error: "Select a list in the form's Sync tab." };
     const base = pushOptions(rules, t.submission.consent?.given === true);
     const options = dep.connector.audiences ? { ...(base ?? { marketing: t.submission.consent?.given === true }), list: pick.list!.id, tags: pick.tags } : base;
     const checkDuplicate = rules?.match === "email_name" && !t.delivery.allow_duplicate && !!dep.connector.similar && !!t.contact.first_name && !!t.contact.last_name && !!t.contact.company_domain;
@@ -194,7 +194,7 @@ async function toSource(t: Taken, d: SendDeps): Promise<Result> {
 export function fillNote(t: Taken) {
   const name = t.form?.name ?? "A form";
   const who = t.contact ? [t.contact.first_name, t.contact.last_name].filter(Boolean).join(" ") || t.contact.email : null;
-  return { title: `${t.submission.test ? "[Test] " : ""}New fill on ${name}${who ? `: ${who}` : ""}`, rows: labeled(t), ...(t.form?.id ? { link: `${APP_URL}/forms/${t.form.id}` } : {}) };
+  return { title: `${t.submission.test ? "[Test] " : ""}New submission on ${name}${who ? `: ${who}` : ""}`, rows: labeled(t), ...(t.form?.id ? { link: `${APP_URL}/forms/${t.form.id}` } : {}) };
 }
 
 /** One alert to a Teams channel or a Discord channel. A refusal that won't change says what to do; the rest retries. */
@@ -204,10 +204,10 @@ export function fillNote(t: Taken) {
  */
 async function toCopy(t: Taken, dep: Deps, d: SendDeps): Promise<Result> {
   const ids = new Set(uploadIds(Object.values(t.submission.values).flat()));
-  if (!ids.size) return { status: "skipped", reason: "No files on this fill." };
+  if (!ids.size) return { status: "skipped", reason: "No files on this submission." };
   try {
     const ups = ((await call<{ id: string; path: string; name: string; kind: string }[] | null>(dep.rpc, "form_uploads_of", { p_sid: t.submission.id })) ?? []).filter((u) => ids.has(u.id));
-    if (!ups.length) return { status: "skipped", reason: "No files on this fill." };
+    if (!ups.length) return { status: "skipped", reason: "No files on this submission." };
     const files: CopyFile[] = [];
     for (const u of ups) files.push({ name: u.name, type: u.kind, bytes: await readUpload(u.path, d.fetcher) });
     // Two files with one name each keep theirs: the second gets its upload's first characters.
@@ -219,7 +219,7 @@ async function toCopy(t: Taken, dep: Deps, d: SendDeps): Promise<Result> {
     const r = await dep.connector.copy!(dep.ctx, targetOf(t.destination.config), { folder: fillFolder(t.form?.name ?? "Form", t.submission.created_at, t.submission.id), files });
     return { status: "done", externalId: r.id.slice(0, 200), ...(r.url ? { externalUrl: r.url } : {}) };
   } catch (e) {
-    if (isRefusal(e)) return { status: "failed", error: `${(e as Error).message}${dep.ctx.source.kind === "s3" ? " Check it in Settings › Integrations." : " Pick another folder in the form's Sync tab."}`.slice(0, 500) };
+    if (isRefusal(e)) return { status: "failed", error: `${(e as Error).message}${dep.ctx.source.kind === "s3" ? " Check it in Settings › Integrations." : " Select another folder in the form's Sync tab."}`.slice(0, 500) };
     if (e instanceof AuthError) return { status: "failed", error: `Sign in to ${t.destination.name} again: ${e.message}`.slice(0, 500) };
     if (e instanceof RateLimited) return { status: "retry", error: e.message, retryAfterS: e.retryAfterS };
     const status = (e as { status?: number }).status;
@@ -234,7 +234,7 @@ async function toAlert(t: Taken, dep: Deps): Promise<Result> {
     await dep.connector.alert!(dep.ctx, target, fillNote(t));
     return { status: "done" };
   } catch (e) {
-    if (isRefusal(e)) return { status: "failed", error: `${(e as Error).message}${dep.ctx.source.kind === "teams" ? " Pick it in the form's Sync tab." : ""}`.slice(0, 500) };
+    if (isRefusal(e)) return { status: "failed", error: `${(e as Error).message}${dep.ctx.source.kind === "teams" ? " Select it in the form's Sync tab." : ""}`.slice(0, 500) };
     if (e instanceof AuthError) return { status: "failed", error: `Sign in to ${t.destination.name} again: ${e.message}`.slice(0, 500) };
     if (e instanceof RateLimited) return { status: "retry", error: e.message, retryAfterS: e.retryAfterS };
     return { status: "retry", error: String((e as Error).message ?? e).slice(0, 500) };
@@ -257,7 +257,7 @@ export function docFill(t: Taken): DocFill {
 /** One document from the template; a tool still making it is tried again shortly; a refusal says what to do. */
 async function toDocument(t: Taken, dep: Deps): Promise<Result> {
   const target = targetOf(t.destination.config);
-  if (!target) return { status: "failed", error: "Pick the template in the form's Sync tab." };
+  if (!target) return { status: "failed", error: "Select the template in the form's Sync tab." };
   if (dep.ctx.source.status === "paused") return { status: "retry", error: `${t.destination.name} is paused in Settings › Tools.`, retryAfterS: 1800 };
   try {
     const r = await dep.connector.document!(dep.ctx, target, docFill(t), { retry: t.delivery.attempts > 1 });
@@ -304,7 +304,7 @@ async function toEvent(t: Taken, dep: Deps): Promise<Result> {
 /** A row per fill in a spreadsheet, table or database; a run after a timeout finds its row instead of adding one. */
 async function toRow(t: Taken, dep: Deps): Promise<Result> {
   const target = targetOf(t.destination.config);
-  if (!target) return { status: "failed", error: "Pick where rows go in the form's Sync tab." };
+  if (!target) return { status: "failed", error: "Select where rows go in the form's Sync tab." };
   if (dep.ctx.source.status === "paused") return { status: "retry", error: `${t.destination.name} is paused in Settings › Tools.`, retryAfterS: 1800 };
   try {
     const row = fillRow({ id: t.submission.id, created_at: t.submission.created_at, values: t.submission.values ?? {}, hidden: (t.submission.hidden ?? {}) as Record<string, string> }, { name: t.form?.name ?? "Form", body: t.form?.body ?? null });
@@ -355,7 +355,7 @@ async function toSlack(t: Taken, d: SendDeps): Promise<Result> {
   if (skip) return skip;
   const name = t.form?.name ?? "A form";
   const who = t.contact ? [t.contact.first_name, t.contact.last_name].filter(Boolean).join(" ") || t.contact.email : null;
-  return slackNote(t.sealed, `${t.submission.test ? "[Test] " : ""}New fill on ${name}${who ? `: ${who}` : ""}`, labeled(t), d.fetcher);
+  return slackNote(t.sealed, `${t.submission.test ? "[Test] " : ""}New submission on ${name}${who ? `: ${who}` : ""}`, labeled(t), d.fetcher);
 }
 
 /** One message to a form's Slack destination: a bold line and up to 20 labeled rows. */

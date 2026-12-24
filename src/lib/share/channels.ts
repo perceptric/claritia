@@ -11,13 +11,13 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
   qr: "QR code",
   email: "Email",
   personal: "Personal link",
-  inline: "Website, in the page",
+  inline: "Website, inline",
   full: "Website, full page",
   popup: "Website popup",
   slider: "Website slider",
   popover: "Website popover",
   sidetab: "Website side tab",
-  own: "Your own form",
+  own: "Custom form",
 };
 
 export const isChannel = (v: unknown): v is Channel => typeof v === "string" && (CHANNELS as readonly string[]).includes(v);

@@ -162,7 +162,7 @@ function PersonBody({ p }: { p: PersonCard }) {
             ))}
           </ol>
         ) : (
-          <p className="py-2 text-[13px] text-faint">Nothing yet</p>
+          <p className="py-2 text-[13px] text-faint">None</p>
         )}
       </section>
     </div>

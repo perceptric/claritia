@@ -67,7 +67,7 @@ export function storageFromEnv(env: NodeJS.ProcessEnv = process.env, fetcher: ty
     part: async (ws, id, n) => {
       const a = auth();
       const res = await fetcher(`${a.url}/storage/v1/object/imports/${partPath(ws, id, n)}`, { headers: a.headers, signal: AbortSignal.timeout(PART_TIMEOUT_MS) });
-      if (GONE.has(res.status)) throw new JobError("Part of the file is missing. Upload it again.", { retry: false });
+      if (GONE.has(res.status)) throw new JobError("The file is incomplete. Upload it again.", { retry: false });
       if (!res.ok) throw new Error(`File storage answered ${res.status}.`);
       return new Uint8Array(await res.arrayBuffer());
     },
@@ -163,7 +163,7 @@ export const contactsImport =
     try {
       const r = await importRound(rpc, f, o, signal);
       if (r === "done") return end(null);
-      if (r === "too_many") return end("This file has over 1,000,000 rows. The first million were added; import the rest as another file.");
+      if (r === "too_many") return end("This file has over 1,000,000 rows. The first million were imported. Import the rest as a separate file.");
       if (r === "round" && !signal.aborted) {
         await call(rpc, "enqueue_job", { p_workspace: ws, p_kind: "contacts_import", p_key: id, p_payload: { import: id, lane: "bulk" }, p_delay_s: AGAIN_DELAY_S, p_max_attempts: IMPORT_MAX_ATTEMPTS });
       }

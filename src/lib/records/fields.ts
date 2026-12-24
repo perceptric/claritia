@@ -29,13 +29,13 @@ export const FIELD_KINDS: { value: FieldKind; label: string }[] = [
   { value: "percent", label: "Percent" },
   { value: "date", label: "Date" },
   { value: "datetime", label: "Date and time" },
-  { value: "select", label: "Pick one" },
-  { value: "multi_select", label: "Pick many" },
+  { value: "select", label: "Single select" },
+  { value: "multi_select", label: "Multi-select" },
   { value: "checkbox", label: "Yes or no" },
   { value: "url", label: "Link" },
   { value: "email", label: "Email" },
   { value: "phone", label: "Phone" },
-  { value: "user", label: "Teammate" },
+  { value: "user", label: "Team member" },
   { value: "relation", label: "Linked record" },
   { value: "rating", label: "Rating" },
 ];
@@ -126,7 +126,7 @@ export const SOURCES: Choice[] = [
 export const EMAIL_CLASSES: Choice[] = [
   { value: "work", label: "Work" },
   { value: "free", label: "Free mail" },
-  { value: "role", label: "Shared inbox" },
+  { value: "role", label: "Role-based address" },
   { value: "own", label: "Own team" },
   { value: "partner", label: "Partner" },
 ];

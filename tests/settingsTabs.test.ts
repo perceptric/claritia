@@ -9,7 +9,7 @@ test("settings list the demo's order: workspace, team, fields, tags, sender, bra
   );
   const ids = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
   assert.equal(new Set(ids).size, ids.length, "each page once");
-  for (const gone of ["project", "github", "test_alerts", "plan", "sources"]) assert.ok(!(ids as string[]).includes(gone), `${gone} is gone`);
+  for (const gone of ["project", "github", "test_alerts", "plan", "sources"]) assert.ok(!(ids as string[]).includes(gone), `${gone} no longer exists`);
 });
 
 test("old and unknown settings addresses land on a real page", () => {

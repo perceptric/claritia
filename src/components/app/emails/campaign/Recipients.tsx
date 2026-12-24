@@ -29,7 +29,7 @@ const STATUSES: { value: Status; label: string }[] = [
   { value: "waiting", label: "Waiting" },
 ];
 const num = (x: number) => x.toLocaleString("en-US");
-const people = (x: number) => `${num(x)} ${x === 1 ? "person" : "people"}`;
+const people = (x: number) => `${num(x)} ${x === 1 ? "contact" : "contacts"}`;
 
 /** The campaign's Recipients tab. */
 export function Recipients(props: CampaignProps) {
@@ -62,7 +62,7 @@ function PeopleList({ sb, ws, row, navigate }: CampaignProps) {
   /** Everyone in the tab and search, as a new list: read 200 at a time, each page added as it comes. */
   const saveAsList = async () => {
     const [s, words, all] = [status, query, total];
-    const name = (await askText("Name the list", { picture: "list", initial: s === "all" ? row.name : `${row.name}: ${label}`, ok: "Create" }))?.trim();
+    const name = (await askText("List name", { picture: "list", initial: s === "all" ? row.name : `${row.name}: ${label}`, ok: "Create" }))?.trim();
     if (!name) return;
     setSaving(true);
     try {
@@ -103,14 +103,14 @@ function PeopleList({ sb, ws, row, navigate }: CampaignProps) {
           }
         />
       );
-    if (!d.rows.length) return <p className="px-4 py-6 text-[13px] text-muted">No one here</p>;
+    if (!d.rows.length) return <p className="px-4 py-6 text-[13px] text-muted">No contacts</p>;
     return (
       <>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse">
             <thead>
               <tr>
-                <Th>Person</Th>
+                <Th>Contact</Th>
                 <Th>Status</Th>
                 <Th>Sent</Th>
                 <Th>Opened</Th>
@@ -170,7 +170,7 @@ function PeopleList({ sb, ws, row, navigate }: CampaignProps) {
       <ListBar>
         <Tabs<Status> inline value={status} onChange={pick} tabs={tabs} />
         <span className="flex-1" />
-        <SearchBox value={q} onChange={setQ} placeholder="Search people" />
+        <SearchBox value={q} onChange={setQ} placeholder="Search contacts" />
         <Button variant="ghost" size="sm" busy={saving} disabled={!total} onClick={() => void saveAsList()}>
           <ListIcon size={14} />
           Save as list

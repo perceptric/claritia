@@ -90,7 +90,7 @@ export function checkEmailDesign(system: DesignSystem, given: EmailDoc, tokens: 
         const bg = behind(part);
         const ratio = contrast(fg, bg);
         const need = needs(px(val(b.id, part, "font-size")), val(b.id, part, "font-weight"));
-        if (ratio < need) out.push({ level: "warn", id: b.id, text: `Text is hard to read${mode === "dark" ? " in dark mode" : ""} (${ratio.toFixed(1)}:1, needs ${need}:1).` });
+        if (ratio < need) out.push({ level: "warn", id: b.id, text: `Text has low contrast${mode === "dark" ? " in dark mode" : ""} (${ratio.toFixed(1)}:1, needs ${need}:1).` });
       }
     }
     for (const part of parts) {
@@ -106,29 +106,29 @@ export function checkEmailDesign(system: DesignSystem, given: EmailDoc, tokens: 
     if ((b.type === "image" || b.type === "video") && !b.alt.trim()) out.push({ level: "warn", id: b.id, text: "An image has no alt text." });
     if (b.type === "text" || b.type === "list") {
       const size = px(val(b.id, b.type, "font-size", "phone"));
-      if (size !== null && size < 14) out.push({ level: "warn", id: b.id, text: `Text is ${size}px on phones; 14px or more reads well.` });
+      if (size !== null && size < 14) out.push({ level: "warn", id: b.id, text: `Text is ${size}px on mobile. Use at least 14px.` });
     }
     if (b.type === "button" || b.type === "meeting") {
       const h = (px(val(b.id, "button", "font-size", "phone")) ?? 16) * 1.25 + (px(val(b.id, "button", "padding-top", "phone")) ?? 0) + (px(val(b.id, "button", "padding-bottom", "phone")) ?? 0);
-      if (h < 44) out.push({ level: "warn", id: b.id, text: `The button is ${Math.round(h)}px tall on phones; 44px is easy to tap.` });
+      if (h < 44) out.push({ level: "warn", id: b.id, text: `The button is ${Math.round(h)}px tall on mobile. Use at least 44px.` });
       if (/^http:\/\//i.test(b.url)) out.push({ level: "warn", id: b.id, text: "A link starts with http://. Use https://." });
     }
     if (b.type === "text" || b.type === "html") {
       if (/href="http:\/\//i.test(b.html)) out.push({ level: "warn", id: b.id, text: "A link starts with http://. Use https://." });
-      if (/<a\b[^>]*>\s*<\/a>/i.test(b.html)) out.push({ level: "warn", id: b.id, text: "A link has no words." });
+      if (/<a\b[^>]*>\s*<\/a>/i.test(b.html)) out.push({ level: "warn", id: b.id, text: "A link has no text." });
     }
   }
   // Side-by-side columns can each have their own button; one column with two competes with itself.
   for (const s of doc.sections)
     for (const c of s.columns) {
       const buttons = c.blocks.filter((b) => b.type === "button" || b.type === "meeting");
-      if (buttons.length > 1) out.push({ level: "warn", id: s.id, text: "A section has more than one main button." });
+      if (buttons.length > 1) out.push({ level: "warn", id: s.id, text: "A section has more than one primary button." });
     }
   for (const gap of new Set(mergeGaps(`${doc.settings.preheader}\n${emailText(doc)}`))) {
-    if (!/unsubscribe_url|company_address/.test(gap)) out.push({ level: "warn", text: `Give ${gap} a fallback, like {{first_name|there}}.` });
+    if (!/unsubscribe_url|company_address/.test(gap)) out.push({ level: "warn", text: `Add a fallback to ${gap}, such as {{first_name|there}}.` });
   }
   const blocks = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
-  if (opts.marketing !== false && !blocks.some((b) => b.type === "footer")) out.push({ level: "block", text: "Marketing email needs the Footer block." });
+  if (opts.marketing !== false && !blocks.some((b) => b.type === "footer")) out.push({ level: "block", text: "Marketing emails require the Footer block." });
   const built = compileEmail(system, doc, { tokens });
   for (const n of built.notes) if (n.level === "block") out.push({ level: "block", text: n.text });
   return out;

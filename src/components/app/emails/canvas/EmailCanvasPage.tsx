@@ -171,7 +171,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const fixed = auto || !!txId || !!emId;
   const oneId = txId ?? emId;
   useFullWindow();
-  const FIXED_NOTE = emId ? "This email is part of its campaign." : txId ? "This email has a page of its own. Add more in Workflows." : "Workflow emails come and go with their steps. Change them in the workflow.";
+  const FIXED_NOTE = emId ? "This email belongs to its campaign." : txId ? "This email is managed on its own page. Create additional emails in Workflows." : "Workflow emails are managed by their steps. Edit them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
@@ -701,12 +701,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const addClick = (item: AddItem) => {
     const email = targetEmail();
     if (!email) return;
-    if (editor.readOnly(email)) return say("Sent emails can't change. Duplicate to edit.");
+    if (editor.readOnly(email)) return say("Sent emails can't be edited. Duplicate the email to make changes.");
     const doc = editor.latest(email);
     if (!doc) return;
     const at = pastePlace(doc, editId === email && elNow ? elNow.id : null, item.kind === "block" ? "block" : "section");
     const r = makeItem(item, doc, at, email);
-    if (!r) return say("This email is full.");
+    if (!r) return say("This email has reached its size limit.");
     editor.change({ emails: { [email]: { doc: r.doc } } }, { label: `Add ${item.label}` });
     afterAdd(email, r.id, item);
   };
@@ -740,7 +740,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       anchor,
       items: checks.length
         ? checks.map((n) => ({ label: n.text, run: () => (n.id && editId ? (setEl({ email: editId, id: n.id, part: null }), setPanel(true)) : (setPanel(true), setEl(null))) }))
-        : [{ label: "Nothing to fix", run: () => undefined, disabled: true }],
+        : [{ label: "No issues found", run: () => undefined, disabled: true }],
     });
   useEffect(() => {
     zoomRef.current = (id: string) => {
@@ -761,7 +761,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
 
   // Tia (B5): Add to chat, the green ring on emails she changed, and new emails from a plan.
   const addToChat = (email: string, id: string | null) => {
-    if (editor.readOnly(email)) return say("Sent emails can't change. Duplicate to edit.");
+    if (editor.readOnly(email)) return say("Sent emails can't be edited. Duplicate the email to make changes.");
     const r = addChip(chips, { email, id });
     if ("error" in r) return say(r.error);
     setChips(r.chips);
@@ -1100,7 +1100,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         // The email being edited takes the width through its own editor, so its next save keeps it (and Undo works).
         if (d.id === r.id && d.doc && !d.readOnly) {
           d.apply({ doc: { ...d.doc, settings: { ...d.doc.settings, width: w as EmailDoc["settings"]["width"] } } });
-          if (!(await d.flush())) throw new UserError(d.error || "The width wasn't saved.");
+          if (!(await d.flush())) throw new UserError(d.error || "The width couldn't be saved.");
         } else must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: r.id, p_name: r.name, p_subject: r.subject, p_preheader: r.preheader ?? "", p_doc: { ...doc, settings: { ...doc.settings, width: w } } }));
         await rows.reload();
         setWidths((m) => {
@@ -1135,7 +1135,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       await rows.reload();
       invalidate(`email_campaigns:${ws.id}`);
       setPicked([nid]);
-      say(`Made ${r.name} copy`);
+      say(`Created ${r.name} copy`);
     });
   const rename = (id: string) =>
     run(async () => {
@@ -1160,9 +1160,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     run(async () => {
       if (fixed) return say(FIXED_NOTE);
       const drafts = ids.map(rowOf).filter((r): r is CanvasRow => !!r && status(r) === "draft");
-      if (!drafts.length) return say("Sent emails stay; only drafts can be deleted");
+      if (!drafts.length) return say("Sent emails are kept. Only drafts can be deleted");
       const title = drafts.length === 1 ? `Delete ${drafts[0]!.name}` : `Delete ${drafts.length} drafts`;
-      if (!(await askConfirm(title, { body: drafts.length < ids.length ? "Sent emails stay." : undefined, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(title, { body: drafts.length < ids.length ? "Sent emails are kept." : undefined, ok: "Delete", danger: true }))) return;
       for (const r of drafts) must(await sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: r.id }));
       setPicked([]);
       reload();
@@ -1177,7 +1177,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     });
   const newGroupFor = (ids: string[]) =>
     run(async () => {
-      const name = (await askText("Name the group", { placeholder: "Spring series", ok: "Create" }))?.trim();
+      const name = (await askText("Group name", { placeholder: "Spring series", ok: "Create" }))?.trim();
       if (!name) return;
       const gid = must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
       void groups.reload();
@@ -1194,7 +1194,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       const r = rowsNow().find((x) => x.id === id);
       if (!r) return;
       await postJson(session, "/api/email/test", { workspaceId: ws.id, subject: r.subject, doc: r.doc });
-      say("Test sent to you");
+      say("Test email sent");
     });
   /** A new draft in this group: Tia writes it from `about`, or it starts with only the header and footer. */
   const addNew = async (about: string | null) => {
@@ -1270,7 +1270,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
             { label: showResolved ? "Hide resolved comments" : "Show resolved comments", run: () => setShowResolved((v) => !v) },
             { label: "Move to group", run: () => moveMenu(anchor, [id]) },
-            ...(ungrouped ? [] : [{ label: "Take out of the group", run: () => void moveTo([id], null) }]),
+            ...(ungrouped ? [] : [{ label: "Remove from group", run: () => void moveTo([id], null) }]),
             ...(draft ? [{ label: "Delete", hint: "⌫", danger: true, run: () => void remove([id]) }] : []),
           ],
     });
@@ -1399,15 +1399,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   // Copied styles go on any part, in this email or another (⌘⌥C, ⌘⌥V).
   const copyLook = () => {
-    if (!elNow || !editDoc) return say("Pick a part first");
+    if (!elNow || !editDoc) return say("Select an element first");
     const c = copyStyles({ system: draft.system, doc: editDoc }, elNow.id, elNow.part);
-    if (!c) return say("This part has no styles");
+    if (!c) return say("This element has no styles");
     setStyleClip(c);
     say("Styles copied");
   };
   const pasteLook = () => {
-    if (!styleClip) return say("Copy styles from a part first");
-    if (!elNow || !editDoc || !editable) return say("Pick a part first");
+    if (!styleClip) return say("Copy styles from an element first");
+    if (!elNow || !editDoc || !editable) return say("Select an element first");
     let next = { system: draft.system, doc: editDoc };
     for (const x of picks) next = pasteStyles(next, draft.tokens, x, styleClip);
     draft.apply(next, undefined, "Paste styles");
@@ -1607,7 +1607,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const at = rects.findIndex((r) => r.id === editId);
     const to = rects[at + dir]?.id;
     if (!to) return;
-    if (editor.readOnly(to)) return say("Sent emails can't change. Duplicate to edit.");
+    if (editor.readOnly(to)) return say("Sent emails can't be edited. Duplicate the email to make changes.");
     const id = dragIdOf(editId, elNow.id, true);
     const fromDoc = editor.latest(editId);
     const toDoc = editor.latest(to);
@@ -1616,7 +1616,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const fk = editor.kitNow(fromDoc);
     const tk = editor.kitNow(toDoc);
     const r = transferEl(fromDoc, toDoc, id, pastePlace(toDoc, null, f?.block ? "block" : "section"), { sameKit: fk.kitId === tk.kitId, system: tk.system, tokens: tk.tokens });
-    if ("error" in r) return say(r.error === "full" ? "This email is full." : "That couldn't be moved.");
+    if ("error" in r) return say(r.error === "full" ? "This email has reached its size limit." : "The item couldn't be moved.");
     const label = labelFor(editId, id);
     const name = editor.nameOf(to);
     editor.change({ emails: { [editId]: { doc: r.from }, [to]: { doc: r.to } } }, { label: `Move ${label} to ${name}` });
@@ -1647,7 +1647,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const historyGo = (dir: "undo" | "redo") => {
     const r = dir === "undo" ? editor.undo() : editor.redo();
     if (!r) return;
-    setAnnounce(`${dir === "undo" ? "Undone" : "Done again"}: ${r.label}`);
+    setAnnounce(`${dir === "undo" ? "Undone" : "Redone"}: ${r.label}`);
     const first = r.ids[0];
     if (!first) return;
     if (first !== editId) {
@@ -1800,7 +1800,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   if (!group.data)
     return (
       <Page title="Emails" back={{ label: backLabel, onClick: back }}>
-        <ErrorNote message={txId ? "This email is gone." : "This group is gone."} />
+        <ErrorNote message={txId ? "This email no longer exists." : "This group no longer exists."} />
       </Page>
     );
   const g = group.data;
@@ -1936,7 +1936,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   space={boxes.space && editable && !several && !typingHere && !dragger.dragging && !resizer.resizing && z >= 0.4 ? { ...boxes.space, active: spacing, onDrag: dragSpacing } : null}
                   cols={boxes.cols.length && editable && !several && !typingHere && !dragger.dragging && !spacing ? { lines: boxes.cols.map((l, i) => ({ i, box: l.box, left: columnsNow[i]?.width ?? 0, right: columnsNow[i + 1]?.width ?? 0 })), active: colDrag, onDrag: dragColumn } : null}
                   lines={alt && !spacing && !dragger.dragging && boxes.picked ? measureTo : null}
-                  picked={boxes.picked && id ? { id, box: round ? { x: round.x, y: round.y, w: round.r - round.x, h: round.b - round.y } : boxes.picked, tag: typingHere ? "" : several ? `${picks.length} parts` : tagOf(id) } : null}
+                  picked={boxes.picked && id ? { id, box: round ? { x: round.x, y: round.y, w: round.r - round.x, h: round.b - round.y } : boxes.picked, tag: typingHere ? "" : several ? `${picks.length} elements` : tagOf(id) } : null}
                   pad={several ? [] : boxes.pad}
                   actions={
                     typingHere || dragger.dragging || spacing || colDrag !== null
@@ -2125,7 +2125,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       <span className="absolute -top-8 left-0 text-[13px] font-medium text-muted">{w.name}</span>
       {w.failed ? (
         <>
-          <p className="text-[13px] text-body">Couldn&apos;t write this one</p>
+          <p className="text-[13px] text-body">This email couldn&apos;t be written</p>
           <Button size="sm" variant="ghost" onClick={w.retry}>
             Try again
           </Button>
@@ -2189,7 +2189,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               {editor.saving ? <span className="text-[13px] text-muted">Saving…</span> : null}
               {editor.failed.length ? (
                 <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-warning">
-                  <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} wasn't saved` : `${editor.failed.length} emails weren't saved`}</span>
+                  <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} couldn't be saved` : `${editor.failed.length} emails couldn't be saved`}</span>
                   <button type="button" onClick={editor.retry} className="font-medium text-ink underline underline-offset-2">
                     Try again
                   </button>
@@ -2304,7 +2304,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                     }}
                   />
                 ) : (
-                  <p className="px-4 py-6 text-[13px] text-muted">Pick an email to see its parts</p>
+                  <p className="px-4 py-6 text-[13px] text-muted">Select an email to view its layers</p>
                 )}
               </div>
             ) : (
@@ -2324,7 +2324,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   panTo(email);
                 }}
                 onFlash={flashEmails}
-                onWrite={txId ? () => say(FIXED_NOTE) : auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
+                onWrite={txId ? () => say(FIXED_NOTE) : auto ? () => say("To add an email, add a step in the workflow.") : writeSeries}
               />
             )}
           </LeftPanel>
@@ -2472,7 +2472,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             }}
             onDelete={(c) =>
               void (async () => {
-                if (!(await askConfirm("Delete this comment", { body: c.id === c.thread_id ? "Its replies go too." : undefined, ok: "Delete", danger: true }))) return;
+                if (!(await askConfirm("Delete this comment", { body: c.id === c.thread_id ? "Its replies are also deleted." : undefined, ok: "Delete", danger: true }))) return;
                 await commentCall("email_comment_delete", { p_id: c.id });
               })()
             }

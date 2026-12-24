@@ -44,7 +44,7 @@ const REAL = { ...OPEN };
 const ctx = (kind = "mysql", local = true) => makeCtx({ source: source(kind), creds: CREDS, sleep: async () => {}, local });
 const mysqlErr = (code: string, message: string) => Object.assign(new Error(message), { code });
 
-test("PostgreSQL and MySQL take a row per fill; the read grants now allow writing a table", () => {
+test("PostgreSQL and MySQL take a row per submission; the read grants now allow writing a table", () => {
   for (const kind of ["postgres", "mysql"]) {
     const e = CATALOG.find((x) => x.kind === kind)!;
     assert.ok(e.rows && e.pushes, `${kind} takes rows`);
@@ -92,7 +92,7 @@ test("flaky: another fill adding the same column at the same moment is fine; a r
   assert.deepEqual(again.ran.find((x) => x.sql.startsWith("select 1"))!.values, [ROW.id]);
 });
 
-test("a table without fill_id is refused when it's picked, before any fill", async () => {
+test("a table without fill_id is refused when it's selected, before any fill", async () => {
   fakeMysql({ columns: ["id", "email"] });
   await assert.rejects(prepareTable(ctx(), "leads"), /leads has no fill_id column/);
   fakeMysql({});
@@ -137,7 +137,7 @@ test("flaky: signed out says sign in again; the database down or timing out is t
   assert.equal((await delivery({})).status, "retry");
   fakeMysql({ fail: (sql) => (sql.startsWith("alter") ? mysqlErr("ER_TABLEACCESS_DENIED_ERROR", "ALTER command denied to user 'claritia' for table 'demo_fills'") : null) });
   assert.deepEqual(await delivery({}), { status: "failed", error: "ALTER command denied to user 'claritia' for table 'demo_fills'" });
-  assert.deepEqual(await delivery({ target: { id: "bad name;", name: "x" } }), { status: "failed", error: "Pick the table again in the form's Sync tab." });
+  assert.deepEqual(await delivery({ target: { id: "bad name;", name: "x" } }), { status: "failed", error: "Select the table again in the form's Sync tab." });
 });
 
 test("a host on a private network is refused before connecting", async () => {

@@ -29,7 +29,7 @@ const ctx = (kind: string, creds: Creds, fetcher: typeof fetch, account: string 
   makeCtx({ source: src(kind, account), creds, fetcher, sleep: async (ms) => void sleeps.push(ms) });
 const key = (values: Record<string, string>): Creds => ({ type: "key", values });
 
-test("registered, in the Sync tab as places to pick, each fill's title and text with its id and link", () => {
+test("registered, in the Sync tab as places to pick, each submission's title and text with its id and link", () => {
   for (const c of WORK_TOOLS) {
     assert.equal(connectorFor(c.kind), c);
     const e = CATALOG.find((x) => x.kind === c.kind);
@@ -84,7 +84,7 @@ test("Trello: a card in the list; a run again finds it; a deleted list fails wit
   assert.deepEqual([u.searchParams.get("idList"), u.searchParams.get("key"), u.searchParams.get("token")], ["l1", "k", "tk"]);
   assert.deepEqual(await trelloWork.append!(c, { id: "l1", name: "Inbox" }, row, { ...o, retry: true }), { externalId: "c1", url: "https://trello.com/c/abc" });
   assert.equal(t.calls.filter((x) => x.method === "POST").length, 1);
-  await assert.rejects(trelloWork.append!(c, { id: "gone", name: "Old" }, row, o), /Trello list is gone\. Pick another one in the form's Sync tab/);
+  await assert.rejects(trelloWork.append!(c, { id: "gone", name: "Old" }, row, o), /Trello list no longer exists\. Select another one in the form's Sync tab/);
 });
 
 test("ClickUp: a task with the answers; its token as it is; a run again finds it by its title", async () => {
@@ -104,7 +104,7 @@ test("ClickUp: a task with the answers; its token as it is; a run again finds it
   assert.equal(t.calls.filter((x) => x.method === "POST").length, 1);
 });
 
-test("monday.com: an item named for the fill with the answers as its update; a deleted board fails with what to do; the link", async () => {
+test("monday.com: an item named for the submission with the answers as its update; a deleted board fails with what to do; the link", async () => {
   let made = false;
   const t = tool((c) => {
     const q = JSON.parse(c.body).query as string;
@@ -121,11 +121,11 @@ test("monday.com: an item named for the fill with the answers as its update; a d
   assert.ok(t.calls.some((x) => x.body.includes("create_update")));
   assert.deepEqual(await mondayWork.append!(c, { id: "77", name: "Requests" }, row, { ...o, retry: true }), { externalId: "77:55" });
   assert.equal(t.calls.filter((x) => x.body.includes("create_item")).length, 1);
-  await assert.rejects(mondayWork.append!(c, { id: "404", name: "Old" }, row, o), /monday\.com board is gone/);
+  await assert.rejects(mondayWork.append!(c, { id: "404", name: "Old" }, row, o), /monday\.com board no longer exists/);
   assert.equal(mondayWork.link!(src("monday_work", "acme"), "77:55", () => ""), "https://acme.monday.com/boards/77/pulses/55");
 });
 
-test("SmartSuite: a record titled for the fill, the answers in the table's long text field", async () => {
+test("SmartSuite: a record titled for the submission, the answers in the table's long text field", async () => {
   const t = tool((c) => (c.url.endsWith("/records/") ? json({ id: "r1" }) : json({ structure: [{ slug: "s1title", field_type: "textfield" }, { slug: "notes", field_type: "textareafield" }] })));
   const c = ctx("smartsuite", key({ api_key: "k", workspace: "w9" }), t.fetcher);
   assert.deepEqual(await smartsuite.append!(c, { id: "app1", name: "Requests" }, row, o), { externalId: "r1" });
@@ -136,7 +136,7 @@ test("SmartSuite: a record titled for the fill, the answers in the table's long 
   assert.equal(t.calls[0]!.headers.get("authorization"), "Token k");
 });
 
-test("Zendesk: a ticket from the person with the fill as its external id; a run again finds it; the link", async () => {
+test("Zendesk: a ticket from the person with the submission as its external id; a run again finds it; the link", async () => {
   let ticket: number | null = null;
   const t = tool((c) => {
     if (c.url.includes("external_id=")) return json({ tickets: ticket ? [{ id: ticket }] : [] });
@@ -154,7 +154,7 @@ test("Zendesk: a ticket from the person with the fill as its external id; a run 
   assert.equal(zendesk.link!(src("zendesk", "acme"), "31", () => ""), "https://acme.zendesk.com/agent/tickets/31");
 });
 
-test("Freshdesk: a ticket tagged with the fill, found by its tag on a run again; it needs the person's email", async () => {
+test("Freshdesk: a ticket tagged with the submission, found by its tag on a run again; it requires a contact email", async () => {
   let made = false;
   const t = tool((c) => {
     if (c.url.includes("/search/tickets")) return json({ results: made ? [{ id: 9 }] : [] });
@@ -167,11 +167,11 @@ test("Freshdesk: a ticket tagged with the fill, found by its tag on a run again;
   assert.deepEqual([body.email, body.tags, body.group_id], ["ada@acme.com", [fdTag(FILL)], undefined]);
   assert.deepEqual(await freshdesk.append!(c, { id: "any", name: "No group" }, row, { ...o, retry: true }), { externalId: "9" });
   assert.ok(decodeURIComponent(t.calls.at(-1)!.url).includes(`tag:'${fdTag(FILL)}'`));
-  await assert.rejects(freshdesk.append!(c, { id: "any", name: "x" }, row, { ...o, person: null }), /needs the person's email/);
+  await assert.rejects(freshdesk.append!(c, { id: "any", name: "x" }, row, { ...o, person: null }), /requires a contact email/);
   assert.equal(freshdesk.link!(src("freshdesk", "acme.freshdesk.com"), "9", () => ""), "https://acme.freshdesk.com/a/tickets/9");
 });
 
-test("Intercom: the person found by email (or made a lead), and a conversation from them per fill", async () => {
+test("Intercom: the person found by email (or made a lead), and a conversation from them per submission", async () => {
   const t = tool((c) => (c.url.endsWith("/contacts/search") ? json({ data: [] }) : c.url.endsWith("/contacts") ? json({ id: "ct1" }) : json({ conversation_id: "cv1" })));
   const ic = connectorFor("intercom")!;
   const c = ctx("intercom", key({ api_key: "ic" }), t.fetcher, "app9");

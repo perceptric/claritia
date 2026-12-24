@@ -53,22 +53,22 @@ export async function fetchPage(address: string, d: PageFetchDeps): Promise<Fetc
     try {
       u = new URL(url);
     } catch {
-      return { ok: false, error: "That isn't a web address." };
+      return { ok: false, error: "Enter a valid URL." };
     }
-    if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false, error: "That isn't a web address." };
-    if (await d.isPrivate(u.hostname)) return { ok: false, error: "That address isn't on the public internet." };
+    if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false, error: "Enter a valid URL." };
+    if (await d.isPrivate(u.hostname)) return { ok: false, error: "This URL isn't publicly accessible." };
     let res: Response;
     try {
       res = await (d.fetcher ?? fetch)(u.toString(), { redirect: "manual", cache: "no-store", headers: { accept: "text/html", "user-agent": "ClaritiaPageCheck/1.0" }, signal: AbortSignal.timeout(d.timeoutMs ?? CHECK_TIMEOUT_MS) });
     } catch {
-      return { ok: false, error: `${u.host}${u.pathname === "/" ? "" : u.pathname} didn't answer.` };
+      return { ok: false, error: `${u.host}${u.pathname === "/" ? "" : u.pathname} didn't respond.` };
     }
     const location = res.headers.get("location");
     if (res.status >= REDIRECT_FROM && res.status < REDIRECT_TO && location) {
-      if (left <= 0) return { ok: false, error: "That address redirects too many times." };
+      if (left <= 0) return { ok: false, error: "This URL redirects too many times." };
       return hop(new URL(location, u).toString(), left - 1);
     }
-    if (res.status < OK_FROM || res.status >= OK_TO) return { ok: false, error: `That address answered ${res.status}.` };
+    if (res.status < OK_FROM || res.status >= OK_TO) return { ok: false, error: `This URL returned ${res.status}.` };
     return { ok: true, html: await readCapped(res) };
   };
   return hop(`https://${address}`, MAX_HOPS);
@@ -76,9 +76,9 @@ export async function fetchPage(address: string, d: PageFetchDeps): Promise<Fetc
 
 /** The whole check: { ok, error } as saved on the page. */
 export async function checkPlace(address: string | null, page: { id: string; slug: string; embed: boolean }, d: PageFetchDeps): Promise<{ ok: boolean; error: string | null }> {
-  if (!address) return { ok: false, error: "Add the address of the page it's on first." };
+  if (!address) return { ok: false, error: "Add the URL of the page first." };
   const got = await fetchPage(address, d);
   if (!got.ok) return { ok: false, error: got.error };
   if (showsPage(got.html, page)) return { ok: true, error: null };
-  return { ok: false, error: page.embed ? "The embed code isn't on that page yet." : "That address doesn't show this page yet." };
+  return { ok: false, error: page.embed ? "The embed code wasn't found on that page." : "That URL doesn't display this page yet." };
 }

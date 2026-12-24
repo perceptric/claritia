@@ -40,7 +40,7 @@ export function PostEditor(props: ViewProps & { postId: string }) {
   if (isNew && noAccounts(accounts))
     return (
       <Page title="New post" trail={[back]}>
-        <NoAccounts q={accounts} navigate={props.navigate} drawing="plug" title="No account to post as" />
+        <NoAccounts q={accounts} navigate={props.navigate} drawing="plug" title="No account available" />
       </Page>
     );
   if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={q.error} onRetry={q.reload} /></Page>;
@@ -102,7 +102,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
     setBusy("retry");
     try {
       await postJson(session, "/api/social/posts", { workspaceId: ws.id, action: "retry", id: post.id });
-      toast("Sending again");
+      toast("Retrying");
       invalidate(isPostsKey(ws.id));
       reload();
     } catch (e) {
@@ -112,7 +112,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
     }
   };
   const remove = async () => {
-    if (!post || !(await askConfirm("Delete this post", { body: post.status === "published" ? "It comes down from the networks too." : undefined, ok: "Delete", danger: true }))) return;
+    if (!post || !(await askConfirm("Delete this post", { body: post.status === "published" ? "The post is also removed from its networks." : undefined, ok: "Delete", danger: true }))) return;
     try {
       await postJson(session, "/api/social/posts", { workspaceId: ws.id, action: "delete", id: post.id });
       invalidate(isPostsKey(ws.id));
@@ -124,7 +124,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
 
   const planOptions = [{ value: "", label: "No campaign" }, ...plans.map((p) => ({ value: p.id, label: p.name }))];
   if (piece && !plans.some((p) => p.id === piece.plan)) planOptions.push({ value: piece.plan, label: piece.plan_name });
-  const whenOptions = [...(slot ? [{ value: "slot" as const, label: `Next free slot, ${dayName(new Date(slot))} ${clock(slot)}` }] : []), { value: "pick" as const, label: "Pick a time" }];
+  const whenOptions = [...(slot ? [{ value: "slot" as const, label: `Next available slot, ${dayName(new Date(slot))} ${clock(slot)}` }] : []), { value: "pick" as const, label: "Select a time" }];
 
   return (
     <Page
@@ -142,7 +142,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
       <div className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-6 pb-16">
         {post?.status === "failed" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-rose-wash px-4 py-3 text-[13px] text-rose">
-            <span className="min-w-0 flex-1 break-words">{post.channels.map((c) => c.error).find(Boolean) ?? "It didn't go out."}</span>
+            <span className="min-w-0 flex-1 break-words">{post.channels.map((c) => c.error).find(Boolean) ?? "Publishing failed."}</span>
             <Button size="sm" variant="ghost" busy={busy === "retry"} onClick={() => void retry()}>
               Try again
             </Button>
@@ -150,8 +150,8 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
         ) : null}
         <div className="flex min-w-0 flex-col gap-6 lg:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-5">
-            <section aria-label="Post as" className="flex min-w-0 flex-col gap-2">
-              <h2 className="text-[13px] font-medium text-muted">Post as</h2>
+            <section aria-label="Accounts" className="flex min-w-0 flex-col gap-2">
+              <h2 className="text-[13px] font-medium text-muted">Accounts</h2>
               <div className="flex min-w-0 flex-wrap gap-1.5">
                 {channels.map((c) => {
                   const on = ids.includes(c.id);
@@ -176,9 +176,9 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
                 </Button>
               </div>
             </section>
-            <section aria-label="Words" className="flex min-w-0 flex-col gap-2">
+            <section aria-label="Post text" className="flex min-w-0 flex-col gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                {chosen.length > 1 ? <Tabs inline value={tab} onChange={setTab} tabs={[{ value: SAME, label: "Same text" }, ...chosen.map((c) => ({ value: c.id, label: `${c.name} ${c.network_name}`, dot: own[c.id] ? "Changed for this account" : undefined }))]} /> : null}
+                {chosen.length > 1 ? <Tabs inline value={tab} onChange={setTab} tabs={[{ value: SAME, label: "Shared text" }, ...chosen.map((c) => ({ value: c.id, label: `${c.name} ${c.network_name}`, dot: own[c.id] ? "Customized for this account" : undefined }))]} /> : null}
                 <span className="flex-1" />
                 {piece?.made_by === "tia" ? <AiTag /> : null}
                 <Count n={shown.length} limit={limit} />
@@ -189,12 +189,12 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
                 readOnly={!editable}
                 onChange={(e) => write(e.target.value)}
                 rows={9}
-                placeholder="Write the post, or ask Tia"
+                placeholder="Write a post or ask Tia"
                 className="min-w-0 resize-y rounded-lg bg-paper px-3 py-2.5 text-[14px] leading-relaxed text-ink shadow-input outline-none"
               />
               {tabChannel && own[tabChannel.id] !== undefined ? (
                 <Button size="sm" variant="plain" className="w-fit" onClick={() => setOwn(Object.fromEntries(Object.entries(own).filter(([k]) => k !== tabChannel.id)))}>
-                  Use the same text
+                  Use shared text
                 </Button>
               ) : null}
             </section>
@@ -231,7 +231,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
                   ) : null}
                 </span>
                 <span className="min-w-0 text-[13px] break-words">
-                  <span className="block font-semibold text-ink">{preview?.name ?? "Pick an account"}</span>
+                  <span className="block font-semibold text-ink">{preview?.name ?? "Select an account"}</span>
                   <span className="block text-[12px] text-muted">{preview?.network_name ?? ""}</span>
                 </span>
               </div>
@@ -247,10 +247,10 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
         <ErrorNote message={error} onClose={() => setError("")} />
         {editable ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-4">
-            <Select ariaLabel="When it goes out" value={whenKind} onChange={setWhenKind} options={whenOptions} down />
+            <Select ariaLabel="Publish time" value={whenKind} onChange={setWhenKind} options={whenOptions} down />
             {whenKind === "pick" ? (
               <>
-                <DatePick label="Day" value={day} onChange={setDay} placeholder={day ? undefined : "Pick a day"} />
+                <DatePick label="Day" value={day} onChange={setDay} placeholder={day ? undefined : "Select a date"} />
                 <Select ariaLabel="Time" value={time} onChange={setTime} options={TIMES} down />
               </>
             ) : null}
@@ -264,7 +264,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             </Button>
           </div>
         ) : (
-          <p className="text-[13px] text-muted">{post?.publish_at ? `Went out ${dayName(new Date(post.publish_at))} at ${clock(post.publish_at)}.` : ""}</p>
+          <p className="text-[13px] text-muted">{post?.publish_at ? `Published ${dayName(new Date(post.publish_at))} at ${clock(post.publish_at)}.` : ""}</p>
         )}
         {post?.channels.some((c) => c.url) ? (
           <div className="flex min-w-0 flex-wrap gap-2">

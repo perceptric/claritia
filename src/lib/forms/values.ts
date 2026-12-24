@@ -57,7 +57,7 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       if (!Array.isArray(raw) || !raw.length) return {};
       const list = raw.map(String);
       const want = opts.map((o) => o.value);
-      return list.length === want.length && new Set(list).size === list.length && list.every((x) => want.includes(x)) ? { value: list } : { error: "Put every choice in order." };
+      return list.length === want.length && new Set(list).size === list.length && list.every((x) => want.includes(x)) ? { value: list } : { error: "Rank every option." };
     }
     case "address": {
       const o = obj(raw);
@@ -74,7 +74,7 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       for (const r of rows) {
         const a = words(o[r.value]);
         if (!a) continue;
-        if (!cols.has(a)) return { error: "Pick from the columns." };
+        if (!cols.has(a)) return { error: "Select from the columns." };
         v[r.value] = a;
       }
       if (!Object.keys(v).length) return {};
@@ -89,10 +89,10 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       const from = words(o.from, 10);
       const to = words(o.to, 10);
       if (!from && !to) return {};
-      if (!DATE.test(from) || !DATE.test(to) || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) return { error: "Pick both dates." };
-      if (to < from) return { error: "The end date comes after the start." };
-      if (c.earliest && from < c.earliest) return { error: `Pick ${c.earliest} or later.` };
-      if (c.latest && to > c.latest) return { error: `Pick ${c.latest} or earlier.` };
+      if (!DATE.test(from) || !DATE.test(to) || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) return { error: "Select both dates." };
+      if (to < from) return { error: "The end date must be after the start date." };
+      if (c.earliest && from < c.earliest) return { error: `Select ${c.earliest} or later.` };
+      if (c.latest && to > c.latest) return { error: `Select ${c.latest} or earlier.` };
       return { value: { from, to } };
     }
     case "group": {
@@ -142,8 +142,8 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       const o = obj(raw);
       const from = Number(words(o.from, 20)), to = Number(words(o.to, 20));
       if (words(o.from) === "" && words(o.to) === "") return {};
-      if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: "Pick the lowest and the highest." };
-      if (to < from) return { error: "The highest comes after the lowest." };
+      if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: "Select a minimum and a maximum." };
+      if (to < from) return { error: "The maximum must be greater than the minimum." };
       if ((c.min !== undefined && from < c.min) || (c.max !== undefined && to > c.max)) return { error: `Stay between ${c.min} and ${c.max}.` };
       return { value: { from: String(from), to: String(to) } };
     }
@@ -164,7 +164,7 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       const v: Record<string, string> = {};
       for (const r of f.grid?.rows ?? []) {
         const picked = (Array.isArray(o[r.value]) ? (o[r.value] as unknown[]) : String(o[r.value] ?? "").split("|")).map((x) => String(x).trim()).filter(Boolean);
-        if (picked.some((x) => !cols.has(x))) return { error: "Pick from the times shown." };
+        if (picked.some((x) => !cols.has(x))) return { error: "Select from the times shown." };
         if (picked.length) v[r.value] = [...new Set(picked)].join("|");
       }
       return Object.keys(v).length ? { value: v } : {};
@@ -176,7 +176,7 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
         const t = words(o[x.value], 6);
         if (!t || t === "0") continue;
         const k = Number(t);
-        if (!Number.isInteger(k) || k < 0 || k > 999) return { error: "Pick how many, up to 999." };
+        if (!Number.isInteger(k) || k < 0 || k > 999) return { error: "Enter a quantity, up to 999." };
         v[x.value] = String(k);
       }
       return Object.keys(v).length ? { value: v } : {};
@@ -193,13 +193,13 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
   if (f.type === "multi") {
     const list = (Array.isArray(raw) ? raw : raw === undefined || raw === null || raw === "" ? [] : [raw]).map(String);
     const ok = new Set(opts.map((o) => o.value));
-    if (list.some((v) => !ok.has(v) && !isOther(f, v))) return { error: "Pick from the list." };
+    if (list.some((v) => !ok.has(v) && !isOther(f, v))) return { error: "Select from the list." };
     const all = [...new Set(list)];
     // "None of these" with another pick: the other pick is what they have.
     const none = new Set(opts.filter((o) => o.none).map((o) => o.value));
     const value = all.some((v) => !none.has(v)) ? all.filter((v) => !none.has(v)) : all.slice(0, none.size ? 1 : undefined);
-    if (value.length && c.min !== undefined && value.length < c.min) return { error: `Pick at least ${c.min}.` };
-    if (c.max !== undefined && value.length > c.max) return { error: `Pick up to ${c.max}.` };
+    if (value.length && c.min !== undefined && value.length < c.min) return { error: `Select at least ${c.min}.` };
+    if (c.max !== undefined && value.length > c.max) return { error: `Select up to ${c.max}.` };
     // A pick that needs another (a module that only works with another one) needs that one picked too.
     for (const o of opts) {
       const miss = value.includes(o.value) ? o.needs?.find((n) => !value.includes(n)) : undefined;
@@ -234,7 +234,7 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
       if (f.type === "rating") {
         const scale = f.rating?.scale ?? 5;
         const low = f.rating?.zero ? 0 : 1;
-        return Number.isInteger(n) && n >= low && n <= scale ? { value: n } : { error: `Pick ${low} to ${scale}.` };
+        return Number.isInteger(n) && n >= low && n <= scale ? { value: n } : { error: `Select ${low} to ${scale}.` };
       }
       if (c.min !== undefined && n < c.min) return { error: `Enter ${c.min} or more.` };
       if (c.max !== undefined && n > c.max) return { error: `Enter ${c.max} or less.` };
@@ -250,10 +250,10 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
         if (Number(v.slice(0, 4)) < new Date().getUTCFullYear() - 120) return { error: "Check the year." };
       }
       if (!DATE.test(v) || Number.isNaN(Date.parse(v))) return { error: "Enter a date." };
-      if (c.earliest && v < c.earliest) return { error: `Pick ${c.earliest} or later.` };
-      if (c.latest && v > c.latest) return { error: `Pick ${c.latest} or earlier.` };
+      if (c.earliest && v < c.earliest) return { error: `Select ${c.earliest} or later.` };
+      if (c.latest && v > c.latest) return { error: `Select ${c.latest} or earlier.` };
       const day = new Date(`${v}T00:00:00Z`).getUTCDay();
-      if (c.weekdays && (day === 0 || day === 6)) return { error: "Pick a weekday." };
+      if (c.weekdays && (day === 0 || day === 6)) return { error: "Select a weekday." };
       return { value: v };
     }
     case "file":
@@ -266,9 +266,9 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
     }
     case "choice":
     case "dropdown":
-      return opts.some((o) => o.value === v) || isOther(f, v) ? { value: v } : { error: "Pick from the list." };
+      return opts.some((o) => o.value === v) || isOther(f, v) ? { value: v } : { error: "Select from the list." };
     case "country":
-      return /^[A-Za-z]{2}$/.test(v) ? { value: v.toUpperCase() } : { error: "Pick a country." };
+      return /^[A-Za-z]{2}$/.test(v) ? { value: v.toUpperCase() } : { error: "Select a country." };
     case "textarea":
       return chars(v);
     default:
@@ -310,7 +310,7 @@ export function checkAnswers(form: Form, answers: Answers, opts: { hidden?: Reco
     if (onSteps.has(f.id)) {
       if (r.error) out.errors[f.id] = r.error;
       else if (required.has(f.id) && (r.value === undefined || r.value === false || (Array.isArray(r.value) && !r.value.length)))
-        out.errors[f.id] = f.valid?.requiredMessage ?? (f.type === "checkbox" ? "Tick this to go on." : isChoice(f.type) || f.type === "country" || f.type === "rating" ? "Pick one." : "Fill this in.");
+        out.errors[f.id] = f.valid?.requiredMessage ?? (f.type === "checkbox" ? "Select this checkbox to continue." : isChoice(f.type) || f.type === "country" || f.type === "rating" ? "Select one." : "This field is required.");
     }
     if (r.value !== undefined && !r.error && !(Array.isArray(r.value) && !r.value.length)) out.values[f.key] = r.value;
   }

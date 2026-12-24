@@ -100,7 +100,7 @@ function SkillsHome({ session, ws, navigate }: ViewProps) {
                 <Th>Skill</Th>
                 <Th className="w-[180px]">Group</Th>
                 <Th className="w-[96px]">Speed</Th>
-                <Th className="w-[150px]">Gives</Th>
+                <Th className="w-[150px]">Output</Th>
                 <Th className="w-[130px]">Status</Th>
               </tr>
             </thead>
@@ -282,7 +282,7 @@ function SkillPage({
           className="flex w-full min-w-0 shrink-0 flex-col gap-1 lg:sticky lg:top-0 lg:w-[280px]"
         >
           <p className="px-1 pb-1 text-[12px] font-medium text-faint">About</p>
-          <Fact icon={<Box size={14} />} label="Made by" value="Claritia" />
+          <Fact icon={<Box size={14} />} label="Created by" value="Claritia" />
           <Fact
             icon={<Flag size={14} />}
             label="Group"
@@ -293,7 +293,7 @@ function SkillPage({
             label="Speed"
             value={s.speed === "deep" ? "Deep" : "Quick"}
           />
-          <Fact icon={<BookOpen size={14} />} label="Gives" value={s.result} />
+          <Fact icon={<BookOpen size={14} />} label="Output" value={s.result} />
           <Fact
             icon={<FileText size={14} />}
             label="Files"
@@ -302,7 +302,7 @@ function SkillPage({
           {s.needs ? (
             <Fact
               icon={<Plug size={14} />}
-              label="Needs"
+              label="Requirements"
               value={
                 s.needs === "capybaroar" ? "Social connected" : "Blog connected"
               }
@@ -312,7 +312,7 @@ function SkillPage({
             <div className="mt-3 flex min-w-0 flex-col gap-2 border-t border-line pt-4">
               <p className="flex items-center gap-2 px-1 text-[12px] font-medium text-faint">
                 <Wand size={13} />
-                What Tia uses
+                Tools used
               </p>
               <ul className="flex min-w-0 flex-wrap gap-1.5 px-1">
                 {s.tools.map((t) => (

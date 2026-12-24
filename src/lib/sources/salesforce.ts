@@ -150,7 +150,7 @@ const REASONS: Record<string, SyncReason> = {
 };
 const failure = (r: SaveResult | undefined): { error: string; reason?: SyncReason } => {
   const e = r?.errors?.[0];
-  return { error: e?.message ?? "Salesforce didn't take this contact.", ...(e && REASONS[e.statusCode] ? { reason: REASONS[e.statusCode] } : {}) };
+  return { error: e?.message ?? "Salesforce rejected this contact.", ...(e && REASONS[e.statusCode] ? { reason: REASONS[e.statusCode] } : {}) };
 };
 
 async function collection(ctx: Ctx, method: "POST" | "PATCH", records: Record<string, unknown>[], autoAssign?: boolean) {
@@ -319,7 +319,7 @@ async function sendActivity(ctx: Ctx, method: "POST" | "PATCH", outs: Out[]): Pr
     part.forEach((o, j) => {
       const r = res[j];
       const id = r?.id ?? (method === "PATCH" ? (o.record.id as string) : undefined);
-      results.push(r?.success && id ? { id: o.item.id, status: "sent", external_id: id } : { id: o.item.id, status: r ? "failed" : "unknown", error: r?.errors?.[0]?.message ?? "Salesforce didn't answer for this event." });
+      results.push(r?.success && id ? { id: o.item.id, status: "sent", external_id: id } : { id: o.item.id, status: r ? "failed" : "unknown", error: r?.errors?.[0]?.message ?? "Salesforce didn't respond for this event." });
     });
   }, Promise.resolve());
   return results;
@@ -330,7 +330,7 @@ async function tasks(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]>
   const made = await sendActivity(ctx, "POST", create);
   const changed = await sendActivity(ctx, "PATCH", update);
   const byId = new Map([...made, ...changed].map((r) => [r.id, r]));
-  return items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown", error: "Salesforce didn't answer for this event." });
+  return items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown", error: "Salesforce didn't respond for this event." });
 }
 
 // Campaign members, 200 a call (222): an existing member's status changes; a new one is added to the Lead or Contact.
@@ -354,7 +354,7 @@ async function campaignMembers(ctx: Ctx, rows: MemberRow[]): Promise<MemberResul
       const res = await collection(ctx, method, records);
       xs.forEach((r, j) => {
         const s = res[j];
-        out.push(s?.success ? { contact_id: r.contact_id, campaign_id: r.campaign_id, member_id: s.id ?? idOf(r) ?? undefined } : { contact_id: r.contact_id, campaign_id: r.campaign_id, error: s?.errors?.[0]?.message ?? "Salesforce didn't take this member." });
+        out.push(s?.success ? { contact_id: r.contact_id, campaign_id: r.campaign_id, member_id: s.id ?? idOf(r) ?? undefined } : { contact_id: r.contact_id, campaign_id: r.campaign_id, error: s?.errors?.[0]?.message ?? "Salesforce rejected this member." });
       });
     };
     await save("PATCH", updates, updates.map((r) => ({ attributes: { type: "CampaignMember" }, id: idOf(r), Status: r.status })));

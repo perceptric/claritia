@@ -17,14 +17,14 @@ const HTML = `<div class="page" id="page"><img data-cl-logo alt="Logo" class="lo
 <label class="choice"><input type="radio" name="size" value="1-10" required> Just us</label>
 <label class="choice"><input type="radio" name="size" value="51-200"> 51 to 200</label>
 <div data-cl-show-if="size == '51-200'"><label>Budget<input name="budget" type="number" required></label></div>
-<label>Role<select name="role"><option value="">Pick one</option><option value="cto">CTO</option><option>Founder</option></select></label>
+<label>Role<select name="role"><option value="">Single choice</option><option value="cto">CTO</option><option>Founder</option></select></label>
 <label><input type="checkbox" name="news"> Send me news</label>
 <label><input type="checkbox" name="tools" value="hubspot"> HubSpot</label><label><input type="checkbox" name="tools" value="salesforce"> Salesforce</label>
 <a href="javascript:alert(1)">bad</a><a href="https://ok.example/terms">Terms</a>
 <button data-cl-next onclick="x()">Next</button><button type="submit">Send</button></section>
 <section data-cl-thanks hidden><div data-cl-book id="book"></div></section></form></div>`;
 
-test("the page is cleaned: no scripts, frames, handlers, outside posts or pictures but the logo", () => {
+test("the page is cleaned: no scripts, frames, handlers, outside posts or images but the logo", () => {
   const { html } = cleanPage(HTML);
   assert.ok(!/<script|<iframe|onerror|onclick|javascript:|action=|evil\.example/i.test(html), html);
   assert.ok(/<img data-cl-logo alt="Logo" class="logo">/.test(html));
@@ -76,7 +76,7 @@ test("a page with no email asks for none, and a page link is kept as the after-s
   assert.deepEqual(f.after.end, { kind: "redirect", url: "https://acme.com/thanks" });
 });
 
-test("css: closing tags, script urls and outside imports are refused; https fonts and pictures stay", () => {
+test("css: closing tags, script urls and outside imports are refused; https fonts and images stay", () => {
   const css = cleanPageCss(`</style><script>x</script>.a{background:url(https://cdn.example/a.png)}.b{background:url(data:text/html,x)}.c{width:expression(alert(1))}@import "https://evil.example/a.css";@import url(https://fonts.googleapis.com/css2?family=Inter:wght@400;700);`);
   assert.ok(!css.includes("</"));
   assert.ok(css.includes("url(https://cdn.example/a.png)"));

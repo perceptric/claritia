@@ -20,13 +20,13 @@ test("the page cleaner drops a photo with its settings and keeps the screen", ()
   assert.match(html, /<section data-cl-cover><h1>Hi<\/h1><button data-cl-start type="button">Start<\/button><\/section>/);
 });
 
-test("picture cards keep their question and options as a list; an image block goes", () => {
+test("image cards keep their question and options as a list; an image block goes", () => {
   const p = cleanPage(`<form><div data-cl-field="pictures" data-cl-name="style" data-cl-label="Style" data-cl-required data-cl-options="a::Bold|b::Calm" data-cl-images="${PHOTO}|"></div><div data-cl-field="image" data-cl-name="pic" data-cl-src="${PHOTO}"></div></form>`);
   assert.doesNotMatch(p.html, /data-cl-images|"pictures"|"image"/);
   assert.deepEqual(p.questions.map((q) => [q.name, q.block?.type, q.required, q.block?.options?.map((o) => o.value)]), [["style", "list", true, ["a", "b"]]]);
 });
 
-test("a saved form with pictures passes the check without them", () => {
+test("a saved form with images passes the check without them", () => {
   const email = { id: "e1", key: "email", type: "email", label: "Email", required: true };
   const r = checkForm({
     ...emptyForm(),
@@ -39,7 +39,7 @@ test("a saved form with pictures passes the check without them", () => {
   assert.equal(r.form.layout.cover?.title, "Hi");
 });
 
-test("no template shows a picture besides the logo, and a welcome screen has its own words", () => {
+test("no template shows an image besides the logo, and a welcome screen has its own words", () => {
   for (const t of TEMPLATES) {
     const html = templateDraft(t, DEFAULT_BRAND_CSS).page!.html;
     for (const img of html.match(/<img[^>]*>/g) ?? []) assert.match(img, /data-cl-logo/, t.id);
@@ -48,7 +48,7 @@ test("no template shows a picture besides the logo, and a welcome screen has its
   }
 });
 
-test("nothing offers a picture: not the Add list, not the blocks, and Tia is told so", () => {
+test("nothing offers an image: not the Add list, not the blocks, and Tia is told so", () => {
   const offered = QGROUPS.flatMap(([, xs]) => xs.map(([t]) => t as string));
   for (const t of ["picture", "pictures"]) assert.ok(!offered.includes(t), t);
   for (const t of ["image", "pictures"]) assert.ok(!(BLOCKS as readonly string[]).includes(t), t);

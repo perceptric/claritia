@@ -89,7 +89,7 @@ test("the consent box can be required and confirmed by email, only while there's
   assert.equal(run(f, [{ op: "set_consent", required: false }]).consent.required, undefined);
 });
 
-test("the bot check always shows only with the check on; throwaway emails can be held", () => {
+test("the bot check always shows only with the check on; disposable emails can be held", () => {
   const f = run(emptyForm(), [{ op: "set_spam", turnstile: true, bot: "always", throwaway: "hold" }]);
   assert.equal(ok(f).spam.bot, "always");
   assert.equal(ok(f).spam.throwaway, "hold");
@@ -101,14 +101,14 @@ test("the bot check always shows only with the check on; throwaway emails can be
 
 const fill = (form: Form, email: string, consent: Record<string, unknown> = {}) => prepareSubmit(form, 1, { v: 1, version: 1, key: "k".repeat(20), answers: { [allFields(form)[0]!.id]: email }, consent, ms: 9000 }, { custom: [] });
 
-test("a throwaway address is refused with a message, or held in Spam when the form says so", () => {
+test("a disposable address is refused with a message, or held in Spam when the form says so", () => {
   const refuse = fill(ok(emptyForm()), "x8f2k@mailinator.com");
   assert.ok("errors" in refuse);
-  assert.match(Object.values(refuse.errors)[0]!, /keep/);
+  assert.match(Object.values(refuse.errors)[0]!, /permanent/);
   const held = fill(ok(run(emptyForm(), [{ op: "set_spam", throwaway: "hold" }])), "x8f2k@mailinator.com");
   assert.ok("args" in held);
   assert.equal(held.args.p_spam, "throwaway");
-  assert.equal(held.args.p_contact, null, "held fills make no contact");
+  assert.equal(held.args.p_contact, null, "held submissions make no contact");
   const fine = fill(ok(run(emptyForm(), [{ op: "set_spam", throwaway: "hold" }])), "ana@acme.com");
   assert.ok("args" in fine && fine.args.p_spam === null && fine.args.p_contact, "a real address goes through as before");
 });
@@ -172,8 +172,8 @@ test("where an answer can save, and why a place can't take it", () => {
   const size = allFields(f)[1]!;
   const custom = [{ key: "budget", label: "Monthly budget", type: "number" as const }, { key: "size", label: "Company size", type: "select" as const }];
   const d = claritiaDests(f, size, custom);
-  assert.equal(d.find((x) => x.id === "email")!.why, "Takes an email");
-  assert.equal(d.find((x) => x.id === "f.budget")!.why, "Takes a number");
+  assert.equal(d.find((x) => x.id === "email")!.why, "Accepts an email address");
+  assert.equal(d.find((x) => x.id === "f.budget")!.why, "Accepts a number");
   assert.equal(d.find((x) => x.id === "f.size")!.why, null);
   const company = { id: "c2", key: "q.c", type: "text", label: "Org", required: false } as Field;
   f.steps[0]!.fields.push({ id: "c1", key: "company", type: "text", label: "Company", required: false }, company);
@@ -201,7 +201,7 @@ test("what's wrong with a question: a removed CRM field, a field that can't take
   assert.deepEqual(issuesOf(f, ctx([])), [{ lvl: "bad", where: "save", t: "Number of employees was removed in HubSpot" }]);
   assert.deepEqual(issuesOf(f, ctx(null)), [], "while the fields load nothing is called removed");
   assert.deepEqual(issuesOf(f, ctx([sizeProp])), [{ lvl: "warn", where: "save", t: "5 choices don't match HubSpot" }]);
-  assert.match(issuesOf({ ...f, crm: { ...f.crm!, property: "rev" } }, ctx([{ name: "rev", label: "Annual revenue", kind: "number" }]))[0]!.t, /HubSpot Annual revenue: takes a number/);
+  assert.match(issuesOf({ ...f, crm: { ...f.crm!, property: "rev" } }, ctx([{ name: "rev", label: "Annual revenue", kind: "number" }]))[0]!.t, /HubSpot Annual revenue: accepts a number/);
   assert.equal(issuesOf({ ...f, options: [SIZES[0]!] }, ctx([sizeProp])).find((i) => i.where === "opts")!.t, "Add at least two choices");
   assert.equal(issuesOf({ ...f, label: "" }, ctx(null)).find((i) => i.where === "q")!.t, "Add a question");
 });
@@ -238,7 +238,7 @@ test("Routing rules that read a question, and where a form lives", () => {
   assert.deepEqual(rulesReading(null, { key: "q.size" }), []);
   const f = emptyForm();
   void f;
-  assert.equal(whereWords({ status: "draft", version: 0, pages: 0, page: null, hosted: false }), "Not on any page yet");
+  assert.equal(whereWords({ status: "draft", version: 0, pages: 0, page: null, hosted: false }), "Not embedded");
   assert.equal(whereWords({ status: "live", version: 2, pages: 3, page: null, hosted: true }), "Hosted page and 3 pages");
   assert.equal(whereWords({ status: "live", version: 2, pages: 1, page: "https://www.acme.com/pricing", hosted: false }), "acme.com/pricing");
   assert.equal(whereWords({ status: "live", version: 2, pages: 0, page: null, hosted: false }), "Hosted page");

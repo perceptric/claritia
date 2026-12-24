@@ -29,7 +29,7 @@ export async function setCampaign(session: Session, ws: string, source: string, 
   const r = await postJson<{ missing?: string[]; error?: string }>(session, ROUTE, body);
   if (r.error) throw new Error(r.error);
   if (!r.missing?.length) return true;
-  const ok = await askConfirm(`Add ${r.missing.join(", ")} to ${c?.name ?? "the Campaign"}`, { body: "The Campaign needs these member statuses.", ok: "Add them" });
+  const ok = await askConfirm(`Add ${r.missing.join(", ")} to ${c?.name ?? "the Campaign"}`, { body: "The Campaign needs these member statuses.", ok: "Add statuses" });
   if (!ok) return false;
   const again = await postJson<{ missing?: string[]; error?: string }>(session, ROUTE, { ...body, add: true });
   if (again.error) throw new Error(again.error);

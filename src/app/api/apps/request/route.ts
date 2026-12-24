@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const name = typeof b.name === "string" ? b.name.trim().slice(0, 80) : "";
   const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";
   if (!ws) return bad("Workspace not found.", 404);
-  if (!name) return bad("Name the tool.");
+  if (!name) return bad("Enter a name for the tool.");
   const { data, error } = await auth.sb.rpc("app_request_save", { p_ws: ws, p_name: name, p_note: note });
   if (error) return fail(error, 400);
   const hook = process.env.APP_REQUESTS_SLACK_URL?.trim();

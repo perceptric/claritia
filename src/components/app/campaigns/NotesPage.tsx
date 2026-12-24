@@ -26,7 +26,7 @@ export function NotesPage({ sb, ws, navigate }: ViewProps) {
   };
   const list = () => {
     if (!q.data) return <Loading />;
-    if (!q.data.length) return <p className="text-[13px] text-muted">No notes yet. Tia adds them as she learns, or add one above.</p>;
+    if (!q.data.length) return <p className="text-[13px] text-muted">No notes yet. Tia saves notes automatically, or you can add one above.</p>;
     return (
       <ul className="flex min-w-0 flex-col rounded-xl bg-card shadow-rest">
         {q.data.map((n) => (
@@ -43,7 +43,7 @@ export function NotesPage({ sb, ws, navigate }: ViewProps) {
     );
   };
   return (
-    <Page title="Tia's notes" count={q.data?.length || undefined} trail={[{ label: "Campaigns", onClick: () => navigate("campaigns") }]}>
+    <Page title="Notes for Tia" count={q.data?.length || undefined} trail={[{ label: "Campaigns", onClick: () => navigate("campaigns") }]}>
       <div className="mx-auto flex max-w-[720px] min-w-0 flex-col gap-4">
         <ErrorNote message={error || q.error} onClose={() => setError("")} />
         <form
@@ -55,8 +55,8 @@ export function NotesPage({ sb, ws, navigate }: ViewProps) {
             setText("");
           }}
         >
-          <Select<NoteKind> ariaLabel="Kind" value={kind} onChange={setKind} options={NOTE_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
-          <Input aria-label="New note" value={text} maxLength={NOTE_MAX} onChange={(e) => setText(e.target.value)} placeholder="Something Tia should always know" className="h-8 min-w-0 flex-1" />
+          <Select<NoteKind> ariaLabel="Type" value={kind} onChange={setKind} options={NOTE_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
+          <Input aria-label="New note" value={text} maxLength={NOTE_MAX} onChange={(e) => setText(e.target.value)} placeholder="Information for Tia to remember" className="h-8 min-w-0 flex-1" />
           <Button type="submit" size="sm" disabled={!text.trim()}>
             Add
           </Button>

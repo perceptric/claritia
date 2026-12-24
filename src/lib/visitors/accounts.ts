@@ -32,10 +32,10 @@ export type Reason = {
   count: number;
   points: number;
 };
-export type Stage = "Ready to buy" | "Engaged" | "Aware";
+export type Stage = "High intent" | "Engaged" | "Aware";
 export type Milestone = {
   at: number;
-  label: "First visit" | "Became known" | "Engaged" | "Ready to buy";
+  label: "First visit" | "Identified" | "Engaged" | "High intent";
 };
 
 export type Account = {
@@ -77,16 +77,16 @@ export type Rule =
 
 /** Points for each thing an account does. A touch counts in full on its day and half as much every 14 days after. */
 export const POINTS: Record<Rule, { points: number; label: string }> = {
-  demoForm: { points: 30, label: "Asked for a demo" },
-  form: { points: 20, label: "Filled a form" },
-  demo: { points: 15, label: "Saw the demo page" },
-  pricing: { points: 12, label: "Saw pricing" },
-  people: { points: 10, label: "Another person from the team" },
-  compare: { points: 8, label: "Compared you with another tool" },
-  return: { points: 6, label: "Came back on another day" },
+  demoForm: { points: 30, label: "Requested a demo" },
+  form: { points: 20, label: "Submitted a form" },
+  demo: { points: 15, label: "Viewed the demo page" },
+  pricing: { points: 12, label: "Viewed pricing" },
+  people: { points: 10, label: "Additional visitor from the company" },
+  compare: { points: 8, label: "Viewed a comparison page" },
+  return: { points: 6, label: "Returned on another day" },
   click: { points: 4, label: "Clicked an email" },
-  ai: { points: 3, label: "Found you through AI" },
-  read: { points: 1, label: "Read other pages" },
+  ai: { points: 3, label: "Arrived from an AI assistant" },
+  read: { points: 1, label: "Viewed other pages" },
 };
 export const HALF_LIFE_DAYS = 14;
 export const READY = 60;
@@ -175,7 +175,7 @@ export function criteriaOf(reasons: Reason[]): (Reason & { worth: number })[] {
 }
 
 export const stageOf = (score: number): Stage =>
-  score >= READY ? "Ready to buy" : score >= ENGAGED ? "Engaged" : "Aware";
+  score >= READY ? "High intent" : score >= ENGAGED ? "Engaged" : "Aware";
 
 /** Where the account crossed each line, worked out at the moment of each touch. */
 export function milestonesOf(touches: Touch[]): Milestone[] {
@@ -183,7 +183,7 @@ export function milestonesOf(touches: Touch[]): Milestone[] {
   const sorted = [...touches].sort((a, b) => a.at - b.at);
   if (sorted[0]) out.push({ at: sorted[0].at, label: "First visit" });
   const known = sorted.find((t) => t.kind === "form");
-  if (known) out.push({ at: known.at, label: "Became known" });
+  if (known) out.push({ at: known.at, label: "Identified" });
   let engaged = false;
   let ready = false;
   for (const t of sorted) {
@@ -194,7 +194,7 @@ export function milestonesOf(touches: Touch[]): Milestone[] {
     }
     if (!ready && s >= READY) {
       ready = true;
-      out.push({ at: t.at, label: "Ready to buy" });
+      out.push({ at: t.at, label: "High intent" });
     }
   }
   return out.sort((a, b) => a.at - b.at);

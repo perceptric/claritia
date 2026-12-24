@@ -38,7 +38,7 @@ export const MENUS: MenuDef[] = [
   },
   {
     id: "kind",
-    label: "Kind",
+    label: "Format",
     values: TEMPLATE_KINDS.map((k) => ({ id: k.id, label: k.label })),
   },
   {
@@ -59,7 +59,7 @@ export const MENUS: MenuDef[] = [
   },
   {
     id: "does",
-    label: "What it does next",
+    label: "Capabilities",
     values: DOES.map((d) => ({ id: d.id, label: d.label })),
   },
   {

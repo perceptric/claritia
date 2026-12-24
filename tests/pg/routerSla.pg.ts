@@ -240,7 +240,7 @@ test("the nudge goes once, by Slack app message with a Mark contacted button, el
   assert.equal(sent.length, 1, "no email when Slack took it");
   const post = calls.find((x) => x.url.endsWith("chat.postMessage"))!;
   assert.equal(post.body.channel, "U1");
-  assert.match(String(post.body.text), /left to reach out/);
+  assert.match(String(post.body.text), /remaining to respond/);
   assert.ok(JSON.stringify(post.body.blocks).includes('"action_id":"sla_done"'));
 
   // Acted on since: the nudge says nothing.

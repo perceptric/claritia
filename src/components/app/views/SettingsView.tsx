@@ -80,11 +80,11 @@ function TipsPanel({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
       <CardHead label="Emails" />
       <div className="flex items-center gap-3 px-5 py-4">
         <span className="min-w-0 flex-1 text-[14px] font-medium">
-          Getting-started tips
+          Onboarding emails
         </span>
         <Toggle
           on={on}
-          label="Getting-started tips"
+          label="Onboarding emails"
           disabled={busy}
           onChange={(v) => void flip(v)}
         />

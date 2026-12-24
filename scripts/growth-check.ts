@@ -1,4 +1,4 @@
-// Home, Apps › Move from another tool, Analytics and Ask Tia in a real browser against the whole app
+// Home, Apps › Migrate from another platform, Analytics and Ask Tia in a real browser against the whole app
 // (docs/audienceful-gaps-plan.md G7 to G10): the local stack (scripts/local-stack.mjs) and `next dev`, signed in as one
 // test user. Each page opens, nothing spills at 375 and 1440 wide, Home works in dark, and a question to Tia is
 // answered and kept (without a model key the answer says so).
@@ -99,8 +99,8 @@ try {
   }
 
   const pages: { name: string; path: string; ready: string }[] = [
-    { name: "analytics", path: "/emails/analytics", ready: "People on your lists" },
-    { name: "apps", path: "/apps", ready: "Move from another tool" },
+    { name: "analytics", path: "/emails/analytics", ready: "Contacts" },
+    { name: "apps", path: "/apps", ready: "Migrate from another platform" },
   ];
   for (const p of pages) {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -119,12 +119,12 @@ try {
 
   // Analytics counts what was made above.
   await page.goto(`${base}/emails/analytics`);
-  await page.getByText("Best emails").waitFor({ timeout: 30_000 });
+  await page.getByText("Top emails").waitFor({ timeout: 30_000 });
   check(await page.getByText("Spring sale").first().isVisible(), "Analytics lists the best email");
 
-  // Move from another tool: the three tools, each with Connect.
+  // Migrate from another platform: the three tools, each with Connect.
   await page.goto(`${base}/apps`);
-  await page.getByRole("button", { name: /Move from another tool/ }).click();
+  await page.getByRole("button", { name: /Migrate from another platform/ }).click();
   for (const t of ["Mailchimp", "Kit", "beehiiv"]) check(await page.getByText(t, { exact: true }).first().isVisible(), `Move shows ${t}`);
   check((await page.getByRole("button", { name: "Connect" }).count()) === 3, "each tool has Connect");
   await page.getByRole("button", { name: "Connect" }).nth(1).click();
@@ -135,7 +135,7 @@ try {
   await page.goto(`${base}/forms`);
   const box = page.getByRole("textbox", { name: "Ask Tia" });
   await box.waitFor({ timeout: 30_000 });
-  await box.fill("How did my last email do?");
+  await box.fill("Summarize my last email's performance");
   await box.press("Enter");
   const panel = page.getByRole("complementary", { name: "Ask Tia" });
   await panel.waitFor({ timeout: 10_000 });

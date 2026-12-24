@@ -34,15 +34,15 @@ export class SiteError extends UserError {
 
 export const SHOPIFY_SCOPE = "write_online_store_pages";
 export const MESSAGES = {
-  wpPassword: "WordPress said the password is wrong.",
+  wpPassword: "WordPress rejected the password.",
   wpUser: "WordPress doesn't know that username.",
   wpCantPublish: "That WordPress user can't publish pages. Use an Administrator or Editor.",
-  wpNotWordPress: "That site doesn't answer like WordPress. Check the address.",
-  wpNoAnswer: "WordPress didn't answer. Check the site's address and try again.",
+  wpNotWordPress: "WordPress wasn't detected on this site. Check the URL.",
+  wpNoAnswer: "WordPress didn't respond. Check the site's address and try again.",
   shopScope: `Your Shopify app needs the ${SHOPIFY_SCOPE} permission.`,
-  shopToken: "Shopify said the access token is wrong.",
-  shopClosed: "Shopify says this store is closed or locked.",
-  shopNoAnswer: "Shopify didn't answer. Check the store's address and try again.",
+  shopToken: "Shopify rejected the access token.",
+  shopClosed: "This Shopify store is closed or locked.",
+  shopNoAnswer: "Shopify didn't respond. Check the store's address and try again.",
 } as const;
 
 type Fetch = typeof fetch;
@@ -106,7 +106,7 @@ function wpError(status: number, body: unknown): SiteError {
   if (status === FORBIDDEN) return new SiteError(MESSAGES.wpCantPublish, "cant_publish");
   if (status === NOT_FOUND || !code) return new SiteError(MESSAGES.wpNotWordPress, "not_wordpress");
   const said = text(obj(body).message).slice(0, TITLE_MAX);
-  return new SiteError(said ? `WordPress said: ${said}` : `WordPress answered ${status}.`, "refused");
+  return new SiteError(said ? `WordPress returned: ${said}` : `WordPress answered ${status}.`, "refused");
 }
 
 async function wp(w: WordPress, f: Fetch, path: string, init: RequestInit = {}): Promise<{ status: number; body: unknown }> {

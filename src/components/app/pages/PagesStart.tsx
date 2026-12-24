@@ -29,10 +29,10 @@ function Way({ icon, title, line, onClick }: { icon: React.ReactNode; title: str
 
 export function PagesStart({ action, onWay }: { action: React.ReactNode; onWay: (card: SitesCard) => void }) {
   return (
-    <section aria-label="Make your first page" className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 pt-10 pb-20 text-center">
+    <section aria-label="Create your first page" className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 pt-10 pb-20 text-center">
       <Drawing kind="pages" size={DRAWING} />
-      <h2 className="mt-3 text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Make your first page</h2>
-      <p className="mt-2 max-w-md text-[14px] leading-[1.55] break-words text-body">A page with a sign-up form, live on your own site.</p>
+      <h2 className="mt-3 text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Create your first page</h2>
+      <p className="mt-2 max-w-md text-[14px] leading-[1.55] break-words text-body">Publish a landing page with a sign-up form on your own domain.</p>
       <div className="mt-6 grid w-full max-w-[720px] grid-cols-1 gap-2.5 sm:grid-cols-3">
         <Way icon={<FileText size={ICON} />} title="Claritia domain" line="Default. Hosted and secured by Claritia." onClick={() => onWay("claritia")} />
         <Way icon={<Globe size={ICON} />} title="Custom domain" line="Publish on a domain you own, such as go.acme.com" onClick={() => onWay("domain")} />

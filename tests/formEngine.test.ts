@@ -46,7 +46,7 @@ test("formulas: numbers, order of operations, functions and fields", () => {
   assert.equal(run("round({p} * ({r} / 1200) / (1 - pow(1 + {r} / 1200, -{n})), 2)", { p: 25000, r: 7, n: 60 }), 495.03);
   assert.equal(run("pow(2, 10)"), 1024);
   assert.equal(run("pow({a}, 2)", { a: null }), null);
-  assert.equal(run("pow(2, 5000)"), null, "too big is empty");
+  assert.equal(run("pow(2, 5000)"), null, "too large is empty");
   assert.ok("error" in parseFormula("pow(2)"));
   assert.deepEqual("refs" in parseFormula("{qty} * {price} + {qty}") ? parseFormula("{qty} * {price} + {qty}") : null, { ast: ["+", ["*", "qty", "price"], "qty"], refs: ["qty", "price"] });
 });
@@ -72,11 +72,11 @@ test("formulas: bad input is a plain-words problem, and nothing runs as code", (
 
 test("calc fields: unknown fields, its own answer, loops and text fields are refused", () => {
   const base = (fields: unknown[]) => ({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL, ...fields] }] });
-  assert.match(errorsOf(base([{ id: "c", key: "q.c", type: "calc", label: "Total", calc: { formula: "{gone} * 2" } }])), /uses a field that's gone/);
-  assert.match(errorsOf(base([{ id: "c", key: "q.c", type: "calc", label: "Total", calc: { formula: "{c} + 1" } }])), /can't use its own answer/);
+  assert.match(errorsOf(base([{ id: "c", key: "q.c", type: "calc", label: "Total", calc: { formula: "{gone} * 2" } }])), /uses a deleted field/);
+  assert.match(errorsOf(base([{ id: "c", key: "q.c", type: "calc", label: "Total", calc: { formula: "{c} + 1" } }])), /can't reference itself/);
   assert.match(
     errorsOf(base([{ id: "a", key: "q.a", type: "calc", label: "A", calc: { formula: "{b} + 1" } }, { id: "b", key: "q.b", type: "calc", label: "B", calc: { formula: "{a} + 1" } }])),
-    /loop/,
+    /circular/,
   );
   assert.match(errorsOf(base([{ id: "t", key: "q.t", type: "text", label: "Name" }, { id: "c", key: "q.c", type: "calc", label: "C", calc: { formula: "{t}" } }])), /isn't a number/);
   assert.match(errorsOf(base([{ id: "c", key: "q.c", type: "calc", label: "C", calc: { formula: "1 +" } }])), /C: /);
@@ -92,14 +92,14 @@ test("conditions: each op only on the fields it fits, with the values it needs",
   const with1 = (when: Partial<Cond>) => errorsOf({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL, ...fields] }], rules: [{ id: "r1", when, then: { action: "show", field: "x" } }] });
   assert.equal(with1({ field: "n", op: "gt", value: "5" }), "");
   assert.equal(with1({ field: "n", op: "between", value: "1", value2: "10" }), "");
-  assert.match(with1({ field: "n", op: "between", value: "10", value2: "1" }), /lowest number is above/);
-  assert.match(with1({ field: "n", op: "gt", value: "lots" }), /isn't one/);
-  assert.match(with1({ field: "t", op: "gt", value: "5" }), /doesn't fit its type/);
-  assert.match(with1({ field: "n", op: "contains", value: "5" }), /doesn't fit its type/);
+  assert.match(with1({ field: "n", op: "between", value: "10", value2: "1" }), /minimum is greater than/);
+  assert.match(with1({ field: "n", op: "gt", value: "lots" }), /valid number/);
+  assert.match(with1({ field: "t", op: "gt", value: "5" }), /doesn't match the field type/);
+  assert.match(with1({ field: "n", op: "contains", value: "5" }), /doesn't match the field type/);
   assert.equal(with1({ field: "t", op: "contains", value: "acme" }), "");
-  assert.match(with1({ field: "t", op: "contains", value: "" }), /words to look for/);
+  assert.match(with1({ field: "t", op: "contains", value: "" }), /text to match/);
   assert.equal(with1({ field: "d", op: "before", value: "2027-01-01" }), "");
-  assert.match(with1({ field: "d", op: "after", value: "soon" }), /needs a date/);
+  assert.match(with1({ field: "d", op: "after", value: "soon" }), /requires a date/);
   assert.equal(with1({ field: "d", op: "within_days", value: "30" }), "");
   assert.equal(with1({ field: "c", op: "any_of", values: ["A"] } as Partial<Cond>), "");
   assert.match(with1({ field: "c", op: "none_of", values: [] } as Partial<Cond>), /at least one choice/);
@@ -185,7 +185,7 @@ const kind = f({
   optionsBy: { field: "ind", map: { saas: [{ value: "b2b", label: "B2B" }, { value: "b2c", label: "B2C" }], retail: [{ value: "online", label: "Online" }] } },
 });
 
-test("a list that follows another field: its options, and a pick from the wrong list is refused", () => {
+test("a list that follows another field: its options, and a select from the wrong list is refused", () => {
   const fm = form([industry, kind]);
   const k = fm.steps[0].fields.find((x) => x.id === "kind")!;
   assert.deepEqual(optionsFor(k, { ind: "saas" }).map((o) => o.value), ["b2b", "b2c"]);
@@ -193,8 +193,8 @@ test("a list that follows another field: its options, and a pick from the wrong 
   // Nothing picked above: the list has nothing to show, so it isn't shown or required.
   assert.equal(visibility(fm, {}).shown.has("kind"), false);
   assert.equal(checkAnswers(fm, { e: "ana@acme.com" }).errors.kind, undefined);
-  assert.equal(checkAnswers(fm, { e: "ana@acme.com", ind: "saas" }).errors.kind, "Pick one.");
-  assert.equal(checkAnswers(fm, { e: "ana@acme.com", ind: "retail", kind: "b2b" }).errors.kind, "Pick from the list.");
+  assert.equal(checkAnswers(fm, { e: "ana@acme.com", ind: "saas" }).errors.kind, "Select one.");
+  assert.equal(checkAnswers(fm, { e: "ana@acme.com", ind: "retail", kind: "b2b" }).errors.kind, "Select from the list.");
   const r = send(fm, { ind: "saas", kind: "b2c" });
   assert.ok("args" in r, JSON.stringify(r));
   assert.equal(r.args.p_values["q.kind"], "b2c");
@@ -202,10 +202,10 @@ test("a list that follows another field: its options, and a pick from the wrong 
 
 test("a list that follows another field: the checker refuses a missing parent and answers it doesn't have", () => {
   const steps = (fields: unknown[]) => ({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL, ...fields] }] });
-  assert.match(errorsOf(steps([{ ...kind, optionsBy: { field: "gone", map: kind.optionsBy!.map } }])), /follows a field that's gone/);
+  assert.match(errorsOf(steps([{ ...kind, optionsBy: { field: "gone", map: kind.optionsBy!.map } }])), /depends on a deleted field/);
   assert.match(errorsOf(steps([industry, { ...kind, optionsBy: { field: "ind", map: { other: [{ value: "x", label: "X" }] } } }])), /an answer ind doesn't have/);
-  assert.match(errorsOf(steps([industry, { ...kind, optionsBy: { field: "ind", map: {} } }])), /needs options/);
-  assert.match(errorsOf(steps([industry, { ...kind, optionsBy: { field: "ind", preset: "regions" } }])), /regions follow a country field/);
+  assert.match(errorsOf(steps([industry, { ...kind, optionsBy: { field: "ind", map: {} } }])), /requires options/);
+  assert.match(errorsOf(steps([industry, { ...kind, optionsBy: { field: "ind", preset: "regions" } }])), /regions require a country field/);
 });
 
 test("regions follow the country: the right list, a wrong region refused, and no list means no field", () => {
@@ -216,7 +216,7 @@ test("regions follow the country: the right list, a wrong region refused, and no
   assert.ok("args" in r);
   assert.equal(r.args.p_contact?.region, "Texas");
   const bad = send(fm, { co: "US", rg: "Bavaria" });
-  assert.deepEqual("errors" in bad && bad.errors, { rg: "Pick from the list." });
+  assert.deepEqual("errors" in bad && bad.errors, { rg: "Select from the list." });
   // A country with no list: the region field doesn't show, so a required one can't block the fill.
   assert.ok("args" in send(fm, { co: "PE" }));
   // The browser before the list arrives sees no region field; the form script waits for the list before Next.
@@ -289,7 +289,7 @@ function rng(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
-test("10,000 random forms and answers: a fill the browser lets through, the server takes", () => {
+test("10,000 random forms and answers: a submission the browser lets through, the server takes", () => {
   const rand = rng(20261027);
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
   const opts = (n: number) => Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `O${i}`, ...(rand() < 0.5 ? { score: Math.round(rand() * 20) } : {}) }));
@@ -367,7 +367,7 @@ test("10,000 random forms and answers: a fill the browser lets through, the serv
     const browser = checkAnswers(fm, answers, ctx).values;
     assert.deepEqual(r.args.p_values, browser, `run ${run}`);
   }
-  assert.ok(sent > 1000, `only ${sent} fills got through the browser`);
+  assert.ok(sent > 1000, `only ${sent} submissions got through the browser`);
 });
 
 // Edits ------------------------------------------------------------------------------------------------------------

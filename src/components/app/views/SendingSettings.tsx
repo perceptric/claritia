@@ -52,7 +52,7 @@ const MESSAGE: Record<string, [string, Tone]> = {
   unknown: ["Unknown", "amber"],
 };
 /** A send's state in plain words: the email service's raw answer isn't for people. */
-const SEND_NOTE: Record<string, string> = { failed: "Not sent", unknown: "May have gone out" };
+const SEND_NOTE: Record<string, string> = { failed: "Not sent", unknown: "Possibly sent" };
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${String(h).padStart(2, "0")}:00` }));
 
 export function SendingSettings({ sb, session, ws, role, onBilling }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void }) {
@@ -166,9 +166,9 @@ function SenderForm({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | "w
         </Field>
         <Field label="Quiet hours">
           <div className="flex items-center gap-2">
-            <Select value={v.quiet_start} options={HOURS} onChange={(h) => setV({ ...v, quiet_start: h })} ariaLabel="Quiet from" className="w-28" disabled={!owner} />
+            <Select value={v.quiet_start} options={HOURS} onChange={(h) => setV({ ...v, quiet_start: h })} ariaLabel="Quiet hours start" className="w-28" disabled={!owner} />
             <span className="text-[13px] text-muted">to</span>
-            <Select value={v.quiet_end} options={HOURS} onChange={(h) => setV({ ...v, quiet_end: h })} ariaLabel="Quiet until" className="w-28" disabled={!owner} />
+            <Select value={v.quiet_end} options={HOURS} onChange={(h) => setV({ ...v, quiet_end: h })} ariaLabel="Quiet hours end" className="w-28" disabled={!owner} />
           </div>
         </Field>
         <Field label="Default time zone">
@@ -227,8 +227,8 @@ function LinkTracking({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | 
               <Input value={medium} onChange={(e) => setMedium(e.target.value)} placeholder="email" maxLength={80} disabled={!owner} />
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <FieldName>Which links</FieldName>
-              <div className="flex flex-wrap">{owner ? <Segmented value={scope} options={UTM_SCOPES} onChange={setScope} label="Which links" /> : <span className="text-[13px]">{UTM_SCOPES.find((o) => o.value === scope)?.label}</span>}</div>
+              <FieldName>Links to tag</FieldName>
+              <div className="flex flex-wrap">{owner ? <Segmented value={scope} options={UTM_SCOPES} onChange={setScope} label="Links to tag" /> : <span className="text-[13px]">{UTM_SCOPES.find((o) => o.value === scope)?.label}</span>}</div>
             </div>
           </div>
         ) : null}
@@ -294,7 +294,7 @@ function Topics({ sb, ws, owner, onError }: Pick<ViewProps, "sb" | "ws"> & { own
               {owner ? (
                 <span className="ml-auto flex items-center gap-1">
                   <Button variant="plain" size="sm" onClick={() => save(t, null, !t.default_on)}>
-                    {t.default_on ? "Make opt-in" : "Make on by default"}
+                    {t.default_on ? "Set as opt-in" : "Set as on by default"}
                   </Button>
                   <Button
                     variant="plain"
@@ -379,7 +379,7 @@ function Recent({ sb, session, ws, canTest }: Pick<ViewProps, "sb" | "session" |
                 <Th>To</Th>
                 <Th>Subject</Th>
                 <Th className="w-56">State</Th>
-                <Th className="w-28">When</Th>
+                <Th className="w-28">Date</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

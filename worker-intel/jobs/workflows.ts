@@ -93,12 +93,12 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       if (!f.submission) return { status: "skipped", result: { why: "not from a form" } };
       if (!d.mail?.mailer) return { status: "failed", result: { error: "Email isn't set up on the worker" } };
       const info = await mailInfo(rpc, f.submission);
-      if (!info) return { status: "skipped", result: { why: "the answer is gone" } };
+      if (!info) return { status: "skipped", result: { why: "the answer no longer exists" } };
       const m = formMail(rpc, d.mail, info);
       if (step.kind === "reply") {
         if (!info.contact?.email) return { status: "skipped", result: { why: "no email" } };
         if (info.sending.paused) return { status: "skipped", result: { why: "sending is paused" } };
-        if (!replyGoes({ ...step, on: true }, info.contact.email, info.contact.email_class)) return { status: "skipped", result: { why: step.workOnly ? "not a work email" : "not an address it can go to" } };
+        if (!replyGoes({ ...step, on: true }, info.contact.email, info.contact.email_class)) return { status: "skipped", result: { why: step.workOnly ? "not a work email" : "not a valid address" } };
       }
       const went = step.kind === "team" ? await m.team(step, step.id) : await m.reply(step, step.id);
       if (went === "later") return { status: "failed", later: true, result: { error: "The email provider said not now" } };
@@ -163,7 +163,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       } catch (e) {
         // Refused, signed out or rate limited: it didn't go, and a retry by hand can send it.
         if (isRefusal(e) || e instanceof AuthError || e instanceof RateLimited) return { status: "failed", result: { error: String((e as Error).message).slice(0, 200) } };
-        return { status: "unknown", result: { why: "no answer from the channel" } };
+        return { status: "unknown", result: { why: "no response from the channel" } };
       }
     }
     case "route": {
@@ -179,14 +179,14 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       if (!who) return { status: "skipped", result: { why: "no rep" } };
       const t = await call<{ sealed: string | null; email: string | null }>(rpc, "workflow_slack", { p_run: run.id, p_user: who });
       const token = tokenOf(t.sealed);
-      if (!token || !t.email) return { status: "skipped", result: { why: token ? "not a teammate" : "Slack isn't connected" } };
+      if (!token || !t.email) return { status: "skipped", result: { why: token ? "not a team member" : "Slack isn't connected" } };
       const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
       const text = `${step.text}\n${name}${f.company?.name ? ` at ${String(f.company.name)}` : ""}`;
       try {
         const r = await (d.slack ?? slackDm)(token, t.email, text, [], d.fetcher);
         return r.status === "done" ? { status: "done" } : { status: "failed", result: { error: r.error.slice(0, 200) } };
       } catch {
-        return { status: "unknown", result: { why: "no answer from Slack" } };
+        return { status: "unknown", result: { why: "no response from Slack" } };
       }
     }
     case "webhook": {
@@ -238,7 +238,7 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
 
   let f = await call<Facts | null>(rpc, "workflow_facts", { p_run: run.id });
   if (!f) {
-    await done(null, "done", null, null, null, null, "exited", "contact gone");
+    await done(null, "done", null, null, null, null, "exited", "contact deleted");
     return "exited";
   }
   if (f.contact.deleted) {

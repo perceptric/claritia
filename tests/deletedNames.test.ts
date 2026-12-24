@@ -6,6 +6,6 @@ import { triggerWords } from "../src/lib/workflows/explain.ts";
 const n = { forms: { f: "Contact us" } };
 
 test("form triggers with only deleted forms say so", () => {
-  assert.equal(triggerWords({ kind: "form", forms: ["gone"] } as never, n), "When a deleted form is sent");
-  assert.equal(triggerWords({ kind: "form", forms: ["f", "gone"] } as never, n), "When Contact us is sent");
+  assert.equal(triggerWords({ kind: "form", forms: ["gone"] } as never, n), "When a deleted form is submitted");
+  assert.equal(triggerWords({ kind: "form", forms: ["f", "gone"] } as never, n), "When Contact us is submitted");
 });

@@ -113,7 +113,7 @@ export function ChatsBar({
             </ul>
           </>
         ) : loaded ? (
-          <p className="px-2 pt-4 text-[12px] text-faint">{words ? "No chats match" : "No chats yet"}</p>
+          <p className="px-2 pt-4 text-[12px] text-faint">{words ? "No matching chats" : "No chats yet"}</p>
         ) : null}
       </nav>
     </aside>

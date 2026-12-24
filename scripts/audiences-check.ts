@@ -152,8 +152,8 @@ try {
   const customers = (await q(`insert into lists (workspace_id, name) values ($1, 'Customers') returning id`, [ws]))[0].id as string;
 
   // No people yet, one empty list: the start screen, with no toolbar.
-  await everyView("start", "Add your first people");
-  check((await page.getByText("Import a file").count()) > 0 && (await page.getByText("Connect a form").count()) > 0 && (await page.getByText("Connect an app").count()) > 0 && (await page.getByText("Add by hand").count()) > 0, "the start screen shows its four cards");
+  await everyView("start", "Add your first contacts");
+  check((await page.getByText("Import a file").count()) > 0 && (await page.getByText("Connect a form").count()) > 0 && (await page.getByText("Connect an app").count()) > 0 && (await page.getByText("Add manually").count()) > 0, "the start screen shows its four cards");
   check((await page.locator("main input[type=search], main input[placeholder^='Search']").count()) === 0, "the start screen has no search box");
 
   // People with emails, opens and a form.
@@ -194,7 +194,7 @@ try {
   await q(`insert into ad_audiences (workspace_id, list_id, source_id, platform, account_id, status, sent, synced_at) values ($1, $2, $3, 'meta_ads', '123', 'ready', 2, now())`, [ws, customers, source]);
 
   // The table: Everyone, the folder's line with its list, Static and Live, and the ready-made views.
-  await everyView("table", "Ready-made", async () => {
+  await everyView("table", "Prebuilt", async () => {
     check((await page.locator("[data-audience='Everyone']").count()) === 1, "Everyone is the first row");
     check((await page.getByText("Clients").count()) > 0, "the folder's line shows");
     check((await page.getByText("Static").count()) > 0 && (await page.getByText("Live").count()) > 0, "Static and Live show");
@@ -218,7 +218,7 @@ try {
     "list",
     "person0@acme.io",
     async () => {
-      check((await page.getByRole("button", { name: "Add people" }).count()) === 1, "a list has one Add people");
+      check((await page.getByRole("button", { name: "Add contacts" }).count()) === 1, "a list has one Add people");
       check((await page.getByRole("button", { name: "Export CSV" }).count()) === 1, "a list has Export CSV");
       check((await page.getByText("person4@acme.io").count()) === 0, "a list shows only its people");
     },
@@ -228,7 +228,7 @@ try {
     "segment",
     "person0@acme.io",
     async () => {
-      check((await page.getByRole("button", { name: "Change with Tia" }).count()) === 1, "a segment has Change with Tia");
+      check((await page.getByRole("button", { name: "Edit with Tia" }).count()) === 1, "a segment has Change with Tia");
       check((await page.getByText("vip").count()) > 0, "a segment shows its rule in words");
     },
     `audiences/segment/${segment}`,
@@ -238,9 +238,9 @@ try {
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
 
   // A click in the table opens the list; its Ads audiences tab shows the Meta account.
-  await open("Ready-made");
+  await open("Prebuilt");
   await page.locator("[data-audience='Customers'] a").first().click();
-  await page.getByRole("button", { name: "Add people" }).waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByRole("button", { name: "Add contacts" }).waitFor({ timeout: PAGE_WAIT_MS });
   check(page.url().includes(`/audiences/list/${customers}`), "a click on a row opens its page");
   check((await page.getByRole("button", { name: "Clients" }).count()) === 1, "the path names the folder");
   await page.getByRole("tab", { name: /Ads audiences/ }).click();

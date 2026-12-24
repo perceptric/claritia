@@ -26,7 +26,7 @@ async function socialCap(db: SupabaseClient, ws: string): Promise<number | null>
   const cap = (data as { socials_cap?: unknown } | null)?.socials_cap;
   return !error && typeof cap === "number" ? cap : null;
 }
-const capLine = (cap: number) => `Your plan connects up to ${cap} social accounts. Pick a bigger plan in Settings › Billing.`;
+const capLine = (cap: number) => `Your plan connects up to ${cap} social accounts. Select a bigger plan in Settings › Billing.`;
 /** Capybaroar's ids: letters, digits, dashes and underscores. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const safe = (v: unknown): v is string => typeof v === "string" && SAFE_ID.test(v);
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   try {
     const pick = q.get("pick");
     if (pick) {
-      if (!safe(pick)) return bad("That pick has ended. Connect again.");
+      if (!safe(pick)) return bad("This session has expired. Connect again.");
       return Response.json(await partnerCall<{ network: string; options: PickOption[] }>(`/connect/pick/${pick}`), { headers: NO_STORE });
     }
     return Response.json(await socialView(g.db, g.ws), { headers: NO_STORE });
@@ -53,13 +53,13 @@ export async function POST(request: Request) {
   if ("denied" in g) return g.denied;
   try {
     if (b.action === "connect") {
-      if (!safe(b.network)) return bad("Pick a network.");
+      if (!safe(b.network)) return bad("Select a network.");
       const cap = await socialCap(g.db, g.ws);
       if (cap !== null && (await socialView(g.db, g.ws)).channels.length >= cap) return bad(capLine(cap), PAYMENT_REQUIRED);
       let brand = await brandOf(g.db, g.ws);
       if (!brand) {
         // The first connect makes the brand and saves its key, which only an owner may do (source_connect).
-        if (g.role !== "owner") return bad("Ask an owner of this workspace to connect the first account.", FORBIDDEN);
+        if (g.role !== "owner") return bad("Ask a workspace owner to connect the first account.", FORBIDDEN);
         const { data } = await g.db.from("workspaces").select("name").eq("id", g.ws).maybeSingle();
         brand = await ensureBrand(g.db, { ws: g.ws, wsName: (data as { name?: string } | null)?.name ?? "", user: g.auth.user.id, save: (creds) => connectSource(g.db, { ws: g.ws, user: g.auth.user.id, kind: "capybaroar", creds }) });
       }
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     }
     if (b.action === "pick") {
       const ids = Array.isArray(b.ids) ? b.ids.filter(safe).slice(0, MAX_IDS) : [];
-      if (!safe(b.token) || !ids.length) return bad("Pick at least one account.");
+      if (!safe(b.token) || !ids.length) return bad("Select at least one account.");
       const cap = await socialCap(g.db, g.ws);
       if (cap !== null && (await socialView(g.db, g.ws)).channels.length + ids.length > cap) return bad(capLine(cap), PAYMENT_REQUIRED);
       return Response.json(await partnerCall(`/connect/pick/${b.token}`, { method: "POST", body: { ids } }));

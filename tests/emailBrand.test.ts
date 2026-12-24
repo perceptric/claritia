@@ -43,7 +43,7 @@ test("the brand: the kit the workspace set, else the oldest with a look, else th
   assert.equal(brandOf(kits, NEW)?.id, NEW, "a newer kit set as the brand wins over an older one");
   assert.equal(brandOf(kits, null)?.id, OLD);
   assert.equal(brandOf(kits, "gone")?.id, OLD, "a deleted brand falls back");
-  assert.equal(brandOf([kits[2]!, kits[1]!], null)?.id, NEW, "a kit with no look isn't picked over one with a look");
+  assert.equal(brandOf([kits[2]!, kits[1]!], null)?.id, NEW, "a kit with no look isn't selected over one with a look");
   assert.equal(brandOf([], NEW), undefined);
 });
 

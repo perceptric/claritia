@@ -78,7 +78,7 @@ export function Overview(props: CampaignProps) {
               <MergeField value={props.subject} onChange={(subject) => edit({ subject })} what="Subject" />
               <AbTest sb={sb} ws={ws.id} emailId={row.id} ab={ab} onChange={changeAb} ready={preview.data?.ready ?? null} startAt={startAt} />
             </Row>
-            <Row title="Preview text" note="Shown after the subject">
+            <Row title="Preview text" note="Displayed after the subject line">
               <MergeField value={props.preheader} onChange={(preheader) => edit({ preheader })} what="Preview text" counter />
             </Row>
             <FromRow from={from} sender={sender} saveSetup={saveSetup} onSettings={() => navigate("emails", "domains")} />
@@ -121,7 +121,7 @@ function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSe
   const hours = setup.hours ?? DEFAULT_HOURS;
   const options: { value: When; label: string; disabled?: boolean }[] = [
     { value: "now", label: "Send now" },
-    { value: "later", label: "At a set time" },
+    { value: "later", label: "Scheduled" },
     { value: "smart", label: "Intelligent Send", disabled: abOn },
     { value: "gradual", label: "Gradual Send", disabled: abOn },
   ];
@@ -160,7 +160,7 @@ function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSe
   return (
     <Row title="Schedule">
       <div className="-m-px max-w-full overflow-x-auto p-px">
-        <Segmented<When> value={when} options={options} onChange={(w) => saveSetup(pick[w]())} label="When" size="sm" />
+        <Segmented<When> value={when} options={options} onChange={(w) => saveSetup(pick[w]())} label="Send time" size="sm" />
       </div>
       {BODY[when]}
     </Row>
@@ -179,7 +179,7 @@ function Recipients(props: CampaignProps & { onEdit: () => void }) {
   const keep = (groups ?? []).filter((g) => !g.exclude);
   const leave = (groups ?? []).filter((g) => g.exclude);
   return (
-    <Row title="Recipients" note="Who matches when it sends">
+    <Row title="Recipients" note="Matched at send time">
       {groups ? (
         <>
           {keep.map((g, i) => (
@@ -188,7 +188,7 @@ function Recipients(props: CampaignProps & { onEdit: () => void }) {
               <GroupLines group={g} />
             </div>
           ))}
-          {leave.length ? <Word>Leave out</Word> : null}
+          {leave.length ? <Word>Exclude</Word> : null}
           {leave.map((g, i) => (
             <GroupLines key={`l${i}`} group={g} />
           ))}
@@ -202,19 +202,19 @@ function Recipients(props: CampaignProps & { onEdit: () => void }) {
         </Button>
         {setup.rule ? (
           <Button variant="plain" onClick={() => saveSetup({ rule: null })}>
-            Use everyone
+            Use all contacts
           </Button>
         ) : null}
         <span className="flex-1" />
         {p ? (
           <span className="text-[13px] text-muted tabular-nums">
-            <b className="font-semibold text-ink">{n(p.ready)}</b> {p.ready === 1 ? "person" : "people"} right now
+            <b className="font-semibold text-ink">{n(p.ready)}</b> {p.ready === 1 ? "contact" : "contacts"} currently
           </span>
         ) : null}
-        {!p && !preview.error ? <span className="text-[13px] text-muted">Counting…</span> : null}
+        {!p && !preview.error ? <span className="text-[13px] text-muted">Calculating…</span> : null}
       </div>
-      {left.length ? <span className="text-[13px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
-      {over && p ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
+      {left.length ? <span className="text-[13px] break-words text-muted">Excluded: {left.join(", ")}</span> : null}
+      {over && p ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} deferred to next month</span> : null}
       <ErrorNote message={preview.error} onRetry={preview.reload} />
     </Row>
   );
@@ -310,7 +310,7 @@ function FromRow({ from, sender, saveSetup, onSettings }: { from: From; sender: 
                 value={from.domain}
                 placeholder={sender ? "Domain" : "Loading"}
                 onChange={(d) => saveSetup({ from_domain: d })}
-                options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} left today` : undefined }))}
+                options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} remaining today` : undefined }))}
                 className="h-9 min-w-0 flex-1 basis-[140px] rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
               />
             </div>
@@ -331,7 +331,7 @@ function FromRow({ from, sender, saveSetup, onSettings }: { from: From; sender: 
 
 const REPLY: { value: "same" | "other"; label: string }[] = [
   { value: "same", label: "Same as from" },
-  { value: "other", label: "Another address" },
+  { value: "other", label: "Add address" },
 ];
 
 function ReplyRow({ from, saveSetup }: { from: From; saveSetup: (p: Setup) => void }) {
@@ -369,7 +369,7 @@ function Delivery({ sb, ws, setup, saveSetup }: CampaignProps) {
   const topics = useQuery(`topics:${ws.id}`, async () => (must(await sb.from("topics").select("id, name").eq("workspace_id", ws.id).order("name")) ?? []) as { id: string; name: string }[]);
   return (
     <Row title="Delivery">
-      <ToggleRow title="Important email" note="Goes to people who turned off marketing, for billing or account news" on={setup.important === true} onChange={(important) => saveSetup({ important })} />
+      <ToggleRow title="Service email" note="Also sent to contacts who opted out of marketing. Use for billing or account notices only" on={setup.important === true} onChange={(important) => saveSetup({ important })} />
       <ToggleRow title="Skip sending limits" on={setup.skip_limits === true} onChange={(skip_limits) => saveSetup({ skip_limits })} />
       {setup.important ? null : (
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -423,12 +423,12 @@ function CopyTeam({ sb, ws, setup, saveSetup }: CampaignProps) {
   const all = people.data?.list ?? [];
   const rest = all.filter((p) => !cc.includes(p.id));
   return (
-    <Row title="Copy your team">
+    <Row title="Copy team members">
       {cc.length ? (
         <div className="flex min-w-0 flex-wrap gap-1.5">
           {cc.map((id) => {
             const p = people.data?.byId.get(id);
-            const name = p?.name ?? "Former teammate";
+            const name = p?.name ?? "Former team member";
             return (
               <span key={id} title={p?.email} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-card py-1 pr-1 pl-1 text-[13px] font-medium text-ink shadow-chip">
                 <PersonAvatar person={p} label={name} size={20} />
@@ -444,9 +444,9 @@ function CopyTeam({ sb, ws, setup, saveSetup }: CampaignProps) {
       {rest.length ? (
         <div className="flex flex-wrap">
           <Select<string>
-            ariaLabel="Add a teammate"
+            ariaLabel="Add team member"
             value=""
-            placeholder="Add a teammate"
+            placeholder="Add team member"
             plainPlaceholder
             down
             disabled={cc.length >= CC_MAX}
@@ -483,7 +483,7 @@ function ReadyCard({ checks, problem, subject, preheader, fromName, onDesign }: 
         <ul className="mt-2 flex flex-col">
           {checks.map((c) => (
             <li key={c.key} className="flex items-start gap-2 py-1.5">
-              <span className={`mt-0.5 shrink-0 ${c.ok ? "text-sage" : "text-faint"}`} aria-label={c.ok ? "Done" : "Not yet"}>
+              <span className={`mt-0.5 shrink-0 ${c.ok ? "text-sage" : "text-faint"}`} aria-label={c.ok ? "Done" : "Incomplete"}>
                 {c.ok ? <Check size={ICON} /> : <Clock size={ICON} />}
               </span>
               <div className="min-w-0">

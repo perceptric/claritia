@@ -43,7 +43,7 @@ test("a made-up address is dropped; one the person typed is kept; unknown kinds 
   assert.ok("body" in made && made.body.trigger.kind === "list");
   const typed = bodyFromTool({ name: "x", trigger: { kind: "list" }, steps: [email({ link_kind: "url", url: "https://juniper.yoga/retreat" })] }, ctx, "link to https://juniper.yoga/retreat please");
   assert.ok("body" in typed && typed.body.steps[0]!.kind === "email" && typed.body.steps[0]!.email.cta_url === "https://juniper.yoga/retreat");
-  assert.match((bodyFromTool({ name: "x", trigger: { kind: "score" }, steps: [email()] }, ctx, "") as { error: string }).error, /what starts it/);
+  assert.match((bodyFromTool({ name: "x", trigger: { kind: "score" }, steps: [email()] }, ctx, "") as { error: string }).error, /Specify a trigger/);
   assert.match((bodyFromTool({ name: "x", trigger: { kind: "form" }, steps: [{ type: "email", subject: "Hi" }, { type: "wait", days: 1 }] }, ctx, "") as { error: string }).error, /couldn't write an email/);
 });
 

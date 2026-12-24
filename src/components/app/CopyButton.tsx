@@ -37,7 +37,7 @@ export function CopyButton({ text, get, label = "Copy link", size = 14, onError 
           if (t && (await copyText(t))) {
             setDone(true);
             setTimeout(() => setDone(false), 1400);
-          } else if (t) fail("Couldn't copy. Select it and copy it yourself.");
+          } else if (t) fail("Copy failed. Select the text and copy it manually.");
         } catch (err) {
           fail(errorText(err));
         } finally {

@@ -158,7 +158,7 @@ const fields: FilterField<Row>[] = [
   { key: "n", label: "Count", type: "number", get: (r) => r.n },
   { key: "at", label: "Seen", type: "date", get: (r) => r.at },
   { key: "ok", label: "Known", type: "bool", get: (r) => r.ok },
-  { key: "kind", label: "Kind", type: "enum", options: [{ value: "a", label: "Alpha" }], get: (r) => r.kind },
+  { key: "kind", label: "Type", type: "enum", options: [{ value: "a", label: "Alpha" }], get: (r) => r.kind },
 ];
 
 test("filters: every condition", () => {
@@ -186,7 +186,7 @@ test("filters: every condition", () => {
 });
 
 test("filters: tags read as words, and saved filters are checked", () => {
-  assert.equal(describe({ field: "kind", op: "is", values: ["a"] }, fields[5] as never), "Kind is Alpha");
+  assert.equal(describe({ field: "kind", op: "is", values: ["a"] }, fields[5] as never), "Type is Alpha");
   assert.equal(describe({ field: "at", op: "before", values: ["30"] }, fields[3] as never), "Seen more than 30 days ago");
   assert.equal(describe({ field: "ok", op: "is", values: ["true"] }, fields[4] as never), "Known: Yes");
   assert.deepEqual(

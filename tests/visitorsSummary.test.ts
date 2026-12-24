@@ -13,7 +13,7 @@ test("visits are counted by day, today last, with quiet days at 0 and older ones
   assert.deepEqual(days.map((d) => [d.key, d.n]), [["2026-12-20", 0], ["2026-12-21", 1], ["2026-12-22", 0], ["2026-12-23", 2]]);
 });
 
-test("the top values come biggest first, blanks are left out, and the picked one always stays", () => {
+test("the top values come biggest first, blanks are left out, and the selected one always stays", () => {
   const v = ["US", "US", "VN", "", "EG", "FR", "FR", "FR"];
   assert.deepEqual(topCounts(v, "", 2), [{ key: "FR", n: 3 }, { key: "US", n: 2 }]);
   assert.deepEqual(topCounts(v, "VN", 2), [{ key: "FR", n: 3 }, { key: "VN", n: 1 }]);

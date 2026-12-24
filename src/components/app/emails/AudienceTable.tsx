@@ -46,7 +46,7 @@ export const OPTIONAL: { key: BuiltIn; label: string }[] = [
   { key: "tags", label: "Tags" },
   { key: "source", label: "Source" },
   { key: "added", label: "Added" },
-  { key: "check", label: "Email check" },
+  { key: "check", label: "Email validity" },
   { key: "lists", label: "Lists" },
   { key: "phone", label: "Phone" },
   { key: "title", label: "Title" },
@@ -193,8 +193,8 @@ const COUNTRY = /^[A-Z]{2}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 /** What adding someone by hand says: held for an owner, added, or already here. */
 function addedWord(r: { added: number; held: number }): string {
-  if (r.held) return "Waiting for an owner to add them";
-  return r.added ? "Person added" : "Already here";
+  if (r.held) return "Awaiting owner approval";
+  return r.added ? "Contact added" : "Already in this list";
 }
 
 /** A cell that turns into a box on click. Saving an unchanged value does nothing. */
@@ -279,7 +279,7 @@ export type PersonRow = {
 /** The sheet's title: the person's name or email, or Add a person (to the list shown). */
 function sheetTitle(person: PersonRow | null, list: { name: string } | null): string {
   if (person) return [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email;
-  return list ? `Add a person to ${list.name}` : "Add a person";
+  return list ? `Add a contact to ${list.name}` : "Add contact";
 }
 
 /**
@@ -320,9 +320,9 @@ export function PersonSheet({
     setError("");
     const country = f.country.trim().toUpperCase();
     if (country && !COUNTRY.test(country))
-      return setError("Use a two-letter country code, like US.");
+      return setError("Enter a two-letter country code, such as US.");
     if (!person && !EMAIL.test(f.email.trim()))
-      return setError("Add a valid email.");
+      return setError("Enter a valid email address.");
     setBusy(true);
     try {
       if (person) {
@@ -395,7 +395,7 @@ export function PersonSheet({
       footer={
         <>
           <Button onClick={() => void go()} busy={busy}>
-            {person ? "Save" : "Add person"}
+            {person ? "Save" : "Add contact"}
           </Button>
         </>
       }
@@ -426,7 +426,7 @@ export function PersonSheet({
         </div>
         {person ? null : (
           <Checkbox on={consent} onChange={setConsent}>
-            They agreed to get email from us
+            This contact consented to receive email
           </Checkbox>
         )}
         <ErrorNote message={error} />

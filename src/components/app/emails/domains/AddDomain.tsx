@@ -47,7 +47,7 @@ function Gone({ onClose }: { onClose: () => void }) {
         <Loading />
       </Wizard>
     );
-  return <Wizard routed name={NAME} title="This domain is gone" onClose={onClose} footer={<Button onClick={onClose}>Back to Domains</Button>} />;
+  return <Wizard routed name={NAME} title="This domain no longer exists" onClose={onClose} footer={<Button onClick={onClose}>Back to Domains</Button>} />;
 }
 
 /** Step 1: the domain. */
@@ -153,8 +153,8 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
         step={3}
         of={STEPS}
         stage={<MailPicture name={ws.name} from={`hello@${d.domain}`} state={ready ? "ready" : "waiting"} />}
-        title={ready ? `${d.domain} is ready` : checking ? "Checking your records" : "Waiting for DNS"}
-        sub={ready ? undefined : checking ? "This takes a few seconds." : `${missingLine(d)} DNS changes can take a few hours. We keep checking.`}
+        title={ready ? `${d.domain} is ready` : checking ? "Verifying your records" : "Waiting for DNS"}
+        sub={ready ? undefined : checking ? "This may take a few seconds." : `${missingLine(d)} DNS changes can take a few hours. Verification continues automatically.`}
         onBack={ready ? undefined : () => setChecked(false)}
         onClose={leave}
         footer={
@@ -197,7 +197,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
       footer={
         <>
           <Button disabled={!records.length} onClick={() => void check()} icon={<ArrowRight size={14} />}>
-            I added them
+            Records added
           </Button>
           <Button variant="ghost" onClick={leave}>
             Finish later

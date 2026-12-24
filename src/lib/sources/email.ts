@@ -17,7 +17,7 @@ const endpoints = new Map<string, string>();
 export async function mcBase(ctx: Ctx) {
   if (ctx.creds.type === "key") {
     const dc = ctx.secret("api_key").split("-").pop() ?? "";
-    if (!/^[a-z]{2}\d{1,3}$/.test(dc)) throw new UserError("That doesn't look like a Mailchimp API key (it ends in -us21 or similar).");
+    if (!/^[a-z]{2}\d{1,3}$/.test(dc)) throw new UserError("Enter a valid Mailchimp API key. It ends in -us21 or similar.");
     return `https://${dc}.api.mailchimp.com/3.0`;
   }
   // A Composio connection found its data center at connect.
@@ -269,8 +269,8 @@ export const mailerlite: Connector = {
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const e164 = (v: unknown) => (typeof v === "string" && /^\+[1-9]\d{7,14}$/.test(v.replace(/[\s().-]/g, "")) ? v.replace(/[\s().-]/g, "") : undefined);
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")) as Partial<T>;
-const NO_CONSENT = "Not added: no email consent on this fill.";
-const NO_LIST = "Pick a list in the form's Sync tab.";
+const NO_CONSENT = "Not added: no email consent on this submission.";
+const NO_LIST = "Select a list in the form's Sync tab.";
 
 /** One result per change; sign-in and rate limits go up so the delivery stops or waits, anything else is this fill's error. */
 async function eachChange(changes: PushChange[], o: PushOptions | undefined, one: (c: PushChange, email: string, list: string) => Promise<PushResult>): Promise<PushResult[]> {
@@ -278,7 +278,7 @@ async function eachChange(changes: PushChange[], o: PushOptions | undefined, one
   for (const c of changes) {
     const email = text(c.values.email)?.toLowerCase();
     if (!email) {
-      out.push({ localId: c.localId, error: "This fill has no email." });
+      out.push({ localId: c.localId, error: "This submission has no email." });
       continue;
     }
     if (!o?.list) {
@@ -340,7 +340,7 @@ Object.assign(klaviyo, {
       const attributes = clean({ email, first_name: text(c.values.first_name), last_name: text(c.values.last_name), phone_number: e164(c.values.phone_number), organization: text(c.values.organization), title: text(c.values.title) });
       const made = await ctx.api<{ data?: { id?: string } }>("https://a.klaviyo.com/api/profile-import", json({ data: { type: "profile", attributes } }));
       const id = made?.data?.id;
-      if (!id) return { localId: c.localId, error: "Klaviyo didn't take this person." };
+      if (!id) return { localId: c.localId, error: "Klaviyo rejected this contact." };
       if (o?.marketing)
         await ctx.api("https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs", json({ data: { type: "profile-subscription-bulk-create-job", attributes: { profiles: { data: [{ type: "profile", attributes: { email, subscriptions: { email: { marketing: { consent: "SUBSCRIBED" } } } } }] } }, relationships: { list: { data: { type: "list", id: list } } } } }));
       else await ctx.api(`https://a.klaviyo.com/api/lists/${list}/relationships/profiles`, json({ data: [{ type: "profile", id }] }));
@@ -371,7 +371,7 @@ Object.assign(activecampaign, {
       if (!o?.marketing) return { localId: c.localId, skipped: NO_CONSENT };
       const synced = await post<{ contact?: { id?: string } }>("/contact/sync", { contact: clean({ email, firstName: text(c.values.firstName), lastName: text(c.values.lastName), phone: text(c.values.phone) }) });
       const id = synced?.contact?.id;
-      if (!id) return { localId: c.localId, error: "ActiveCampaign didn't take this person." };
+      if (!id) return { localId: c.localId, error: "ActiveCampaign rejected this contact." };
       await post("/contactLists", { contactList: { list, contact: id, status: 1 } });
       for (const t of tagsOf(o)) await post("/contactTags", { contactTag: { contact: id, tag: await tagId(t) } });
       return { localId: c.localId, externalId: String(id) };
@@ -421,7 +421,7 @@ Object.assign(kit, {
       for (const t of tagsOf(o)) tagIds.push(await tagId(t));
       const d = await ctx.api<{ subscription?: { subscriber?: { id?: number } } }>(`https://api.convertkit.com/v3/forms/${encodeURIComponent(list)}/subscribe`, { auth: false, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(clean({ api_secret: ctx.secret("api_key"), email, first_name: text(c.values.first_name), ...(tagIds.length ? { tags: tagIds } : {}) })) });
       const id = d?.subscription?.subscriber?.id;
-      return id ? { localId: c.localId, externalId: String(id) } : { localId: c.localId, error: "Kit didn't take this person." };
+      return id ? { localId: c.localId, externalId: String(id) } : { localId: c.localId, error: "Kit rejected this contact." };
     });
   },
 });
@@ -438,7 +438,7 @@ Object.assign(mailerlite, {
       const fields = clean({ name: text(c.values.name), last_name: text(c.values.last_name), company: text(c.values.company), country: text(c.values.country), phone: text(c.values.phone) });
       const d = await ctx.api<{ data?: { id?: string } }>("https://connect.mailerlite.com/api/subscribers", { method: "POST", body: JSON.stringify({ email, groups: [list], ...(Object.keys(fields).length ? { fields } : {}) }) });
       const id = d?.data?.id;
-      return id ? { localId: c.localId, externalId: String(id) } : { localId: c.localId, error: "MailerLite didn't take this person." };
+      return id ? { localId: c.localId, externalId: String(id) } : { localId: c.localId, error: "MailerLite rejected this contact." };
     });
   },
 });

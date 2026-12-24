@@ -47,9 +47,9 @@ export function Performance(props: CampaignProps) {
 export function NotSent({ openTab }: Pick<CampaignProps, "openTab">) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <p className="text-[13px] text-muted">Shows once it&apos;s sent</p>
+      <p className="text-[13px] text-muted">Available after sending</p>
       <Button variant="ghost" size="sm" onClick={() => openTab("overview")}>
-        Go to Overview
+        Open Overview
       </Button>
     </div>
   );
@@ -72,7 +72,7 @@ function Report({ sb, ws, row, openTab }: CampaignProps) {
   if (r.error && !r.data) return <ErrorNote message={r.error} onRetry={r.reload} className="m-4" />;
   if (!r.loaded) return <Loading />;
   const d = r.data;
-  if (!d || !c) return <ErrorNote message="This email is gone." className="m-4" />;
+  if (!d || !c) return <ErrorNote message="This email no longer exists." className="m-4" />;
   if (!c.sent) return <NotSent openTab={openTab} />;
 
   const versions = d.versions ?? [];
@@ -103,7 +103,7 @@ function Report({ sb, ws, row, openTab }: CampaignProps) {
         ) : null}
         {d.filled.length ? (
           <div className="flex flex-wrap gap-4">
-            <People title="Filled a form" list={d.filled} />
+            <People title="Submitted a form" list={d.filled} />
           </div>
         ) : null}
       </div>
@@ -154,7 +154,7 @@ function HourChart({ hours, pick }: { hours: Hour[]; pick: Metric }) {
   const top = Math.max(1, ...hours.map((p) => p[pick])) * ROOM;
   const x = (h: number) => (h / TIMELINE_HOURS) * PLOT.w;
   const y = (v: number) => plotY(v / top);
-  const summary = `${num(end[pick])} ${end[pick] === 1 ? "person" : "people"} ${pick} within ${end.h} hours of sending.`;
+  const summary = `${num(end[pick])} ${end[pick] === 1 ? "contact" : "contacts"} ${pick} within ${end.h} hours of sending.`;
   const shown = at === null ? null : (hours[at] ?? null);
   const move = (i: number) => setAt(Math.max(0, Math.min(last, i)));
   const onKey = (e: React.KeyboardEvent) => {
@@ -212,7 +212,7 @@ function Links({ links }: { links: ResultLink[] }) {
             <tr>
               <Th>Link</Th>
               <Th className="text-right">Clicks</Th>
-              <Th className="pr-4 text-right">People</Th>
+              <Th className="pr-4 text-right">Contacts</Th>
             </tr>
           </thead>
           <tbody>

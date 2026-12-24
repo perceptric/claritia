@@ -909,7 +909,7 @@ export class ClaritiaForm extends Base {
       this.draw();
     } catch (e) {
       console.error("claritia-form:", e);
-      this.root.replaceChildren(el("p", { class: "al", role: "alert", text: "This form couldn't be shown. Refresh the page to try again." }));
+      this.root.replaceChildren(el("p", { class: "al", role: "alert", text: "This form couldn't be displayed. Refresh the page to try again." }));
     }
   }
 
@@ -1203,7 +1203,7 @@ export class ClaritiaForm extends Base {
       if (!empty) answers[f.id] = x;
       if (scope && !scope.contains(holder)) continue;
       if (!empty) given.push(f);
-      else if (f.required) errors[f.id] = "Fill this in.";
+      else if (f.required) errors[f.id] = "This field is required.";
     }
     const wrong = given.length ? checkAnswers(form, answers, { known: this.known, ...this.ctx }).errors : {};
     for (const f of given) if (wrong[f.id]) errors[f.id] = wrong[f.id]!;
@@ -1234,7 +1234,7 @@ export class ClaritiaForm extends Base {
     }
     // A consent box the form requires has to be ticked first.
     if (form.consent.required && this.needsConsent() && !this.consent) {
-      this.alert = "Tick the box to send the form.";
+      this.alert = "Select the checkbox to send the form.";
       this.render();
       (this.root.querySelector("#clr-consent") as HTMLElement | null)?.focus();
       return;
@@ -1353,7 +1353,7 @@ export class ClaritiaForm extends Base {
       go.setAttribute("disabled", "");
       const res = await fetch(`${this.base}/api/forms/${this.data!.id}/resume`, { method: "POST", headers: { "content-type": "application/json" }, credentials: "omit", body: JSON.stringify({ email: mail.value.trim(), answers: this.answers, step: this.step, page: location.href }) }).catch(() => null);
       if (res?.ok) this.later_ = "sent";
-      else this.alert = "Couldn't save it. Try again.";
+      else this.alert = "Your progress couldn't be saved. Try again.";
       this.render();
     });
     return el("div", { class: "r2" }, mail, go);
@@ -1715,7 +1715,7 @@ export class ClaritiaForm extends Base {
       box.append(el("div", { class: "br" }, ...(r.fields ?? []).flatMap((id) => [el("span", { text: name(id) }), el("i", { style: `width:${(Math.abs(get(id) ?? 0) / top) * 100}%` }), el("span", { text: text(id) })])));
     } else if (r.kind === "email") {
       if (!this.sid || this.quiet) return null;
-      const b = el("button", { type: "button", class: "bt bk", disabled: !!this.mailed, text: this.mailed || (this.mailFail ? "Couldn't send. Try again" : "Email my results") });
+      const b = el("button", { type: "button", class: "bt bk", disabled: !!this.mailed, text: this.mailed || (this.mailFail ? "Submission failed. Try again" : "Email my results") });
       b.addEventListener("click", () => void this.mailResults());
       box.append(b);
     }
@@ -1842,7 +1842,7 @@ export class ClaritiaForm extends Base {
       if (res && res.status < 500 && res.status !== 429) break;
       await new Promise((r) => setTimeout(r, 800 * (i + 1)));
     }
-    this.errors[f.id] = error || "Upload didn't go through. Try again.";
+    this.errors[f.id] = error || "The upload failed. Try again.";
     this.later();
     return null;
   }
@@ -2012,7 +2012,7 @@ export class ClaritiaForm extends Base {
         box.append(line);
       });
       if (rows.length < g.max) {
-        const add = el("button", { type: "button", class: "bt bk", text: g.add || "Add another" });
+        const add = el("button", { type: "button", class: "bt bk", text: g.add || "Repeating group" });
         add.addEventListener("click", () => (set([...(this.answers[f.id] as Record<string, string>[]), {}]), this.render()));
         box.append(add);
       }
@@ -2070,7 +2070,7 @@ export class ClaritiaForm extends Base {
           const res = await fetch(`${this.base}/api/forms/${this.data!.id}/upload`, { method: "POST", body, credentials: "omit" }).catch(() => null);
           const j = (await res?.json().catch(() => ({}))) as { token?: string; error?: string } | undefined;
           if (mine !== turn) return saved();
-          state.textContent = res?.ok && j?.token ? "Signed" : (j?.error ?? "Didn't save. Sign again.");
+          state.textContent = res?.ok && j?.token ? "Signed" : (j?.error ?? "The signature couldn't be saved. Sign again.");
           if (res?.ok && j?.token) answer(j.token, true);
           saved();
         }, "image/png");
@@ -2277,7 +2277,7 @@ export class ClaritiaForm extends Base {
       if (!embedFrame()) location.assign(end.url);
       return el("div", { class: "f" }, el("p", { class: "i", text: "One moment…" }));
     }
-    const title = end.kind === "message" ? end.title : "Thanks, we got it.";
+    const title = end.kind === "message" ? end.title : "Thank you. Your response has been received.";
     const text = end.kind === "message" ? end.text : `Then we open ${end.url}`;
     const box = el(
       "div",
@@ -2318,7 +2318,7 @@ export class ClaritiaForm extends Base {
     }
     // A consent box the form requires has to be ticked first.
     if (form.consent.required && this.needsConsent() && !this.consent) {
-      this.alert = "Tick the box to send the form.";
+      this.alert = "Select the checkbox to send the form.";
       this.render();
       (this.root.querySelector("#clr-consent") as HTMLElement | null)?.focus();
       return;
@@ -2361,7 +2361,7 @@ export class ClaritiaForm extends Base {
         err = "";
         break;
       }
-      err = ((await res?.json().catch(() => ({}))) as { error?: string } | undefined)?.error ?? "The code didn't send. Try again.";
+      err = ((await res?.json().catch(() => ({}))) as { error?: string } | undefined)?.error ?? "The code couldn't be sent. Try again.";
       if (res && res.status < 500 && res.status !== 429) break;
       await new Promise((r) => setTimeout(r, 1200));
     }
@@ -2468,7 +2468,7 @@ export class ClaritiaForm extends Base {
     }
     if (res && res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
       const j = (await res.json().catch(() => ({}))) as { error?: string };
-      this.alert = j.error ?? "This form can't take answers right now.";
+      this.alert = j.error ?? "This form isn't accepting submissions.";
       return this.render();
     }
     if (!res || !res.ok) {

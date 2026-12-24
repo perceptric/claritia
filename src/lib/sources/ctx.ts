@@ -42,7 +42,7 @@ export function makeCtx(o: CtxOpts): Ctx {
   const via = (auth: boolean) => (auth && proxied ? proxied : fetcher);
 
   async function refreshNow() {
-    if (creds.type !== "oauth" || !creds.refresh) throw new AuthError("Sign in again: the tool turned the connection down.");
+    if (creds.type !== "oauth" || !creds.refresh) throw new AuthError("Sign in again. The tool rejected the connection.");
     const t = o.refresh ? await o.refresh(creds.refresh) : await oauthRefresh(o.source.kind, creds.refresh, fetcher, { server: creds.extra?.server });
     creds = { ...creds, access: t.access, refresh: t.refresh ?? creds.refresh, expiresAt: t.expiresAt };
     await o.saveCreds?.(creds);
@@ -106,7 +106,7 @@ export function makeCtx(o: CtxOpts): Ctx {
       } catch {
         data = text;
       }
-      if (res.status === 401 || res.status === 403) throw new AuthError(messageOf(data) ?? "Sign in again: the tool turned the connection down.");
+      if (res.status === 401 || res.status === 403) throw new AuthError(messageOf(data) ?? "Sign in again. The tool rejected the connection.");
       // The status rides along, so a caller can tell "gone" (404, 410) from a refusal.
       if (!res.ok) throw Object.assign(new Error(messageOf(data) ?? `The tool answered ${res.status}.`), { status: res.status });
       return data as T;

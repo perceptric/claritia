@@ -39,7 +39,7 @@ export function ConnectApp({ name, domain, detail, step, of, error = "", form, f
 /** The last step for an app that sends to us: the address to paste into it. */
 export function PasteAddress({ name, domain, address, onClose }: { name: string; domain: string; address: React.ReactNode; onClose: () => void }) {
   return (
-    <Wizard name="Connect app" step={2} of={2} title={`Paste this address in ${name}`} label={name} stage={<ConnectPicture apps={[{ key: name, logo: <BrandLogo domain={domain} name={name} size={48} />, name, line: "Connected" }]} />} onClose={onClose}>
+    <Wizard name="Connect app" step={2} of={2} title={`Paste this URL in ${name}`} label={name} stage={<ConnectPicture apps={[{ key: name, logo: <BrandLogo domain={domain} name={name} size={48} />, name, line: "Connected" }]} />} onClose={onClose}>
       {address}
     </Wizard>
   );

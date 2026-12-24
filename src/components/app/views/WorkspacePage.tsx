@@ -55,7 +55,7 @@ export function WorkspacePage({ sb, ws, role, members, onOpen, onRename }: Pick<
         ) : null}
       </div>
       <ul>
-        {members ? <Fact icon={<Users size={ICON} />} label="Team" value={members === 1 ? "1 person" : `${members} people`} onOpen={() => onOpen("team")} /> : null}
+        {members ? <Fact icon={<Users size={ICON} />} label="Team" value={members === 1 ? "1 member" : `${members} members`} onOpen={() => onOpen("team")} /> : null}
         {plan.data ? <Fact icon={<Card size={ICON} />} label="Plan" value={planById(plan.data.plan).name} onOpen={() => onOpen("billing")} /> : null}
         <Fact icon={<Palette size={ICON} />} label="Brand" value="Logo, colors, fonts and voice" onOpen={() => onOpen("brand")} />
         {look.site ? <Fact icon={<Globe size={ICON} />} label="Website" value={look.site} /> : null}

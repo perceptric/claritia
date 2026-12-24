@@ -22,7 +22,7 @@ export async function startRuns(caller: ApiCaller, input: StartInput, trigger: "
 
   let baseUrl: string | null = null;
   if (input.base_url !== undefined && input.base_url !== null && input.base_url !== "") {
-    if (typeof input.base_url !== "string" || !/^https?:\/\/[^\s/]+/.test(input.base_url.trim())) return bad("base_url must be a web address, like https://pr-42.example.com.");
+    if (typeof input.base_url !== "string" || !/^https?:\/\/[^\s/]+/.test(input.base_url.trim())) return bad("base_url must be a web address, such as https://pr-42.example.com.");
     baseUrl = input.base_url.trim();
   }
 
@@ -67,7 +67,7 @@ export async function startRuns(caller: ApiCaller, input: StartInput, trigger: "
     picked = all.filter(hasSteps);
     if (!picked.length) return bad(`${project.name} has no tests with steps yet.`, 404);
   }
-  if (picked.length > MAX_RUNS) return bad(`That's ${picked.length} tests. Run up to ${MAX_RUNS} at once: pick a use case or tests.`);
+  if (picked.length > MAX_RUNS) return bad(`That's ${picked.length} tests. Run up to ${MAX_RUNS} at once: select a use case or tests.`);
 
   // Code and secrets, checked before anything is queued.
   const secretsNeeded = new Map<string, string[]>();

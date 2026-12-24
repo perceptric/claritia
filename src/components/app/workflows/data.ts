@@ -44,7 +44,7 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
   };
 }
 
-export const wordsOf = (n: Names): WordNames => ({ lists: byId(n.lists ?? []), forms: byId(n.forms), people: { owner: "their owner", ...byId(n.members) }, chats: byId(n.chats ?? []), events: byId(n.events ?? []) });
+export const wordsOf = (n: Names): WordNames => ({ lists: byId(n.lists ?? []), forms: byId(n.forms), people: { owner: "the contact owner", ...byId(n.members) }, chats: byId(n.chats ?? []), events: byId(n.events ?? []) });
 
 /** A workflow with its versions, names and counts, all asked for at once. */
 export async function loadWorkflow(sb: SupabaseClient, ws: string, id: string): Promise<Loaded> {

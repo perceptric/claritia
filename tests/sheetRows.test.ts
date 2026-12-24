@@ -150,7 +150,7 @@ test("Airtable: missing fields made as long text once, the record made with type
   assert.ok(!again.calls.some((c) => c.method === "POST"), "no second record, no fields made");
 
   const gone = ctxFor("airtable", () => ({ tables: [] }));
-  await assert.rejects(connectorFor("airtable")!.append!(gone.ctx, { id: "appX/tblA", name: "CRM / Leads" }, ROW, { retry: false }), /That table is gone from Airtable/);
+  await assert.rejects(connectorFor("airtable")!.append!(gone.ctx, { id: "appX/tblA", name: "CRM / Leads" }, ROW, { retry: false }), /This table no longer exists in Airtable/);
   const signedOut = ctxFor("airtable", (c) => (c.url.includes("/meta/") ? { tables: [table] } : { status: 403, body: { error: { message: "Invalid permissions" } } }));
   await assert.rejects(connectorFor("airtable")!.append!(signedOut.ctx, { id: "appX/tblA", name: "CRM / Leads" }, ROW, { retry: false }), (e: Error) => e.name === "AuthError" || /permissions/.test(e.message));
 });
@@ -226,7 +226,7 @@ test("flaky: the job's second try finds the row the first one wrote before it ti
 });
 
 test("flaky: no target picked says what to do; the sign-in gone says connect again, with or without a contact", async () => {
-  assert.deepEqual(await delivery("google_sheets", { config: { rules: NEW_RULES }, answer: sheetAnswer }).run(), { status: "failed", error: "Pick where rows go in the form's Sync tab." });
+  assert.deepEqual(await delivery("google_sheets", { config: { rules: NEW_RULES }, answer: sheetAnswer }).run(), { status: "failed", error: "Select where rows go in the form's Sync tab." });
   assert.deepEqual(await delivery("google_sheets", { config: { target: TARGET }, contact: false, connected: false, answer: sheetAnswer }).run(), { status: "failed", error: "Connect Google Sheets again." });
   assert.deepEqual(await delivery("google_sheets", { config: {}, contact: false, connected: false, answer: sheetAnswer }).run(), { status: "skipped", reason: "No contact to send." }, "a CRM with no contact is still skipped");
 });

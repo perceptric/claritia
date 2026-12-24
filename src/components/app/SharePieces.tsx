@@ -21,7 +21,7 @@ export function useCopied() {
   const [done, setDone] = useState("");
   const copy = async (what: string, text: string) => {
     if (!(await copyText(text))) {
-      toast({ text: "Couldn't copy. Select it and copy it yourself.", tone: "error" });
+      toast({ text: "Copy failed. Select the text and copy it manually.", tone: "error" });
       return false;
     }
     setDone(what);

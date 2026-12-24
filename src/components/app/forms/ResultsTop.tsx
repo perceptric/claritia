@@ -26,10 +26,10 @@ export function ResultsTop({ sum, html, range }: { sum: Summary; html: string; /
   return (
     <div data-results-top="" className="flex w-full min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">From opening to sending</h2>
+        <h2 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">Conversion funnel</h2>
         {range}
       </div>
-      <Funnel label="From opening to sending" steps={steps} />
+      <Funnel label="Conversion funnel" steps={steps} />
     </div>
   );
 }

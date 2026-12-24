@@ -114,8 +114,8 @@ export type TiaOutcome = { status: "review" | "blocked"; note: string };
 export function tiaOutcome(reply: string): TiaOutcome {
   const r = reply.trim();
   const blocked = afterLead(r, BLOCKED_LEADS);
-  if (blocked !== null) return { status: "blocked", note: blocked.slice(0, TIA_NOTE_MAX) || "I couldn't do this one." };
-  return { status: "review", note: (afterLead(r, DONE_LEADS) ?? r).slice(0, TIA_NOTE_MAX) || "Done. Have a look." };
+  if (blocked !== null) return { status: "blocked", note: blocked.slice(0, TIA_NOTE_MAX) || "I couldn't complete this task." };
+  return { status: "review", note: (afterLead(r, DONE_LEADS) ?? r).slice(0, TIA_NOTE_MAX) || "Done. Ready for your review." };
 }
 
 export type TaskForTia = {
@@ -191,7 +191,7 @@ export function lateAlerts(p: LatePlan): { user_id: string; task: LateTask; href
 }
 
 const LATE_SHOWN = 5;
-export const LATE_PREFIX = "Late:";
+export const LATE_PREFIX = "Overdue:";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2026-12-12" → "Dec 12". */
 const shortDay = (d: string) => {
@@ -229,7 +229,7 @@ export function digestsOf(groups: AlertGroup[]): Digest[] {
   return [...by.values()].filter((d) => d.email && looksLikeEmail(d.email) && d.alerts.length);
 }
 
-const KIND_WORDS: Record<Alert["kind"], string> = { mention: "You were mentioned on", assigned: "Assigned to you:", approve: "Waiting for your approval:", review: "Tia finished, ready for review:", late: "Late:" };
+const KIND_WORDS: Record<Alert["kind"], string> = { mention: "You were mentioned on", assigned: "Assigned to you:", approve: "Waiting for your approval:", review: "Completed by Tia, ready for review:", late: "Overdue:" };
 const ALERTS_SHOWN = 20;
 /** "https://app.tryclaritia.com//" → "https://app.tryclaritia.com". */
 const trimSlashes = (s: string): string => (s.endsWith("/") ? trimSlashes(s.slice(0, -1)) : s);

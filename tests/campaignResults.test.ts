@@ -45,10 +45,10 @@ test("the strip: sent as a count, the rest as rates out of what was delivered", 
     [
       ["Sent", "1,874", ""],
       ["Delivered", "99.2%", "1,859"],
-      ["Opened", "48.1%", "894 people"],
-      ["Clicked", "5.2%", "97 people"],
-      ["Unsubscribed", "0.3%", "6 people"],
-      ["Filled a form", "0", ""],
+      ["Opened", "48.1%", "894 contacts"],
+      ["Clicked", "5.2%", "97 contacts"],
+      ["Unsubscribed", "0.3%", "6 contacts"],
+      ["Submitted a form", "0", ""],
     ],
   );
   const early = statCells(EARLY);

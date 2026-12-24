@@ -113,7 +113,7 @@ The guide (or its doc), then the form and email as links under your reply, and t
   },
   {
     slug: "find-the-right-people",
-    title: "Find the right people",
+    title: "Find an audience",
     group: "leads",
     speed: "quick",
     result: "Audience",
@@ -121,7 +121,7 @@ The guide (or its doc), then the form and email as links under your reply, and t
     tools: ["list_audiences", "remember"],
     description:
       'Picks who an email or campaign goes to from the team\'s lists and segments, and says the count. Use it when someone says "who should get this", "send to people who", "which list", "everyone who opened" or "people who filled". Do not use it to clean a list (use Clean a list).',
-    starter: "Who should get ",
+    starter: "Find the audience for ",
     body: `The right audience for a send, picked from what the team already has, with its real count.
 
 ## When to use
@@ -167,7 +167,7 @@ One line: the audience, its count, and why it fits.`,
       "tag_people",
     ],
     description:
-      'Finds what hurts a list\'s sending (bad and risky addresses, duplicates, people who haven\'t opened in a year) and offers fixes as segments and tags, never deletions. Use it when someone says "clean my list", "list hygiene", "remove inactive", "bounces are high" or "duplicates". Do not use it to pick who gets an email (use Find the right people).',
+      'Finds what hurts a list\'s sending (bad and risky addresses, duplicates, people who haven\'t opened in a year) and offers fixes as segments and tags, never deletions. Use it when someone says "clean my list", "list hygiene", "remove inactive", "bounces are high" or "duplicates". Do not use it to pick who gets an email (use Find an audience).',
     starter: "Clean the list ",
     body: `A short health check of one list and at most three fixes.
 
@@ -175,7 +175,7 @@ One line: the audience, its count, and why it fits.`,
 - Bounces or complaints went up, or a list hasn't been looked at in months.
 
 ## When not to use
-- Picking who gets a send: use Find the right people.
+- Picking who gets a send: use Find an audience.
 
 ## What you have
 - audience_stats, check_list, list_duplicates, find_people_in, save_segment and tag_people.

@@ -113,7 +113,7 @@ test('Contact', async ({ page }) => {
   assert.deepEqual(sections.get(2), ["await page.getByLabel('Name').fill('Sam');", "await page.getByRole('button', { name: 'Send' }).click();"]);
   assert.deepEqual(sections.get(3), []);
   const rebuilt = buildLock("Contact", [
-    { label: "Open the page", lines: sections.get(1)! },
+    { label: "View page", lines: sections.get(1)! },
     { label: "Fill the form", lines: sections.get(2)! },
     { label: "check: It says thanks", lines: ["await expect(page.getByText('Thanks')).toBeVisible();"] },
   ]);

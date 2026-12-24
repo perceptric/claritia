@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; kind?: unknown; keys?: Record<string, unknown>; hookSecret?: unknown; settings?: Settings };
-  if (!(await isOwner(auth.sb, auth.user.id, body.workspaceId))) return bad("Only owners can connect tools.", 403);
+  if (!(await isOwner(auth.sb, auth.user.id, body.workspaceId))) return bad("Only workspace owners can connect tools.", 403);
   const ws = body.workspaceId as string;
   const kind = typeof body.kind === "string" ? body.kind : "";
   const e = entryOf(kind);
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       return Response.json({ url: (await connectLink(kind, ws, back)).url });
     }
     if (e.oauth && !keys) {
-      if (!oauthReady(kind)) return bad(`${e.label} sign-in isn't set up yet. Use a key instead.`);
+      if (!oauthReady(kind)) return bad(`${e.label} sign-in isn't available yet. Use an API key instead.`);
       return Response.json({ url: oauthUrl(kind, redirect, { ws, user: auth.user.id, kind }) });
     }
     let creds: Creds;

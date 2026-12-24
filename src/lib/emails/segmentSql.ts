@@ -64,7 +64,7 @@ const STAR = /^[1-5]$/;
 export const STATUSES: { value: ReaderStatus; label: string }[] = [
   { value: "subscribed", label: "Subscribed" },
   { value: "cold", label: "Cold" },
-  { value: "pending", label: "Waiting to confirm" },
+  { value: "pending", label: "Pending confirmation" },
   { value: "unsubscribed", label: "Unsubscribed" },
   { value: "bounced", label: "Bounced" },
   { value: "complained", label: "Complained" },
@@ -77,9 +77,9 @@ export const KINDS: { kind: CondKind; label: string }[] = [
   { kind: "tag", label: "Tag" },
   { kind: "field", label: "Field" },
   { kind: "status", label: "Topic status" },
-  { kind: "stars", label: "Stars" },
+  { kind: "stars", label: "Engagement rating" },
   { kind: "joined", label: "Joined" },
-  { kind: "came_from", label: "Came from" },
+  { kind: "came_from", label: "Source" },
   { kind: "post", label: "A campaign" },
   { kind: "recent", label: "Any campaign" },
   { kind: "country", label: "Country" },
@@ -88,10 +88,10 @@ export const KINDS: { kind: CondKind; label: string }[] = [
 
 /** The conditions a campaign's rule offers (211), in the Add a condition panel's groups and order. */
 export const CAMPAIGN_KINDS: { group: string; kinds: { kind: CondKind; label: string }[] }[] = [
-  { group: "Person", kinds: [{ kind: "field", label: "Field" }, { kind: "tag", label: "Tag" }, { kind: "country", label: "Country" }, { kind: "added", label: "Added" }] },
-  { group: "Belongs to", kinds: [{ kind: "list", label: "List" }, { kind: "segment", label: "Segment" }, { kind: "workflow", label: "Workflow" }] },
+  { group: "Contact", kinds: [{ kind: "field", label: "Field" }, { kind: "tag", label: "Tag" }, { kind: "country", label: "Country" }, { kind: "added", label: "Added" }] },
+  { group: "Company", kinds: [{ kind: "list", label: "List" }, { kind: "segment", label: "Segment" }, { kind: "workflow", label: "Workflow" }] },
   {
-    group: "Did something",
+    group: "Performed an action",
     kinds: [
       { kind: "recent", label: "Any email" },
       { kind: "post", label: "One email" },
@@ -167,8 +167,8 @@ export const OPS: Record<CondKind, { value: string; label: string }[]> = {
   form: DID,
   meeting: DID,
   workflow: [
-    { value: "is", label: "went through" },
-    { value: "is_not", label: "didn't go through" },
+    { value: "is", label: "entered" },
+    { value: "is_not", label: "didn't enter" },
   ],
   event: DID,
   added: [
@@ -192,7 +192,7 @@ type Bad = { error: string };
 type Raw = Record<string, unknown>;
 type Ctx = { c: Raw; op: string; value: string; topic: string };
 const bad = (error: string): Bad => ({ error });
-const DATE_WORDS = "Enter a date like 2026-03-31.";
+const DATE_WORDS = "Enter a date, such as 2026-03-31.";
 
 /** Field checks: which operators need which kind of value. */
 const FIELD_VALUE: Record<string, (v: string) => string | null> = {
@@ -209,50 +209,50 @@ const FIELD_VALUE: Record<string, (v: string) => string | null> = {
 const CHECK: Record<CondKind, (x: Ctx) => Cond | Bad> = {
   tag: ({ c, op }) => {
     const tag = str(c.tag);
-    return UUID.test(tag) ? { kind: "tag", op: op as "is" | "is_not", tag } : bad("Pick a tag.");
+    return UUID.test(tag) ? { kind: "tag", op: op as "is" | "is_not", tag } : bad("Select a tag.");
   },
   field: ({ c, op, value }) => {
     const key = str(c.key);
-    if (!FIELD_KEY.test(key)) return bad("Pick a field.");
+    if (!FIELD_KEY.test(key)) return bad("Select a field.");
     const problem = FIELD_VALUE[op]?.(value);
     if (problem) return bad(problem);
     return NO_VALUE.has(op) ? { kind: "field", op: op as FieldOp, key } : { kind: "field", op: op as FieldOp, key, value };
   },
-  status: ({ op, topic, value }) => (STATUS_SET.has(value) ? { kind: "status", op: op as "is" | "is_not", topic, value: value as ReaderStatus } : bad("Pick a status.")),
-  stars: ({ op, topic, value }) => (STAR.test(value) ? { kind: "stars", op: op as "at_least" | "at_most", topic, value } : bad("Pick 1 to 5 stars.")),
+  status: ({ op, topic, value }) => (STATUS_SET.has(value) ? { kind: "status", op: op as "is" | "is_not", topic, value: value as ReaderStatus } : bad("Select a status.")),
+  stars: ({ op, topic, value }) => (STAR.test(value) ? { kind: "stars", op: op as "at_least" | "at_most", topic, value } : bad("Select 1 to 5 stars.")),
   joined: ({ op, topic, value }) => (DAY.test(value) ? { kind: "joined", op: op as "before" | "after", topic, value } : bad(DATE_WORDS)),
-  came_from: ({ topic, value }) => (SOURCE.test(value) ? { kind: "came_from", op: "is", topic, value } : bad("Pick where they came from.")),
+  came_from: ({ topic, value }) => (SOURCE.test(value) ? { kind: "came_from", op: "is", topic, value } : bad("Select a source.")),
   post: ({ c, op }) => {
     const email = str(c.email);
-    return UUID.test(email) ? { kind: "post", op: op as ActivityOp, email } : bad("Pick a post.");
+    return UUID.test(email) ? { kind: "post", op: op as ActivityOp, email } : bad("Select a post.");
   },
   recent: ({ c, op, topic }) => {
     const days = Number(c.days);
-    if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Pick 1 to 365 days.");
-    if (topic && !UUID.test(topic)) return bad("Pick a topic.");
+    if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Select 1 to 365 days.");
+    if (topic && !UUID.test(topic)) return bad("Select a topic.");
     return topic ? { kind: "recent", op: op as ActivityOp, days, topic } : { kind: "recent", op: op as ActivityOp, days };
   },
   paid: ({ op, topic }) => ({ kind: "paid", op: op as "is" | "is_not", topic }),
-  country: ({ op, value }) => (COUNTRY.test(value) ? { kind: "country", op: op as "is" | "is_not", value: value.toUpperCase() } : bad("Pick a country.")),
+  country: ({ op, value }) => (COUNTRY.test(value) ? { kind: "country", op: op as "is" | "is_not", value: value.toUpperCase() } : bad("Select a country.")),
   list: ({ c, op }) => {
     const list = str(c.list);
-    return UUID.test(list) ? { kind: "list", op: op as "is" | "is_not", list } : bad("Pick a list.");
+    return UUID.test(list) ? { kind: "list", op: op as "is" | "is_not", list } : bad("Select a list.");
   },
   segment: ({ c, op }) => {
     const segment = str(c.segment);
-    return UUID.test(segment) ? { kind: "segment", op: op as "is" | "is_not", segment } : bad("Pick a segment.");
+    return UUID.test(segment) ? { kind: "segment", op: op as "is" | "is_not", segment } : bad("Select a segment.");
   },
   form: ({ c, op }) => {
     const form = str(c.form);
-    if (form && !UUID.test(form)) return bad("Pick a form.");
+    if (form && !UUID.test(form)) return bad("Select a form.");
     return withDays({ kind: "form", op: op as DidOp, ...(form ? { form } : {}) }, c.days);
   },
   meeting: ({ c, op }) => withDays({ kind: "meeting", op: op as DidOp }, c.days),
   workflow: ({ c, op }) => {
     const workflow = str(c.workflow);
-    return UUID.test(workflow) ? { kind: "workflow", op: op as "is" | "is_not", workflow } : bad("Pick a workflow.");
+    return UUID.test(workflow) ? { kind: "workflow", op: op as "is" | "is_not", workflow } : bad("Select a workflow.");
   },
-  event: ({ c, op, value }) => (value ? withDays({ kind: "event", op: op as DidOp, value }, c.days) : bad("Pick an event.")),
+  event: ({ c, op, value }) => (value ? withDays({ kind: "event", op: op as DidOp, value }, c.days) : bad("Select an event.")),
   added: ({ op, value }) => (DAY.test(value) ? { kind: "added", op: op as "before" | "after", value } : bad(DATE_WORDS)),
 };
 
@@ -260,7 +260,7 @@ const CHECK: Record<CondKind, (x: Ctx) => Cond | Bad> = {
 function withDays<T extends Cond>(c: T, raw: unknown): T | Bad {
   if (raw === undefined || raw === null || raw === "") return c;
   const days = Number(raw);
-  if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Pick 1 to 365 days.");
+  if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Select 1 to 365 days.");
   return { ...c, days };
 }
 
@@ -274,9 +274,9 @@ export function checkCond(raw: unknown): Cond | Bad {
   const op = str(c.op) || OPS[k][0]!.value;
   if (!opOk(k, op)) return bad("Check the conditions.");
   const value = str(c.value);
-  if (value.length > VALUE_MAX) return bad("Keep values under 200 characters.");
+  if (value.length > VALUE_MAX) return bad("Values must be under 200 characters.");
   const topic = str(c.topic);
-  if (TOPIC_KINDS.has(k) && !UUID.test(topic)) return bad("Pick a topic.");
+  if (TOPIC_KINDS.has(k) && !UUID.test(topic)) return bad("Select a topic.");
   return CHECK[k]({ c, op, value, topic });
 }
 

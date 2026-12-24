@@ -11,12 +11,12 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) return bad("AI isn't set up on the server.", 503);
+  if (!apiKey) return bad("AI isn't configured on the server.", 503);
   const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; brief?: unknown; count?: unknown; existing?: unknown };
   const ws = typeof b.workspaceId === "string" ? b.workspaceId : "";
   if (!(await roleIn(auth, ws))) return bad("Workspace not found.", 404);
   const brief = typeof b.brief === "string" ? b.brief.trim().slice(0, 4000) : "";
-  if (brief.length < 40) return bad("Write a brief first: who it's for, what you offer, and what's true about it.");
+  if (brief.length < 40) return bad("Add a brief first: audience, offer and key facts.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const [{ data: sites }, { data: wsRow }] = await Promise.all([
@@ -36,6 +36,6 @@ export async function POST(request: Request) {
     });
     return Response.json({ steps: out.steps, cached: out.cached });
   } catch {
-    return bad("The AI didn't answer. Try again in a moment.", 502);
+    return bad("Tia didn't respond. Try again in a moment.", 502);
   }
 }

@@ -62,7 +62,7 @@ test("the daily check alerts each late task's owner once and Tia comments once, 
   assert.equal(comments.length, 1);
   assert.equal(comments[0].author, null);
   assert.equal(comments[0].target, "plan");
-  assert.ok(String(comments[0].text).startsWith("Late: Write the invite (due Jan 1, Tia), Book the room (due Jan 2, ben-"));
+  assert.ok(String(comments[0].text).startsWith("Overdue: Write the invite (due Jan 1, Tia), Book the room (due Jan 2, ben-"));
   const activity = await q(`select what from campaign_activity where plan_id = $1 and what = 'commented'`, [s.plan]);
   assert.equal(activity.length, 1);
 

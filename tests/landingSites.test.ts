@@ -133,7 +133,7 @@ test("WordPress: publishing makes the page, then updates the same one, and makes
   assert.equal(again.calls[1]!.url, "https://acme.com/blog/wp-json/wp/v2/pages");
 
   const refused = fakeFetch([json(UNAUTHORIZED, { code: "incorrect_password" })]);
-  await assert.rejects(wordpressPublish(WP, { title: "Spring", slug: "spring", html, remoteId: null }, refused.f), { message: "WordPress said the password is wrong." });
+  await assert.rejects(wordpressPublish(WP, { title: "Spring", slug: "spring", html, remoteId: null }, refused.f), { message: "WordPress rejected the password." });
 });
 
 // Shopify ----------------------------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ const PARTS: PlainParts = {
 };
 const absoluteOrAnchor = (a: string) => a.startsWith("https://") || a.startsWith("#");
 
-test("the plain copy holds only absolute addresses, its id, the stylesheet, the script and the visit picture", () => {
+test("the plain copy holds only absolute addresses, its id, the stylesheet, the script and the visit image", () => {
   const doc = plainDocument({ ...PARTS, title: "Spring | Acme", description: `A "sale" <now>`, canonical: "https://acme.com/spring" });
   const body = plainBody(PARTS);
   [doc, body].forEach((html) => {
@@ -197,7 +197,7 @@ test("the plain copy holds only absolute addresses, its id, the stylesheet, the 
     assert.ok(html.includes(`<meta name="claritia-page" content="${PAGE_ID}">`));
     assert.ok(all.includes(`${BASE}/pages/site.css?v=abc123`));
     assert.ok(all.includes(`${BASE}/forms/v1.js`));
-    assert.ok(all.includes(`${BASE}/api/pages/v/spring-sale`), "the visit picture");
+    assert.ok(all.includes(`${BASE}/api/pages/v/spring-sale`), "the visit image");
     assert.ok(all.includes(`${BASE}/book/acme/intro`), "a booking link made absolute");
     assert.ok(html.includes('class="claritia-page"'));
   });
@@ -296,16 +296,16 @@ test("Check now finds the page by its id, or an embed by its div, and nothing el
   assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: found.f, isPrivate: pub }), { ok: true, error: null });
   assert.deepEqual(found.calls.map((c) => c.url), ["https://acme.com/spring", "https://acme.com/spring/"]);
   const other = fakeFetch([new Response("<html>Their old page</html>", { status: OK })]);
-  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: other.f, isPrivate: pub }), { ok: false, error: "That address doesn't show this page yet." });
+  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: other.f, isPrivate: pub }), { ok: false, error: "That URL doesn't display this page yet." });
   const missing = fakeFetch([new Response("nope", { status: NOT_FOUND })]);
-  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: missing.f, isPrivate: pub }), { ok: false, error: "That address answered 404." });
+  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: missing.f, isPrivate: pub }), { ok: false, error: "This URL returned 404." });
   const down = fakeFetch([new TypeError("fetch failed")]);
-  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: down.f, isPrivate: pub }), { ok: false, error: "acme.com/spring didn't answer." });
+  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: down.f, isPrivate: pub }), { ok: false, error: "acme.com/spring didn't respond." });
   // A redirect to a private address is never fetched.
   const inside = fakeFetch([new Response(null, { status: MOVED, headers: { location: "http://10.0.0.5/admin" } })]);
-  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: inside.f, isPrivate: async (h) => h === "10.0.0.5" }), { ok: false, error: "That address isn't on the public internet." });
+  assert.deepEqual(await checkPlace("acme.com/spring", page, { fetcher: inside.f, isPrivate: async (h) => h === "10.0.0.5" }), { ok: false, error: "This URL isn't publicly accessible." });
   assert.equal(inside.calls.length, 1);
-  assert.deepEqual(await checkPlace(null, page, { fetcher: inside.f, isPrivate: pub }), { ok: false, error: "Add the address of the page it's on first." });
+  assert.deepEqual(await checkPlace(null, page, { fetcher: inside.f, isPrivate: pub }), { ok: false, error: "Add the URL of the page first." });
 });
 
 // The stylesheet ---------------------------------------------------------------------------------------------------

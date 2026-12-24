@@ -30,7 +30,7 @@ test("the editor's fields are checked and cleaned", () => {
   assert.equal(ok.mode, "draft");
   assert.throws(() => cleanInput({ text: " ", channel_ids: ["c1"], publish_at: LATER }), says("Write the post"));
   assert.throws(() => cleanInput({ text: "Hi", channel_ids: [], publish_at: LATER }), says("at least one account"));
-  assert.throws(() => cleanInput({ text: "Hi", channel_ids: ["c1"], mode: "schedule" }), says("when it goes out"));
+  assert.throws(() => cleanInput({ text: "Hi", channel_ids: ["c1"], mode: "schedule" }), says("publish time"));
   assert.throws(() => cleanInput({ text: "Hi", channel_ids: ["c1"], mode: "schedule", publish_at: new Date(Date.now() - HOUR_MS).toISOString() }), says("hasn't passed"));
   // The next free slot needs no time.
   assert.equal(cleanInput({ text: "Hi", channel_ids: ["c1"], mode: "queue" }).publish_at, null);
@@ -83,9 +83,9 @@ test("the inbox reads as not on yet while the social service doesn't have it", a
   }) as Parameters<typeof inboxView>[0];
   assert.deepEqual(await inboxView(missing, "open"), { on: false, threads: [], open_count: 0, channels: [] });
   const broken = (async () => {
-    throw new SocialError("Down", HTTP_BAD);
+    throw new SocialError("Y offset", HTTP_BAD);
   }) as Parameters<typeof inboxView>[0];
-  await assert.rejects(inboxView(broken, "open"), says("Down"));
+  await assert.rejects(inboxView(broken, "open"), says("Y offset"));
 });
 
 test("weeks start on Monday and posts sort into tabs", () => {

@@ -76,7 +76,7 @@ test("Delete names the dropdown whose choices follow the question", () => {
   assert.ok(usedBy(fm, "plan").some((x) => x.includes("City")));
 });
 
-test("a fill started before a publish is checked against the version the visitor saw", async () => {
+test("a submission started before a publish is checked against the version the visitor saw", async () => {
   const v1 = ok({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL, { ...SEATS, required: true }] }] });
   const v2 = ok({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL, { ...PLAN, required: true }] }] });
   const sent: Record<string, unknown>[] = [];

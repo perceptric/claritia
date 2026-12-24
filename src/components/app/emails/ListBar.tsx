@@ -32,8 +32,8 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 /** The bar while rows are picked: the count, the actions for them, and Clear. */
 export function PickedBar({ count, onClear, children }: { count: number; onClear: () => void; children?: React.ReactNode }) {
   return (
-    <ListBar label="Picked">
-      <span className="text-[13px] font-medium text-ink tabular-nums">{count.toLocaleString("en-US")} picked</span>
+    <ListBar label="Selected">
+      <span className="text-[13px] font-medium text-ink tabular-nums">{count.toLocaleString("en-US")} selected</span>
       <span className="flex min-w-0 flex-wrap items-center gap-2">{children}</span>
       <span className="flex-1" />
       <Button size="sm" variant="plain" onClick={onClear}>

@@ -10,7 +10,7 @@ const KEY = /^[A-Za-z0-9_-]{16,64}$/;
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
-  if (!allowed(`results:${clientIp(request)}`, 5)) return json({ error: "Too many tries. Wait a minute." }, 429, { "Retry-After": "60" });
+  if (!allowed(`results:${clientIp(request)}`, 5)) return json({ error: "Too many attempts. Wait a minute." }, 429, { "Retry-After": "60" });
   const b = (await request.json().catch(() => ({}))) as { submission?: unknown; key?: unknown };
   if (typeof b.submission !== "string" || !isUuid(b.submission) || typeof b.key !== "string" || !KEY.test(b.key)) return json({ error: "Bad request." }, 400);
   const db = serviceClient();

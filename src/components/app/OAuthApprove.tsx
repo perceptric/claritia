@@ -48,8 +48,8 @@ export function OAuthApprove({ session, ws }: { session: Session; ws: Workspace 
         stage={<ConnectPicture apps={client ? [{ key: client.id, logo: <BrandLogo domain={client.domain} name={client.name} size={48} />, name: client.name, line: client.public ? client.domain : undefined }] : []} />}
       >
         <WizardScreen
-          title={client ? `Connect ${client.name}` : error ? "This app can't connect" : "Connect app"}
-          sub={client ? `${client.name} gets access to ${ws.name}: forms, fills, bookings and workflows.` : undefined}
+          title={client ? `Connect ${client.name}` : error ? "This app can't be connected" : "Connect app"}
+          sub={client ? `${client.name} will have access to ${ws.name}: forms, submissions, bookings and workflows.` : undefined}
           foot={
             error && !client ? undefined : (
             <>

@@ -128,5 +128,5 @@ test("a slot's shape is checked: paragraphs, links, tags and length", () => {
 test("a workflow can't go live with a blank or a dead link left in its email", () => {
   const stops = (slug: string) => stepProblems({ id: "m1", kind: "email", from: "team", approved: false, email: { subject: "Hello", preheader: "", paragraphs: [], cta_label: "", cta_url: "", doc: sampleDoc(templateDoc(t(slug))) } } as Step).join();
   assert.match(stops("sales-follow-up"), /Fill in \[Your name\]/);
-  assert.match(stops("link-roundup"), /A link in the text has no working address/);
+  assert.match(stops("link-roundup"), /A link in the text has no valid URL/);
 });

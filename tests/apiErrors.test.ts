@@ -29,8 +29,8 @@ test("a request id is the caller's when it's plain and short, or a new req_", ()
 });
 
 test("a caught error: ours is a 400 with its words, anything else a 500 with a ref and no raw text", async () => {
-  const ours = await apiFail(new UserError("Pick a list."), { requestId: "r" }).json();
-  assert.equal(ours.error.message, "Pick a list.");
+  const ours = await apiFail(new UserError("Select a list."), { requestId: "r" }).json();
+  assert.equal(ours.error.message, "Select a list.");
   const raw = apiFail(new Error("relation email_messages does not exist"), { requestId: "r" });
   assert.equal(raw.status, 500);
   const body = await raw.json();

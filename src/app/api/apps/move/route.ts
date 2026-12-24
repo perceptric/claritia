@@ -54,12 +54,12 @@ export async function POST(request: Request) {
   const sourceId = typeof b.sourceId === "string" && isUuid(b.sourceId) ? b.sourceId : null;
   const ids = Array.isArray(b.ids) ? new Set(b.ids.filter((x): x is string => typeof x === "string")) : new Set<string>();
   if (!sourceId) return bad("Tool not found.", 404);
-  if (!ids.size) return bad("Pick what to move.");
+  if (!ids.size) return bad("Select what to move.");
   try {
     const r = await found(ws, sourceId);
     if ("error" in r) return bad(r.error, r.status);
     const picks = r.found.filter((f) => ids.has(f.id));
-    if (!picks.length) return bad("Pick what to move.");
+    if (!picks.length) return bad("Select what to move.");
     const { data, error } = await auth.sb.rpc("move_start", { p_ws: ws, p_source: sourceId, p_picks: picks });
     if (error) return fail(error, 400);
     return Response.json({ id: data });

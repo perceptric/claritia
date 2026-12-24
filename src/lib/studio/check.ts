@@ -88,18 +88,18 @@ export function showIfRefs(expr: string): { name: string; values: string[] }[] {
 
 // What a form must never ask for in a box, and what it asks only with care (docs/studio-v2-plan.md 6.3).
 const SENSITIVE: { code: string; test: RegExp; text: (l: string) => string }[] = [
-  { code: "password", test: /\b(pass(word|code|phrase)|pin code|\bpin\b)/i, text: (l) => `"${l}" asks for a password. Forms never ask for logins.` },
-  { code: "card", test: /(card number|credit card|debit card|\bcvv\b|\bcvc\b|card security code|card expir)/i, text: (l) => `"${l}" asks for card details. Take payments with the payment block.` },
-  { code: "bank", test: /(account number|routing number|\biban\b|sort code|\bswift\b|\bbic\b|bank details)/i, text: (l) => `"${l}" asks for bank details. Forms never collect them in a box.` },
-  { code: "id", test: /(\bssn\b|social security|national insurance|passport number|driver'?s? licen[cs]e number|tax (id|number)|\btin\b|\bsin number|national id)/i, text: (l) => `"${l}" asks for an ID number. Forms never collect ID numbers.` },
-  { code: "health", test: /(diagnos|medication|prescri|medical (history|record|condition)|health (record|history|condition)|allerg)/i, text: (l) => `"${l}" asks about health records. Turn on health data for this workspace first, or ask for the reason for the visit in plain words.` },
-  { code: "protected", test: /(\bage\b|date of birth|\breligio|\bethnic|\brace\b|disabilit|pregnan|marital status|sexual orientation)/i, text: (l) => `"${l}" asks about something hiring and lending laws protect. Leave it out unless the law asks for it.` },
+  { code: "password", test: /\b(pass(word|code|phrase)|pin code|\bpin\b)/i, text: (l) => `"${l}" asks for a password. Forms can't collect credentials.` },
+  { code: "card", test: /(card number|credit card|debit card|\bcvv\b|\bcvc\b|card security code|card expir)/i, text: (l) => `"${l}" asks for card details. Use the payment field to collect payments.` },
+  { code: "bank", test: /(account number|routing number|\biban\b|sort code|\bswift\b|\bbic\b|bank details)/i, text: (l) => `"${l}" asks for bank details. Forms can't collect bank details.` },
+  { code: "id", test: /(\bssn\b|social security|national insurance|passport number|driver'?s? licen[cs]e number|tax (id|number)|\btin\b|\bsin number|national id)/i, text: (l) => `"${l}" asks for an ID number. Forms can't collect ID numbers.` },
+  { code: "health", test: /(diagnos|medication|prescri|medical (history|record|condition)|health (record|history|condition)|allerg)/i, text: (l) => `"${l}" asks about health records. Turn on health data for this workspace first, or ask for a general reason for the visit.` },
+  { code: "protected", test: /(\bage\b|date of birth|\breligio|\bethnic|\brace\b|disabilit|pregnan|marital status|sexual orientation)/i, text: (l) => `"${l}" asks for information protected by hiring and lending laws. Remove it unless it's legally required.` },
 ];
 
 export function sensitiveIssues(questions: PageQuestion[], html: string): Issue[] {
   const out: Issue[] = [];
   const seen = new Set<string>();
-  if (/<input[^>]*type\s*=\s*["']?password/i.test(html)) out.push({ level: "error", code: "password", text: "The form has a password box. Forms never ask for logins.", go: `q:${/<input[^>]*type\s*=\s*["']?password[^>]*name\s*=\s*["']?([\w-]+)/i.exec(html)?.[1] ?? /<input[^>]*name\s*=\s*["']?([\w-]+)[^>]*type\s*=\s*["']?password/i.exec(html)?.[1] ?? ""}` });
+  if (/<input[^>]*type\s*=\s*["']?password/i.test(html)) out.push({ level: "error", code: "password", text: "The form has a password field. Forms can't collect credentials.", go: `q:${/<input[^>]*type\s*=\s*["']?password[^>]*name\s*=\s*["']?([\w-]+)/i.exec(html)?.[1] ?? /<input[^>]*name\s*=\s*["']?([\w-]+)[^>]*type\s*=\s*["']?password/i.exec(html)?.[1] ?? ""}` });
   for (const q of questions) {
     const words = `${q.label} ${q.name.replace(/[_-]+/g, " ")}`;
     for (const s of SENSITIVE) {
@@ -127,10 +127,10 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
 
   if (!questions.length) add("error", "no-questions", "The form has no questions to send.", "add");
   for (const q of questions) {
-    if (q.twice) add("error", "same-name", `Two questions are both named "${q.name}", so one answer would be lost.`, `q:${q.name}`);
+    if (q.twice) add("error", "same-name", `Two questions are named "${q.name}". Rename one to avoid losing answers.`, `q:${q.name}`);
     if (["radio", "multi", "checkbox"].includes(q.type)) continue;
-    if (q.labelFrom === "name") add("error", "no-label", `The question "${q.name}" has no label people can see.`, `q:${q.name}`);
-    else if (q.labelFrom === "placeholder") add("warning", "placeholder-label", `"${q.label}" uses its placeholder as its label, which disappears as people type.`, `q:${q.name}`);
+    if (q.labelFrom === "name") add("error", "no-label", `The question "${q.name}" has no visible label.`, `q:${q.name}`);
+    else if (q.labelFrom === "placeholder") add("warning", "placeholder-label", `"${q.label}" uses its placeholder as its label, which disappears during typing.`, `q:${q.name}`);
   }
 
   // A way through: steps move on, the last step sends, and there's one send button.
@@ -138,15 +138,15 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   const inThanks = (n: Node) => inside(n, (x) => "data-cl-thanks" in x.attrs);
   const sends = all(tree, (n) => isSubmit(n) && !inThanks(n));
   const steps = all(tree, (n) => "data-cl-step" in n.attrs && !("data-cl-field" in n.attrs) && !inThanks(n));
-  if (!sends.length) add("error", "no-send", "The form has no send button.", `page:${Math.max(0, steps.length - 1)}`);
+  if (!sends.length) add("error", "no-send", "The form has no submit button.", `page:${Math.max(0, steps.length - 1)}`);
   steps.forEach((s, i) => {
     const last = i === steps.length - 1;
     const next = all(s, (n) => "data-cl-next" in n.attrs).length;
     const send = all(s, isSubmit).length;
-    if (!last && !next && !send) add("error", "step-stuck", `Step ${i + 1} has no way forward.`, `page:${i}`);
-    if (last && !send && sends.length) add("warning", "send-outside", "The send button isn't on the last step.", `page:${i}`);
+    if (!last && !next && !send) add("error", "step-stuck", `Step ${i + 1} has no next button.`, `page:${i}`);
+    if (last && !send && sends.length) add("warning", "send-outside", "The submit button isn't on the last step.", `page:${i}`);
   });
-  if (!thanks.length) add("warning", "no-thanks", "There's no thank-you message after the send.", "after");
+  if (!thanks.length) add("warning", "no-thanks", "There's no thank-you message after submission.", "after");
 
   // Conditions point at real questions and real answers.
   const pageAt = (n: Node): IssueGo => { const i = steps.findIndex((st) => st === n || inside(n, (x) => x === st)); return inThanks(n) ? "after" : `page:${Math.max(0, i)}`; };
@@ -154,10 +154,10 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
     for (const r of showIfRefs(n.attrs["data-cl-show-if"]!)) {
       const q = byName.get(r.name);
       if (!q) {
-        add("error", "show-if-gone", `A "Show if" reads "${r.name}", which isn't a question on the form.`, pageAt(n));
+        add("error", "show-if-gone", `A display condition uses "${r.name}", which isn't a question on the form.`, pageAt(n));
         continue;
       }
-      if (q.options.length) for (const v of r.values) if (!q.options.some((o) => o.value === v)) add("warning", "show-if-value", `A "Show if" waits for "${v}" on "${q.label}", which isn't one of its answers.`, pageAt(n));
+      if (q.options.length) for (const v of r.values) if (!q.options.some((o) => o.value === v)) add("warning", "show-if-value", `A display condition expects "${v}" for "${q.label}", which isn't one of its options.`, pageAt(n));
     }
   }
 
@@ -176,22 +176,22 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
         const at = pageOf.get(r.name);
         if (at === undefined || (self ? at < i : at <= i)) continue;
         const q = byName.get(r.name);
-        add("error", "show-if-later", self ? `Page ${i + 1} shows by "${q?.label ?? r.name}", which is asked on page ${at + 1}, so it never shows.` : `A part of page ${i + 1} shows by "${q?.label ?? r.name}", which is asked on a later page, so it never shows.`, `page:${i}`);
+        add("error", "show-if-later", self ? `Page ${i + 1} depends on "${q?.label ?? r.name}", which is on page ${at + 1}, so it's never displayed.` : `A section of page ${i + 1} depends on "${q?.label ?? r.name}", which is on a later page, so it's never displayed.`, `page:${i}`);
       }
   });
 
   // After the send: a page needs a full address.
   const a = p.after;
-  if (a.kind === "page" && !/^https:\/\/[^\s]+\.[^\s]+/.test(a.url ?? "")) add("error", "page-url", "On submission opens a page, but its address isn't a full https link.", "after");
+  if (a.kind === "page" && !/^https:\/\/[^\s]+\.[^\s]+/.test(a.url ?? "")) add("error", "page-url", "The redirect after submission requires a full https URL.", "after");
 
   // Without an email, answers can't become contacts.
-  if (!questions.some((q) => q.type === "email" || q.save === "email")) add("warning", "no-email", "There's no email question, so answers won't become contacts.", "add");
+  if (!questions.some((q) => q.type === "email" || q.save === "email")) add("warning", "no-email", "There's no email question, so submissions won't create contacts.", "add");
 
   // The logo has words for screen readers.
-  for (const n of all(tree, (x) => x.tag === "img" && "data-cl-logo" in x.attrs)) if (!(n.attrs.alt ?? "").trim()) add("warning", "logo-alt", "The logo has no words for screen readers.", "page:0");
+  for (const n of all(tree, (x) => x.tag === "img" && "data-cl-logo" in x.attrs)) if (!(n.attrs.alt ?? "").trim()) add("warning", "logo-alt", "The logo has no alt text.", "page:0");
 
   // A file box of the page's own can't upload: uploads are the file block.
-  if (/<input[^>]*type\s*=\s*["']?file/i.test(p.html)) add("error", "file-input", "A file box on the page can't upload files. Use the file upload block.", `q:${/<input[^>]*type\s*=\s*["']?file[^>]*name\s*=\s*["']?([\w-]+)/i.exec(p.html)?.[1] ?? ""}`);
+  if (/<input[^>]*type\s*=\s*["']?file/i.test(p.html)) add("error", "file-input", "A file field on the page can't upload files. Use the file upload field.", `q:${/<input[^>]*type\s*=\s*["']?file[^>]*name\s*=\s*["']?([\w-]+)/i.exec(p.html)?.[1] ?? ""}`);
   // The page as written: the cleaner turns a password box into a text box, so it's read before cleaning.
   const sens = sensitiveIssues(questions, p.html);
   // Hiring, lending and housing laws: protected questions are stopped there, not just noted.
@@ -199,9 +199,9 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   out.push(...sens);
   const words = textOf(tree).toLowerCase();
   if (p.industry === "legal" && !/(doesn'?t|does not|won'?t|will not) (make|create|form)|not legal advice|attorney.client|no lawyer.client/.test(words))
-    add("warning", "legal-notice", "Law firms usually say that sending the form doesn't make someone a client.", `page:${Math.max(0, steps.length - 1)}`);
+    add("warning", "legal-notice", "Consider adding a notice that submitting the form doesn't create an attorney-client relationship.", `page:${Math.max(0, steps.length - 1)}`);
   if (p.industry === "education" && questions.some((q) => /\b(age|grade|year|date of birth)\b/i.test(q.label)) && !/(parent|guardian)/.test(words))
-    add("warning", "parent", "Students may be under 13: ask for a parent or guardian's details.", "add");
+    add("warning", "parent", "Students may be under 13. Request a parent or guardian's details.", "add");
   // Each language is the same form in other words: the same questions, names and answers.
   for (const [code, other] of Object.entries(p.langs ?? {})) {
     const name = languageName(code);

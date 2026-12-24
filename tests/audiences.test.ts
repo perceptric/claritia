@@ -25,12 +25,12 @@ test("the segment whitelist takes known kinds and operators and refuses the rest
   assert.deepEqual(checkCond({ kind: "country", op: "is", value: "us" }), { kind: "country", op: "is", value: "US" });
   assert.deepEqual(checkCond({ kind: "sql", op: "is", value: "1" }), { error: "Check the conditions." });
   assert.deepEqual(checkCond({ kind: "tag", op: "drop", tag: ID }), { error: "Check the conditions." });
-  assert.deepEqual(checkCond({ kind: "field", op: "is", key: "a') or (1=1", value: "x" }), { error: "Pick a field." });
-  assert.deepEqual(checkCond({ kind: "field", op: "before", key: "renews", value: "31/03/2026" }), { error: "Enter a date like 2026-03-31." });
-  assert.deepEqual(checkCond({ kind: "stars", op: "at_least", topic: ID, value: "6" }), { error: "Pick 1 to 5 stars." });
-  assert.deepEqual(checkCond({ kind: "status", op: "is", topic: "x", value: "cold" }), { error: "Pick a topic." });
-  assert.deepEqual(checkCond({ kind: "recent", op: "opened", days: DAYS_OVER }), { error: "Pick 1 to 365 days." });
-  assert.deepEqual(checkCond({ kind: "came_from", op: "is", topic: ID, value: "x'; drop" }), { error: "Pick where they came from." });
+  assert.deepEqual(checkCond({ kind: "field", op: "is", key: "a') or (1=1", value: "x" }), { error: "Select a field." });
+  assert.deepEqual(checkCond({ kind: "field", op: "before", key: "renews", value: "31/03/2026" }), { error: "Enter a date, such as 2026-03-31." });
+  assert.deepEqual(checkCond({ kind: "stars", op: "at_least", topic: ID, value: "6" }), { error: "Select 1 to 5 stars." });
+  assert.deepEqual(checkCond({ kind: "status", op: "is", topic: "x", value: "cold" }), { error: "Select a topic." });
+  assert.deepEqual(checkCond({ kind: "recent", op: "opened", days: DAYS_OVER }), { error: "Select 1 to 365 days." });
+  assert.deepEqual(checkCond({ kind: "came_from", op: "is", topic: ID, value: "x'; drop" }), { error: "Select a source." });
 });
 
 test("a rule needs a condition in each group, caps groups and conditions, and keeps exclude", () => {
@@ -43,7 +43,7 @@ test("a rule needs a condition in each group, caps groups and conditions, and ke
   assert.deepEqual(checkRule({ groups: many }), { error: "Use up to 10 groups." });
   const big = Array.from({ length: CONDS_OVER }, () => tag);
   assert.deepEqual(checkRule({ groups: [{ match: "all", conds: big }] }), { error: "Use up to 50 conditions." });
-  assert.deepEqual(checkRule({ groups: [{ conds: [tag, { kind: "tag", tag: "nope" }] }] }), { error: "Pick a tag." });
+  assert.deepEqual(checkRule({ groups: [{ conds: [tag, { kind: "tag", tag: "nope" }] }] }), { error: "Select a tag." });
 });
 
 test("import extras: the default tag, clean tags, and which columns a blank cell clears", () => {

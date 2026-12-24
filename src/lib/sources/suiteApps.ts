@@ -14,7 +14,7 @@ const suiteConnector = (app: SuiteApp): Connector => ({
   defaults: { contact: {} },
   async account(ctx: Ctx) {
     const r = await suiteCall(app, ctx.secret("api_key"), CHECK[app], {});
-    if (r.isError) throw new UserError(`${SUITE_LABEL[app]}: ${r.text || "the key didn't work."}`);
+    if (r.isError) throw new UserError(`${SUITE_LABEL[app]}: ${r.text || "the key was rejected."}`);
     return { id: "", label: SUITE_LABEL[app] };
   },
 });

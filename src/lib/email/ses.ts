@@ -87,7 +87,7 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
     try {
       res = await fetchFn(url, { method, headers, body: body ? json : undefined, signal: AbortSignal.timeout(o.timeoutMs ?? 15_000) });
     } catch (e) {
-      throw new SendError(`SES didn't answer: ${(e as Error).message}`, safe ? { retry: true, retryAfterS: 30 } : { unknown: true });
+      throw new SendError(`SES didn't respond: ${(e as Error).message}`, safe ? { retry: true, retryAfterS: 30 } : { unknown: true });
     }
     const text = await res.text().catch(() => "");
     if (res.ok) {

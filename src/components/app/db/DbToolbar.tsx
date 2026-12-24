@@ -47,7 +47,7 @@ function ValuePick({ col, filter, onChange }: { col: AnyColumn; filter: Filter; 
   const value = filter.value ?? "";
   const pick = "h-8 min-w-0 flex-1 rounded-md bg-card px-2.5 shadow-input";
   if (filter.op === "empty") return null;
-  if (filter.op === "within") return <Select ariaLabel="When" value={value} options={WITHIN.map((w) => ({ value: w, label: WITHIN_LABEL[w] }))} onChange={onChange} className={pick} />;
+  if (filter.op === "within") return <Select ariaLabel="Date" value={value} options={WITHIN.map((w) => ({ value: w, label: WITHIN_LABEL[w] }))} onChange={onChange} className={pick} />;
   // The month sits in the filter's own popover: a second popover (DatePick's) would close this one on its first click.
   if ((col.kind === "date" || col.kind === "dates") && (filter.op === "before" || filter.op === "after"))
     return (
@@ -71,7 +71,7 @@ function ValuePick({ col, filter, onChange }: { col: AnyColumn; filter: Filter; 
     );
   if (col.kind === "person") {
     const people: SelectOption<string>[] = [{ value: ME, label: "Me" }, ...(col.people ?? []).map((p) => ({ value: p.id, label: p.label, icon: <PersonFace person={p} size={FACE} /> }))];
-    return <Select ariaLabel="Person" value={value} options={people} onChange={onChange} className={pick} />;
+    return <Select ariaLabel="Member" value={value} options={people} onChange={onChange} className={pick} />;
   }
   if (col.options) return <Select ariaLabel="Value" value={value} options={col.options.map((o) => ({ value: o.value, label: o.label, icon: o.icon }))} onChange={onChange} className={pick} />;
   return <input aria-label="Value" value={value} onChange={(e) => onChange(e.target.value)} className="h-8 min-w-0 flex-1 rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input outline-none" />;

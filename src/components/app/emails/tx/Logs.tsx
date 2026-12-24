@@ -159,7 +159,7 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
     setError("");
     try {
       const r = await postJson<{ id: string }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "resend", id });
-      toast("Sent again");
+      toast("Resent");
       invalidate(`tx_logs:${ws.id}`);
       invalidate(`tx_usage:${ws.id}`);
       onSent(r.id);
@@ -181,7 +181,7 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
         d && data === "here" && st?.label !== "Scheduled" ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" busy={busy} onClick={() => void again()}>
-              Send again
+              Resend
             </Button>
           </div>
         ) : undefined

@@ -10,7 +10,7 @@ export type ReadyKey = (typeof READY_VIEWS)[number];
 export const READY_LABEL: Record<ReadyKey, string> = {
   opened_30: "Opened in 30 days",
   never_opened: "Never opened",
-  filled: "Filled a form",
+  filled: "Submitted a form",
   duplicates: "Possible duplicates",
   stale: "Not engaged in 12 months",
 };
@@ -29,17 +29,17 @@ const share = (part: number, whole: number) => Math.round((part / whole) * PERCE
 function newNote(now: number, before: number): { note: string; up: boolean } {
   if (!before || !now) return { note: "", up: false };
   const change = share(now - before, before);
-  if (change === 0) return { note: "Same as the 30 before", up: false };
-  if (change > 0) return { note: `+${count(change)}% on the 30 before`, up: true };
-  return { note: `${count(change)}% on the 30 before`, up: false };
+  if (change === 0) return { note: "No change from the previous 30 days", up: false };
+  if (change > 0) return { note: `+${count(change)}% vs. the previous 30 days`, up: true };
+  return { note: `${count(change)}% vs. the previous 30 days`, up: false };
 }
 
 /** People, Subscribed, New in 30 days and Unsubscribed, as the strip over the table shows them. */
 export function statLines(s: AudienceStats): StatLine[] {
   const fresh = newNote(s.new_30, s.new_before);
   return [
-    { label: "People", value: count(s.people), note: s.new_30 ? `+${count(s.new_30)} in 30 days` : "", up: s.new_30 > 0 },
-    { label: "Subscribed", value: count(s.subscribed), note: s.people ? `${share(s.subscribed, s.people)}% of people` : "", up: false },
+    { label: "Contacts", value: count(s.people), note: s.new_30 ? `+${count(s.new_30)} in 30 days` : "", up: s.new_30 > 0 },
+    { label: "Subscribed", value: count(s.subscribed), note: s.people ? `${share(s.subscribed, s.people)}% of contacts` : "", up: false },
     { label: "New in 30 days", value: count(s.new_30), note: fresh.note, up: fresh.up },
     { label: "Unsubscribed", value: count(s.unsubscribed), note: s.unsubscribed_30 ? `${count(s.unsubscribed_30)} in 30 days` : "", up: false },
   ];
@@ -60,7 +60,7 @@ export type Activity = { kind: ActivityKind | string; text: string; at: string }
 const ADDED_FROM: Record<string, string> = {
   import: "Added by import",
   form: "Added from a form",
-  manual: "Added by hand",
+  manual: "Added manually",
   api: "Added through the API",
   booking: "Added from a booking",
   page: "Added from a page",
@@ -76,7 +76,7 @@ const ACTIVITY_LINE: Record<string, (text: string) => string> = {
   joined: (text) => `Joined ${text}`,
   opened: (text) => `Opened ${text}`,
   clicked: (text) => `Clicked ${text}`,
-  form: (text) => `Filled ${text}`,
+  form: (text) => `Submitted ${text}`,
   meeting: (text) => `Booked ${text}`,
   unsubscribed: () => "Unsubscribed",
 };

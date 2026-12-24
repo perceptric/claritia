@@ -113,8 +113,8 @@ export function SendPanel({
   const over = !!p && p.room !== null && p.ready > p.room;
   const warm = p && dom && dom.left_today !== null ? warmDays(p.ready, { since: dom.since, left_today: dom.left_today }, sendAt?.getTime() ?? now) : null;
   // What step 2 can fix, then the rest.
-  const fromProblem = s && !domains.length ? "Add a domain in Emails › Domains first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : !subject.trim() ? "Add a subject first." : "";
-  const problem = fromProblem || (check.stops[0] ?? (past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
+  const fromProblem = s && !domains.length ? "Add a domain in Emails › Domains first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : !subject.trim() ? "Add a subject." : "";
+  const problem = fromProblem || (check.stops[0] ?? (past ? "Select a future time." : p ? abProblem(ab, p.ready) : ""));
 
   const insert = (ref: React.RefObject<HTMLInputElement | null>, value: string, set: (v: string) => void, tag: string) => {
     const el = ref.current;
@@ -151,16 +151,16 @@ export function SendPanel({
       setBusy(false);
     }
   };
-  const left = p ? [p.suppressed ? `${n(p.suppressed)} unsubscribed or bounced` : "", p.no_consent ? `${n(p.no_consent)} without consent` : "", p.not_subscribed ? `${n(p.not_subscribed)} not on this topic` : "", p.invalid ? `${n(p.invalid)} invalid` : ""].filter(Boolean) : [];
+  const left = p ? [p.suppressed ? `${n(p.suppressed)} unsubscribed or bounced` : "", p.no_consent ? `${n(p.no_consent)} without consent` : "", p.not_subscribed ? `${n(p.not_subscribed)} not subscribed to this topic` : "", p.invalid ? `${n(p.invalid)} invalid` : ""].filter(Boolean) : [];
   const perHour = p ? Math.ceil(p.ready / hours) : 0;
   const done = new Date(now + hours * 3_600_000);
   const at = (d: Date) => d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
   const smart = p?.smart ?? {};
   const smartLines = [
-    smart.history ? `${n(smart.history)} at the hour they usually open` : "",
-    smart.timezone ? `${n(smart.timezone)} at 10 AM their time` : "",
-    smart.workspace ? `${n(smart.workspace)} at the hour your emails are opened most` : "",
-    smart.start ? `${n(smart.start)} right away` : "",
+    smart.history ? `${n(smart.history)} at each contact's usual open time` : "",
+    smart.timezone ? `${n(smart.timezone)} at 10 AM local time` : "",
+    smart.workspace ? `${n(smart.workspace)} at your most effective send time` : "",
+    smart.start ? `${n(smart.start)} immediately` : "",
   ].filter(Boolean);
   const vars = (ref: React.RefObject<HTMLInputElement | null>, value: string, set: (v: string) => void, what: string) => (
     <Select<string>
@@ -200,8 +200,8 @@ export function SendPanel({
       label="Send"
       step={step}
       of={3}
-      title={step === 1 ? "Choose recipients" : step === 2 ? "Add the sender and subject" : "Pick a send time"}
-      about={step > 1 && p ? `${n(p.ready)} ${p.ready === 1 ? "person" : "people"}` : undefined}
+      title={step === 1 ? "Choose recipients" : step === 2 ? "Add the sender and subject" : "Select a send time"}
+      about={step > 1 && p ? `${n(p.ready)} ${p.ready === 1 ? "contact" : "contacts"}` : undefined}
       stage={<InboxPicture name={fromName.trim() || fromEmail} subject={fillMerge(subject, {})} preview={fillMerge(preheader, {})} when={sendAt ? sendAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Now"} />}
       onBack={step > 1 ? () => (setError(""), setStep(step === 3 ? 2 : 1)) : undefined}
       onClose={onClose}
@@ -220,10 +220,10 @@ export function SendPanel({
           <>
             <label className="flex flex-col gap-1.5">
               <Select<string>
-                ariaLabel="Who gets it"
+                ariaLabel="Recipients"
                 value={who}
                 onChange={setWho}
-                options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
+                options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "contact" : "contacts"}`, group: "Lists" }))]}
                 className={SELECT}
               />
             </label>
@@ -248,14 +248,14 @@ export function SendPanel({
               {preview.error ? (
                 <ErrorNote message={preview.error} onRetry={preview.reload} />
               ) : !p ? (
-                <span className="text-[13px] text-muted">Counting…</span>
+                <span className="text-[13px] text-muted">Calculating…</span>
               ) : (
                 <>
                   <span className="text-[18px] font-semibold text-ink tabular-nums">
-                    {n(p.ready)} {p.ready === 1 ? "person" : "people"}
+                    {n(p.ready)} {p.ready === 1 ? "contact" : "contacts"}
                   </span>
-                  {left.length ? <span className="text-[13px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
-                  {over ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
+                  {left.length ? <span className="text-[13px] break-words text-muted">Excluded: {left.join(", ")}</span> : null}
+                  {over ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} deferred to next month</span> : null}
                 </>
               )}
             </div>
@@ -272,7 +272,7 @@ export function SendPanel({
                   value={domain}
                   placeholder={s ? "No verified domain" : "Loading"}
                   onChange={(v) => setPicked((x) => ({ ...x, domain: v }))}
-                  options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} left today` : undefined }))}
+                  options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} remaining today` : undefined }))}
                   className={SELECT}
                 />
               )}
@@ -309,7 +309,7 @@ export function SendPanel({
                 {vars(previewRef, preheader, onPreheader, "preview text")}
               </span>
             </div>
-            <div aria-label="In the inbox" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest @[880px]:hidden">
+            <div aria-label="Inbox preview" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest @[880px]:hidden">
               <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-paper-deep text-[12px] font-semibold text-body">
                 {(fromName.trim()[0] ?? "?").toUpperCase()}
               </span>
@@ -323,8 +323,8 @@ export function SendPanel({
           </>
         ) : (
           <>
-            <div role="radiogroup" aria-label="When" className="flex flex-col gap-1">
-              {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[13px] break-words text-muted">Goes out over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
+            <div role="radiogroup" aria-label="Send time" className="flex flex-col gap-1">
+              {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[13px] break-words text-muted">Sends over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
               {option(
                 "later",
                 "Schedule",
@@ -373,7 +373,7 @@ export function SendPanel({
               startAt={sendAt?.getTime() ?? now}
             />
             {check.warns.length ? (
-              <ul aria-label="To look at" className="flex flex-col gap-1.5">
+              <ul aria-label="Review" className="flex flex-col gap-1.5">
                 {check.warns.map((w) => (
                   <li key={w} className="flex items-start gap-2 text-[13px] break-words text-muted">
                     <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 rounded-full bg-warning" />

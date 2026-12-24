@@ -41,7 +41,7 @@ const REASON: Record<string, string> = {
   do_not_sync: "Do not sync",
   duplicate: "Duplicate in Salesforce",
   limit: "API limit",
-  auth: "Sign-in lost",
+  auth: "Authentication expired",
   merged: "Merged in Salesforce",
 };
 const ACTION: Record<string, string> = { create: "Created", update: "Updated", delete: "Deleted", error: "Failed", skip: "Skipped", move: "Moved", link: "Linked" };
@@ -109,24 +109,24 @@ export function SalesforceLog({ sb, sourceId, owner, start = "all" }: { sb: Sb; 
         ) : null}
       </div>
       <ErrorNote message={q.error ?? error} onRetry={q.error ? q.reload : undefined} />
-      {q.data && !rows.length ? <p className="text-[13px] text-muted">Nothing here yet</p> : null}
+      {q.data && !rows.length ? <p className="text-[13px] text-muted">No items yet</p> : null}
       {rows.length ? (
         <div className="min-w-0 overflow-x-auto">
           <table className="w-full min-w-0 text-[12px]">
             <thead>
               <tr>
                 <Th className="w-8">
-                  <span className="sr-only">Pick</span>
+                  <span className="sr-only">Select</span>
                 </Th>
-                <Th>When</Th>
-                <Th>Person</Th>
-                <Th>What</Th>
+                <Th>Date</Th>
+                <Th>Contact</Th>
+                <Th>Record</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <Td>{canRetry(r) ? <Checkbox label={`Pick row ${r.id}`} on={picked.has(r.id)} onChange={(v) => toggle(r.id, v)} /> : null}</Td>
+                  <Td>{canRetry(r) ? <Checkbox label={`Select row ${r.id}`} on={picked.has(r.id)} onChange={(v) => toggle(r.id, v)} /> : null}</Td>
                   <Td className="whitespace-nowrap">{timeAgo(r.at)}</Td>
                   <Td className="min-w-0 wrap-break-word">
                     <span className="block text-ink">{r.name ?? r.email ?? r.object}</span>

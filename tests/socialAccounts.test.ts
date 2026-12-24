@@ -46,7 +46,7 @@ test("partner calls send the partner key and turn errors into plain words", asyn
 
   const taken = (async () => new Response(JSON.stringify({ error: { code: "taken", message: "That account is in use." } }), { status: HTTP_CONFLICT })) as typeof fetch;
   await assert.rejects(partnerCall("/x", {}, { fetcher: taken, base: "https://cb.test", key: "k" }), /That account is in use\./);
-  await assert.rejects(partnerCall("/x", {}, { fetcher: taken, base: "https://cb.test", key: "" }), /aren't set up/);
+  await assert.rejects(partnerCall("/x", {}, { fetcher: taken, base: "https://cb.test", key: "" }), /aren't available/);
 });
 
 /** A database with no saved social brand yet. */

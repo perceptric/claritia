@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     if ("denied" in c) return c.denied;
     const host = typedHost(q.get("domain") ?? "");
     if (!host) return Response.json({ registrar: null });
-    if (!allowed(`pages-registrar:${c.auth.user.id}`, LOOKUPS_A_MINUTE)) return Response.json({ error: "Too many tries. Wait a minute." }, { status: TOO_MANY });
+    if (!allowed(`pages-registrar:${c.auth.user.id}`, LOOKUPS_A_MINUTE)) return Response.json({ error: "Too many attempts. Wait a minute." }, { status: TOO_MANY });
     return Response.json({ registrar: await lookupRegistrar(host) });
   } catch (e) {
     return fail(e);

@@ -116,15 +116,15 @@ export function embedSteps(p: Plat, over: boolean): string[] {
     case "wordpress":
       return ["Paste into a Custom HTML block", "Update the page"];
     case "framer":
-      return over ? ["Paste into Site settings, Custom code, End of <body>", "Publish your site"] : ["Paste into an Embed, set to HTML", "Set its width to Fill and its height to Fit", "Publish your site"];
+      return over ? ["Paste into Site settings, Custom code, End of <body>", "Publish your site"] : ["Paste into an Embed, set to HTML", "Set the width to Fill and the height to Fit", "Publish your site"];
     case "wix":
-      return over ? ["Paste into Settings, Custom code, Body - end", "Pick All pages and apply. It needs a Premium plan"] : ["Paste into an Embed HTML box", "Make the box tall enough, then publish"];
+      return over ? ["Paste into Settings, Custom code, Body - end", "Select All pages and apply. It needs a Premium plan"] : ["Paste into an Embed HTML box", "Adjust the height, then publish"];
     case "squarespace":
       return over ? ["Paste into Settings, Code injection, Footer", "Save. It needs the Business plan or higher"] : ["Paste into an Embed block, as a code snippet", "Save the page"];
     case "shopify":
       return over ? ["Paste into theme.liquid, just before </body>", "Save"] : ["Paste into a Custom Liquid section", "Save"];
     default:
-      return over ? ["Paste just before </body>, in your shared footer", "Publish your site"] : ["Paste where the form should go", "Publish the page"];
+      return over ? ["Paste just before </body>, in your shared footer", "Publish your site"] : ["Paste where the form should appear", "Publish the page"];
   }
 }
 

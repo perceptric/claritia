@@ -11,7 +11,7 @@ export const CATS = [
   { id: "sheets", label: "Sheets and databases" },
   { id: "work", label: "Tasks and tickets" },
   { id: "docs", label: "Documents and files" },
-  { id: "chat", label: "Messages and texts" },
+  { id: "chat", label: "Messaging and SMS" },
   { id: "form", label: "Forms" },
   { id: "pay", label: "Payments" },
   { id: "shop", label: "Ecommerce" },

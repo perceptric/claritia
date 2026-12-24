@@ -49,7 +49,7 @@ export function Templates(props: ViewProps) {
         <ErrorNote message={error} onClose={() => setError("")} />
         {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
         {!q.data && !q.error ? <Loading /> : null}
-        {q.data && !q.data.length ? <Empty title="No templates yet">Open a campaign and pick Save as template from its menu.</Empty> : null}
+        {q.data && !q.data.length ? <Empty title="No templates yet">Open a campaign and choose Save as template from its menu.</Empty> : null}
         {q.data?.length ? (
           <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
             <table className="w-full min-w-[560px] text-[13px]">

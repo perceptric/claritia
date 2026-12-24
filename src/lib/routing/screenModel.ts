@@ -79,7 +79,7 @@ export const backupDest = (b: RouterBody): Dest => {
 export function destName(d: Dest, n: Names): string {
   if (!d) return "Select";
   if (d.kind === "review") return "Manual review";
-  if (d.kind === "person") return n.people[d.id] ?? "Former teammate";
+  if (d.kind === "person") return n.people[d.id] ?? "Former team member";
   return n.teams[d.key] ?? "Removed team";
 }
 
@@ -132,9 +132,9 @@ export function semanticsChanges(live: RouterBody | null, draft: RouterBody): st
     "Text that isn't a whole number counts as unknown",
     "An owner who is paused or out of office is skipped, not kept",
     "A company owner at their daily cap is skipped",
-    "A team with nobody available goes to the backup once, then review",
-    "Several companies matching one email go to review",
-    "A form answer of the wrong type goes to review",
+    "A team with no one available is routed to the backup once, then to review",
+    "Leads matching several companies are sent to review",
+    "Form answers of an invalid type are sent to review",
   ];
 }
 
@@ -148,28 +148,28 @@ export function opsOf(type: FieldType): { value: Op; label: string }[] {
         { value: "gte", label: "at least" },
         { value: "lte", label: "at most" },
         { value: "is", label: "equals" },
-        { value: "filled", label: "is known" },
-        { value: "empty", label: "is unknown" },
+        { value: "filled", label: "has a value" },
+        { value: "empty", label: "has no value" },
       ];
     case "country":
     case "choice":
       return [
         { value: "one_of", label: "is" },
         { value: "not_one_of", label: "is not" },
-        { value: "filled", label: "is known" },
-        { value: "empty", label: "is unknown" },
+        { value: "filled", label: "has a value" },
+        { value: "empty", label: "has no value" },
       ];
     case "bool":
       return [
         { value: "is", label: "is" },
-        { value: "filled", label: "is known" },
-        { value: "empty", label: "is unknown" },
+        { value: "filled", label: "has a value" },
+        { value: "empty", label: "has no value" },
       ];
     default:
       return [
         { value: "is", label: "is" },
-        { value: "filled", label: "is known" },
-        { value: "empty", label: "is unknown" },
+        { value: "filled", label: "has a value" },
+        { value: "empty", label: "has no value" },
       ];
   }
 }
@@ -197,7 +197,7 @@ function valueWords(c: Cond, f: FieldDef): string {
 /** One condition as the rule row shows it: "Country = US", "Employees ≥ 201", "Country is unknown". */
 export function condText(c: Cond, fields: FieldDef[]): string {
   const f = fieldOf(c.field, fields);
-  if (!needsValue(c.op)) return `${f.label} ${c.op === "filled" ? "is known" : "is unknown"}`;
+  if (!needsValue(c.op)) return `${f.label} ${c.op === "filled" ? "has a value" : "has no value"}`;
   const sym: Partial<Record<Op, string>> = { gte: "≥", lte: "≤", gt: ">", lt: "<", is: "=", is_not: "≠", one_of: "=", not_one_of: "≠" };
   if (c.op === "between" && Array.isArray(c.value)) return `${f.label} between ${c.value[0] ?? "…"} and ${c.value[1] ?? "…"}`;
   if (sym[c.op]) return `${f.label} ${sym[c.op]} ${valueWords(c, f)}`;
@@ -221,7 +221,7 @@ export function ruleProblem(r: Rule, fields: FieldDef[], teamKeys?: Set<string>)
   }
   const d = ruleDest(r);
   if (!d) return "Choose a destination";
-  if (d.kind === "team" && teamKeys && !teamKeys.has(d.key)) return "The team is gone";
+  if (d.kind === "team" && teamKeys && !teamKeys.has(d.key)) return "The team no longer exists";
   return null;
 }
 
@@ -236,7 +236,7 @@ export function changesBetween(live: RouterBody | null, draft: RouterBody, o: { 
   for (const s of o.sources ?? []) out.push(`${s.name}: ${s.text}`);
   if (!live) {
     out.push(draft.rules.list.length ? `${draft.rules.list.length} ${draft.rules.list.length === 1 ? "rule" : "rules"}` : "No rules");
-    out.push(`Everyone else goes to ${destName(fallbackDest(draft), o.names)}`);
+    out.push(`All other leads go to ${destName(fallbackDest(draft), o.names)}`);
     return out;
   }
   if (live.spam.on !== draft.spam.on) out.push(draft.spam.on ? "Spam check turned on" : "Spam check turned off");
@@ -253,7 +253,7 @@ export function changesBetween(live: RouterBody | null, draft: RouterBody, o: { 
     }
   });
   for (const r of draft.rules.list) if (!live.rules.list.some((x) => x.id === r.id)) out.push(`Added rule ${r.name || "Untitled rule"}`);
-  if (destValue(fallbackDest(live)) !== destValue(fallbackDest(draft))) out.push(`Everyone else now goes to ${destName(fallbackDest(draft), o.names)}`);
+  if (destValue(fallbackDest(live)) !== destValue(fallbackDest(draft))) out.push(`All other leads now go to ${destName(fallbackDest(draft), o.names)}`);
   if (destValue(backupDest(live)) !== destValue(backupDest(draft)) && draft.v === 2) out.push(`Backup is now ${destName(backupDest(draft), o.names)}`);
   if ((live.review?.owner ?? null) !== (draft.review?.owner ?? null) && draft.review?.owner) out.push(`${o.names.people[draft.review.owner] ?? "Someone"} now reviews leads`);
   if (live.v !== 2 && draft.v === 2) out.push("Moves to the new routing rules");
@@ -320,7 +320,7 @@ export const outcomeWords = (o: Outcome, meeting: string | null) => (o === "assi
 const WHY: Record<string, string> = {
   not_member: "not in the workspace",
   out_of_scope: "outside this policy's recipients",
-  passed: "let it wait past the response time",
+  passed: "exceeded the response time",
   paused: "paused",
   out: "out of office",
   cap_day: "at daily cap",
@@ -328,7 +328,7 @@ const WHY: Record<string, string> = {
   hours: "outside working hours",
   no_owner: "none",
   no_company: "none",
-  unmapped: "a CRM owner with no teammate linked",
+  unmapped: "a CRM owner with no team member linked",
   same_person: "the same person",
 };
 export const whyWords = (w: string | undefined) => (w ? (WHY[w] ?? w.replace(/_/g, " ")) : "");
@@ -336,7 +336,7 @@ export const whyWords = (w: string | undefined) => (w ? (WHY[w] ?? w.replace(/_/
 const CHECK_WORDS: Record<string, string> = {
   spam: "Sent to Spam",
   rule: "For review: matched a review rule",
-  source_mapping_mismatch: "For review: a form answer doesn't fit its routing field",
+  source_mapping_mismatch: "For review: a form answer doesn't match its routing field",
   multiple_companies: "For review: several companies match this email",
 };
 
@@ -344,14 +344,14 @@ export type TraceWords = { k: string; v: { t: string; faint?: boolean }[] }[];
 
 /** The seven stages as the tester shows them. `test`: wording for a preview ("Would…"), else for a real run. */
 export function traceWords(t: Trace, o: { names: Names; fields: FieldDef[]; reviewer: string | null; meetingName?: string | null; test: boolean; email?: string | null }): TraceWords {
-  const who = (u: string | null | undefined) => (u ? (o.names.people[u] ?? "Former teammate") : "Nobody");
+  const who = (u: string | null | undefined) => (u ? (o.names.people[u] ?? "Former team member") : "No one");
   const input = t.input.values.map((x) => {
     const f = fieldOf(x.field, o.fields);
     const shown = !x.known ? "unknown" : f.type === "country" && typeof x.value === "string" ? countryName(x.value) : Array.isArray(x.value) ? x.value.join(", ") : String(x.value);
     return { t: `${f.label} ${shown}`, faint: !x.known };
   });
   if (o.email !== undefined) input.unshift({ t: `Work email ${o.email || "missing"}`, faint: !o.email });
-  for (const i of t.input.issues) input.push({ t: `${fieldOf(i.field, o.fields).label}: answer doesn't fit`, faint: false });
+  for (const i of t.input.issues) input.push({ t: `${fieldOf(i.field, o.fields).label}: answer doesn't match`, faint: false });
   if (t.input.company) input.push({ t: `Company ${t.input.company.name}`, faint: false });
   const checks = t.checks.result === "held" ? [{ t: CHECK_WORDS[t.checks.reason ?? "spam"] ?? "Held" }] : [{ t: "Passed" }];
   const ownership = !t.ownership.enabled
@@ -371,7 +371,7 @@ export function traceWords(t: Trace, o: { names: Names; fields: FieldDef[]; revi
   else {
     for (const r of t.rules.evaluated) rules.push({ t: `${r.name}: ${r.matched ? "matched" : "no match"}` });
     for (const r of t.rules.notEvaluated) rules.push({ t: `${r.name}: not evaluated`, faint: true });
-    if (t.rules.usedDefault || (!t.rules.matched && t.distribution.destination)) rules.push({ t: `Everyone else → ${t.distribution.destination?.name ?? (t.distribution.destination?.kind === "user" ? who(t.distribution.destination.id) : "Manual review")}` });
+    if (t.rules.usedDefault || (!t.rules.matched && t.distribution.destination)) rules.push({ t: `All other leads → ${t.distribution.destination?.name ?? (t.distribution.destination?.kind === "user" ? who(t.distribution.destination.id) : "Manual review")}` });
   }
   const dist: TraceWords[number]["v"] = [];
   const d = t.distribution;
@@ -395,7 +395,7 @@ export function traceWords(t: Trace, o: { names: Names; fields: FieldDef[]; revi
   const meeting = o.meetingName ?? "the meeting";
   const booking =
     b.outcome === "calendar"
-      ? `Shows ${who(b.host)}'s calendar for ${meeting}`
+      ? `Displays ${who(b.host)}'s calendar for ${meeting}`
       : b.outcome === "no_slots_follow_up"
         ? `No slots. Thank-you message; one follow-up task for ${who(b.host)}`
         : b.outcome === "follow_up"
@@ -503,21 +503,21 @@ export const REVIEW_WORDS: Record<string, string> = { open: "Open", approved_pen
 
 /** Why a run went where it did, in a few words. */
 export function reasonWords(r: { kind: string; by: string | null; rule_name: string | null; held: unknown; review?: { reason: string } | null; effect?: string | null }): string {
-  if (r.kind === "held") return r.review?.reason === "rule" ? "Matched a review rule" : r.review?.reason === "source_mapping_mismatch" ? "Form answer doesn't fit" : r.review?.reason === "multiple_companies" ? "Several companies match" : "Spam";
-  if (r.kind === "unassigned") return "Nobody available";
+  if (r.kind === "held") return r.review?.reason === "rule" ? "Matched a review rule" : r.review?.reason === "source_mapping_mismatch" ? "Form answer doesn't match" : r.review?.reason === "multiple_companies" ? "Several companies match" : "Spam";
+  if (r.kind === "unassigned") return "No one available";
   switch (r.by) {
     case "account":
       return "Kept company owner";
     case "keep":
       return "Kept contact owner";
     case "fallback":
-      return "Everyone else";
+      return "All other leads";
     case "backup":
       return "Backup";
     case "hand":
-      return "Chosen by hand";
+      return "Assigned manually";
     default:
-      return r.rule_name ?? "Everyone else";
+      return r.rule_name ?? "All other leads";
   }
 }
 

@@ -31,14 +31,14 @@ export async function finishMailbox(rpc: Rpc, o: { state: State; code: string; r
   const provider = (Object.entries(MAILBOX_OAUTH).find(([, k]) => k === o.state.kind)?.[0] ?? null) as Provider | null;
   if (!provider) throw new UserError("Unknown mailbox.");
   const t = await oauthExchange(o.state.kind, o.code, o.redirect, o.state.verifier, o.fetcher);
-  if (!t.refresh) throw new UserError(`${PROVIDER_LABEL[provider]} didn't allow sending later. Try again and allow access.`);
+  if (!t.refresh) throw new UserError(`${PROVIDER_LABEL[provider]} didn't grant permission to send. Try again and allow access.`);
   const who = await (o.fetcher ?? fetch)(provider === "gmail" ? "https://www.googleapis.com/oauth2/v2/userinfo" : "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName", {
     headers: { authorization: `Bearer ${t.access}` },
     signal: AbortSignal.timeout(10_000),
   });
   const j = (await who.json().catch(() => ({}))) as { email?: string; mail?: string; userPrincipalName?: string };
   const email = (j.email ?? j.mail ?? j.userPrincipalName ?? "").toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new UserError(`${PROVIDER_LABEL[provider]} didn't say which mailbox this is.`);
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new UserError(`${PROVIDER_LABEL[provider]} didn't return the mailbox address.`);
   const id = await call<string>(rpc, "mailbox_connect", { p_ws: o.state.ws, p_user: o.state.user, p_provider: provider, p_email: email, p_sealed: sealToken({ access: t.access, refresh: t.refresh, expiresAt: t.expiresAt }) });
   return { id, email, provider };
 }
@@ -85,6 +85,6 @@ export async function viaMailbox(rpc: Rpc, ws: string, user: string | null | und
 export function reconnectNote(b: Broken, base: string) {
   const name = PROVIDER_LABEL[b.provider];
   const link = `${base}/settings/profile`;
-  const text = `Claritia couldn't send from ${b.mailbox}, so your emails go from your team's address for now. Reconnect ${name} to send from your mailbox again: ${link}`;
-  return { subject: `Reconnect ${name} to send from ${b.mailbox}`, text, html: `<p style="font:15px/1.5 Inter,Arial,sans-serif">Claritia couldn't send from ${b.mailbox}, so your emails go from your team's address for now.</p><p style="font:15px/1.5 Inter,Arial,sans-serif"><a href="${link}">Reconnect ${name}</a></p>` };
+  const text = `Claritia couldn't send from ${b.mailbox}, so your emails are sent from your team's address. Reconnect ${name} to resume sending from your mailbox: ${link}`;
+  return { subject: `Reconnect ${name} to send from ${b.mailbox}`, text, html: `<p style="font:15px/1.5 Inter,Arial,sans-serif">Claritia couldn't send from ${b.mailbox}, so your emails are sent from your team's address.</p><p style="font:15px/1.5 Inter,Arial,sans-serif"><a href="${link}">Reconnect ${name}</a></p>` };
 }

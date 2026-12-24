@@ -21,7 +21,7 @@ test("each tab of a campaign has its own address, and a bad tab opens the campai
 test("the filter's menu has three groups, and Audiences' segment menu keeps its own kinds", () => {
   assert.deepEqual(
     CAMPAIGN_KINDS.map((g) => g.group),
-    ["Person", "Belongs to", "Did something"],
+    ["Contact", "Company", "Performed an action"],
   );
   const kinds = CAMPAIGN_KINDS.flatMap((g) => g.kinds.map((k) => k.kind));
   ["segment", "form", "workflow", "event", "added"].forEach((k) => assert.ok(kinds.includes(k as never), k));
@@ -31,21 +31,21 @@ test("the filter's menu has three groups, and Audiences' segment menu keeps its 
 
 test("the new kinds pass with what they need and fail in words without it", () => {
   assert.deepEqual(checkCond({ kind: "segment", op: "is_not", segment: ID }), { kind: "segment", op: "is_not", segment: ID });
-  assert.deepEqual(checkCond({ kind: "segment", op: "is" }), { error: "Pick a segment." });
+  assert.deepEqual(checkCond({ kind: "segment", op: "is" }), { error: "Select a segment." });
   assert.deepEqual(checkCond({ kind: "form", op: "did", form: ID, days: DAYS }), { kind: "form", op: "did", form: ID, days: DAYS });
   assert.deepEqual(checkCond({ kind: "form", op: "did_not" }), { kind: "form", op: "did_not" }, "any form, ever");
-  assert.deepEqual(checkCond({ kind: "form", op: "did", form: "nope" }), { error: "Pick a form." });
-  assert.deepEqual(checkCond({ kind: "form", op: "did", days: TOO_MANY_DAYS }), { error: "Pick 1 to 365 days." });
+  assert.deepEqual(checkCond({ kind: "form", op: "did", form: "nope" }), { error: "Select a form." });
+  assert.deepEqual(checkCond({ kind: "form", op: "did", days: TOO_MANY_DAYS }), { error: "Select 1 to 365 days." });
   assert.deepEqual(checkCond({ kind: "workflow", op: "is", workflow: OTHER }), { kind: "workflow", op: "is", workflow: OTHER });
   assert.deepEqual(checkCond({ kind: "event", op: "did", value: "trial.started" }), { kind: "event", op: "did", value: "trial.started" });
-  assert.deepEqual(checkCond({ kind: "event", op: "did", value: "" }), { error: "Pick an event." });
+  assert.deepEqual(checkCond({ kind: "event", op: "did", value: "" }), { error: "Select an event." });
   assert.deepEqual(checkCond({ kind: "added", op: "before", value: "2027-01-05" }), { kind: "added", op: "before", value: "2027-01-05" });
   assert.deepEqual(checkCond({ kind: "added", op: "sometime", value: "2027-01-05" }), { error: "Check the conditions." });
   assert.deepEqual(checkCond({ kind: "recent", op: "opened", days: DAYS }), { kind: "recent", op: "opened", days: DAYS }, "any email, no topic needed");
 });
 
 test("a new condition of each filter kind starts filled in, and a rule with groups to leave out checks clean", () => {
-  assert.ok("error" in checkCond(newCond("segment", {})), "a segment has to be picked");
+  assert.ok("error" in checkCond(newCond("segment", {})), "a segment has to be selected");
   assert.ok(!("error" in checkCond(newCond("segment", { segment: ID }))));
   const rule = checkRule({
     groups: [

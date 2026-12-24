@@ -31,7 +31,7 @@ import { TemplateTile } from "./Tile";
 
 type View = "all" | "kits" | "season";
 const SORTS: { value: Sort; label: string }[] = [
-  { value: "popular", label: "Most used" },
+  { value: "popular", label: "Most popular" },
   { value: "new", label: "Newest" },
   { value: "az", label: "A to Z" },
 ];
@@ -228,7 +228,7 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
   const top: Choice[] = [
     { key: "all", label: "All templates", count: TEMPLATES.length, on: view === "all" && !sideOn, icon: <Grid /> },
     { key: "kits", label: "Starter kits", count: KITS.length, on: view === "kits", icon: <Box /> },
-    ...(season.length >= MIN_SEASON ? [{ key: "season", label: "In season", count: season.length, on: view === "season" && !sideOn, icon: <Sun /> }] : []),
+    ...(season.length >= MIN_SEASON ? [{ key: "season", label: "Seasonal", count: season.length, on: view === "season" && !sideOn, icon: <Sun /> }] : []),
   ];
 
   return (
@@ -238,7 +238,7 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
         top={top}
         groups={[sideGroup("family", "Category", "Any category", picks, counts), sideGroup("industry", "Industry", "Any industry", picks, counts)]}
         onPick={onPick}
-        heading={view === "kits" ? "Starter kits" : words.length ? words.join(", ") : view === "season" ? "In season" : "All templates"}
+        heading={view === "kits" ? "Starter kits" : words.length ? words.join(", ") : view === "season" ? "Seasonal" : "All templates"}
         count={view === "kits" ? KITS.length : list.length}
         search={view === "kits" ? undefined : { value: text, onChange: setText, placeholder: "Search form templates" }}
         filters={view === "kits" ? undefined : { picked: more, menus: <MoreMenus picks={picks} setPicks={setPicks} counts={counts} />, onClear: () => setPicks({ ...picks, ...Object.fromEntries(MORE.map((m) => [m, undefined])) }) }}
@@ -267,7 +267,7 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                   <span className="text-[14px] font-semibold text-ink">{kitHere.name}</span>
-                  <span className="text-[13px] text-muted">{listed(kitHere).length} forms in one go</span>
+                  <span className="text-[13px] text-muted">{listed(kitHere).length} forms</span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 text-faint" />
               </button>

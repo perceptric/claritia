@@ -78,7 +78,7 @@ test("Teams: the channels to pick as Team / Channel; a post goes to the picked c
 test("flaky: a deleted Teams channel or Discord webhook fails with what to do; no channel picked never posts", async () => {
   const gone = net([json({ error: { code: "NotFound", message: "Channel not found" } }, 404)]);
   const t = ctx("teams", { type: "oauth", access: "tok", refresh: "r", expiresAt: Date.now() + 3600_000 }, gone.fetcher);
-  await assert.rejects(teams.alert!(t, { id: "t1/c1", name: "Sales / Leads" }, note()), (e) => isRefusal(e) && /Sales \/ Leads is gone/.test((e as Error).message));
+  await assert.rejects(teams.alert!(t, { id: "t1/c1", name: "Sales / Leads" }, note()), (e) => isRefusal(e) && /Sales \/ Leads no longer exists/.test((e as Error).message));
   await assert.rejects(teams.alert!(t, null, note()), (e) => isRefusal(e));
   assert.equal(gone.calls.length, 1);
   const d = net([json({ message: "Unknown Webhook", code: 10015 }, 404)]);
@@ -108,7 +108,7 @@ test("Add to Discord: the channel's webhook comes back with the sign-in and is k
 });
 
 test("the workflow step: needs a connection and words, and survives a save", () => {
-  assert.deepEqual(stepProblems({ id: "c1", kind: "chat", source: "", text: "" }), ["Pick Teams or Discord", "Write the message"]);
+  assert.deepEqual(stepProblems({ id: "c1", kind: "chat", source: "", text: "" }), ["Select Teams or Discord", "Write the message"]);
   assert.deepEqual(stepProblems({ id: "c1", kind: "chat", source: "s1", text: "Booked" }), []);
   const b = cleanBody({ trigger: { kind: "form", forms: [] }, steps: [{ id: "c1", kind: "chat", source: "s1", target: { id: "t1/c1", name: "Sales / Leads" }, text: "Booked" }], goals: [], entry: { mode: "once", gapDays: 30 } });
   assert.deepEqual(b.steps[0], { id: "c1", kind: "chat", source: "s1", target: { id: "t1/c1", name: "Sales / Leads" }, text: "Booked" });

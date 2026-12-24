@@ -35,7 +35,7 @@ export function SubscriberChart({ series, before = [], period, summary: said }: 
   const end = series[last];
   if (!first || !end) return null;
   const change = end.n - first.n;
-  const summary = said ?? `${nf(end.n)} people on your lists, ${change >= 0 ? "up" : "down"} ${nf(Math.abs(change))} in ${period}.`;
+  const summary = said ?? `${nf(end.n)} contacts, ${change >= 0 ? "up" : "down"} ${nf(Math.abs(change))} in ${period}.`;
   const shown = at === null ? null : series[at];
   const then = at === null ? null : before[at];
   const move = (i: number) => setAt(Math.max(0, Math.min(last, i)));
@@ -59,7 +59,7 @@ export function SubscriberChart({ series, before = [], period, summary: said }: 
         {shown ? (
           <>
             <span className="text-ink">{dayWords(shown.d)}</span>: {nf(shown.n)}
-            {then ? `, ${nf(then.n)} the period before` : ""}
+            {then ? `, ${nf(then.n)} in the previous period` : ""}
           </>
         ) : null}
       </p>

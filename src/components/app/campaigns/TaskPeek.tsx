@@ -108,22 +108,22 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
         <dl className="grid min-w-0 grid-cols-[minmax(100px,130px)_minmax(0,1fr)] gap-x-4">
           <Row icon={<CircleDot size={ICON} />} label="Status">
             <Select<TaskStatus> ariaLabel="Status" value={task.status} onChange={(status) => set({ status })} options={TASK_STATUSES.map((s) => ({ value: s, label: TASK_STATUS_LABEL[s] }))} shown={<Badge tone={TASK_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</Badge>} down />
-            {blockedBy.length ? <span className="text-[12px] text-muted">{`Waiting on ${blockedBy.length}`}</span> : null}
+            {blockedBy.length ? <span className="text-[12px] text-muted">{`Blocked by ${blockedBy.length}`}</span> : null}
           </Row>
           <Row icon={<User size={ICON} />} label="Assignee">
             <Select<string>
               ariaLabel="Assignee"
               value={task.assignee}
               onChange={(assignee) => set({ assignee })}
-              options={[{ value: NONE, label: "Nobody" }, ...people.map((p) => ({ value: p.id, label: p.label }))]}
+              options={[{ value: NONE, label: "Unassigned" }, ...people.map((p) => ({ value: p.id, label: p.label }))]}
               shown={
                 task.assignee ? (
                   <span className="inline-flex items-center gap-1.5">
                     {task.assignee === "tia" ? <AiAvatar size={18} /> : <Avatar label={person(task.assignee)?.label ?? "?"} size={18} />}
-                    {person(task.assignee)?.label ?? "Someone"}
+                    {person(task.assignee)?.label ?? "A team member"}
                   </span>
                 ) : (
-                  <span className="text-faint">Nobody</span>
+                  <span className="text-faint">Unassigned</span>
                 )
               }
               down
@@ -148,19 +148,19 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
               </Button>
             ) : null}
           </Row>
-          <Row icon={<ListIcon size={ICON} />} label="Waits on">
+          <Row icon={<ListIcon size={ICON} />} label="Blocked by">
             {waiting.map((t) => (
               <span key={t.id} className="inline-flex items-center gap-1 rounded-sm bg-paper px-1.5 py-0.5 shadow-chip">
                 <button type="button" onClick={() => onOpenTask(t.id)} className={`text-left hover:underline ${t.status === "done" ? "text-faint line-through" : ""}`}>
                   {t.text}
                 </button>
-                <button type="button" aria-label={`Stop waiting on ${t.text}`} onClick={() => set({ waits_on: task.waits_on.filter((x) => x !== t.id) })} className="text-faint hover:text-ink">
+                <button type="button" aria-label={`Remove dependency on ${t.text}`} onClick={() => set({ waits_on: task.waits_on.filter((x) => x !== t.id) })} className="text-faint hover:text-ink">
                   ×
                 </button>
               </span>
             ))}
             {others.length > waiting.length ? (
-              <Select<string> ariaLabel="Add a task it waits on" value={NONE} placeholder="Add" plainPlaceholder onChange={(id) => id && set({ waits_on: [...task.waits_on, id] })} options={others.filter((t) => !task.waits_on.includes(t.id)).map((t) => ({ value: t.id, label: t.text }))} down />
+              <Select<string> ariaLabel="Add a dependency" value={NONE} placeholder="Add" plainPlaceholder onChange={(id) => id && set({ waits_on: [...task.waits_on, id] })} options={others.filter((t) => !task.waits_on.includes(t.id)).map((t) => ({ value: t.id, label: t.text }))} down />
             ) : null}
           </Row>
         </dl>
@@ -203,7 +203,7 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
           <h3 className="text-[13px] font-semibold text-ink">Changes</h3>
           <ActivityFeed sb={sb} ws={ws} plan={task.plan_id} task={task.id} team={team} />
         </section>
-        {task.made_by === "tia" ? <p className="text-[12px] text-faint">Made by Tia</p> : null}
+        {task.made_by === "tia" ? <p className="text-[12px] text-faint">Created by Tia</p> : null}
       </div>
     </Sheet>
   );

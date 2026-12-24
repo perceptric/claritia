@@ -1,4 +1,4 @@
-// Run it as a project: a board of three lanes, to do, doing and done, each a plain plate with its count of dots at the
+// Create campaign tasks: a board of three lanes, to do, doing and done, each a plain plate with its count of dots at the
 // head, holding cards. The pointer over a lane takes the bright card there: it lifts, arcs over and lands at the head of
 // that lane while the lane's cards step down to make room, a beat apart, and the lane it left closes up. At rest the
 // bright card lies at the head of doing. The slider is how high the card is held.

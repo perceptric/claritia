@@ -19,7 +19,7 @@ export function returnOf(q: URLSearchParams): { status: "connected" | "pick" | "
 /** Capybaroar's reason codes, in words. */
 export const REASON_TEXT: Record<string, string> = {
   cancelled: "The sign-in was canceled.",
-  failed: "The network didn't finish the sign-in. Try again.",
+  failed: "The sign-in wasn't completed. Try again.",
   expired: "The sign-in took too long. Try again.",
   used: "That sign-in was already used. Try again.",
   no_accounts: "The network shared no accounts to connect.",
@@ -69,7 +69,7 @@ export type PostInput = {
 /** The words for each status, as the screens show them. */
 export const POST_STATUS_LABEL: Record<PostStatus, string> = {
   draft: "Draft",
-  review: "Waiting for OK",
+  review: "Awaiting approval",
   scheduled: "Scheduled",
   publishing: "Going out",
   published: "Posted",

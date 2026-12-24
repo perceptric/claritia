@@ -177,9 +177,9 @@ try {
   await q(`update workspaces set named = true, name = 'Acme', booking_slug = 'acme' where id = $1`, [ws]);
 
   // No forms yet: the first screen with its four ways.
-  await everyView("start", "/forms", "Make your first form", async () => {
+  await everyView("start", "/forms", "Create your first form", async () => {
     check((await page.locator("[data-first-ways] button, [data-first-ways] a").count()) >= PAGES + 1, "the first screen shows four ways");
-    check((await count("Describe it to Tia")) > 0 && (await count("Start blank")) > 0, "the first screen names its ways");
+    check((await count("Create with Tia")) > 0 && (await count("Start blank")) > 0, "the first screen names its ways");
   });
 
   // Forms made the way Form Studio saves them, then published.
@@ -199,7 +199,7 @@ try {
   const steps = [
     { id: "s1", title: "Your details", fields: [{ id: "a", key: "name", type: "text", label: "Name" }, { id: "b", key: "email", type: "email", label: "Work email", required: true }] },
     { id: "s2", title: "Your company", fields: [{ id: "c", key: "company", type: "text", label: "Company" }, { id: "d", key: "size", type: "choice", label: "Team size", options: [{ id: "o1", label: "1 to 10" }, { id: "o2", label: "11 to 50" }] }] },
-    { id: "s3", title: "Anything else", fields: [{ id: "e", key: "note", type: "textarea", label: "What do you want to see?" }] },
+    { id: "s3", title: "Other", fields: [{ id: "e", key: "note", type: "textarea", label: "What do you want to see?" }] },
   ];
   const demo = await save("Demo request", formToPage({ ...emptyForm(), title: "Demo request", steps } as unknown as Form), true);
   const news = await make("Newsletter sign-up", "Email");
@@ -261,7 +261,7 @@ try {
     check((await page.locator("[data-form-row]").count()) === PAGES + 2, "the list shows every form");
     const flows = (await page.locator("[data-form-flow]").allTextContents()).join(" | ");
     check((await page.locator("[data-form-flow]").count()) === PAGES + 2 && flows.includes("2 emails"), `every form has its own workflow in the list (${flows})`);
-    check((await page.locator("[data-form-row='Event feedback'] [data-form-flow]").textContent())!.includes("Starts on publish"), "a draft's workflow starts when it's published");
+    check((await page.locator("[data-form-row='Event feedback'] [data-form-flow]").textContent())!.includes("Activates on publish"), "a draft's workflow starts when it's published");
     check((await page.locator("[data-spark], [data-lives]").count()) === 0, "the list has no trend lines");
   });
   // The tabs filter.
@@ -291,12 +291,12 @@ try {
   await everyView("workflows", "/emails/automations", "Demo request");
 
   // Results: one funnel, then the answers.
-  await everyView("results", `/forms/${demo}?tab=submissions`, "From opening to sending", async () => {
+  await everyView("results", `/forms/${demo}?tab=submissions`, "Conversion funnel", async () => {
     const funnel = await page.locator("[data-funnel-step]").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-funnel-step")));
-    check(funnel.length === PAGES + 2 && funnel[0] === "Opened" && funnel.at(-1) === "Sent", `Results opens on one funnel with each page (${funnel.join(", ")})`);
+    check(funnel.length === PAGES + 2 && funnel[0] === "Viewed" && funnel.at(-1) === "Submitted", `Results opens on one funnel with each page (${funnel.join(", ")})`);
     check((await count("Time to finish")) + (await count("Ask Tia why")) + (await page.locator("[data-results-card]").count()) === 0, "and no other numbers");
   });
-  await everyView("settings", `/forms/${demo}?tab=settings`, "Open and close", async () => {
+  await everyView("settings", `/forms/${demo}?tab=settings`, "Availability", async () => {
     check((await page.locator("[data-part]").count()) === ONE, "Settings shows one part at a time");
   });
 
@@ -317,12 +317,12 @@ try {
     await shot(`share-site-${theme}-1440`);
     await share.locator("[data-way=popup]").click();
     await page.waitForTimeout(CLICK_MS);
-    check((await share.getByText("Shows as").count()) > 0, `Popup shows its choices (${theme})`);
+    check((await share.getByText("Display mode").count()) > 0, `Popup shows its choices (${theme})`);
     await shot(`share-popup-${theme}-1440`);
     await share.locator("[data-way=link]").click();
     await page.waitForTimeout(CLICK_MS);
     await shot(`share-link-${theme}-1440`);
-    await share.getByRole("button", { name: "More ways" }).click();
+    await share.getByRole("button", { name: "More options" }).click();
     await page.getByRole("menuitem", { name: /^Landing page/ }).click();
     await page.waitForTimeout(CLICK_MS);
     check((await share.locator("[data-landing-page]").getByText("Webinar: January").count()) > 0, `Landing page lists the page that holds the form (${theme})`);

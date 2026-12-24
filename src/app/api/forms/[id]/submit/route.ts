@@ -22,9 +22,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
   const ip = clientIp(request);
-  if (!allowed(`ip:${id}:${ip}`, 10) || !allowed(`form:${id}`, 600)) return json({ error: "Too many tries. Wait a minute and send again." }, 429, { "Retry-After": "60" });
+  if (!allowed(`ip:${id}:${ip}`, 10) || !allowed(`form:${id}`, 600)) return json({ error: "Too many attempts. Wait a minute and try again." }, 429, { "Retry-After": "60" });
   const text = await request.text();
-  if (text.length > MAX_BODY) return json({ error: "That's too much text." }, 413);
+  if (text.length > MAX_BODY) return json({ error: "This text is too long." }, 413);
   let raw: Incoming;
   try {
     raw = JSON.parse(text) as Incoming;
@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!db) return json({ error: "Not set up." }, 503);
   try {
     const f = await loadForSend(db, id, raw.version);
-    if (!f || f.status !== "live") return json({ error: f ? closedMessage(f.body) : "This form isn't taking answers." }, 410);
+    if (!f || f.status !== "live") return json({ error: f ? closedMessage(f.body) : "This form isn't accepting submissions." }, 410);
     // A form made before sign-up (142) takes no answers once its 14 days are up, until it's claimed.
     const g = await db.rpc("guest_state", { p_ws: f.workspace_id });
     if (!g.error && (g.data as { open?: boolean } | null)?.open === false) return json({ error: closedMessage(f.body), closed: true }, 410);

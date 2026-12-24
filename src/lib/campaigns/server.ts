@@ -86,7 +86,7 @@ export async function getPlan(db: SupabaseClient, ws: string, ref: unknown): Pro
 
 export async function createPlan(db: SupabaseClient, ws: string, user: string | null, input: Record<string, unknown>, madeBy: MadeBy): Promise<Plan> {
   const p = cleanPlan(input);
-  if (!p.name) throw new UserError("Give the campaign a name.");
+  if (!p.name) throw new UserError("Enter a campaign name.");
   const row = { ...p, workspace_id: ws, tag: p.tag || tagOf(p.name), made_by: madeBy, created_by: user, owner_id: user };
   const { data, error } = await db.from("campaign_plans").insert(row).select(PLAN_COLS).single();
   if (error) throw dbError(error);
@@ -105,7 +105,7 @@ export async function updatePlan(db: SupabaseClient, ws: string, id: string, inp
 export async function addItem(db: SupabaseClient, ws: string, planId: string, input: Record<string, unknown>, madeBy: MadeBy): Promise<Item> {
   const i = cleanItem(input);
   if (!i.kind) throw new UserError("Say what kind of piece it is: email, social, blog, form, page, workflow or other.");
-  if (!i.title) throw new UserError("Give the piece a title.");
+  if (!i.title) throw new UserError("Enter a title for the piece.");
   const { count } = await db.from("campaign_items").select("id", { count: "exact", head: true }).eq("plan_id", planId);
   const row = { ...i, app: i.app ?? APP_OF[i.kind], plan_id: planId, workspace_id: ws, made_by: madeBy, position: count ?? 0 };
   const { data, error } = await db.from("campaign_items").insert(row).select(ITEM_COLS).single();
@@ -162,7 +162,7 @@ export async function resolveAssignee(db: SupabaseClient, ws: string, v: unknown
   const plain = assigneeOf(v);
   if (plain !== undefined) return plain;
   const email = typeof v === "string" ? v.trim().toLowerCase() : "";
-  if (!looksLikeEmail(email)) throw new UserError("Pass assignee: tia, a teammate's email, or none.");
+  if (!looksLikeEmail(email)) throw new UserError("Pass assignee: tia, a team member's email, or none.");
   const hit = (await teamOf(db, ws)).find((m) => m.email.toLowerCase() === email);
   if (!hit) throw new UserError(`No one on the team has the email ${email}.`);
   return hit.id;
@@ -210,7 +210,7 @@ export async function addTask(db: SupabaseClient, ws: string, planId: string, in
   const old = cleanTask(input);
   const t = await taskChangeOf(db, ws, input);
   const text = t.text ?? old.text;
-  if (!text) throw new UserError("Say what the task is.");
+  if (!text) throw new UserError("Describe the task.");
   const parent = t.parent_id ?? null;
   const lastQ = db.from("campaign_tasks").select("rank").eq("plan_id", planId);
   const [count, last] = await Promise.all([
@@ -251,7 +251,7 @@ export async function changeTask(db: SupabaseClient, ws: string, id: unknown, in
   const patch: Record<string, unknown> = { ...t, ...(old.who !== undefined ? { who: old.who } : {}), ...fromDone };
   if (!Object.keys(patch).length) throw new UserError("Nothing to change.");
   if (by === "tia" && patch.status === "done" && isUuid(now.assignee) && (patch.assignee ?? now.assignee) === now.assignee) {
-    throw new UserError("This task is a teammate's: they mark it done. Move it to review or comment instead.");
+    throw new UserError("This task is a team member's: they mark it done. Move it to review or comment instead.");
   }
   return writeTask(db, ws, now.id, patch, rev);
 }
@@ -308,7 +308,7 @@ export async function moveTask(db: SupabaseClient, ws: string, id: unknown, to: 
   const placed = to.after || to.before || to.top !== undefined;
   const status = cleanTaskChange({ status: to.status }).status;
   if (to.status !== undefined && !status) throw new UserError("Pass status: todo, doing, review, blocked or done.");
-  if (by === "tia" && status === "done" && isUuid(now.assignee)) throw new UserError("This task is a teammate's: they mark it done. Move it to review or comment instead.");
+  if (by === "tia" && status === "done" && isUuid(now.assignee)) throw new UserError("This task is a team member's: they mark it done. Move it to review or comment instead.");
   const patch: Record<string, unknown> = status ? { status } : {};
   if (placed) {
     const q = db.from("campaign_tasks").select("id, rank").eq("plan_id", now.plan_id).neq("id", now.id);
@@ -340,7 +340,7 @@ export async function addComment(
   const targetId = target === "plan" ? input.plan : given;
   if (!isUuid(targetId)) throw new UserError("Pass the id of what the comment is on.");
   const text = typeof input.text === "string" ? input.text.trim().slice(0, COMMENT_MAX) : "";
-  if (!text) throw new UserError("Say what the comment says.");
+  if (!text) throw new UserError("Enter a comment.");
   const mentions = await resolvePeople(db, ws, input.mentions);
   const parent = typeof input.parent_id === "string" && isUuid(input.parent_id) ? input.parent_id : null;
   const block = typeof input.block_id === "string" ? input.block_id.slice(0, BLOCK_MAX) : "";
@@ -499,7 +499,7 @@ export async function listNotes(db: SupabaseClient, ws: string): Promise<Note[]>
 }
 
 export async function addNote(db: SupabaseClient, ws: string, kind: NoteKind, text: string, by: MadeBy): Promise<Note> {
-  if (!text) throw new UserError("Say what to remember.");
+  if (!text) throw new UserError("Enter a note.");
   const { data, error } = await db.from("tia_notes").insert({ workspace_id: ws, kind, text, made_by: by }).select(NOTE_COLS).single();
   if (error) throw dbError(error);
   return data as Note;

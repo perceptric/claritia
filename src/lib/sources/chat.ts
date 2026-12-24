@@ -35,11 +35,11 @@ export const teams: Connector = {
   },
   async alert(ctx, target, note) {
     const [team, channel] = (target?.id ?? "").split("/");
-    if (!team || !channel) throw refusal("No Teams channel is picked.");
+    if (!team || !channel) throw refusal("No Teams channel is selected.");
     try {
       await ctx.api(`${GRAPH}/teams/${encodeURIComponent(team)}/channels/${encodeURIComponent(channel)}/messages`, { method: "POST", body: JSON.stringify({ body: { contentType: "html", content: teamsHtml(note) } }) });
     } catch (e) {
-      if (status(e) === 404) throw refusal(target?.name ? `The Teams channel ${target.name} is gone.` : "The Teams channel is gone.");
+      if (status(e) === 404) throw refusal(target?.name ? `The Teams channel ${target.name} no longer exists.` : "The Teams channel no longer exists.");
       throw e;
     }
   },

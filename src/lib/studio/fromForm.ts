@@ -70,7 +70,7 @@ function condDnf(c: Cond, name: (id: string) => string | undefined): Dnf | null 
     case "is_not":
       return [[`${n} != ${quote(v)}`]];
     case "filled":
-      return [[`${n} filled`]];
+      return [[`${n} is answered`]];
     case "empty":
       return [[`${n} empty`]];
     case "gt":
@@ -150,7 +150,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
   const block = (type: string, extra = "") => `<div class="q"${show}><div data-cl-field="${type}" data-cl-name="${n}" data-cl-label="${esc(f.label)}"${cid}${save}${f.required ? " data-cl-required" : ""}${extra} id="${id}"></div>${help}</div>`;
   const opts = f.options ?? [];
   const score = (o: { score?: number }) => (o.score !== undefined ? ` data-cl-score="${o.score}"` : "");
-  if (f.prefill) ctx.lost.add(`${f.label}: no longer filled in from the link`);
+  if (f.prefill) ctx.lost.add(`${f.label}: no longer prefilled from the URL`);
   if (f.optionsBy) ctx.lost.add(`${f.label}: its list no longer follows an earlier answer`);
   switch (f.type) {
     case "heading":
@@ -227,7 +227,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "result": {
       const r = f.result;
       if (!r || r.kind === "email" || r.kind === "outcome") {
-        if (r?.kind === "email") ctx.lost.add("Email my results: the results show on the page");
+        if (r?.kind === "email") ctx.lost.add("Email my results: results are displayed on the page");
         return r?.kind === "outcome" ? `<div class="card"${show}><p class="text">${esc(f.label)}</p></div>` : "";
       }
       const of = (r.field ? [r.field] : (r.fields ?? [])).map((x) => ctx.name(x)).filter(Boolean).join(" ");
@@ -240,7 +240,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
       const quiz = ctx.shape.kind === "quiz" && opts.some((o) => o.score !== undefined);
       const other = f.other ? `<label class="choice"><input type="${t}" name="${n}" value="Other"${score({})}> Other</label>` : "";
       const otherBox = f.other ? `<div class="q" data-cl-show-if="${n} == 'Other'"><label class="label" for="${id}_other">Tell us more</label><input class="field" id="${id}_other" name="${n}_other" type="text"></div>` : "";
-      if (f.shuffle) ctx.lost.add(`${f.label}: choices show in the same order for everyone`);
+      if (f.shuffle) ctx.lost.add(`${f.label}: choices are displayed in the same order for every respondent`);
       return `<fieldset class="q${quiz ? " ask" : ""}"${show}><legend class="label"${quiz ? ` data-cl-n="${++ctx.asked.n}"` : ""}>${esc(f.label)}</legend>${help}<div class="choices">${items.join("")}${other}</div>${otherBox}${err}</fieldset>`;
     }
     case "dropdown":
@@ -252,7 +252,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "group":
       // Rows whose questions the page can ask, under the ids it gives them; an older form's own keep their answers.
       if (f.group?.fields.every((x, i) => x.id === `${f.id}r${i}` && (x.type !== "dropdown" || (x.options ?? []).every((o) => o.value === o.label && !/[|;]|::/.test(o.value))))) return block("group", ` data-cl-fields="${esc(f.group.fields.map((x) => `${x.label.replace(/[|]|::/g, " ")}::${x.type === "dropdown" ? `choice::${x.options!.map((o) => o.value).join(";")}` : x.type}`).join("|"))}" data-cl-max="${f.group.max}"${f.group.add ? ` data-cl-add="${esc(f.group.add)}"` : ""}`);
-      ctx.lost.add(`${f.label}: its "add another" rows are one box to write in`);
+      ctx.lost.add(`${f.label}: repeating rows were converted to one text field`);
       return `<div class="q"${show}>${label}${help}<textarea class="field" id="${id}" name="${n}" rows="4"${req}${cid}></textarea>${err}</div>`;
     default:
       return "";
@@ -328,7 +328,7 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
     for (const h of hides) d = and(d, not(h));
     const t = text(d);
     if (t) ifFor.set(f.id, t);
-    else if (shows.length || hides.length) lost.add(`${f.label}: shows always, its condition has no show-if words`);
+    else if (shows.length || hides.length) lost.add(`${f.label}: always displayed because its condition isn't supported`);
   }
   // Pages that a skip or a path passes over show only when it doesn't hold.
   const stepIf = form.steps.map(() => [[]] as Dnf | null);
@@ -338,7 +338,7 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
     for (const j of jumps) {
       const d = condDnf(j.when, name);
       if (!d) {
-        lost.add(`Page ${i + 1}: a skip on an answer with no show-if words`);
+        lost.add(`Page ${i + 1}: a skip rule isn't supported`);
         continue;
       }
       const end = Math.min(j.to, form.steps.length);
@@ -399,13 +399,13 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
       last ? `<button class="btn" type="submit">${submit}</button>` : now ? `<button class="btn" type="button" data-cl-next data-cl-show-if="${esc(text(not(sendNow[i]!)))}">Next</button><button class="btn" type="submit" data-cl-show-if="${esc(now)}">${submit}</button>` : `<button class="btn" type="button" data-cl-next>Next</button>`,
     ].join("");
     const cond = text(stepIf[i]!);
-    if (stepIf[i] === null) lost.add(`Page ${i + 1}: shows for everyone, its skip is too long for show-if words`);
+    if (stepIf[i] === null) lost.add(`Page ${i + 1}: always displayed because its skip rule is too long`);
     return `<section data-cl-step id="s${i}"${s.title ? ` data-cl-page="${esc(s.title)}"` : ""}${cond ? ` data-cl-show-if="${esc(cond)}"` : ""}>${s.title ? `<h2 class="heading">${esc(s.title)}</h2>` : ""}\n${body}\n<div class="nav">${buttons}</div></section>`;
   };
   const end = form.after?.end;
   const thanksText = end?.kind === "message" ? (end.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<p class="text">${esc(x)}</p>`).join("") : "";
   // The thank-you: centred, a round check in the brand's color, the heading and its words.
-  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${scoreHtml(shape, name)}${thanksText}</section>`;
+  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thank you. Your response has been received")}</h2>${scoreHtml(shape, name)}${thanksText}</section>`;
   // The price is drawn once, from the first page on.
   const price = form.steps.flatMap((s) => s.fields).filter((f) => beside.has(f.id) && priced(f)).map((f) => fieldHtml(f, nm.get(f.id) ?? f.id, ifFor.get(f.id) ?? "", { name, lost, shape, asked })).join("\n");
   const intro = form.intro ? `<p class="text">${esc(form.intro)}</p>` : "";
@@ -420,7 +420,7 @@ ${price ? `<div class="side price">\n${price}\n</div>\n` : ""}${form.steps.map(s
 </form>
 ${thanks}
 </div></div>`;
-  if (form.copy) lost.add("A copy of the answers emailed to the person");
+  if (form.copy) lost.add("A copy of the answers emailed to the respondent");
   if ((form.constants ?? []).length) lost.add("Settings formulas read are now numbers in the formulas");
   return { html, css: pageCss(form, shape), after: afterOf(form), title: form.title ?? "", lost: [...lost] };
 }

@@ -52,11 +52,11 @@ export const mayHandOff = (w: Who, contactOwner: string | null): boolean => w.ro
 export const DENIED: Record<Capability, string> = {
   view: "You can't see this.",
   test: "You can't run tests here.",
-  handoff: "You can hand off your own leads, or leads with no owner.",
+  handoff: "You can reassign your own leads, or leads without an owner.",
   edit_policy: "Only workspace owners can change routing.",
   publish: "Only workspace owners can publish.",
   team: "Only workspace owners can change teams.",
-  member_settings: "Only workspace owners can change someone else's routing settings.",
+  member_settings: "Only workspace owners can change another member's routing settings.",
   own_status: "You can't change this.",
   review: "Only workspace owners and the item's reviewer can act on it.",
   reassign: "Only workspace owners can reassign leads.",

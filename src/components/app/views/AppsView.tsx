@@ -99,7 +99,7 @@ export function AppsView(props: ViewProps) {
     <AppGroup label="AI and API">
       {ai.map((a) =>
         a.id === "api" ? (
-          <AppTile key={a.id} logo={<span className="flex size-9 shrink-0 items-center justify-center bg-paper text-ink"><Code size={16} /></span>} name="API" line="Send and read with your own code" onOpen={() => navigate("settings", "keys")}>
+          <AppTile key={a.id} logo={<span className="flex size-9 shrink-0 items-center justify-center bg-paper text-ink"><Code size={16} /></span>} name="API" line="Send and read data from your application" onOpen={() => navigate("settings", "keys")}>
             <Button variant="ghost" size="sm" onClick={() => navigate("settings", "keys")}>
               API keys
             </Button>
@@ -134,7 +134,7 @@ export function AppsView(props: ViewProps) {
             { value: "all", label: "All" },
             { value: "connected", label: "Connected", count: connected || undefined },
             { value: "recommended", label: "Recommended", count: RECOMMENDED_COUNT },
-            { value: "move", label: "Move from another tool" },
+            { value: "move", label: "Migrate from another platform" },
           ]}
         />
         {tab !== "move" ? (
@@ -160,7 +160,7 @@ export function AppsView(props: ViewProps) {
         )}
         {words && tab !== "move" ? (
           <p className="text-[13px] text-muted">
-            Don&apos;t see yours?{" "}
+            Not listed{" "}
             <button type="button" onClick={() => setAsking(true)} className="rounded-sm font-medium text-ink underline-offset-2 hover:underline focus-visible:shadow-focus">
               Request it
             </button>

@@ -16,7 +16,7 @@ test("one person a line; names optional; bad and repeated lines counted", () => 
   assert.equal(r.skipped, 3, "the bad line, the repeat and d@x");
 });
 
-test("throwaway addresses are left out; shared inboxes stay and are counted; forms' cleaning applies", () => {
+test("disposable addresses are left out; shared inboxes stay and are counted; forms' cleaning applies", () => {
   const r = parsePeople("ana@mailinator.com\ninfo@acme.io\nsales+eu@acme.io\nj.doe+news@gmail.com\njdoe@gmail.com\nben@gmail.com");
   assert.equal(r.disposable, 1);
   assert.equal(r.role, 2);

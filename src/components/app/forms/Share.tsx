@@ -116,17 +116,17 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
       const r = must(await sb.rpc("form_set_slug", { p_form: row.id, p_slug: shown.trim().toLowerCase().replace(/^-+|-+$/g, "") })) as LinkParts;
       parts.set(r);
       stop();
-      note.show(r.slug ? "Link ending saved" : "Link ending removed");
+      note.show(r.slug ? "URL slug saved" : "URL slug removed");
     } catch (e) {
-      setEndErr(missing(e) ? "Couldn't save the ending. Try again." : errorText(e));
+      setEndErr(missing(e) ? "The URL slug couldn't be saved. Try again." : errorText(e));
     } finally {
       setBusy(false);
     }
   };
   const items = [
-    ...(own ? [{ icon: "copy", label: "Copy the id link", run: () => void copyText(url).then((ok) => note.show(ok ? "Copied" : "Couldn't copy")) }] : []),
-    ...(cur ? [{ icon: "x", label: "Remove the ending", run: () => (setTyped(""), setEditing(true)) }] : []),
-    ...(!base && role === "owner" ? [{ icon: "globe", label: "Your own domain", run: () => navigate("settings", "link_domain") }] : []),
+    ...(own ? [{ icon: "copy", label: "Copy the default link", run: () => void copyText(url).then((ok) => note.show(ok ? "Copied" : "Couldn't copy")) }] : []),
+    ...(cur ? [{ icon: "x", label: "Remove slug", run: () => (setTyped(""), setEditing(true)) }] : []),
+    ...(!base && role === "owner" ? [{ icon: "globe", label: "Custom domain", run: () => navigate("settings", "link_domain") }] : []),
   ];
 
   return (
@@ -140,7 +140,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
                 {prefix}
               </span>
               <input
-                aria-label="Link ending"
+                aria-label="URL slug"
                 value={shown}
                 placeholder="demo-request"
                 maxLength={50}
@@ -159,7 +159,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
                 {url.replace(/^https?:\/\//, "")}
               </a>
               {endings ? (
-                <button type="button" className={`${IB_SM} mr-[6px]`} title="Change the ending" aria-label="Change the ending" onClick={() => setEditing(true)}>
+                <button type="button" className={`${IB_SM} mr-[6px]`} title="Edit slug" aria-label="Edit slug" onClick={() => setEditing(true)}>
                   <Ic n="build" />
                 </button>
               ) : null}
@@ -215,7 +215,7 @@ export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props,
   const file = useRef<HTMLInputElement>(null);
   const upload = async (f: File | undefined) => {
     if (!f) return;
-    if (!/^image\/(png|jpe?g|gif|webp)$/.test(f.type)) return setErr("Use a PNG, JPG, GIF or WebP picture.");
+    if (!/^image\/(png|jpe?g|gif|webp)$/.test(f.type)) return setErr("Use a PNG, JPG, GIF or WebP image.");
     setBusy(true);
     setErr("");
     try {
@@ -224,8 +224,8 @@ export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props,
       body.append("file", f, f.name || "preview.png");
       const res = await fetch("/api/assets", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` }, body });
       const out = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !out.url) throw new UserError(out.error ?? "Couldn't upload the picture. Try again in a moment.");
-      apply({ op: "set_share", share: { image: out.url } }, "Changed the link's picture");
+      if (!res.ok || !out.url) throw new UserError(out.error ?? "The image couldn't be uploaded. Try again.");
+      apply({ op: "set_share", share: { image: out.url } }, "Preview image updated");
     } catch (e) {
       setErr(errorText(e));
     } finally {
@@ -241,7 +241,7 @@ export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props,
       <div aria-label="Link preview" className="relative w-full max-w-[460px] overflow-hidden rounded-[10px] bg-card shadow-rest">
         <button
           type="button"
-          aria-label={share.image ? "Change the picture" : "Add a picture"}
+          aria-label={share.image ? "Replace image" : "Add image"}
           onClick={() => file.current?.click()}
           onDragOver={(e) => (e.preventDefault(), setOver(true))}
           onDragLeave={() => setOver(false)}
@@ -260,19 +260,19 @@ export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props,
           )}
           <span className={`absolute inset-0 flex items-center justify-center gap-[6px] text-[13px] font-medium text-card transition-[opacity,background-color] duration-[120ms] ${busy || over ? "bg-ink/45 opacity-100" : "bg-ink/0 opacity-0 group-hover:bg-ink/45 group-hover:opacity-100 group-focus-visible:bg-ink/45 group-focus-visible:opacity-100"}`}>
             {busy ? <Spinner size={12} /> : <Ic n="plus" />}
-            {busy ? "Uploading" : share.image ? "Change picture" : "Add a picture"}
+            {busy ? "Uploading" : share.image ? "Replace image" : "Add image"}
           </span>
         </button>
         <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => void upload(e.target.files?.[0])} />
         {share.image ? (
-          <button type="button" aria-label="Remove the picture" title="Remove the picture" onClick={() => apply({ op: "set_share", share: { image: "" } }, "Removed the link's picture")} className={`${IB_SM} absolute top-[8px] right-[8px] bg-card shadow-sm`}>
+          <button type="button" aria-label="Remove image" title="Remove image" onClick={() => apply({ op: "set_share", share: { image: "" } }, "Preview image removed")} className={`${IB_SM} absolute top-[8px] right-[8px] bg-card shadow-sm`}>
             <Ic n="x" />
           </button>
         ) : null}
         <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
           <span className="truncate font-mono text-[11px] text-muted">{host}</span>
-          <input aria-label="Title" value={title ?? share.title ?? ""} placeholder={form.title || row.name} maxLength={90} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => (keep("title", e.target.value, "Changed the link's title"), setTitle(null))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="-mx-[4px] rounded-[4px] bg-transparent px-[4px] py-[1px] text-[14px] font-semibold text-ink outline-none placeholder:text-ink hover:bg-hover focus:bg-paper" />
-          <textarea aria-label="Line" rows={2} value={line ?? share.description ?? ""} placeholder="Add a line" maxLength={200} onChange={(e) => setLine(e.target.value)} onBlur={(e) => (keep("description", e.target.value, "Changed the link's line"), setLine(null))} className="-mx-[4px] resize-none rounded-[4px] bg-transparent px-[4px] py-[1px] text-[13px] leading-[1.45] text-body outline-none placeholder:text-faint hover:bg-hover focus:bg-paper" />
+          <input aria-label="Title" value={title ?? share.title ?? ""} placeholder={form.title || row.name} maxLength={90} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => (keep("title", e.target.value, "Preview title updated"), setTitle(null))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="-mx-[4px] rounded-[4px] bg-transparent px-[4px] py-[1px] text-[14px] font-semibold text-ink outline-none placeholder:text-ink hover:bg-hover focus:bg-paper" />
+          <textarea aria-label="Description" rows={2} value={line ?? share.description ?? ""} placeholder="Add a description" maxLength={200} onChange={(e) => setLine(e.target.value)} onBlur={(e) => (keep("description", e.target.value, "Preview description updated"), setLine(null))} className="-mx-[4px] resize-none rounded-[4px] bg-transparent px-[4px] py-[1px] text-[13px] leading-[1.45] text-body outline-none placeholder:text-faint hover:bg-hover focus:bg-paper" />
         </div>
       </div>
       <ErrorNote message={err} />
@@ -309,7 +309,7 @@ export function HtmlPane({ form }: Pick<Props, "form">) {
 const MAILS: { v: "send" | "inside"; l: string; draw: React.ReactNode }[] = [
   {
     v: "send",
-    l: "Send the link",
+    l: "Send link",
     draw: (
       <>
         <i className="absolute top-[22%] left-[14%] h-[6px] w-[46%] rounded-[3px] bg-line-strong" />
@@ -320,7 +320,7 @@ const MAILS: { v: "send" | "inside"; l: string; draw: React.ReactNode }[] = [
   },
   {
     v: "inside",
-    l: "The form in an email",
+    l: "Embed in an email",
     draw: (
       <>
         <i className="absolute top-[22%] left-[14%] h-[6px] w-[50%] rounded-[3px] bg-line-strong" />
@@ -373,7 +373,7 @@ export function EmailPane(props: Props) {
           </div>
         </>
       ) : (
-        <Box tone="warn" title="Start the form with a pick list or a rating" />
+        <Box tone="warn" title="Begin the form with a dropdown, choice or rating field" />
       )}
       {note.node}
     </>
@@ -410,7 +410,7 @@ function Tiles<T extends string>({ value, onChange, items, cols }: { value: T; o
 
 /** The seven ways on a site. */
 const MODES: { value: FormMode; label: string }[] = [
-  { value: "inline", label: "In the page" },
+  { value: "inline", label: "Inline" },
   { value: "full", label: "Full page" },
   { value: "popup", label: "Popup" },
   { value: "slider", label: "Slider" },
@@ -434,14 +434,14 @@ function EmbedPane({ form, row }: Props) {
   return (
     <>
       <H3>Website</H3>
-      <Select<FormMode> ariaLabel="How it shows" className="w-full max-w-[320px] h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" value={o.mode} onChange={(mode) => set({ mode })} options={MODES} />
-      {row.version ? <SitePreview key={`${o.mode}:${o.size}:${o.side}:${o.place}`} code={shownCode} after={opener} label="How it looks on a site" height={o.mode === "full" ? 460 : 400} /> : null}
+      <Select<FormMode> ariaLabel="Display mode" className="w-full max-w-[320px] h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" value={o.mode} onChange={(mode) => set({ mode })} options={MODES} />
+      {row.version ? <SitePreview key={`${o.mode}:${o.size}:${o.side}:${o.place}`} code={shownCode} after={opener} label="Preview on a website" height={o.mode === "full" ? 460 : 400} /> : null}
       {o.mode === "inline" ? (
         <div className={CARD}>
           {(
             [
-              ["Width", "width", "Fill the space", 640],
-              ["Height", "height", "Fit the form", 600],
+              ["Width", "width", "Full width", 640],
+              ["Height", "height", "Fit to content", 600],
             ] as const
           ).map(([title, k, auto, start]) => (
             <div key={k} className={CROW}>
@@ -464,7 +464,7 @@ function EmbedPane({ form, row }: Props) {
           {opensOn ? (
             <div className={CROW}>
               <RowText title="Opens" />
-              <Seg label="Opens" value={o.opens ?? "click"} onChange={(v: Opens) => set({ opens: v })} options={[{ value: "click", label: "On click" }, { value: "10", label: "After 10 s" }, { value: "30", label: "After 30 s" }, { value: "exit", label: "On exit" }]} />
+              <Seg label="Opens" value={o.opens ?? "click"} onChange={(v: Opens) => set({ opens: v })} options={[{ value: "click", label: "Click" }, { value: "10", label: "After 10 s" }, { value: "30", label: "After 30 s" }, { value: "exit", label: "Exit intent" }]} />
             </div>
           ) : null}
           {opensOn && o.opens === "click" ? (
@@ -481,8 +481,8 @@ function EmbedPane({ form, row }: Props) {
           ) : null}
           {o.mode === "slider" ? (
             <div className={CROW}>
-              <RowText title="From the" />
-              <Seg label="From the" value={o.side ?? "right"} onChange={(side: "left" | "right") => set({ side })} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]} />
+              <RowText title="Position" />
+              <Seg label="Position" value={o.side ?? "right"} onChange={(side: "left" | "right") => set({ side })} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]} />
             </div>
           ) : null}
           {o.mode === "popover" ? (
@@ -493,14 +493,14 @@ function EmbedPane({ form, row }: Props) {
               </div>
               <div className={CROW}>
                 <RowText title="Note" />
-                {textBox("Note", o.note ?? "", (note) => set({ note }), "Questions?")}
+                {textBox("Note", o.note ?? "", (note) => set({ note }), "Need help")}
               </div>
             </>
           ) : null}
           {o.mode === "sticky" ? (
             <div className={CROW}>
-              <RowText title="Place" />
-              <Seg label="Place" value={o.place ?? "bottom"} onChange={(place: "top" | "bottom") => set({ place })} options={[{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }]} />
+              <RowText title="Position" />
+              <Seg label="Position" value={o.place ?? "bottom"} onChange={(place: "top" | "bottom") => set({ place })} options={[{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }]} />
             </div>
           ) : null}
           {o.mode === "sidetab" ? (
@@ -511,14 +511,14 @@ function EmbedPane({ form, row }: Props) {
           ) : null}
           {opensOn && o.opens !== "click" ? (
             <div className={CROW}>
-              <RowText title="Don't show again to people who sent it" />
-              <Tg label="Don't show again to people who sent it" on={!!o.once} onChange={(once) => set({ once })} />
+              <RowText title="Hide after submission" />
+              <Tg label="Hide after submission" on={!!o.once} onChange={(once) => set({ once })} />
             </div>
           ) : null}
           {overPage(o.mode) ? (
             <div className={CROW}>
-              <RowText title="Full screen on phones" />
-              <Tg label="Full screen on phones" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
+              <RowText title="Full screen on mobile" />
+              <Tg label="Full screen on mobile" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
             </div>
           ) : null}
         </div>

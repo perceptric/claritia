@@ -21,8 +21,8 @@ async function call<T>(rpc: Rpc, fn: string, args: Record<string, unknown>): Pro
 
 /** A database refusal as the typed error contract. */
 function mapped(fn: string, msg: string) {
-  if (/draft_conflict|^conflict/.test(msg)) return failure("draft_conflict", "Someone else changed this since you opened it.", { retryable: true });
-  if (/not_found/.test(msg)) return failure("not_found", "That's gone.", { retryable: false });
+  if (/draft_conflict|^conflict/.test(msg)) return failure("draft_conflict", "Another user changed this since you opened it.", { retryable: true });
+  if (/not_found/.test(msg)) return failure("not_found", "This item no longer exists.", { retryable: false });
   if (/invalid_configuration/.test(msg)) return failure("invalid_configuration", msg.replace(/^.*invalid_configuration:?\s*/, "") || "Check the setup.", { retryable: false });
   return new Error(`${fn}: ${msg}`);
 }
@@ -42,7 +42,7 @@ export type PolicyRow = {
 
 export async function getPolicy(rpc: Rpc, c: Caller, policy: string): Promise<PolicyRow> {
   const row = await call<PolicyRow | null>(rpc, "routing_policy_get", { p_ws: c.ws, p_policy: policy });
-  if (!row) throw failure("not_found", "That policy is gone.", { retryable: false });
+  if (!row) throw failure("not_found", "That policy no longer exists.", { retryable: false });
   return { ...row, draft: row.draft ? cleanBody(row.draft) : null, live: row.live ? cleanBody(row.live) : null };
 }
 
@@ -140,7 +140,7 @@ export async function publishPolicy(
     if (again) return { ...again, warnings: [] };
     throw failure("invalid_configuration", "There's no draft to publish.", { retryable: false });
   }
-  if (row.draft_revision !== o.revision) throw failure("draft_conflict", "Someone else changed this draft since you reviewed it.", { retryable: true });
+  if (row.draft_revision !== o.revision) throw failure("draft_conflict", "Another user changed this draft since you reviewed it.", { retryable: true });
   // The sources this release serves: live ones staying on it, and staged ones being turned on with it.
   const staged = new Map((o.sources ?? []).map((s) => [s.id, s.revision]));
   const sources: SourceRef[] = row.sources

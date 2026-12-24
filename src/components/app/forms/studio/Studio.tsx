@@ -172,21 +172,21 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           id: r.id,
           title: r.title,
           mine: r.created_by === me,
-          byName: r.created_by === me ? "You" : (r.created_by && who.get(r.created_by)) || "A teammate",
+          byName: r.created_by === me ? "You" : (r.created_by && who.get(r.created_by)) || "A team member",
           updatedAt: r.updated_at,
           messages: Array.isArray(r.messages) ? r.messages : [],
         }));
       },
       saveThread: async (chatId, t) => {
         const res = await post({ mode: "thread-save", thread: { id: t.id, chatId, title: t.title, messages: t.messages } });
-        if (res.status === 503) throw Object.assign(new UserError("Chats aren't kept one by one on this server yet."), { missing: true });
+        if (res.status === 503) throw Object.assign(new UserError("Saved chats aren't available on this server."), { missing: true });
         if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't save the chat.");
       },
       deleteThread: async (id) => {
         const res = await post({ mode: "thread-delete", id });
         if (!res.ok && res.status !== 503) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't delete the chat.");
       },
-      confirmDeleteThread: (title) => askConfirm(`Delete "${title}"`, { body: "The form stays as it is.", ok: "Delete", danger: true }),
+      confirmDeleteThread: (title) => askConfirm(`Delete "${title}"`, { body: "The form isn't affected.", ok: "Delete", danger: true }),
       keepProfile: (id, profile) => {
         write(profileKey(id), profile);
         // Kept in this browser too, so a failed copy to the server is read from here next time.
@@ -214,7 +214,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       page: async (url) => {
         const res = await post({ mode: "page", url });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new UserError(data.error ?? "Couldn't open that page.");
+        if (!res.ok) throw new UserError(data.error ?? "The page couldn't be opened.");
         return data;
       },
       scan: (host) => postJson<{ kitId: string }>(sessionRef.current, "/api/studio", { workspaceId: ws.id, mode: "scan", url: host }),
@@ -234,7 +234,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           if (l.error) err = l.error;
           if (l.css) out = { css: l.css, say: l.say ?? "", profile: readProfile(l.profile) };
         });
-        if (!out) throw new UserError(err || "Couldn't read the brand's look. Try again.");
+        if (!out) throw new UserError(err || "The brand styles couldn't be loaded. Try again.");
         return out;
       },
       translate: async (texts, lang) => (await postJson<{ texts: string[] }>(sessionRef.current, "/api/studio", { workspaceId: ws.id, mode: "translate", texts, lang })).texts,
@@ -256,7 +256,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           throw Object.assign(e instanceof Error ? e : new Error(String(e)), { text: all });
         }
         if (done) return done;
-        throw Object.assign(new UserError(err || "Tia didn't finish. Try again."), { text: all });
+        throw Object.assign(new UserError(err || "Tia couldn't complete the request. Try again."), { text: all });
       },
       deleteBrand: async (id) => {
         must(await sb.rpc("brand_kit_delete", { p_id: id }));

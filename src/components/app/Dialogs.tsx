@@ -50,7 +50,7 @@ const FORM = "ask-form";
 const BETWEEN = /[\s,;]+/;
 
 /** The field an ask is for, where its title alone doesn't say: "Invite a teammate" wants an email address. */
-const ASKS: Partial<Record<AskPicture, string>> = { team: "Email", people: "People", link: "Link", address: "Address", email: "Email", page: "Page", form: "Form" };
+const ASKS: Partial<Record<AskPicture, string>> = { team: "Email", people: "Contacts", link: "Link", address: "Address", email: "Email", page: "Page", form: "Form" };
 
 function Picture({ kind, text }: { kind: AskPicture; text: string }) {
   const look = useBrandLook();

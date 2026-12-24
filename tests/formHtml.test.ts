@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cleanHtml, cleanStyle, htmlText } from "../src/lib/forms/html.ts";
 
-test("keeps a hero: headings, words and a link; a picture goes", () => {
+test("keeps a hero: headings, words and a link; an image goes", () => {
   const out = cleanHtml('<section class="hero" style="display:grid;gap:24px;padding:40px"><h1>Build a smarter plan.</h1><p>Answer a <strong>few</strong> questions.</p><img src="https://img.acme.com/a.jpg" alt="Team"><a href="https://acme.com/pricing">Pricing</a></section>');
   assert.equal(out, '<section class="hero" style="display:grid;gap:24px;padding:40px"><h1>Build a smarter plan.</h1><p>Answer a <strong>few</strong> questions.</p><a href="https://acme.com/pricing" rel="noopener noreferrer" target="_blank">Pricing</a></section>');
 });

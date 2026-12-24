@@ -61,7 +61,7 @@ const CORNERS: [string, string, number, number, number, number, number][] = [
 
 export function Catch({ className = "" }: { className?: string }) {
   return (
-    <svg className={`catch ${className}`} viewBox="0 0 520 520" role="img" aria-label="Visitors drift in. One lead is caught, known, routed and booked.">
+    <svg className={`catch ${className}`} viewBox="0 0 520 520" role="img" aria-label="A visitor arrives, and the lead is captured, identified, routed and booked.">
       <defs>
         <pattern id="catch-grid" width="20" height="20" patternUnits="userSpaceOnUse">
           <circle cx="10" cy="10" r="1" fill="var(--color-line)" />

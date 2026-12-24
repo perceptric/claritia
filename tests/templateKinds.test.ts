@@ -176,7 +176,7 @@ test("rows left blank: an optional question sends nothing, a required one says s
   };
   assert.equal(said(false, [{}]), undefined);
   assert.equal(said(false, [{ [who!.id]: " " }, {}]), undefined);
-  assert.equal(said(true, [{}]), "Fill this in.");
+  assert.equal(said(true, [{}]), "This field is required.");
   assert.deepEqual(said(false, [{ [who!.id]: "Ana" }, {}]), [{ [who!.id]: "Ana" }]);
   assert.match(String(said(false, [{ [diet!.id]: "Vegan" }])), /on every row/);
 });

@@ -72,7 +72,7 @@ test("the design check gets one pass after the AI's changes", async () => {
     msg([], "Fixed the heading's contrast."),
   ]);
   const r = await runEmailChat(model, "Make the heading very light", ctx());
-  assert.match(JSON.stringify(seen[2]!.at(-1)), /The check found[^"]*hard to read/);
+  assert.match(JSON.stringify(seen[2]!.at(-1)), /The check found[^"]*low contrast/);
   assert.equal(r.doc.styles, undefined, "the fix cleared the color");
   assert.equal(r.reply, "Fixed the heading's contrast.");
   assert.equal(seen.length, 4, "only one extra pass");
@@ -108,7 +108,7 @@ test("compose_email refuses a made-up photo, too many main buttons and markup, a
     msg([], "Done."),
   ]);
   const empty = readEmailDoc({ sections: [{ id: "s2", columns: [{ id: "c2", blocks: [{ id: "f1", type: "footer" }] }] }] });
-  const r = await runEmailChat(bad.model, "Write it", { ...ctx(), doc: empty, subject: "" });
+  const r = await runEmailChat(bad.model, "Write", { ...ctx(), doc: empty, subject: "" });
   assert.match(results(bad.seen[1]!), /no photo \\"a-beach\\"/);
   assert.match(results(bad.seen[2]!), /one or two main buttons/);
   const html = compileEmail(readSystem({}, DEFAULT_TOKENS), r.doc, { tokens: DEFAULT_TOKENS }).html;

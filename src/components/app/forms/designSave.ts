@@ -14,7 +14,7 @@ export async function saveDesign(o: { session: Session; workspaceId: string; kit
       body: JSON.stringify({ workspaceId: o.workspaceId, kitId: o.kitId, design: o.design, rev: o.rev }),
     });
     const data = (await res.json().catch(() => ({}))) as { rev?: number; design?: unknown; error?: string };
-    if (res.status === 409 && typeof data.rev === "number") return { conflict: true, rev: data.rev, design: data.design, error: data.error ?? "Someone else changed these styles." };
+    if (res.status === 409 && typeof data.rev === "number") return { conflict: true, rev: data.rev, design: data.design, error: data.error ?? "Another user updated these styles." };
     if (!res.ok || typeof data.rev !== "number") return { error: data.error ?? "Try again in a moment.", retry: res.status >= 500 || res.status === 429 || res.status === 408 };
     return { ok: true, rev: data.rev };
   } catch {

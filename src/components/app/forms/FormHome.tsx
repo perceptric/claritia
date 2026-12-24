@@ -78,13 +78,13 @@ export function FormHome(props: ViewProps) {
   const duplicate = (r: ListRow) =>
     act(async () => {
       const f = must(await sb.from("forms").select("draft, brand_kit_id").eq("id", r.id).maybeSingle()) as { draft: Form; brand_kit_id: string | null } | null;
-      if (!f) throw new UserError("That form is gone.");
+      if (!f) throw new UserError("This form no longer exists.");
       const copy = must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${r.name} (copy)`.slice(0, NAME_MAX), p_draft: f.draft, p_brand_kit: f.brand_kit_id, p_kind: r.kind })) as string;
       // Its workflow comes too, with the emails as they are.
       must(await sb.rpc("form_flow_copy", { p_from: r.id, p_to: copy }));
       invalidate(`workflows:${ws.id}`);
       reloadAll();
-      note.show("Duplicated as a draft");
+      note.show("Form duplicated as a draft");
     });
   const offline = (r: ListRow, on: boolean) =>
     act(async () => {
@@ -97,7 +97,7 @@ export function FormHome(props: ViewProps) {
     });
   const remove = (r: ListRow) =>
     act(async () => {
-      const body = r.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its answers stay on your contacts.`;
+      const body = r.status === "draft" ? "This draft has never been published." : `The form is removed from every page where it's embedded. Submission data stays on your contacts.`;
       if (!(await askConfirm(`Delete ${r.name}`, { body, ok: "Delete", danger: true }))) return;
       await list.mutate((d) => ({ ...d, overview: { ...d.overview, forms: d.overview.forms.filter((x) => x.id !== r.id) } }), async () => must(await sb.rpc("form_delete", { p_id: r.id })));
       invalidate(`form_names:${ws.id}`);
@@ -115,8 +115,8 @@ export function FormHome(props: ViewProps) {
     if (!ids.length) return;
     const n = ids.length;
     const word = n === 1 ? "form" : "forms";
-    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}`, { body: "Drafts go away; live forms come off every page they're on. Their answers stay on your contacts.", ok: "Delete", danger: true }))) return;
-    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}`, { body: "They stop taking answers until you resume them.", ok: "Pause" }))) return;
+    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}`, { body: "Drafts are deleted, and published forms are removed from every page where they're embedded. Submission data stays on your contacts.", ok: "Delete", danger: true }))) return;
+    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}`, { body: "These forms stop accepting submissions until you resume them.", ok: "Pause" }))) return;
     setBusy(true);
     setError("");
     // One at a time, so a long list never floods the database.
@@ -159,7 +159,7 @@ export function FormHome(props: ViewProps) {
     }
   };
   const importForm = async (resume?: string) => {
-    const typed = resume ?? (await askLines("Bring a form over", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
+    const typed = resume ?? (await askLines("Import a form", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
     // Any whitespace means pasted questions, not a link. Matches "Name? Email?", rejects "https://tally.so/r/abc".
@@ -240,7 +240,7 @@ export function FormHome(props: ViewProps) {
         flush
       >
         {errorBox}
-        <ToolIntro drawing="forms" title="Make your first form" lead="Collect leads and follow up with them by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("templates", "forms")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
+        <ToolIntro drawing="forms" title="Create your first form" lead="Capture leads and follow up automatically by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("templates", "forms")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
       </Page>
     );
 
@@ -254,7 +254,7 @@ export function FormHome(props: ViewProps) {
       flush
       actions={
         <>
-          <IconButton label={importing ? "Importing" : "Bring a form over"} disabled={importing} onClick={() => void importForm()}>
+          <IconButton label={importing ? "Importing" : "Import a form"} disabled={importing} onClick={() => void importForm()}>
             {importing ? <Spinner size={12} /> : <Ic n="down" />}
           </IconButton>
           <Button variant="ghost" onClick={() => navigate("templates", "forms")}>
@@ -319,11 +319,11 @@ export function FormHome(props: ViewProps) {
                 </Th>
                 <Th>Form</Th>
                 <Th>Status</Th>
-                <Th className="text-right">Answers</Th>
+                <Th className="text-right">Submissions</Th>
                 <Th>Workflow</Th>
                 <Th className={NARROW_HIDE}>Changed</Th>
                 <Th className="w-[76px]">
-                  <span className="sr-only">Share and more</span>
+                  <span className="sr-only">More actions</span>
                 </Th>
               </tr>
             </thead>
@@ -363,7 +363,7 @@ export function FormHome(props: ViewProps) {
             </Button>
           }
         >
-          No form fits this search.
+          No forms match your search.
         </Empty>
       )}
       {open && menu ? (
@@ -376,8 +376,8 @@ export function FormHome(props: ViewProps) {
             { icon: "dup", label: "Duplicate", run: () => void duplicate(open) },
             { icon: "link", label: "Copy link", disabled: !open.version, run: () => void copyLink(open) },
             open.status === "paused"
-              ? { icon: "eye", label: "Resume the form", run: () => void offline(open, true) }
-              : { icon: "eye", label: "Pause the form", disabled: open.status === "draft", run: () => void offline(open, false) },
+              ? { icon: "eye", label: "Resume form", run: () => void offline(open, true) }
+              : { icon: "eye", label: "Pause form", disabled: open.status === "draft", run: () => void offline(open, false) },
             "hr",
             { icon: "trash", label: "Delete", danger: true, run: () => void remove(open) },
           ]}
@@ -405,9 +405,9 @@ function Way({ icon, title, onClick, busy = false, children }: { icon: React.Rea
 function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { importing: boolean; onTia: () => void; onTemplates: () => void; onImport: () => void; onBlank: () => void }) {
   return (
     <div data-first-ways="" className="mt-1 grid w-[620px] max-w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <Way icon={<AiMark size={15} />} title="Describe it to Tia" onClick={onTia} />
-      <Way icon={<Ic n="layout" />} title="Pick a template" onClick={onTemplates} />
-      <Way icon={<Ic n="down" />} title="Bring a form over" onClick={onImport} busy={importing}>
+      <Way icon={<AiMark size={15} />} title="Create with Tia" onClick={onTia} />
+      <Way icon={<Ic n="layout" />} title="Choose a template" onClick={onTemplates} />
+      <Way icon={<Ic n="down" />} title="Import a form" onClick={onImport} busy={importing}>
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {FROM_TOOLS.map((t) => (
             <span key={t.domain} title={t.name} className="inline-flex size-[22px] items-center justify-center overflow-hidden rounded-sm bg-card shadow-chip">
@@ -441,9 +441,9 @@ function StateTag({ r }: { r: ListRow }) {
     );
   if (r.edited)
     return (
-      <span title="Live, with changes not published yet">
+      <span title="Published, with unpublished changes">
         <Badge tone="amber" dot>
-          Live, edited
+          Live, unpublished changes
         </Badge>
       </span>
     );
@@ -471,7 +471,7 @@ function FormRowView({ r, flow, on, onPick, menuOpen, onOpen, onFlow, onShare, o
             {r.name}
           </button>
           {r.failed ? (
-            <span title={`${r.failed} ${r.failed === 1 ? "lead didn't" : "leads didn't"} reach their CRM`}>
+            <span title={`${r.failed} ${r.failed === 1 ? "lead failed to sync" : "leads failed to sync"} to their CRM`}>
               <Badge tone="red">{`${r.failed} not synced`}</Badge>
             </span>
           ) : null}

@@ -144,9 +144,9 @@ export function cleanInput(raw: unknown): PostInput {
   const mode = b.mode === "schedule" || b.mode === "queue" ? b.mode : "draft";
   const plan = typeof b.plan_id === "string" && PLAN_ID.test(b.plan_id) ? b.plan_id : null;
   if (!text.trim()) throw new UserError("Write the post first.");
-  if (!ids.length) throw new UserError("Pick at least one account to post as.");
-  if (mode !== "queue" && !at) throw new UserError("Pick when it goes out.");
-  if (mode === "schedule" && at && new Date(at).getTime() <= Date.now()) throw new UserError("Pick a time that hasn't passed.");
+  if (!ids.length) throw new UserError("Select at least one account to post as.");
+  if (mode !== "queue" && !at) throw new UserError("Select a publish time.");
+  if (mode === "schedule" && at && new Date(at).getTime() <= Date.now()) throw new UserError("Select a time that hasn't passed.");
   return { text, channel_ids: ids, channel_text: ct, thread, publish_at: mode === "queue" ? null : at, mode, plan_id: plan };
 }
 
@@ -178,7 +178,7 @@ async function syncPiece(db: SupabaseClient, ws: string, post: Post, planId: str
 }
 
 /** When the free trial has ended, new posts stop until a plan is picked (plan_open in 225). Before 225 nothing stops. */
-export const TRIAL_ENDED = "Your free trial has ended. Pick a plan in Settings › Billing to post again.";
+export const TRIAL_ENDED = "Your free trial has ended. Select a plan in Settings › Billing to post again.";
 export async function mayPost(db: Pick<SupabaseClient, "rpc">, ws: string): Promise<void> {
   const { data, error } = await db.rpc("plan_open", { p_ws: ws });
   if (!error && data === false) throw new UserError(TRIAL_ENDED);
@@ -205,7 +205,7 @@ export async function updatePost(db: SupabaseClient, ws: string, call: BrandCall
 /** Approve drafts: each goes out at its own time, or at the next free slot when that time has passed. */
 export async function approvePosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<{ done: string[]; failed: { id: string; error: string }[] }> {
   const list = Array.isArray(ids) ? [...new Set(ids.filter(safeId))].slice(0, APPROVE_MAX) : [];
-  if (!list.length) throw new UserError("Pick the posts to approve.");
+  if (!list.length) throw new UserError("Select the posts to approve.");
   await mayPost(db, ws);
   const done: string[] = [];
   const failed: { id: string; error: string }[] = [];

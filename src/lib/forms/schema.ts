@@ -471,8 +471,8 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "phone", label: "Phone" },
   { value: "textarea", label: "Long answer" },
   { value: "number", label: "Number" },
-  { value: "choice", label: "Pick one" },
-  { value: "multi", label: "Pick many" },
+  { value: "choice", label: "Single choice" },
+  { value: "multi", label: "Multiple choice" },
   { value: "dropdown", label: "Dropdown" },
   { value: "checkbox", label: "Checkbox" },
   { value: "country", label: "Country" },
@@ -490,7 +490,7 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "group", label: "Repeating group" },
   { value: "signature", label: "Signature" },
   { value: "payment", label: "Payment" },
-  { value: "sum", label: "Points to spread" },
+  { value: "sum", label: "Point allocation" },
   { value: "range", label: "Range" },
   { value: "table", label: "Table" },
   { value: "slots", label: "Availability" },
@@ -555,7 +555,7 @@ export function emptyForm(): Form {
     submit: { label: "Submit" },
     consent: { mode: "by_region", label: DEFAULT_CONSENT },
     spam: { minSeconds: 2, turnstile: false },
-    after: { end: { kind: "message", title: "Thanks, we got it.", text: "We'll be in touch soon." } },
+    after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We'll be in touch soon." } },
   };
 }
 
@@ -615,26 +615,26 @@ function readCond(raw: unknown, types: Map<string, FieldType>): Cond | string {
   const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const field = str(c.field, 24) ?? "";
   const type = types.get(field);
-  if (!type) return "A rule points at a field that's gone.";
+  if (!type) return "A rule references a deleted field.";
   const op = OP_LIST.includes(c.op as Op) ? (c.op as Op) : null;
   if (!op) return "A rule is incomplete.";
-  if (!opsFor(type).includes(op)) return "A rule compares a field in a way that doesn't fit its type.";
+  if (!opsFor(type).includes(op)) return "A rule uses a condition that doesn't match the field type.";
   const kind = OP_KIND[op];
   const value = str(typeof c.value === "number" ? String(c.value) : c.value, 200) ?? "";
   if (op === "is" || op === "is_not") return { field, op, value };
   if (op === "filled" || op === "empty") return { field, op };
-  if (kind === "text") return value ? { field, op, value } : "A rule needs the words to look for.";
+  if (kind === "text") return value ? { field, op, value } : "A rule requires the text to match.";
   if (op === "between") {
     const value2 = str(typeof c.value2 === "number" ? String(c.value2) : c.value2, 40) ?? "";
-    if (!isNum(value) || !isNum(value2)) return "A rule compares with a number that isn't one.";
-    return Number(value) <= Number(value2) ? { field, op, value, value2 } : "A rule's lowest number is above its highest.";
+    if (!isNum(value) || !isNum(value2)) return "A rule requires a valid number.";
+    return Number(value) <= Number(value2) ? { field, op, value, value2 } : "A rule's minimum is greater than its maximum.";
   }
-  if (kind === "number") return isNum(value) ? { field, op, value } : "A rule compares with a number that isn't one.";
-  if (op === "within_days") return /^\d{1,4}$/.test(value) ? { field, op, value } : "A rule needs a number of days.";
-  if (op === "age_under" || op === "age_from") return /^\d{1,3}$/.test(value) ? { field, op, value } : "A rule needs an age.";
-  if (kind === "date") return DAY_RE.test(value) ? { field, op, value } : "A rule needs a date.";
+  if (kind === "number") return isNum(value) ? { field, op, value } : "A rule requires a valid number.";
+  if (op === "within_days") return /^\d{1,4}$/.test(value) ? { field, op, value } : "A rule requires a number of days.";
+  if (op === "age_under" || op === "age_from") return /^\d{1,3}$/.test(value) ? { field, op, value } : "A rule requires an age.";
+  if (kind === "date") return DAY_RE.test(value) ? { field, op, value } : "A rule requires a date.";
   const values = [...new Set((Array.isArray(c.values) ? c.values : []).map((x) => str(x, 200) ?? "").filter(Boolean))].slice(0, 50);
-  return values.length ? { field, op, values } : "A rule needs at least one choice to match.";
+  return values.length ? { field, op, values } : "A rule requires at least one choice.";
 }
 
 /** A heading, text, divider or video, checked. */
@@ -665,9 +665,9 @@ function contentBlock(id: string, type: FieldType, fo: Record<string, unknown>, 
     const fields = Array.isArray(ro.fields) ? [...new Set(ro.fields.filter((x): x is string => typeof x === "string" && ID.test(x)))].slice(0, 12) : [];
     const max = Number(ro.max);
     f.result = { kind, ...(field && ID.test(field) ? { field } : {}), ...(fields.length ? { fields } : {}), ...(Number.isFinite(max) && max > 0 ? { max } : {}) };
-    if ((kind === "metric" || kind === "meter") && !f.result.field) errors.push(`${name === "A field" ? "A result" : name} needs the number it shows.`);
-    if ((kind === "summary" || kind === "bars") && !fields.length) errors.push(`${name === "A field" ? "A result" : name} needs the numbers it shows.`);
-    if (kind === "meter" && !f.result.max) errors.push(`${name === "A field" ? "A meter" : name} needs its top value.`);
+    if ((kind === "metric" || kind === "meter") && !f.result.field) errors.push(`${name === "A field" ? "A result" : name} requires a number to display.`);
+    if ((kind === "summary" || kind === "bars") && !fields.length) errors.push(`${name === "A field" ? "A result" : name} requires numbers to display.`);
+    if (kind === "meter" && !f.result.max) errors.push(`${name === "A field" ? "A meter" : name} requires a maximum value.`);
   }
   if (type === "payment") {
     const po = (fo.pay && typeof fo.pay === "object" ? fo.pay : {}) as Record<string, unknown>;
@@ -675,7 +675,7 @@ function contentBlock(id: string, type: FieldType, fo: Record<string, unknown>, 
     const amount = Number(po.amount);
     const currency = (str(po.currency, 3) ?? "USD").toUpperCase();
     f.pay = { currency: PAY_CURRENCIES.includes(currency) ? currency : "USD", ...(field && ID.test(field) ? { field } : Number.isFinite(amount) && amount > 0 ? { amount: Math.min(Math.round(amount * 100) / 100, 100000) } : {}), ...(po.coupons === true ? { coupons: true as const } : {}), ...(po.provider === "paypal" || po.provider === "square" ? { provider: po.provider } : {}) };
-    if (!f.pay.field && !f.pay.amount) errors.push(`${name === "A field" ? "A payment" : name} needs an amount or a calculation to charge.`);
+    if (!f.pay.field && !f.pay.amount) errors.push(`${name === "A field" ? "A payment" : name} requires an amount or a calculation.`);
   }
   if (c.align === "center") content.align = "center";
   if (Object.keys(content).length) f.content = content;
@@ -705,7 +705,7 @@ function validation(type: FieldType, raw: unknown, name: string, errors: string[
     const whole = type !== "number" && type !== "range";
     if (min !== undefined) v.min = whole ? Math.max(0, Math.round(min)) : min;
     if (max !== undefined) v.max = whole ? Math.max(0, Math.round(max)) : max;
-    if (v.min !== undefined && v.max !== undefined && v.min > v.max) errors.push(`${name}: the lowest is above the highest.`);
+    if (v.min !== undefined && v.max !== undefined && v.min > v.max) errors.push(`${name}: the minimum is greater than the maximum.`);
   }
   if (type === "number" || type === "range") {
     const step = num(r.step);
@@ -720,7 +720,7 @@ function validation(type: FieldType, raw: unknown, name: string, errors: string[
     const l = str(r.latest, 10);
     if (e && DAY.test(e)) v.earliest = e;
     if (l && DAY.test(l)) v.latest = l;
-    if (v.earliest && v.latest && v.earliest > v.latest) errors.push(`${name}: the earliest day is after the latest.`);
+    if (v.earliest && v.latest && v.earliest > v.latest) errors.push(`${name}: the earliest date is after the latest date.`);
     if (r.weekdays === true) v.weekdays = true;
   }
   if (type === "url" && r.https === true) v.https = true;
@@ -753,7 +753,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
   for (const s of rawSteps.slice(0, LIMITS.steps)) {
     const so = (s && typeof s === "object" ? s : {}) as Record<string, unknown>;
     const sid = str(so.id, 24) ?? "";
-    if (!ID.test(sid)) errors.push("A page has a bad id.");
+    if (!ID.test(sid)) errors.push("A page has an invalid ID.");
     const fields: Field[] = [];
     for (const x of Array.isArray(so.fields) ? so.fields : []) {
       // Forms show no pictures (docs/diverse-forms-plan.md): one saved before is left out.
@@ -765,7 +765,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       const id = str(fo.id, 24) ?? "";
       const type = FIELD_TYPES.some((t) => t.value === fo.type) || fo.type === "consent" ? (fo.type as FieldType) : null;
       const key = str(fo.key, 42) ?? "";
-      if (!ID.test(id) || ids.has(id)) errors.push(`${name} has a missing or repeated id.`);
+      if (!ID.test(id) || ids.has(id)) errors.push(`${name} has a missing or duplicate ID.`);
       ids.add(id);
       if (!type) {
         errors.push(`${name} has an unknown type.`);
@@ -786,8 +786,8 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
         if (!contact.types.includes(type)) errors.push(`${name}: ${contact.label} can't be a ${FIELD_TYPES.find((t) => t.value === type)?.label.toLowerCase()} field.`);
       } else if (F_KEY.test(key)) {
         if (ctx.custom && !custom.has(key.slice(2))) errors.push(`${name} saves to a field that no longer exists.`);
-      } else if (!Q_KEY.test(key)) errors.push(`${name} has a bad key.`);
-      if (keys.has(key)) errors.push(`Two fields save to the same place (${name}).`);
+      } else if (!Q_KEY.test(key)) errors.push(`${name} has an invalid key.`);
+      if (keys.has(key)) errors.push(`Two fields save to the same property (${name}).`);
       keys.add(key);
       const f: Field = { id, key: key as FieldKey, type, label, required: fo.required === true && type !== "hidden" && type !== "calc" };
       const placeholder = str(fo.placeholder, LIMITS.label);
@@ -804,14 +804,14 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       const valid = validation(type, fo.valid, name, errors);
       if (valid) f.valid = valid;
       if (fo.overwrite === "always" || fo.overwrite === "if_empty" || fo.overwrite === "never") {
-        if (f.key.startsWith("q.")) errors.push(`${name} keeps its answer on the fill, so there's nothing to overwrite.`);
+        if (f.key.startsWith("q.")) errors.push(`${name} is stored on the submission only, so there's no contact value to overwrite.`);
         else f.overwrite = fo.overwrite;
       }
       const crm = (fo.crm && typeof fo.crm === "object" ? fo.crm : null) as Record<string, unknown> | null;
       if (crm) {
         const source = str(crm.source, 36) ?? "";
         const property = str(crm.property, 100) ?? "";
-        if (!isUuid(source) || !CRM_PROP.test(property)) errors.push(`${name} links to a CRM field that can't be read.`);
+        if (!isUuid(source) || !CRM_PROP.test(property)) errors.push(`${name} is mapped to an invalid CRM field.`);
         else {
           f.crm = { source, property, ...(str(crm.label, 120) ? { label: str(crm.label, 120) } : {}), ...(str(crm.type, 40) ? { type: str(crm.type, 40) } : {}) };
           const map = cleanValueMap(crm.map);
@@ -846,7 +846,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       }
       if ((type === "choice" || type === "multi") && fo.cards === true) f.cards = true;
       if ((type === "choice" || type === "multi") && fo.secret === true) f.secret = true;
-      if (type === "multi" && f.options?.some((o) => o.needs?.some((n) => !f.options!.some((x) => x.value === n)))) errors.push(`${name} has a choice that needs one it doesn't have.`);
+      if (type === "multi" && f.options?.some((o) => o.needs?.some((n) => !f.options!.some((x) => x.value === n)))) errors.push(`${name} has a choice that depends on a missing choice.`);
       if (type === "number" || type === "calc") {
         if (fo.unit === "money" || fo.unit === "percent") f.unit = fo.unit;
       }
@@ -858,11 +858,11 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       }
       const ui = typeof fo.ui === "string" && UI_FOR[type]?.includes(fo.ui as FieldUi) ? (fo.ui as FieldUi) : undefined;
       if (ui) f.ui = ui;
-      if (ui === "record" && !f.file?.kinds.some((k) => k === "audio" || k === "video")) errors.push(`${name}: a recording takes audio or video.`);
+      if (ui === "record" && !f.file?.kinds.some((k) => k === "audio" || k === "video")) errors.push(`${name}: a recording requires audio or video.`);
       if (ui === "amounts") {
         const list = (Array.isArray(fo.amounts) ? fo.amounts : []).map(Number).filter((n) => Number.isFinite(n) && n > 0 && n <= 1_000_000);
         f.amounts = [...new Set(list.map((n) => Math.round(n * 100) / 100))].slice(0, 8);
-        if (!f.amounts.length) errors.push(`${name} needs at least one amount to offer.`);
+        if (!f.amounts.length) errors.push(`${name} requires at least one amount.`);
       }
       if (fo.verify === true && (type === "email" || type === "phone")) f.verify = true;
       if (fo.auto === true && type === "address") f.auto = true;
@@ -870,9 +870,9 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
         f.options = choices(fo.options, 12);
         const total = Math.round(Number(fo.total ?? 100));
         f.total = Number.isFinite(total) && total > 0 ? Math.min(total, 100000) : 100;
-        if (f.options.length < 2) errors.push(`${name} needs at least two things to spread points over.`);
+        if (f.options.length < 2) errors.push(`${name} requires at least two options.`);
       }
-      if (type === "range" && (f.valid?.min === undefined || f.valid?.max === undefined || f.valid.max <= f.valid.min)) errors.push(`${name} needs a lowest and a highest value.`);
+      if (type === "range" && (f.valid?.min === undefined || f.valid?.max === undefined || f.valid.max <= f.valid.min)) errors.push(`${name} requires a minimum and a maximum value.`);
       if (type === "table" || type === "slots") {
         const g = (fo.grid && typeof fo.grid === "object" ? fo.grid : {}) as Record<string, unknown>;
         f.grid = { rows: choices(g.rows, type === "slots" ? 14 : 20), cols: choices(g.cols, type === "slots" ? 24 : 8) };
@@ -885,10 +885,10 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
         const cur = (str(fo.currency, 3) ?? "USD").toUpperCase();
         f.currency = PAY_CURRENCIES.includes(cur) ? cur : "USD";
       }
-      if (STRUCTURED.includes(type) && !key.startsWith("q.")) errors.push(`${name} keeps its answer on the fill: use a q. key.`);
+      if (STRUCTURED.includes(type) && !key.startsWith("q.")) errors.push(`${name} is stored on the submission only. Use a q. key.`);
       if (type === "ranking") {
         f.options = choices(fo.options, 12);
-        if (f.options.length < 2) errors.push(`${name} needs at least two things to rank.`);
+        if (f.options.length < 2) errors.push(`${name} requires at least two options.`);
       }
       if (type === "grid") {
         const g = (fo.grid && typeof fo.grid === "object" ? fo.grid : {}) as Record<string, unknown>;
@@ -905,7 +905,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
           const st = GROUP_TYPES.includes(so.type as FieldType) ? (so.type as FieldType) : null;
           const sl = str(so.label, LIMITS.label) ?? "";
           if (!ID.test(sid) || subIds.has(sid) || !st || !sl) {
-            errors.push(`${name} has a row question that can't be read.`);
+            errors.push(`${name} has an invalid row question.`);
             continue;
           }
           subIds.add(sid);
@@ -920,11 +920,11 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
         const max = Math.round(Number(g.max ?? 5));
         const min = Math.round(Number(g.min ?? 0));
         f.group = { fields: sub, max: Number.isFinite(max) ? Math.min(Math.max(max, 1), 20) : 5, ...(Number.isFinite(min) && min > 0 ? { min: Math.min(min, 20) } : {}), ...(str(g.add, 40) ? { add: str(g.add, 40) } : {}) };
-        if (f.group.min && f.group.min > f.group.max) errors.push(`${name} needs more rows than it allows.`);
+        if (f.group.min && f.group.min > f.group.max) errors.push(`${name} has a minimum number of rows greater than its maximum.`);
       }
       if (type === "number" && fo.slider === true) {
         f.slider = true;
-        if (f.valid?.min === undefined || f.valid?.max === undefined || f.valid.max <= f.valid.min) errors.push(`${name}: a slider needs a lowest and a highest value.`);
+        if (f.valid?.min === undefined || f.valid?.max === undefined || f.valid.max <= f.valid.min) errors.push(`${name}: a slider requires a minimum and a maximum value.`);
       }
       if (type === "calc") {
         const co = (fo.calc && typeof fo.calc === "object" ? fo.calc : {}) as Record<string, unknown>;
@@ -944,7 +944,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       }
       const def = str(fo.default, LIMITS.label);
       if (def && type !== "hidden" && type !== "checkbox" && type !== "calc" && !f.optionsBy && !STRUCTURED.includes(type)) {
-        if (isChoice(type) && !(f.options ?? []).some((o) => o.value === def)) errors.push(`${name} starts on a choice it doesn't have.`);
+        if (isChoice(type) && !(f.options ?? []).some((o) => o.value === def)) errors.push(`${name} has a default choice that doesn't exist.`);
         else f.default = def;
       }
       if (type === "hidden") {
@@ -957,11 +957,11 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       }
       fields.push(f);
     }
-    if (so.result === true && fields.some((x) => !isContent(x.type) && x.type !== "calc")) errors.push("A result screen holds results, text and calculations only.");
+    if (so.result === true && fields.some((x) => !isContent(x.type) && x.type !== "calc")) errors.push("A result page can contain only results, text and calculations.");
     steps.push({ id: sid, ...(str(so.title, LIMITS.label) ? { title: str(so.title, LIMITS.label) } : {}), fields, ...(so.result === true ? { result: true as const } : {}) });
   }
   if (count > LIMITS.fields) errors.push(`Up to ${LIMITS.fields} fields.`);
-  if (!keys.has("email") && r.emailOptional !== true) errors.push("Add an email field, so each answer reaches a contact.");
+  if (!keys.has("email") && r.emailOptional !== true) errors.push("Add an email field to create contacts from submissions.");
   steps.forEach((s, i) => {
     if (s.result ? !s.fields.some((f) => f.type === "result") : !s.fields.some((f) => f.type !== "hidden" && !isContent(f.type))) errors.push(s.result ? `Page ${i + 1} has no results to show.` : `Page ${i + 1} has no fields.`);
   });
@@ -977,17 +977,17 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     const by = f.optionsBy;
     if (by) {
       const parent = byId.get(by.field);
-      if (!parent || parent.id === f.id || !["choice", "dropdown", "country"].includes(parent.type)) errors.push(`${name} follows a field that's gone or isn't a single pick.`);
-      else if (by.preset === "regions" && parent.type !== "country") errors.push(`${name}: regions follow a country field.`);
-      else if (!by.preset && !Object.keys(by.map ?? {}).length) errors.push(`${name} needs options for at least one answer of ${parent.label || "the field it follows"}.`);
+      if (!parent || parent.id === f.id || !["choice", "dropdown", "country"].includes(parent.type)) errors.push(`${name} depends on a deleted field or one that isn't single choice.`);
+      else if (by.preset === "regions" && parent.type !== "country") errors.push(`${name}: regions require a country field.`);
+      else if (!by.preset && !Object.keys(by.map ?? {}).length) errors.push(`${name} requires options for at least one answer to ${parent.label || "the parent field"}.`);
       else if (!by.preset && parent.type !== "country") {
         const ok = new Set((parent.options ?? []).map((o) => o.value));
-        if (Object.keys(by.map ?? {}).some((k) => !ok.has(k))) errors.push(`${name} has options for an answer ${parent.label || "the field it follows"} doesn't have.`);
+        if (Object.keys(by.map ?? {}).some((k) => !ok.has(k))) errors.push(`${name} has options for an answer ${parent.label || "the parent field"} doesn't have.`);
       }
     }
     if (f.result) {
       const refs = [f.result.field, ...(f.result.fields ?? [])].filter((x): x is string => !!x);
-      if (refs.some((x) => !["calc", "number"].includes(byId.get(x)?.type ?? ""))) errors.push(`${name} shows a number that's gone.`);
+      if (refs.some((x) => !["calc", "number"].includes(byId.get(x)?.type ?? ""))) errors.push(`${name} displays a deleted number.`);
     }
     if (f.calc) {
       const parsed = parseFormula(f.calc.formula);
@@ -995,9 +995,9 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
         for (const ref of parsed.refs) {
           const t = types.get(ref);
           if (ref.startsWith("@")) {
-            if (!constIds.has(ref.slice(1))) errors.push(`${name} uses a setting that's gone: ${ref.slice(1)}.`);
-          } else if (ref === f.id) errors.push(`${name} can't use its own answer.`);
-          else if (!t || !CALC_INPUTS.includes(t)) errors.push(`${name} uses a field that's gone or isn't a number, pick or checkbox.`);
+            if (!constIds.has(ref.slice(1))) errors.push(`${name} uses a deleted setting: ${ref.slice(1)}.`);
+          } else if (ref === f.id) errors.push(`${name} can't reference itself.`);
+          else if (!t || !CALC_INPUTS.includes(t)) errors.push(`${name} uses a deleted field or one that isn't a number, choice or checkbox.`);
         }
     }
   }
@@ -1016,7 +1016,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     state.set(id, 2);
     return hit;
   };
-  for (const f of flat) if (f.calc && loops(f.id)) errors.push(`${f.label || "A calculation"} goes round in a loop with another calculation.`);
+  for (const f of flat) if (f.calc && loops(f.id)) errors.push(`${f.label || "A calculation"} has a circular reference with another calculation.`);
 
   const rules: Rule[] = [];
   for (const x of (Array.isArray(r.rules) ? r.rules : []).slice(0, LIMITS.rules)) {
@@ -1030,7 +1030,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       continue;
     }
     if (!fieldIds.has(wf) || !fieldIds.has(tf)) {
-      errors.push("A rule points at a field that's gone.");
+      errors.push("A rule references a deleted field.");
       continue;
     }
     if (contentIds.has(wf)) {
@@ -1062,8 +1062,8 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     const to = Math.round(Number(sk.to));
     const earlier = steps.slice(0, i + 1).some((s) => s.fields.some((f) => f.id === field && !isContent(f.type)));
     const when = readCond(sk.when, types);
-    if (!earlier || typeof when === "string") errors.push(earlier && typeof when === "string" && when !== "A rule is incomplete." ? `Page ${i + 1}: ${when}` : `Page ${i + 1} skips on a field that isn't on it or before it.`);
-    else if (!Number.isFinite(to) || to <= i + 1 || to >= steps.length) errors.push(`Page ${i + 1} skips to a page that isn't after the next one.`);
+    if (!earlier || typeof when === "string") errors.push(earlier && typeof when === "string" && when !== "A rule is incomplete." ? `Page ${i + 1}: ${when}` : `Page ${i + 1} has a skip rule based on a field that isn't on this page or an earlier one.`);
+    else if (!Number.isFinite(to) || to <= i + 1 || to >= steps.length) errors.push(`Page ${i + 1} skips to an invalid page.`);
     else steps[i].skip = { when, to };
   });
   // Paths by answer: to a later step (past the next one) or, at the number of steps, the end (send now).
@@ -1077,7 +1077,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       const earlier = steps.slice(0, i + 1).some((st) => st.fields.some((f) => f.id === field && !isContent(f.type)));
       const when = readCond(j?.when, types);
       if (!earlier || typeof when === "string") errors.push(earlier && typeof when === "string" && when !== "A rule is incomplete." ? `Page ${i + 1}: ${when}` : `Page ${i + 1} has a path on a field that isn't on it or before it.`);
-      else if (!Number.isFinite(to) || to <= i || to > steps.length || (to === i + 1 && to < steps.length)) errors.push(`Page ${i + 1} has a path to a page that isn't after it.`);
+      else if (!Number.isFinite(to) || to <= i || to > steps.length || (to === i + 1 && to < steps.length)) errors.push(`Page ${i + 1} has a path to an earlier page.`);
       else out.push({ when, to });
     }
     if (out.length) steps[i].jumps = out;
@@ -1085,8 +1085,8 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
   const emailField = steps.flatMap((s) => s.fields).find((f) => f.key === "email");
   // One payment block, charging a calculation the form has.
   const pays = steps.flatMap((s) => s.fields).filter((f) => f.type === "payment");
-  if (pays.length > 1) errors.push("A form takes one payment.");
-  for (const p of pays) if (p.pay?.field && !steps.some((s) => s.fields.some((f) => f.id === p.pay!.field && (f.type === "calc" || f.type === "products")))) errors.push("The payment charges a calculation that's gone.");
+  if (pays.length > 1) errors.push("A form can include only one payment.");
+  for (const p of pays) if (p.pay?.field && !steps.some((s) => s.fields.some((f) => f.id === p.pay!.field && (f.type === "calc" || f.type === "products")))) errors.push("The payment uses a deleted calculation.");
   if (emailField && rules.some((x) => x.then.field === emailField.id && x.then.action !== "require")) errors.push("The email field can't be hidden by a rule.");
 
   const layout = (r.layout && typeof r.layout === "object" ? r.layout : {}) as Record<string, unknown>;
@@ -1100,10 +1100,10 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
   let end: After["end"];
   if (after.end?.kind === "redirect") {
     const url = str(after.end.url, 1000) ?? "";
-    if (!safeUrl(url)) errors.push("The page to open after the submit needs a full https:// address.");
+    if (!safeUrl(url)) errors.push("The redirect URL requires a complete https:// address.");
     end = { kind: "redirect", url };
   } else {
-    end = { kind: "message", title: str(after.end?.title, LIMITS.label) || "Thanks, we got it.", ...(str(after.end?.text, LIMITS.text) ? { text: str(after.end?.text, LIMITS.text) } : {}) };
+    end = { kind: "message", title: str(after.end?.title, LIMITS.label) || "Thank you. Your response has been received.", ...(str(after.end?.text, LIMITS.text) ? { text: str(after.end?.text, LIMITS.text) } : {}) };
   }
   // A booking after the submit (`schedule`) went with Scheduling: a saved one is dropped, and the form ends on its
   // message or page.
@@ -1113,7 +1113,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     const adapter = ADAPTERS.find((a) => a.value === cap.adapter)?.value ?? "html";
     const selector = str(cap.selector, 200);
     capture = { adapter, ...(selector ? { selector } : {}) };
-    for (const f of steps.flatMap((x) => x.fields)) if (f.type !== "hidden" && !f.source) errors.push(`${f.label || "A field"} needs its name on your form.`);
+    for (const f of steps.flatMap((x) => x.fields)) if (f.type !== "hidden" && !f.source) errors.push(`${f.label || "A field"} requires its field name on your form.`);
   }
   const minSeconds = Math.round(Number(spam.minSeconds ?? 2));
   const form: Form = {
@@ -1188,11 +1188,11 @@ function cleanConstants(raw: unknown, errors: string[]): Constant[] {
     const id = typeof o.id === "string" ? o.id.trim() : "";
     const name = str(o.name, 80) || id;
     if (!CONST_ID.test(id)) {
-      errors.push(`${name || "A setting"} needs a short name of letters, numbers and _.`);
+      errors.push(`${name || "A setting"} requires a short name with letters, numbers and underscores.`);
       continue;
     }
     if (out.some((c) => c.id === id)) {
-      errors.push(`Two settings are called ${id}.`);
+      errors.push(`Two settings are named ${id}.`);
       continue;
     }
     const v = o.value === null || o.value === undefined || o.value === "" ? null : Number(o.value);
@@ -1212,7 +1212,7 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
   const r = raw as Record<string, unknown>;
   const list = Array.isArray(r.outcomes) ? r.outcomes : [];
   if (!list.length) {
-    errors.push("Results need at least one outcome.");
+    errors.push("Results require at least one outcome.");
     return undefined;
   }
   if (list.length > LIMITS.outcomes) errors.push(`Up to ${LIMITS.outcomes} outcomes.`);
@@ -1223,11 +1223,11 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
     const id = str(o.id, 24) ?? "";
     const title = str(o.title, LIMITS.label) ?? "";
     if (!/^[a-z0-9_]{1,24}$/.test(id) || ids.has(id)) {
-      errors.push("An outcome has a bad id.");
+      errors.push("An outcome has an invalid ID.");
       continue;
     }
     ids.add(id);
-    if (!title) errors.push("Each outcome needs a title.");
+    if (!title) errors.push("Each outcome requires a title.");
     const text = str(o.text, LIMITS.text);
     const w = (o.when && typeof o.when === "object" ? o.when : null) as { logic?: unknown; conds?: unknown } | null;
     let when: Outcome["when"];
@@ -1236,7 +1236,7 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
       const conds: Cond[] = [];
       for (const c of w.conds.slice(0, LIMITS.conds)) {
         const t = byId.get((c as Record<string, unknown>)?.field as string)?.type;
-        const got = t ? readCond(c, new Map([[(c as Cond).field, t]])) : `${title || "An outcome"} reads a field that's gone.`;
+        const got = t ? readCond(c, new Map([[(c as Cond).field, t]])) : `${title || "An outcome"} references a deleted field.`;
         if (typeof got === "string") errors.push(got);
         else conds.push(got);
       }
@@ -1245,7 +1245,7 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
     outcomes.push({ id, title, ...(text ? { text } : {}), ...(when ? { when } : {}) });
   }
   const defaults = outcomes.filter((o) => !o.when);
-  if (defaults.length !== 1 || outcomes[outcomes.length - 1]?.when) errors.push("Results need one default outcome, last in the list.");
+  if (defaults.length !== 1 || outcomes[outcomes.length - 1]?.when) errors.push("Results require one default outcome at the end of the list.");
   const show = r.show === "after_contact" || r.show === "summary_first" ? r.show : "instant";
   return { outcomes, show };
 }
@@ -1546,7 +1546,7 @@ export function usedBy(form: Pick<Form, "steps" | "rules" | "results"> & { after
     if (f.optionsBy?.field === id) out.push(`the choices of ${f.label || "a dropdown"}`);
     if (f.pay?.field === id) out.push("the payment");
   }
-  if (form.rules.some((r) => reads(r.when) || !!r.group?.when.some(reads))) out.push("a show or hide rule");
+  if (form.rules.some((r) => reads(r.when) || !!r.group?.when.some(reads))) out.push("a display rule");
   form.steps.forEach((s, i) => {
     if (s.skip && reads(s.skip.when)) out.push(`the skip after step ${i + 1}`);
     if (s.jumps?.some((j) => reads(j.when))) out.push(`a path after step ${i + 1}`);

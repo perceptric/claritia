@@ -27,7 +27,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose, brand, o
       footer={
         <>
           <Button type="submit" form="compose-email" busy={busy} disabled={!about.trim()}>
-            {busy ? "Tia is writing…" : "Write it"}
+            {busy ? "Tia is writing…" : "Write"}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={onBlank}>
             Start blank
@@ -52,10 +52,10 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose, brand, o
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && about.trim() && !busy) onWrite(about.trim());
             }}
-            placeholder="Who it's for, and where the button goes"
+            placeholder="Audience and button destination"
             rows={5}
             maxLength={2000}
-            aria-label="What the email is about"
+            aria-label="Email topic"
             className="w-full resize-none rounded-lg bg-card pr-3.5 pl-10 py-3 text-[14px] leading-relaxed shadow-input outline-none placeholder:text-faint focus:shadow-input-hover disabled:opacity-60"
           />
         </BoxIcon>

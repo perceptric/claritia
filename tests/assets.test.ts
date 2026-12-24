@@ -42,7 +42,7 @@ test("images are known by their bytes and sized from their headers", () => {
   assert.equal(sniffImage(png(99999, 10)), null);
 });
 
-test("photos lose their metadata, the picture stays", () => {
+test("photos lose their metadata, the image stays", () => {
   const gps = seg(0xe1, [...Buffer.from("Exif\0\0"), ...Buffer.from("GPS 37.7749 -122.4194")]);
   const comment = seg(0xfe, [...Buffer.from("taken at home")]);
   const withMeta = jpeg(100, 50, [...gps, ...comment]);

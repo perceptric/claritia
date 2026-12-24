@@ -67,9 +67,9 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
   const addAll = async (what: string, load: () => Promise<Person[]>) => {
     try {
       const list = await load();
-      if (!list.length) return note.show(`No one ${what} yet`);
+      if (!list.length) return note.show(`No contacts ${what} yet`);
       add(list);
-      note.show(list.length === 1 ? "Added 1 person" : `Added ${list.length} people`);
+      note.show(list.length === 1 ? "1 contact added" : `${list.length} contacts added`);
     } catch (e) {
       toast({ text: errorText(e), tone: "error" });
     }
@@ -89,7 +89,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
     try {
       const r = await postJson<{ queued: number }>(session, "/api/forms/share-email", { workspaceId: ws.id, formId: row.id, to: good.map((p) => p.email), message, subject, from });
       setTo([]);
-      note.show(r.queued === 1 ? "Sent to 1 person" : `Sent to ${r.queued} people`);
+      note.show(r.queued === 1 ? "Sent to 1 contact" : `Sent to ${r.queued} contacts`);
       sent.reload();
     } catch (e) {
       setError(errorText(e));
@@ -103,18 +103,18 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
     setMenu({
       el: addBtn.current,
       items: [
-        { icon: "form", label: "Everyone who filled this form", run: () => void addAll("has filled this form", () => formFillers(sb, ws.id, row.id)) },
+        { icon: "form", label: "Everyone who submitted this form", run: () => void addAll("has submitted this form", () => formFillers(sb, ws.id, row.id)) },
         { icon: "data", label: "Upload a CSV", run: () => file.current?.click() },
         {
           icon: "text",
           label: "Paste a list",
           run: () =>
-            void askLines("Paste a list", { picture: "people", placeholder: "Any text with emails in it", ok: "Add" }).then((text) => {
+            void askLines("Paste a list", { picture: "people", placeholder: "Text containing email addresses", ok: "Add" }).then((text) => {
               if (text == null) return;
               const found = emailsIn(text);
-              if (!found.length) return note.show("No emails in that text");
+              if (!found.length) return note.show("No email addresses found");
               add(found.map((email) => ({ email, name: "" })));
-              note.show(found.length === 1 ? "Added 1 person" : `Added ${found.length} people`);
+              note.show(found.length === 1 ? "1 contact added" : `${found.length} contacts added`);
             }),
         },
       ],
@@ -134,13 +134,13 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
             </label>
             <button ref={addBtn} type="button" className={GHOST_SM} onClick={openAdd} aria-haspopup="menu">
               <Ic n="plus" />
-              Add people
+              Add contacts
             </button>
           </div>
           <div className="relative">
             <div data-share-to="" onClick={() => input.current?.focus()} className="flex min-h-[40px] w-full min-w-0 cursor-text flex-wrap items-center gap-[6px] rounded-md bg-card px-[8px] py-[6px] shadow-input">
               {to.map((p) => (
-                <span key={p.email} title={OK.test(p.email) ? p.email : "This isn't an email"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] rounded-sm pr-[4px] pl-[4px] text-[13px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
+                <span key={p.email} title={OK.test(p.email) ? p.email : "Enter a valid email address"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] rounded-sm pr-[4px] pl-[4px] text-[13px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
                   <span aria-hidden="true" className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-card text-[9.5px] font-medium text-muted">
                     {initials(p)}
                   </span>
@@ -155,7 +155,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
                 id="share-to"
                 value={typed}
                 autoComplete="off"
-                placeholder={to.length ? "" : "Type a name or email"}
+                placeholder={to.length ? "" : "Enter a name or email"}
                 aria-label="To"
                 role="combobox"
                 aria-expanded={open && shown.length > 0}
@@ -250,7 +250,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
         </div>
         <div className={CROW}>
           <span data-share-count="" className={`flex-1 text-[13px] ${bad || good.length > MAX_TO ? "text-warning" : "text-muted"}`}>
-            {bad ? (bad === 1 ? "1 isn't an email" : `${bad} aren't emails`) : good.length > MAX_TO ? `${good.length} people, ${MAX_TO} at most` : good.length ? (good.length === 1 ? "1 person" : `${good.length} people`) : "No one yet"}
+            {bad ? (bad === 1 ? "1 address isn't valid" : `${bad} addresses aren't valid`) : good.length > MAX_TO ? `${good.length} contacts, ${MAX_TO} maximum` : good.length ? (good.length === 1 ? "1 person" : `${good.length} contacts`) : "No recipients yet"}
           </span>
           <button type="button" className={BTN} disabled={busy || !good.length || !!bad || good.length > MAX_TO || !row.version} onClick={() => void send()}>
             {busy ? <Spinner size={12} /> : null}
@@ -286,15 +286,15 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
-          if (f.size > 5_000_000) return note.show("That file is over 5 MB");
+          if (f.size > 5_000_000) return note.show("This file exceeds 5 MB");
           void f.text().then(
             (text) => {
               const found = emailsIn(text);
-              if (!found.length) return note.show(`No emails in ${f.name}`);
+              if (!found.length) return note.show(`No email addresses found in ${f.name}`);
               add(found.map((email) => ({ email, name: "" })));
-              note.show(found.length === 1 ? "Added 1 person" : `Added ${found.length} people`);
+              note.show(found.length === 1 ? "1 contact added" : `${found.length} contacts added`);
             },
-            () => toast({ text: `Couldn't read ${f.name}. Try another file.`, tone: "error" }),
+            () => toast({ text: `${f.name} couldn't be read. Try another file.`, tone: "error" }),
           );
         }}
       />

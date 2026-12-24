@@ -24,7 +24,7 @@ const RUN_TIMEOUT_MS = 295_000;
 const SERVER_ERROR = 500;
 const TOO_MANY = 429;
 const TIMED_OUT = 408;
-const GAVE_UP = "I couldn't finish this. Give it to me again, or take it over.";
+const GAVE_UP = "I couldn't complete this task. Assign it to me again or to a team member.";
 const TITLE_MAX = 300;
 
 /** The secret the app checks on calls from the database and the workers (x-claritia-sync). */
@@ -63,7 +63,7 @@ export const campaignTaskTia =
       });
     } catch (e) {
       if (last) await giveUp(pool, ws, task, GAVE_UP);
-      throw new JobError(`The app didn't answer: ${e instanceof Error ? e.message : String(e)}`);
+      throw new JobError(`The app didn't respond: ${e instanceof Error ? e.message : String(e)}`);
     }
     if (res.ok) return;
     const said = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${res.status}`;

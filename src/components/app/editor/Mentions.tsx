@@ -39,7 +39,7 @@ export function MentionMenu({ open, people, bridge }: { open: SuggestOpen; peopl
       {rows.map((p, i) => (
         <MenuRow key={p.id} icon={p.tia ? <AiAvatar size={AVATAR} /> : <Avatar label={p.label} size={AVATAR} />} label={p.label} tile={false} active={i === at} onPick={() => pick(i)} onHover={() => setAt(i)} />
       ))}
-      {rows.length ? null : <div className="px-2 py-2 text-muted">No one found</div>}
+      {rows.length ? null : <div className="px-2 py-2 text-muted">No results</div>}
     </FloatMenu>
   );
 }

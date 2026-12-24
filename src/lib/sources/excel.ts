@@ -18,7 +18,7 @@ const enc = encodeURIComponent;
 /** The workbook's address in Graph from a target id ("driveId!itemId"). */
 function book(target: RowTarget): string {
   const [drive, item] = target.id.split("!");
-  if (!drive || !item) throw new UserError("Pick the workbook again in the form's Sync tab.");
+  if (!drive || !item) throw new UserError("Select the workbook again in the form's Sync tab.");
   return `${GRAPH}/drives/${enc(drive)}/items/${enc(item)}/workbook`;
 }
 
@@ -33,8 +33,8 @@ export async function workbookFromLink(ctx: Ctx, link: string): Promise<RowTarge
   const l = link.trim();
   if (!/^https:\/\/([a-z0-9-]+\.)*(sharepoint\.com|onedrive\.live\.com|1drv\.ms|office\.com|live\.com|cloud\.microsoft)\//i.test(l)) throw new UserError("Paste the workbook's link from Excel's Share button.");
   const d = await ctx.api<Item>(`${GRAPH}/shares/${shareId(l)}/driveItem?$select=id,name,webUrl,parentReference`);
-  if (!/\.xlsx$/i.test(d.name)) throw new UserError("That link isn't an Excel workbook (.xlsx).");
-  if (!d.parentReference?.driveId) throw new UserError("Microsoft didn't say where that workbook is. Try its link from Excel's Share button.");
+  if (!/\.xlsx$/i.test(d.name)) throw new UserError("This link isn't an Excel workbook (.xlsx).");
+  if (!d.parentReference?.driveId) throw new UserError("This workbook couldn't be located. Use the link from Excel's Share button.");
   return asTarget(d);
 }
 
@@ -53,7 +53,7 @@ async function header(ctx: Ctx, base: string): Promise<string[]> {
     try {
       await ctx.api(`${base}/worksheets/add`, { method: "POST", body: JSON.stringify({ name: SHEET }) });
     } catch (e) {
-      if ((e as { status?: number }).status === 404) throw Object.assign(new UserError("That workbook is gone from OneDrive. Pick another in the form's Sync tab."), { gone: true });
+      if ((e as { status?: number }).status === 404) throw Object.assign(new UserError("This workbook no longer exists in OneDrive. Select another in the form's Sync tab."), { gone: true });
       // Made by another fill a moment ago.
       if (e instanceof AuthError || e instanceof RateLimited || ![400, 409].includes((e as { status?: number }).status ?? 0)) throw e;
     }

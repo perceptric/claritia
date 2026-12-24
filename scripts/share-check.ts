@@ -68,21 +68,21 @@ async function run(width: number, tag: string) {
   await page.waitForTimeout(200);
   await shot("form-default");
   check((await page.locator("[data-share-link]").getAttribute("data-share-link"))?.endsWith("/f/acme/demo-request") ?? false, `${tag}: Share opens on Link, with the link ending`);
-  check((await page.getByLabel("Link ending").inputValue()) === "demo-request", `${tag}: the ending is typed in the link itself`);
+  check((await page.getByLabel("URL slug").inputValue()) === "demo-request", `${tag}: the ending is typed in the link itself`);
   await page.getByRole("button", { name: "Copy link" }).click();
   check(await page.getByRole("button", { name: "Copied" }).first().waitFor({ timeout: 3000 }).then(() => true, () => false), `${tag}: Copy link says Copied`);
   check((await page.evaluate(() => navigator.clipboard.readText())).endsWith("/f/acme/demo-request"), `${tag}: the copied link is the one shown`);
   // The ending: Enter saves, Escape puts it back.
-  await page.getByLabel("Link ending").fill("book-a-demo");
-  await page.getByLabel("Link ending").press("Enter");
+  await page.getByLabel("URL slug").fill("book-a-demo");
+  await page.getByLabel("URL slug").press("Enter");
   await page.waitForTimeout(200);
   check((await rpcs(page)).some(([fn, a]) => fn === "form_set_slug" && a.p_slug === "book-a-demo"), `${tag}: Enter saves the link ending`);
-  await page.getByLabel("Link ending").fill("other");
-  await page.getByLabel("Link ending").press("Escape");
-  check((await page.getByLabel("Link ending").inputValue()) === "book-a-demo", `${tag}: Escape puts the saved ending back`);
+  await page.getByLabel("URL slug").fill("other");
+  await page.getByLabel("URL slug").press("Escape");
+  check((await page.getByLabel("URL slug").inputValue()) === "book-a-demo", `${tag}: Escape puts the saved ending back`);
   // ⋯ holds the id link and Your own domain.
   await page.getByRole("button", { name: "More link options" }).click();
-  check((await page.getByText("Copy the id link").isVisible()) && (await page.getByText("Your own domain").isVisible()), `${tag}: ⋯ has the id link and Your own domain`);
+  check((await page.getByText("Copy the default link").isVisible()) && (await page.getByText("Custom domain").isVisible()), `${tag}: ⋯ has the id link and Your own domain`);
   await page.keyboard.press("Escape");
   await page.mouse.click(5, 880);
   // The preview card is the editor: the title typed on the card.
@@ -118,7 +118,7 @@ async function run(width: number, tag: string) {
   await page.waitForTimeout(1500);
   check(sends.length === 0, `${tag}: the preview sends nothing (no view, start or fill) (${sends.join(", ")})`);
   // A popup opens in the preview to be seen.
-  await page.getByRole("button", { name: "How it shows" }).click();
+  await page.getByRole("button", { name: "Display mode" }).click();
   await page.getByRole("option", { name: "Popup" }).click();
   await page.waitForFunction(() => {
     const f = (document.querySelector("iframe[data-site-preview]") as HTMLIFrameElement | null)?.contentDocument?.querySelector("claritia-form");
@@ -133,12 +133,12 @@ async function run(width: number, tag: string) {
   await page.getByRole("option", { name: /WordPress/ }).click();
   check(((await page.getByRole("button", { name: "Site builder" }).textContent()) ?? "").includes("WordPress"), `${tag}: picking a builder shows it`);
   const steps = page.locator("[data-embed-steps]");
-  check((await steps.textContent())?.includes("Add the form in WordPress") === true && (await steps.locator("li").count()) >= 2, `${tag}: the steps for the picked builder sit under the code`);
+  check((await steps.textContent())?.includes("Add the form in WordPress") === true && (await steps.locator("li").count()) >= 2, `${tag}: the steps for the selected builder sit under the code`);
   await page.getByRole("button", { name: "Site builder" }).click();
   await page.getByRole("option", { name: /Framer/ }).click();
   check((await steps.textContent())?.includes("End of <body>") === true, `${tag}: a popup in Framer goes in the site's footer code`);
-  await page.getByRole("button", { name: "How it shows" }).click();
-  await page.getByRole("option", { name: "In the page" }).click();
+  await page.getByRole("button", { name: "Display mode" }).click();
+  await page.getByRole("option", { name: "Inline" }).click();
   check((await steps.textContent())?.includes("width to Fill") === true, `${tag}: in the page in Framer, the steps say to set the width to Fill`);
   await shot("form-embed-steps");
 
@@ -146,41 +146,41 @@ async function run(width: number, tag: string) {
   await page.waitForTimeout(200);
   await shot("form-email");
   const to = page.getByRole("combobox", { name: "To" });
-  check((await page.getByText("No one yet").isVisible()) && (await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), `${tag}: Send waits for someone to send to`);
+  check((await page.getByText("No recipients yet").isVisible()) && (await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), `${tag}: Send waits for someone to send to`);
   // People Claritia knows show as you type; a click makes a chip.
   await to.click();
   await to.fill("pri");
   await page.getByRole("option", { name: /Priya Shah/ }).click();
-  check((await page.locator("[data-chip='priya@harbor.app']").count()) === 1, `${tag}: a known person picked from the suggestions`);
+  check((await page.locator("[data-chip='priya@harbor.app']").count()) === 1, `${tag}: a known person selected from the suggestions`);
   // A typed address and a comma make a chip; a wrong one is named.
   await to.fill("new@orbit.co,");
   await to.fill("not-an-email");
   await to.press("Enter");
-  check((await page.locator("[data-chip='new@orbit.co']").count()) === 1 && (await page.getByText("1 isn't an email").isVisible()) && (await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), `${tag}: a typed address is a chip, and a wrong one holds Send`);
+  check((await page.locator("[data-chip='new@orbit.co']").count()) === 1 && (await page.getByText("1 address isn't valid").isVisible()) && (await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), `${tag}: a typed address is a chip, and a wrong one holds Send`);
   await page.getByRole("button", { name: "Remove not-an-email" }).click();
   // Add people: everyone who filled this form, a pasted list.
-  await page.getByRole("button", { name: "Add people" }).click();
-  await page.getByRole("menuitem", { name: "Everyone who filled this form" }).or(page.getByRole("button", { name: "Everyone who filled this form" })).first().click();
+  await page.getByRole("button", { name: "Add contacts" }).click();
+  await page.getByRole("menuitem", { name: "Everyone who submitted this form" }).or(page.getByRole("button", { name: "Everyone who submitted this form" })).first().click();
   await page.locator("[data-chip='jon@quarry.dev']").waitFor();
-  await page.getByRole("button", { name: "Add people" }).click();
+  await page.getByRole("button", { name: "Add contacts" }).click();
   await page.getByRole("menuitem", { name: "Paste a list" }).or(page.getByRole("button", { name: "Paste a list" })).first().click();
   await page.getByRole("dialog").locator("textarea").fill("Kai <kai@sunfield.co>, priya@harbor.app\nlee@acme.com");
   await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
   await page.locator("[data-chip='kai@sunfield.co']").waitFor();
   const chips = await page.locator("[data-chip]").count();
-  check(chips === 6 && (await page.getByText("6 people").isVisible()), `${tag}: Add people adds fills and a pasted list, each person once (${chips})`);
+  check(chips === 6 && (await page.getByText("6 contacts").isVisible()), `${tag}: Add people adds fills and a pasted list, each person once (${chips})`);
   await page.getByLabel("Subject").fill("Your demo");
   await page.getByRole("radio", { name: "Acme team" }).click();
   await shot("form-email");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await page.getByText("Sent to 6 people").waitFor();
+  await page.getByText("Sent to 6 contacts").waitFor();
   const sentCall = (await page.evaluate(() => (window as unknown as { calls: { path: string; body: Record<string, unknown> }[] }).calls)).find((x) => x.path === "/api/forms/share-email");
   check((sentCall?.body.to as string[] | undefined)?.length === 6 && sentCall?.body.subject === "Your demo" && sentCall?.body.from === "team", `${tag}: the send carries the people, the subject and who it's from`);
   check((await page.locator("[data-chip]").count()) === 0, `${tag}: the To box empties after a send`);
   const sent = page.locator("[data-share-sent]");
   check((await sent.getByText("Finished").count()) === 1 && (await sent.getByText("Not delivered").count()) === 1 && (await sent.getByText("Not started").count()) === 1, `${tag}: an earlier send shows where each person is`);
-  await page.getByRole("radio", { name: "The form in an email" }).click();
-  check(await page.getByRole("button", { name: "Copy for Gmail or Outlook" }).isVisible(), `${tag}: the form in an email is its own picture`);
+  await page.getByRole("radio", { name: "Embed in an email" }).click();
+  check(await page.getByRole("button", { name: "Copy for Gmail or Outlook" }).isVisible(), `${tag}: the form in an email is its own image`);
 
   check((await page.getByRole("button", { name: "Personal link", exact: true }).count()) === 0 && (await page.getByRole("button", { name: "Own form", exact: true }).count()) === 0, `${tag}: no Personal link or Own form`);
 
@@ -191,29 +191,29 @@ async function run(width: number, tag: string) {
 
   // Settings › Open and close: Pause the form, the dates, the most fills and the closed message, each saved on the form.
   await page.goto(`${base}/?view=access`);
-  await page.getByRole("heading", { name: "Open and close" }).waitFor();
+  await page.getByRole("heading", { name: "Availability" }).waitFor();
   const formNow = () => page.evaluate(() => (window as unknown as { form?: { access?: Record<string, unknown> } }).form?.access ?? null);
-  await page.getByRole("switch", { name: "Close on a date", exact: true }).or(page.getByRole("button", { name: "Close on a date", exact: true })).first().click();
-  check(typeof (await formNow())?.closes === "string" && (await page.getByLabel("Close on a date, time").isVisible()), `${tag}: Close on a date sets a close with a day and a time`);
-  await page.getByLabel("Close on a date, time").fill("17:30");
+  await page.getByRole("switch", { name: "Closing date", exact: true }).or(page.getByRole("button", { name: "Closing date", exact: true })).first().click();
+  check(typeof (await formNow())?.closes === "string" && (await page.getByLabel("Closing date, time").isVisible()), `${tag}: Closing date sets a close with a day and a time`);
+  await page.getByLabel("Closing date, time").fill("17:30");
   check(new Date(String((await formNow())?.closes)).getMinutes() === 30, `${tag}: the close time is kept`);
-  await page.getByRole("switch", { name: "Close after a number of answers" }).or(page.getByRole("button", { name: "Close after a number of answers" })).first().click();
-  await page.getByLabel("Number of answers", { exact: true }).fill("250");
-  check((await formNow())?.limit === 250, `${tag}: the most fills is kept`);
+  await page.getByRole("switch", { name: "Submission limit" }).or(page.getByRole("button", { name: "Submission limit" })).first().click();
+  await page.getByLabel("Maximum submissions", { exact: true }).fill("250");
+  check((await formNow())?.limit === 250, `${tag}: the most submissions is kept`);
   await page.getByLabel("Closed message").fill("Sign-ups are closed.");
   check((await formNow())?.message === "Sign-ups are closed.", `${tag}: the closed message is kept`);
-  await page.getByRole("switch", { name: "Pause the form" }).or(page.getByRole("button", { name: "Pause the form" })).first().click();
-  check(await page.getByText("Closed now").isVisible(), `${tag}: a paused form says Closed now`);
+  await page.getByRole("switch", { name: "Pause form" }).or(page.getByRole("button", { name: "Pause form" })).first().click();
+  check(await page.getByText("Currently closed").isVisible(), `${tag}: a paused form says Closed now`);
   await page.waitForTimeout(300);
   await shot("form-access");
-  await page.getByRole("switch", { name: "Close on a date", exact: true }).or(page.getByRole("button", { name: "Close on a date", exact: true })).first().click();
-  check(!("closes" in ((await formNow()) ?? {})), `${tag}: turning Close on a date off takes the close away`);
+  await page.getByRole("switch", { name: "Closing date", exact: true }).or(page.getByRole("button", { name: "Closing date", exact: true })).first().click();
+  check(!("closes" in ((await formNow()) ?? {})), `${tag}: turning Closing date off takes the close away`);
 
   // Before 117 the ending's function isn't there: the ending hides, no raw error shows.
   await page.goto(`${base}/?view=form&nolinks=1`);
   await page.locator("[data-share-link]").waitFor();
   await page.waitForTimeout(300);
-  check((await page.getByLabel("Link ending").count()) === 0 && (await page.getByText(/schema cache|Could not find/).count()) === 0, `${tag}: a missing ending function hides the ending, with no raw error`);
+  check((await page.getByLabel("URL slug").count()) === 0 && (await page.getByText(/schema cache|Could not find/).count()) === 0, `${tag}: a missing ending function hides the ending, with no raw error`);
   check((await page.locator("[data-share-link]").getAttribute("data-share-link"))?.includes(`/f/${FORM_ID}`) ?? false, `${tag}: and the id link is the link`);
 
   // The sidebar with a long workspace name and email: no word is cut short.

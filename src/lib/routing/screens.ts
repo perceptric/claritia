@@ -125,7 +125,7 @@ export async function activity(rpc: Rpc, c: Caller, o: { filter?: unknown; befor
 
 export async function run(rpc: Rpc, c: Caller, o: { run: unknown }) {
   const r = await call<Record<string, unknown> | null>(rpc, "routing_screen_run", { p_ws: c.ws, p_run: id(o.run, "run") });
-  if (!r) throw new Refusal(404, "not_found", "That run is gone.");
+  if (!r) throw new Refusal(404, "not_found", "That run no longer exists.");
   return { run: r };
 }
 
@@ -151,7 +151,7 @@ export async function save(rpc: Rpc, c: Caller, o: { policy: unknown; body?: unk
   } catch (e) {
     if (e instanceof RoutingFailure && e.error.code === "draft_conflict") {
       const now = (await call<PolicyRow[]>(rpc, "routing_screen_policies", { p_ws: c.ws })).find((p) => p.id === policy);
-      throw new Refusal(409, "draft_conflict", "Someone else changed this policy.", now ? { revision: now.draft_revision, draft: now.draft ? cleanBody(now.draft) : null, name: now.draft_name ?? now.name } : null);
+      throw new Refusal(409, "draft_conflict", "Another user changed this policy.", now ? { revision: now.draft_revision, draft: now.draft ? cleanBody(now.draft) : null, name: now.draft_name ?? now.name } : null);
     }
     throw e;
   }
@@ -175,7 +175,7 @@ export async function restore(rpc: Rpc, c: Caller, o: { policy: unknown; version
   const policy = id(o.policy, "policy");
   const list = await call<{ version: number; config: RouterBody }[]>(rpc, "routing_screen_versions", { p_ws: c.ws, p_policy: policy });
   const v = list.find((x) => x.version === Number(o.version));
-  if (!v) throw new Refusal(404, "not_found", "That version is gone.");
+  if (!v) throw new Refusal(404, "not_found", "That version no longer exists.");
   return save(rpc, c, { policy, body: cleanBody(v.config), revision: o.revision });
 }
 
@@ -190,7 +190,7 @@ export async function stage(rpc: Rpc, c: Caller, o: { policy: unknown; source: u
   const meeting = typeof o.meeting === "string" && isUuid(o.meeting) ? o.meeting : null;
   const revision = typeof o.revision === "number" ? o.revision : null;
   const enabled = o.enabled !== false;
-  if (enabled && outcome === "assign_and_calendar" && !meeting) throw new Refusal(400, "invalid_configuration", "Pick a meeting type.");
+  if (enabled && outcome === "assign_and_calendar" && !meeting) throw new Refusal(400, "invalid_configuration", "Select a meeting type.");
   const src = o.source as { kind?: unknown; form?: unknown } | null;
   try {
     if (src?.kind === "handoff") return await stageHandoff(rpc, c, { policy, enabled, outcome, meetingTypeId: meeting, revision });
@@ -206,8 +206,8 @@ export async function stage(rpc: Rpc, c: Caller, o: { policy: unknown; source: u
     return await stageSource(rpc, c, { form: id(src?.form, "form"), policy, enabled, outcome, meetingTypeId: meeting, mappings, noSlots, whenOff, revision });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Someone else changed this source.");
-    if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "That's gone.");
+    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Another user changed this source.");
+    if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "This item no longer exists.");
     if (/invalid_configuration/.test(msg)) throw new Refusal(400, "invalid_configuration", "Check the source's settings.");
     throw e;
   }
@@ -246,7 +246,7 @@ export async function formSource(rpc: Rpc, c: Caller, o: { form: unknown }) {
 export async function team(rpc: Rpc, c: Caller, o: { team?: unknown; name: unknown; members: unknown; revision?: unknown; method?: unknown }) {
   ownerOnly(c, "team");
   const name = typeof o.name === "string" ? o.name.trim() : "";
-  if (!name || name.length > 80) throw new Refusal(400, "invalid_configuration", name ? "Keep the name to 80 characters." : "Name the team.");
+  if (!name || name.length > 80) throw new Refusal(400, "invalid_configuration", name ? "Names can have up to 80 characters." : "Enter a name for the team.");
   const teamId = o.team ? id(o.team, "team") : null;
   const method = o.method === "rr" || o.method === "weighted" || o.method === "load" ? o.method : undefined;
   // Members as ids, or { user, weight }; anything else is dropped.
@@ -262,7 +262,7 @@ export async function team(rpc: Rpc, c: Caller, o: { team?: unknown; name: unkno
     return await saveTeam(rpc, c, { team: teamId, name, method: method ?? (current?.method as "rr" | "weighted" | "load" | undefined) ?? "rr", members, revision: typeof o.revision === "number" ? o.revision : null });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Someone else changed this team. Open it again.");
+    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Another user changed this team. Open it again.");
     throw e;
   }
 }
@@ -278,8 +278,8 @@ export async function deleteTeam(rpc: Rpc, c: Caller, o: { team: unknown; revisi
     return await call(rpc, "routing_team_delete", { p_ws: c.ws, p_team: teamId, p_revision: typeof o.revision === "number" ? o.revision : null });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Someone else changed this team. Open it again.");
-    if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "That team is already gone.");
+    if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Another user changed this team. Open it again.");
+    if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "This team was already deleted.");
     if (/starting team/.test(msg)) throw new Refusal(400, "invalid_configuration", "Whole team can't be deleted.");
     throw e;
   }
@@ -467,7 +467,7 @@ export async function publish(rpc: Rpc, c: Caller, deps: Deps, o: { policy: unkn
   const done = await call<{ version: number } | null>(rpc, "routing_publish_lookup", { p_policy: policy, p_key: key });
   if (done) return { version: done.version, repeat: true, warnings: [] as Issue[] };
   const r = await review(rpc, c, deps, { policy });
-  if (r.revision !== o.revision) throw new Refusal(409, "draft_conflict", "Someone else changed this draft since you reviewed it.");
+  if (r.revision !== o.revision) throw new Refusal(409, "draft_conflict", "Another user changed this draft since you reviewed it.");
   if (typeof o.fingerprint === "string" && o.fingerprint !== r.fingerprint) throw new Refusal(409, "stale_evidence", "Something this policy uses changed. Review it again.");
   if (r.errors.length) throw new Refusal(400, "invalid_configuration", r.errors.map((e) => e.text).join(". "), { errors: r.errors });
   if (!r.evidence) throw failure("invalid_configuration", "Run Test lead on this draft before publishing.", { retryable: false, state: { code: "no_evidence" } });

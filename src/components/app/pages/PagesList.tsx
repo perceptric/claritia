@@ -31,7 +31,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: 
 function useNewPage({ session, ws, navigate }: ViewProps) {
   const [busy, setBusy] = useState(false);
   const create = async () => {
-    const about = (await askText("Describe the page", { picture: "page", placeholder: "A free first class at our yoga studio", ok: "Write it" }))?.trim();
+    const about = (await askText("Describe the page", { picture: "page", placeholder: "A free introductory class at our yoga studio", ok: "Write" }))?.trim();
     if (!about) return;
     setBusy(true);
     try {
@@ -101,7 +101,7 @@ function Row({ p, open, onDelete }: { p: PageRow; open: () => void; onDelete: ()
       <Td className="w-[88px]">
         <span onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-0.5">
           {live ? (
-            <a href={address} target="_blank" rel="noopener noreferrer" aria-label="Open the page" title="Open the page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+            <a href={address} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
               <ExternalLink size={14} />
             </a>
           ) : null}
@@ -141,7 +141,7 @@ export function PagesList(props: ViewProps) {
   }, [pages, filter, query]);
 
   const remove = async (p: PageRow) => {
-    const ok = await askConfirm(`Delete ${p.name}`, { body: "The page and its numbers go away, and its address stops working.", ok: "Delete", danger: true });
+    const ok = await askConfirm(`Delete ${p.name}`, { body: "The page and its analytics are deleted, and its URL stops working.", ok: "Delete", danger: true });
     if (!ok) return;
     try {
       await q.mutate((ps) => ps.filter((x) => x.id !== p.id), () => deletePage(session, ws.id, p.id));
@@ -204,7 +204,7 @@ export function PagesList(props: ViewProps) {
               <tr>
                 <Th>Page</Th>
                 <Th>Status</Th>
-                <Th>Live on</Th>
+                <Th>Embedded on</Th>
                 <Th className="text-right">Visits</Th>
                 <Th className="text-right">Sign-ups</Th>
                 <Th className="text-right">Rate</Th>

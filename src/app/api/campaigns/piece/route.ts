@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   try {
     const s = await setup(request, b.workspaceId, b.pieceId);
     if ("denied" in s) return s.denied;
-    if (!s.piece.ref) return bad("This piece isn't in its app yet. Ask Tia to write it.");
+    if (!s.piece.ref) return bad("This item hasn't been created yet. Ask Tia to write it.");
     if (b.score === true) {
       if (s.app !== "arrowsterr") return bad("Only blog posts have a score.");
       const r = await suiteCall("arrowsterr", s.key, "score_draft", { draft: s.piece.ref });
@@ -106,14 +106,14 @@ export async function POST(request: Request) {
       const thread = arr(p.thread).map(str).filter((t) => t.trim()).slice(0, MAX_POSTS).map((t) => ({ text: t.slice(0, MAX_TEXT) }));
       const body: Obj = { id: s.piece.ref, text: str(p.text).slice(0, MAX_TEXT), thread, ...(str(p.publish_at) ? { publish_at: str(p.publish_at) } : {}) };
       const r = await suiteCall("capybaroar", s.key, "update_post", body);
-      if (r.isError) return bad(r.text || "Capybaroar didn't save it.");
+      if (r.isError) return bad(r.text || "Capybaroar couldn't save the changes.");
       const piece = await updateItem(s.db, s.ws, s.piece.id, str(p.publish_at) ? { goes_out: str(p.publish_at) } : { note: s.piece.note }, "person");
       return Response.json({ piece });
     }
     const d = obj(b.blog);
     const body = Object.fromEntries(Object.entries({ draft: s.piece.ref, markdown: str(d.markdown).slice(0, MAX_TEXT), title: str(d.title), meta_description: str(d.meta_description) }).filter(([, v]) => v));
     const r = await suiteCall("arrowsterr", s.key, "update_draft", body);
-    if (r.isError) return bad(r.text || "Arrowsterr didn't save it.");
+    if (r.isError) return bad(r.text || "Arrowsterr couldn't save the changes.");
     const piece = await updateItem(s.db, s.ws, s.piece.id, str(d.title) ? { title: str(d.title) } : { note: s.piece.note }, "person");
     return Response.json({ piece });
   } catch (e) {

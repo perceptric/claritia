@@ -55,7 +55,7 @@ function Group({ name, children }: { name: string; children: React.ReactNode }) 
 
 /** What a message can put in from the person (src/lib/workflows/merge.ts MERGE_KEYS). */
 const DATA: { group: string; keys: [string, string][] }[] = [
-  { group: "Person", keys: [["first_name", "First name"], ["last_name", "Last name"], ["company", "Company"], ["title", "Job title"]] },
+  { group: "Contact", keys: [["first_name", "First name"], ["last_name", "Last name"], ["company", "Company"], ["title", "Job title"]] },
 ];
 
 /** Insert data: a merge field at the end of a message, with an empty fallback so a blank never leaves a gap. */
@@ -107,7 +107,7 @@ export function InsertData({ onInsert, disabled, fields, newField }: { onInsert:
                 }}
                 className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-left text-[13px] font-medium text-ink hover:bg-hover"
               >
-                <Plus size={12} /> New detail
+                <Plus size={12} /> New property
               </button>
             ) : null}
           </div>
@@ -195,7 +195,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [], o
               .map((id) => (
                 <span key={id} className="inline-flex h-7 items-center gap-1 rounded-sm bg-butter-wash pr-1 pl-2.5 text-[12px] font-medium text-butter">
                   Deleted form
-                  <button type="button" aria-label="Remove the deleted form" disabled={readOnly} onClick={() => set({ forms: t.forms.filter((x) => x !== id) })} className="flex size-5 items-center justify-center rounded-full hover:bg-hover">
+                  <button type="button" aria-label="Remove deleted form" disabled={readOnly} onClick={() => set({ forms: t.forms.filter((x) => x !== id) })} className="flex size-5 items-center justify-center rounded-full hover:bg-hover">
                     <X size={11} />
                   </button>
                 </span>
@@ -236,7 +236,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [], o
       {/* A transactional workflow answers every call, so there's no limit on coming back. */}
       {isTx(body) ? null : (
       <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <FieldName>Enroll</FieldName>
+        <FieldName>Enrollment</FieldName>
         <Segmented
           value={body.entry.mode}
           options={[
@@ -273,7 +273,7 @@ function TxSettings({ body, onChange, readOnly, onApi }: { body: Body; onChange:
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-4">
       <Switch label="Transactional" on={on} onChange={(v) => onChange({ ...body, tx: v ? { hide: true } : undefined })} disabled={readOnly} />
-      {on ? <Switch label="Hide details after sending" on={body.tx!.hide} onChange={(hide) => onChange({ ...body, tx: { hide } })} disabled={readOnly} /> : null}
+      {on ? <Switch label="Hide data after sending" on={body.tx!.hide} onChange={(hide) => onChange({ ...body, tx: { hide } })} disabled={readOnly} /> : null}
       {details.length ? (
         <Group name="Details your app sends">
           <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-xl bg-card p-0 shadow-rest" data-details="">
@@ -313,7 +313,7 @@ function eventFields(body: Body, names: Names, tx: boolean): { tag: string; labe
 
 /** Asks what the app calls a new detail, and answers its tag. */
 const newDetail = async (tx: boolean): Promise<string | null> => {
-  const name = (await askText("Name the detail", { placeholder: "order_id", ok: "Add" }))?.trim().replace(/[^A-Za-z0-9_]+/g, "_").slice(0, 60);
+  const name = (await askText("Property name", { placeholder: "order_id", ok: "Add" }))?.trim().replace(/[^A-Za-z0-9_]+/g, "_").slice(0, 60);
   return name ? `{{event.${name}${tx ? "" : "|"}}}` : null;
 };
 
@@ -526,8 +526,8 @@ function ChatStep(p: { step: Extract<Step, { kind: "chat" }>; names: Names; sess
     let live = true;
     fetch(`/api/forms/tool-targets?workspaceId=${encodeURIComponent(p.ws)}&sourceId=${encodeURIComponent(teamsId)}`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
-      .then((j: { targets?: { id: string; name: string }[]; error?: string }) => live && setRead({ for: teamsId, channels: j.targets ?? null, error: j.targets ? "" : (j.error ?? "Couldn't read the channels.") }))
-      .catch(() => live && setRead({ for: teamsId, channels: null, error: "Couldn't read the channels." }));
+      .then((j: { targets?: { id: string; name: string }[]; error?: string }) => live && setRead({ for: teamsId, channels: j.targets ?? null, error: j.targets ? "" : (j.error ?? "The channels couldn't be loaded.") }))
+      .catch(() => live && setRead({ for: teamsId, channels: null, error: "The channels couldn't be loaded." }));
     return () => {
       live = false;
     };
@@ -552,7 +552,7 @@ function ChatStep(p: { step: Extract<Step, { kind: "chat" }>; names: Names; sess
           <Select
             value={s.target?.id ?? ""}
             options={[...(channels ?? []), ...(s.target && !channels?.some((c) => c.id === s.target!.id) ? [s.target] : [])].map((c) => ({ value: c.id, label: c.name }))}
-            placeholder={channels ? "Pick a channel" : "Reading…"}
+            placeholder={channels ? "Select a channel" : "Reading…"}
             onChange={(id) => {
               const c = channels?.find((x) => x.id === id);
               if (c) p.onPatch({ target: { id: c.id, name: c.name } } as Partial<Step>);
@@ -611,11 +611,11 @@ export function StepPanel(p: {
   const probs = stepProblems(s, tx);
   const fields = eventFields(p.body, p.names, tx);
   const newField = onEvent ? () => newDetail(tx) : undefined;
-  const people = [{ value: "owner", label: "Their owner" }, ...p.names.members.map((m) => ({ value: m.id, label: m.name || m.email }))];
+  const people = [{ value: "owner", label: "Contact owner" }, ...p.names.members.map((m) => ({ value: m.id, label: m.name || m.email }))];
 
   const draft = async () => {
     if (s.kind !== "email") return;
-    const brief = await askLines("Describe this email", { picture: "email", placeholder: tx ? "Their sign-in code. It works for 10 minutes." : "Who it's for, what you offer, and what's true about it", ok: "Write it" });
+    const brief = await askLines("Describe this email", { picture: "email", placeholder: tx ? "A sign-in code that expires after 10 minutes." : "Audience, offer and key facts", ok: "Write" });
     if (!brief) return;
     setBusy(true);
     setError("");
@@ -623,7 +623,8 @@ export function StepPanel(p: {
       if (tx) {
         // A transactional email is written with the details the app sends, the ones in use kept by name.
         const used = detailsOf({ ...p.body, steps: [{ ...s, tx: true }] }).map((d) => `{{event.${d.key}}}`);
-        const r = await postJson<{ body: Body }>(p.session, "/api/emails/automation", { workspaceId: p.ws, words: `One email. ${brief}${used.length ? `\nDetails the app already sends: ${used.join(", ")}` : ""}`, tx: true });
+        const r = await postJson<{ body: Body }>(p.session, "/api/emails/automation", { workspaceId: p.ws, words: `One email. ${brief}${used.length ? `
+Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
         const made = r.body.steps.find((x) => x.kind === "email");
         if (made) p.onPatch({ email: made.email, ai: true } as Partial<Step>);
         return;
@@ -685,7 +686,7 @@ export function StepPanel(p: {
               value={s.from}
               options={[
                 { value: "team", label: "Your team" },
-                { value: "owner", label: "Their owner" },
+                { value: "owner", label: "Contact owner" },
               ]}
               onChange={(from) => p.onPatch({ from } as Partial<Step>)}
               ariaLabel="From"
@@ -743,7 +744,7 @@ export function StepPanel(p: {
           ) : null}
           {s.notes?.length ? (
             <div className="flex flex-col gap-1 rounded-lg bg-butter-wash px-3 py-2.5">
-              <FieldName>{"Tia's notes"}</FieldName>
+              <FieldName>{"Notes for Tia"}</FieldName>
               {s.notes.map((n) => (
                 <span key={n} className="text-[13px] text-body">
                   {n}
@@ -833,8 +834,8 @@ export function StepPanel(p: {
             {((n) => `${n.count} ${n.count === 1 ? "message" : "messages"}`)(segments(/\bSTOP\b/.test(s.text) ? s.text : `${s.text}\n${STOP_LINE}`))}
           </p>
           <div className="flex min-w-0 items-center justify-between gap-3">
-            <span className="text-[13px] text-ink">{"Email if the text can't go"}</span>
-            <Toggle label="Email if the text can't go" on={!!s.fallback} onChange={(v) => p.onPatch({ fallback: v ? { subject: "A note from us" } : undefined } as Partial<Step>)} disabled={p.readOnly} />
+            <span className="text-[13px] text-ink">{"Send an email if the text message fails"}</span>
+            <Toggle label="Send an email if the text message fails" on={!!s.fallback} onChange={(v) => p.onPatch({ fallback: v ? { subject: "A message from our team" } : undefined } as Partial<Step>)} disabled={p.readOnly} />
           </div>
           {s.fallback ? (
             <Row name="Email subject">
@@ -850,7 +851,7 @@ export function StepPanel(p: {
             <Select
               value={s.source}
               options={(p.names.events ?? []).map((c) => ({ value: c.id, label: c.name }))}
-              placeholder={(p.names.events ?? []).length ? "Pick a tool" : "Connect Segment, PostHog, Mixpanel or Amplitude first"}
+              placeholder={(p.names.events ?? []).length ? "Select a tool" : "Connect Segment, PostHog, Mixpanel or Amplitude first"}
               onChange={(source) => p.onPatch({ source } as Partial<Step>)}
               ariaLabel="Send to"
               className="h-9 w-full"

@@ -59,12 +59,12 @@ export async function POST(request: Request) {
   if ("denied" in c) return c.denied;
   const { db, ws, role } = c;
   const cur = await state(db, ws);
-  if (cur.missing) return bad("Link domains aren't set up on the server yet.", 503);
+  if (cur.missing) return bad("Link domains aren't available on the server yet.", 503);
 
   if (b.action === "add") {
-    if (role !== "owner") return bad("Only owners add a domain.", 403);
-    if (!cur.paid) return bad("Your own domain is on Scale.", 402);
-    if (cur.domain) return bad("Remove the domain you have first.", 409);
+    if (role !== "owner") return bad("Only workspace owners add a domain.", 403);
+    if (!cur.paid) return bad("Custom domains are available on Scale.", 402);
+    if (cur.domain) return bad("Remove your current domain first.", 409);
     const raw = typeof b.hostname === "string" ? b.hostname : "";
     const problem = hostnameProblem(raw, SITE_HOST);
     if (problem) return bad(problem);
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   }
 
   if (b.action === "remove") {
-    if (role !== "owner") return bad("Only owners remove the domain.", 403);
+    if (role !== "owner") return bad("Only workspace owners remove the domain.", 403);
     if (!cur.domain) return Response.json({ ...cur, domain: null });
     const del = await db.from("link_domains").delete().eq("workspace_id", ws);
     if (del.error) return fail(del.error, 500);

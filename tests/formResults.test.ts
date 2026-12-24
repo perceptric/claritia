@@ -54,7 +54,7 @@ test("columns: the newest version's fields in order, then older ones, each with 
 test("the CSV: labels, then keys for importing back, and a formula in an answer is made safe", () => {
   const cols = fillColumns([{ version: 1, body: version([f({ id: "e", key: "email", type: "email", label: "Email" }), f({ id: "n", key: "q.note", type: "text", label: "Note" })]) }]);
   const head = csvHead(cols);
-  assert.deepEqual(head[0].slice(0, 4), ["Sent at", "Fill", "Email", "Note"]);
+  assert.deepEqual(head[0].slice(0, 4), ["Submitted at", "Submission ID", "Email", "Note"]);
   assert.deepEqual(head[1].slice(0, 4), ["created_at", "id", "email", "q.note"]);
   assert.equal(head[0].length, 4 + META_KEYS.length);
   const row = csvRow(cols, { id: "s1", created_at: "2026-10-27T10:00:00Z", values: { email: "ana@acme.com", "q.note": '=HYPERLINK("http://x")' }, hidden: { utm_source: "google", page: "https://acme.com/pricing" } });

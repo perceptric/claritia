@@ -72,9 +72,9 @@ async function ask(
     messages: [{ role: "user", content }],
   });
   if (res.stop_reason === "refusal")
-    throw new UserError("Tia can't write that. Try other words.");
+    throw new UserError("Tia couldn't complete this request. Try rephrasing it.");
   if (res.stop_reason === "max_tokens")
-    throw new UserError("That came out too long. Ask for a shorter post.");
+    throw new UserError("The post is too long. Request a shorter version.");
   const text = res.content
     .flatMap((b) => (b.type === "text" ? [b.text] : []))
     .join("");
@@ -85,7 +85,7 @@ async function ask(
       usage: usageOf(res.usage),
     };
   } catch {
-    throw new UserError("Tia's answer couldn't be read. Try again.");
+    throw new UserError("Tia's response couldn't be read. Try again.");
   }
 }
 
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       const notes = typeof b.notes === "string" ? b.notes.trim() : "";
       if (!notes) return bad("Paste your notes first.");
       if (notes.length > NOTES_MAX)
-        return bad("Those notes are long. Paste the key points.");
+        return bad("These notes are too long. Paste the key points only.");
       const r = await cachedStep(
         rpc,
         c.ws,
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         () => ask(apiKey, model, system, writeMessage(notes), WRITE_SCHEMA),
       );
       const d = readDraft(r.result);
-      if (!d) return bad("Tia didn't write a post. Try again.", BAD_GATEWAY);
+      if (!d) return bad("Tia couldn't write the post. Try again.", BAD_GATEWAY);
       // The slug stays as it is once a post has one, so a published address doesn't move.
       const saved = await savePost(
         c.db,
@@ -137,8 +137,8 @@ export async function POST(request: Request) {
     }
     if (b.mode === "edit") {
       const said = typeof b.ask === "string" ? b.ask.trim() : "";
-      if (!said) return bad("Say what to change.");
-      if (said.length > ASK_MAX) return bad("Ask for less at a time.");
+      if (!said) return bad("Describe the change.");
+      if (said.length > ASK_MAX) return bad("Request a smaller change.");
       const p = {
         title: post.title,
         description: post.description,

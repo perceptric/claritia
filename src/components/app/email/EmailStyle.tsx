@@ -105,9 +105,9 @@ export function EmailStylePanel({
             <Refresh size={13} />
           </button>
         </div>
-        <div role="radiogroup" aria-label="Style goes on" className="flex flex-wrap items-center gap-1">
+        <div role="radiogroup" aria-label="Apply style to" className="flex flex-wrap items-center gap-1">
           <button type="button" role="radio" aria-checked={level.kind === "element"} onClick={() => setLevel({ kind: "element" })} className={chip(level.kind === "element", "ink")}>
-            {kind === "email" ? "This email" : "This one"}
+            {kind === "email" ? "This email" : "This element"}
           </button>
           {hasKit
             ? on.map((cid) => {

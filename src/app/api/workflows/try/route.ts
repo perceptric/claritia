@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const b = (await request.json().catch(() => ({}))) as { body?: unknown; contactId?: unknown; form?: unknown };
   const id = typeof b.contactId === "string" && isUuid(b.contactId) ? b.contactId : "";
-  if (!id) return bad("Pick a contact.");
+  if (!id) return bad("Select a contact.");
   const { data, error } = await auth.sb.rpc("workflow_preview_facts", { p_contact: id });
   if (error || !data) return bad("Contact not found.", 404);
   const f = data as Facts;
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const lead = { ...vars, name: [vars.first_name, vars.last_name].filter(Boolean).join(" "), email: f.contact.email, form: typeof b.form === "string" ? b.form.slice(0, NAME_MAX) : "" };
   const ofForm = (s: (typeof t.lines)[number]["step"]) => {
     if (s.kind === "reply") return { subject: merge(s.subject, lead), paragraphs: merge(s.body, lead).split(/\n{2,}/), cta: null, suppressed: false, html: null };
-    if (s.kind === "team") return { to: s.to.join(", "), subject: merge(s.subject, lead), paragraphs: s.answers ? ["Every answer is listed here."] : [], cta: null, suppressed: false, html: null };
+    if (s.kind === "team") return { to: s.to.join(", "), subject: merge(s.subject, lead), paragraphs: s.answers ? ["All submissions are listed here."] : [], cta: null, suppressed: false, html: null };
     return null;
   };
   const build = (doc: NonNullable<Extract<(typeof t.lines)[number]["step"], { kind: "email" }>["email"]["doc"]>) => {

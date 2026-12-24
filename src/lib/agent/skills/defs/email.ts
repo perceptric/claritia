@@ -64,7 +64,7 @@ export const EMAIL: Def[] = [
       "add_piece",
     ],
     description:
-      'Writes or changes one email in the brand\'s voice: subject, preview text, body and one button. Use it when someone says "write an email", "draft an announcement", "email my list about", "newsletter this week" or "rewrite this subject". Do not use it for a series that follows up over days (use Welcome workflow or Win back the quiet ones).',
+      'Writes or changes one email in the brand\'s voice: subject, preview text, body and one button. Use it when someone says "write an email", "draft an announcement", "email my list about", "newsletter this week" or "rewrite this subject". Do not use it for a series that follows up over days (use Welcome workflow or Re-engage inactive subscribers).',
     starter: "Write an email about ",
     body: `One email with one job: the reader knows in two lines what it's about and what to do.
 
@@ -73,8 +73,8 @@ export const EMAIL: Def[] = [
 - Changing an email that exists: its subject, its length, its tone.
 
 ## When not to use
-- Several emails over days or weeks: that's a workflow (Welcome workflow, Win back the quiet ones).
-- Checking a finished email: use Check before sending.
+- Several emails over days or weeks: that's a workflow (Welcome workflow, Re-engage inactive subscribers).
+- Checking a finished email: use Pre-send check.
 
 ## What you have
 - create_email: a new email from a brief. The email writer knows the brand's voice, how each kind of email works and how to lay it out. It sees only what you pass in about.
@@ -107,7 +107,7 @@ The email as a link under your reply, and one line on the choice you made ("Subj
   },
   {
     slug: "check-before-sending",
-    title: "Check before sending",
+    title: "Pre-send check",
     group: "email",
     speed: "quick",
     result: "Checklist",
@@ -169,15 +169,15 @@ A list, one line per check: Pass, Fix (what to change) or Check by hand. "Ready 
       "publish_workflow",
     ],
     description:
-      'Builds the emails new sign-ups get in their first two weeks as one workflow: when each goes, what each says, and when to stop. Use it when someone says "welcome email", "onboarding emails", "new subscriber series", "what do new sign-ups get" or "nurture new leads". Do not use it for one email (use Write an email) or for people who went quiet (use Win back the quiet ones).',
-    starter: "Welcome people who ",
+      'Builds the emails new sign-ups get in their first two weeks as one workflow: when each goes, what each says, and when to stop. Use it when someone says "welcome email", "onboarding emails", "new subscriber series", "what do new sign-ups get" or "nurture new leads". Do not use it for one email (use Write an email) or for people who went quiet (use Re-engage inactive subscribers).',
+    starter: "Create a welcome series for ",
     body: `Four emails over ten days that turn a sign-up into someone who knows what to do next.
 
 ## When to use
 - New sign-ups get nothing, or one email and silence.
 
 ## When not to use
-- One email: use Write an email. People who went quiet: use Win back the quiet ones.
+- One email: use Write an email. People who went quiet: use Re-engage inactive subscribers.
 
 ## What you have
 - list_workflows, get_workflow, create_workflow, change_workflow, publish_workflow, list_forms, list_audiences, create_email.
@@ -199,7 +199,7 @@ A timeline (day, subject), the workflow as a link, and what to check first.`,
   },
   {
     slug: "win-back-the-quiet-ones",
-    title: "Win back the quiet ones",
+    title: "Re-engage inactive subscribers",
     group: "email",
     speed: "deep",
     result: "Segment and workflow",
@@ -215,7 +215,7 @@ A timeline (day, subject), the workflow as a link, and what to check first.`,
     ],
     description:
       'Finds people who stopped opening and builds a short win-back series that tags those who still don\'t respond, so they can be left out. Use it when someone says "re-engage", "win back", "inactive subscribers", "people who stopped opening" or "sunset". Do not use it to just clean a list (use Clean a list).',
-    starter: "Win back people who ",
+    starter: "Re-engage contacts who ",
     body: `Three emails to people who went quiet, then a clean line between those who came back and those who didn't.
 
 ## When to use
@@ -242,7 +242,7 @@ The count, the segment and the workflow as links.`,
   },
   {
     slug: "fix-low-opens",
-    title: "Fix low opens",
+    title: "Improve open rates",
     group: "email",
     speed: "quick",
     result: "Causes and subject lines",
@@ -250,7 +250,7 @@ The count, the segment and the workflow as links.`,
     tools: ["list_emails", "email_results", "list_audiences", "change_email"],
     description:
       'Finds why emails aren\'t opened (subjects, send times, list health) and suggests the fixes that matter most, with new subject lines to try. Use it when someone says "opens are low", "nobody opens", "improve open rate", "better subject lines" or "test the subject". Do not use it for clicks inside an email (use Write an email to change the body).',
-    starter: "Why are my opens low? ",
+    starter: "Improve my open rates ",
     body: `The two causes that matter most, with their numbers, and five subject lines for the next send. Read subject-lines.md before writing subjects.
 
 ## When to use

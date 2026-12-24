@@ -21,11 +21,11 @@ export async function POST(request: Request) {
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const words = typeof b.words === "string" ? b.words.trim().slice(0, 2000) : "";
-  if (words.length < 8) return bad("Say what should happen, in a sentence or two.");
+  if (words.length < 8) return bad("Describe the workflow in one or two sentences.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const model = claudeChat();
-  if (!model) return bad("The AI isn't set up on the server (ANTHROPIC_API_KEY).", 503);
+  if (!model) return bad("The AI isn't configured on the server (ANTHROPIC_API_KEY).", 503);
 
   const base = appBase();
   const [forms, lists, kit] = await Promise.all([

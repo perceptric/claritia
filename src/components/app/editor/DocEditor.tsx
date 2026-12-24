@@ -21,7 +21,7 @@ import type { DocEditorProps } from "./types";
 
 /** Wait after the last change before saving, in ms. */
 export const SAVE_DELAY = 600;
-export const DEFAULT_PLACEHOLDER = "Type / for blocks, @ for people";
+export const DEFAULT_PLACEHOLDER = "Type / for blocks, @ for team members";
 const H2 = 2;
 const H3 = 3;
 const EMPTY: DocJson = { type: "doc", content: [{ type: "paragraph" }] };

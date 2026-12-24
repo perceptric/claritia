@@ -1,4 +1,4 @@
-// Win back the quiet ones: a plate with twenty low, dim pucks scattered on it, the people who stopped opening. The
+// Re-engage inactive subscribers: a plate with twenty low, dim pucks scattered on it, the people who stopped opening. The
 // pointer paints across them: each one it passes wakes, rising with a solid outline, then slowly settles back to sleep.
 // At rest one puck is awake and bright. The slider is how long a woken puck stays awake, in seconds.
 

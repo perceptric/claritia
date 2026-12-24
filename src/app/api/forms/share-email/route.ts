@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const to = addressesOf(b.to);
   if (!to) return bad(`Add up to ${MAX_TO} email addresses.`);
   // A few sends a minute per workspace, so a mistake can't send hundreds.
-  if (!allowed(`share-email:${ws}`, 5)) return bad("Too many sends at once. Try again in a minute.", 429);
+  if (!allowed(`share-email:${ws}`, 5)) return bad("Too many emails sent at once. Try again in a minute.", 429);
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const { data: form } = await db.from("forms").select("id, name, status, slug, draft").eq("id", b.formId).eq("workspace_id", ws).maybeSingle();
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   // Before 125 there's no form_id: the email still goes, Share just can't follow it.
   await db.from("emails").update({ form_id: f.id }).eq("id", emailId as string).then(() => null, () => null);
   const { data: queued, error: e2 } = await db.rpc("email_queue_to", { p_email: emailId, p_to: to });
-  if (e2) return /function .* does not exist|Could not find the function/i.test(e2.message) ? bad("This isn't set up on the server yet.", 500) : fail(e2, 500);
+  if (e2) return /function .* does not exist|Could not find the function/i.test(e2.message) ? bad("This isn't configured on the server yet.", 500) : fail(e2, 500);
   return Response.json({ ok: true, queued: queued as number });
 }
 

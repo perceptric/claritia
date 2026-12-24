@@ -60,7 +60,7 @@ try {
   check(paths.length === 2 && Math.abs(paths[0]!.y - paths[1]!.y) < 2 && paths[1]!.x > paths[0]!.x + 100, "a Branch's paths sit side by side");
   // Cards.
   check((await p.locator('[data-node="w1"]').innerText()).includes("2 days, then Tue or Thu at 9:00 AM"), "the Delay card says every setting in one line");
-  check((await p.locator('[data-node="m1"] iframe').count()) === 1, "an email card shows a small picture of the email");
+  check((await p.locator('[data-node="m1"] iframe').count()) === 1, "an email card shows a small image of the email");
   await p.keyboard.press("Shift+Digit0");
   await p.waitForTimeout(400);
 
@@ -87,7 +87,7 @@ try {
   await p.locator('[data-node="w1"]').click();
   await p.keyboard.press("Control+d");
   await p.waitForTimeout(200);
-  check((await order()).length === n0 + 1, "⌘D copies the picked step");
+  check((await order()).length === n0 + 1, "⌘D copies the selected step");
   await p.keyboard.press("Delete");
   await p.waitForTimeout(200);
   check((await order()).length === n0, "Delete removes it");
@@ -166,7 +166,7 @@ try {
   check((await p.locator("[data-test-result]").innerText()).includes("To lee@acme.com") && (await p.locator("[data-test-result] iframe").count()) === 1, "for an email it shows the email as they'd get it");
   await p.locator('[data-node="b1"]').click();
   await p.waitForTimeout(150);
-  check((await p.locator("[data-test-result]").innerText()).includes("goes down the No path"), "for a Branch it says the path they take");
+  check((await p.locator("[data-test-result]").innerText()).includes("follows the No path"), "for a Branch it says the path they take");
   await p.locator('[data-node="x1"]').click();
   await p.waitForTimeout(150);
   check((await p.locator("[data-test-result]").innerText()).includes("doesn't reach this step"), "a step off their path says they don't reach it");
@@ -186,7 +186,7 @@ try {
   const tabs = await hm.getByRole("tab").allInnerTexts();
   check(["All", "Live", "Scheduled", "Paused", "Drafts"].every((t) => tabs.some((x) => x.startsWith(t))), `tabs All, Live, Scheduled, Paused and Drafts (${tabs.join(" / ")})`);
   const heads = (await hm.locator("thead").innerText()).replace(/\s+/g, " ");
-  check(["Workflow", "Starts when", "Status", "Emails", "Sent", "Opened", "Clicked", "Changed"].every((h) => heads.includes(h)), `the columns (${heads})`);
+  check(["Workflow", "Trigger", "Status", "Emails", "Sent", "Opened", "Clicked", "Changed"].every((h) => heads.includes(h)), `the columns (${heads})`);
   const rowsText = (await hm.locator("[data-item]").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
   check(rowsText.length === 3 && rowsText.some((t) => t.includes("Spring launch") && t.includes("Sent once") && t.includes("45%") && t.includes("8%")) && rowsText.some((t) => t.includes("Holiday hours") && t.includes("Draft")), `one-time sends sit beside workflows (${rowsText.join(" / ")})`);
   check(!rowsText.some((t) => t.includes("Booking confirmed")) && (await hm.locator("[data-type]").count()) === 0, "saved meeting workflows are left out");
@@ -197,17 +197,17 @@ try {
   check(["Open", "Rename", "Duplicate", "Move to folder", "Send a test"].every((m) => menuText.includes(m)) && !menuText.includes("Delete"), `a sent one-time send's menu (${menuText.replace(/\s+/g, " / ")})`);
   await hm.keyboard.press("Escape");
   await hm.locator('[data-item="w:bbbbbbbb-0000-4000-8000-000000000009"]').getByRole("checkbox").click();
-  const picked = (await hm.getByRole("toolbar", { name: "Picked" }).innerText()).replace(/\s+/g, " ");
+  const picked = (await hm.getByRole("toolbar", { name: "Selected" }).innerText()).replace(/\s+/g, " ");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-picked.png` });
-  check(picked.includes("1 picked") && picked.includes("Move") && picked.includes("Duplicate") && picked.includes("Delete"), `picking rows shows Move, Duplicate and Delete (${picked})`);
-  await hm.getByRole("toolbar", { name: "Picked" }).getByRole("button", { name: "Clear" }).click().catch(() => undefined);
+  check(picked.includes("1 selected") && picked.includes("Move") && picked.includes("Duplicate") && picked.includes("Delete"), `picking rows shows Move, Duplicate and Delete (${picked})`);
+  await hm.getByRole("toolbar", { name: "Selected" }).getByRole("button", { name: "Clear" }).click().catch(() => undefined);
   await hm.getByRole("button", { name: "New workflow" }).click();
   const dlg = hm.getByRole("dialog", { name: "Choose a trigger" });
   await dlg.waitFor();
   await hm.waitForTimeout(400);
-  check((await dlg.getByRole("radio").count()) === 6 && (await dlg.getByRole("radio", { checked: true }).innerText()).includes("Send once"), "New workflow asks what starts it, one card each, Send once first");
+  check((await dlg.getByRole("radio").count()) === 6 && (await dlg.getByRole("radio", { checked: true }).innerText()).includes("One-time email"), "New workflow asks what starts it, one card each, Send once first");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-new.png` });
-  await dlg.getByRole("radio", { name: "Form is filled" }).click();
+  await dlg.getByRole("radio", { name: "Form submitted" }).click();
   await dlg.getByRole("button", { name: "Continue" }).click();
   await hm.waitForTimeout(300);
   const made = await hm.evaluate(() => (window as unknown as { calls: { fn: string; body: { p_draft?: { trigger?: { kind?: string } } } }[] }).calls.filter((c) => c.fn === "workflow_save").map((c) => c.body.p_draft?.trigger?.kind));

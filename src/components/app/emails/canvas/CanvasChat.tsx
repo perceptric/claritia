@@ -26,7 +26,7 @@ type Line =
   | { kind: "error"; email: string | null; name: string; text: string; retry: () => void }
   | { kind: "conflict"; items: { email: string; name: string; out: Out }[] }
   | { kind: "plan"; items: PlanItem[]; message: string; done: boolean };
-const EXAMPLES = ["Write a 3-email welcome series for new students", "Make every heading shorter", "Add a button to book a call"];
+const EXAMPLES = ["Write a 3-email welcome series for new students", "Shorten every heading", "Add a button to book a call"];
 
 async function post<T>(session: Session, url: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body), signal });
@@ -225,7 +225,7 @@ export function CanvasChat({
             <div key={i} className="flex flex-col gap-2 rounded-lg bg-card p-2.5 shadow-rest">
               {l.items.map((it) => (
                 <div key={it.email} className="flex flex-col gap-1.5">
-                  <p className="text-[13px] break-words text-ink">{it.name} changed while Tia worked</p>
+                  <p className="text-[13px] break-words text-ink">{it.name} was edited while Tia was working</p>
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       size="sm"
@@ -268,7 +268,7 @@ export function CanvasChat({
                       onWrite(l.items, l.message);
                     }}
                   >
-                    Write them
+                    Write emails
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => box.current?.focus()}>
                     Change

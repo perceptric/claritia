@@ -80,11 +80,11 @@ export function fromYaml(text: string, blocks: BlockRef[], previous: Step[] = []
   const o = raw as Record<string, unknown>;
 
   const name = typeof o.name === "string" ? o.name.trim() : "";
-  if (!name) throw new TestFileError("Add a name, like name: Checkout with a coupon.");
+  if (!name) throw new TestFileError("Add a name, such as name: Checkout with a coupon.");
   if (name.length > MAX_NAME) throw new TestFileError(`The name is longer than ${MAX_NAME} characters.`);
 
   const useCase = o.use_case == null ? "General" : typeof o.use_case === "string" ? o.use_case.trim() || "General" : null;
-  if (useCase === null) throw new TestFileError("use_case should be a short phrase, like Checkout.");
+  if (useCase === null) throw new TestFileError("use_case should be a short phrase, such as Checkout.");
   if (useCase.length > MAX_USE_CASE) throw new TestFileError(`use_case is longer than ${MAX_USE_CASE} characters.`);
 
   const priority = o.priority == null ? "medium" : String(o.priority).toLowerCase();

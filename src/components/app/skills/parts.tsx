@@ -105,12 +105,12 @@ export const whyNot = (s: SkillItem) =>
   s.usable
     ? ""
     : !s.ready
-      ? "Soon"
+      ? "Coming soon"
       : s.needs === "capybaroar"
         ? "Connect social"
         : s.needs === "arrowsterr"
-          ? "Connect the blog"
-          : "Soon";
+          ? "Connect blog"
+          : "Coming soon";
 
 /**
  * The / menu (Part 3.1): what's typed after / filters it, ↑ and ↓ move, Enter or Tab picks, Esc closes. The person's
@@ -281,7 +281,7 @@ export function SlashMenu({
           </>
         ) : (
           <li className="px-2.5 py-2 text-[13px] text-muted">
-            No skill matches.
+            No matching skills.
           </li>
         )}
       </ul>

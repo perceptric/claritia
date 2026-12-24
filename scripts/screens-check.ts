@@ -89,7 +89,7 @@ const fill = async (id: string, values: Record<string, string>) => {
     const b = host.locator("button[type=submit]");
     if (await b.isEnabled()) await b.click();
     return false;
-  }, 90_000, "the fill to be accepted");
+  }, 90_000, "the submission to be accepted");
   await p.close();
 };
 const publish = async () => {
@@ -135,7 +135,7 @@ try {
   check((await page.locator("aside pre").first().textContent())?.includes(`form-id="${formId()}"`) === true, "the embed code names the form");
   await publish();
   await fill(formId(), { "Work email": "ann@acme.com", "First name": "Ann", "Last name": "Lee" });
-  check(await contactFor("ann@acme.com").catch(() => false), "a fill on the asked form makes a contact");
+  check(await contactFor("ann@acme.com").catch(() => false), "a submission on the asked form makes a contact");
 
   // The name changes in place.
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Pricing demo");
@@ -184,7 +184,7 @@ try {
   await wait(1500);
   await publish();
   await fill(formId(), { "Work email": "bo@acme.com", "First name": "Bo" });
-  check(await contactFor("bo@acme.com"), "a fill on the hand-built form makes a contact");
+  check(await contactFor("bo@acme.com"), "a submission on the hand-built form makes a contact");
 
   // The CRM: a field added from the table with colored options, a rating from the record page, a note and a task.
   const ws = (await db.query(`select workspace_id from workspace_members limit 1`)).rows[0].workspace_id as string;
@@ -193,7 +193,7 @@ try {
   await page.getByText("Dana Ray").first().waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: "Add field" }).click();
   await page.getByPlaceholder(/Budget, Renewal date/).fill("Plan");
-  await page.getByRole("button", { name: /Pick one/ }).click();
+  await page.getByRole("button", { name: /Single choice/ }).click();
   await page.getByLabel("Option 1").fill("Free");
   await page.keyboard.press("Enter");
   await page.getByLabel("Option 2").fill("Pro");
@@ -239,7 +239,7 @@ try {
   await page.goto(`${base}/enrichment/providers`);
   await page.getByText("Try an email").first().waitFor({ timeout: 60_000 });
   const steps = await page.locator("ol li").allInnerTexts();
-  check(["Email check", "Coresignal", "People Data Labs"].every((n, i) => steps[i]?.includes(n)), "Providers lists the waterfall in order");
+  check(["Email validity", "Coresignal", "People Data Labs"].every((n, i) => steps[i]?.includes(n)), "Providers lists the waterfall in order");
   await page.goto(`${base}/enrichment/rules`);
   await page.getByRole("switch", { name: "Qualify new leads" }).click();
   await until(async () => (await db.query(`select "on" from qualify_settings where workspace_id = $1`, [ws])).rows[0]?.on === true, 30_000, "qualify to turn on");
@@ -258,7 +258,7 @@ try {
   await page.getByRole("button", { name: "Try a contact", exact: true }).first().click();
   await page.getByRole("textbox", { name: "Email" }).fill("rae@northwind.io");
   await page.keyboard.press("Enter");
-  await page.getByRole("complementary", { name: "Try a contact" }).getByText("Filter out junk").first().waitFor({ timeout: 30_000 });
+  await page.getByRole("complementary", { name: "Try a contact" }).getByText("Spam filter").first().waitFor({ timeout: 30_000 });
   check(true, "Try a contact explains where a lead would go");
   await page.goto(`${base}/routing`);
   await page.getByText("Routing is on.").waitFor({ timeout: 60_000 });
@@ -274,16 +274,16 @@ try {
     await h.getByLabel(/^Work email/).fill(em);
     await h.getByLabel(/^First name/).fill(first);
     await h.locator("button[type=submit]").click();
-    await until(async () => (await db.query(`select 1 from router_runs r join contacts c on c.id = r.contact_id where c.email_clean = $1`, [em])).rows.length === 1, 30_000, `the fill from ${em} to be routed`);
+    await until(async () => (await db.query(`select 1 from router_runs r join contacts c on c.id = r.contact_id where c.email_clean = $1`, [em])).rows.length === 1, 30_000, `the submission from ${em} to be routed`);
   }
   await routedLead.close();
   const mo = (await db.query(`select c.owner_user_id, r.kind from contacts c join router_runs r on r.contact_id = c.id where c.email_clean = 'mo@initech.io'`)).rows[0];
-  check(mo?.kind === "owner" && mo.owner_user_id === user, "a form fill is routed in the send and the rep owns the lead");
+  check(mo?.kind === "owner" && mo.owner_user_id === user, "a form submission is routed in the send and the rep owns the lead");
   const heldRow = (await db.query(`select c.route_status from contacts c where c.email_clean = 'x@initech.io'`)).rows[0];
   check(heldRow?.route_status === "held", "a fake name is held");
   await page.goto(`${base}/routing/held`);
   await page.getByText("x@initech.io").first().waitFor({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Let through", exact: true }).first().click();
+  await page.getByRole("button", { name: "Released", exact: true }).first().click();
   await until(async () => (await db.query(`select owner_user_id from contacts where email_clean = 'x@initech.io'`)).rows[0]?.owner_user_id === user, 30_000, "the held lead to be routed");
   check(true, "Let through routes a held lead");
   await page.goto(`${base}/routing/log`);

@@ -15,11 +15,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
   const ip = clientIp(request);
   if (!allowed(`upload:${id}:${ip}`, 10) || !allowed(`upload:${id}`, 300)) return json({ error: "Too many uploads. Wait a minute." }, 429, { "Retry-After": "60" });
-  if (Number(request.headers.get("content-length") ?? 0) > 20 * MB + 100_000) return json({ error: "That file is too big." }, 413);
+  if (Number(request.headers.get("content-length") ?? 0) > 20 * MB + 100_000) return json({ error: "This file is too large." }, 413);
   const db = serviceClient();
   if (!db) return json({ error: "Not set up." }, 503);
   const f = await loadPublic(db, id).catch(() => null);
-  if (!f || f.status !== "live") return json({ error: "This form isn't taking answers." }, 410);
+  if (!f || f.status !== "live") return json({ error: "This form isn't accepting submissions." }, 410);
   const body = await request.formData().catch(() => null);
   const found = allFields(f.body).find((x) => x.id === body?.get("field") && (x.type === "file" || x.type === "signature"));
   const file = body?.get("file");
@@ -27,12 +27,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const rule = found?.type === "signature" ? { maxMb: 1, kinds: ["image"] as const } : found?.file;
   if (!found || !rule) return json({ error: "Field not found." }, 404);
   const field = { id: found.id, file: { maxMb: rule.maxMb, kinds: [...rule.kinds] as string[] } };
-  if (!(file instanceof Blob) || !file.size) return json({ error: "Pick a file." }, 400);
+  if (!(file instanceof Blob) || !file.size) return json({ error: "Select a file." }, 400);
   if (file.size > field.file.maxMb * MB) return json({ error: `Files can be up to ${field.file.maxMb} MB.` }, 413);
   const name = cleanName(file instanceof File ? file.name : "file");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniffFile(bytes, name);
-  if (!kind || !field.file.kinds.includes(kind.kind)) return json({ error: "That kind of file isn't taken here." }, 415);
+  if (!kind || !field.file.kinds.includes(kind.kind)) return json({ error: "This file type isn't accepted." }, 415);
   const path = `${f.workspace_id}/${id}/${crypto.randomUUID()}`;
   const up = await db.storage.from("form-uploads").upload(path, bytes, { contentType: kind.type, upsert: false });
   if (up.error) return json({ error: "Try again in a moment." }, 503);

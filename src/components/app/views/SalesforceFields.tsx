@@ -33,13 +33,13 @@ export function SalesforceFields({ sb, sourceId, name, owner, settings, firstRun
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {firstRun ? <p className="text-[13px] font-medium text-ink">Check these before your first sync</p> : null}
+      {firstRun ? <p className="text-[13px] font-medium text-ink">Review before your first sync</p> : null}
       <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-0 text-[13px]">
           <thead>
             <tr>
               <Th>Field</Th>
-              <Th>Which side wins</Th>
+              <Th>Conflict resolution</Th>
             </tr>
           </thead>
           <tbody>
@@ -71,12 +71,12 @@ export function SalesforceFields({ sb, sourceId, name, owner, settings, firstRun
         </table>
       </div>
       <details className="rounded-md bg-hover p-3 text-[13px] text-ink">
-        <summary className="cursor-pointer font-medium">Keep someone out of the sync</summary>
+        <summary className="cursor-pointer font-medium">Exclude a contact from sync</summary>
         <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-muted">
           <li>In Salesforce Setup, open Object Manager, then Lead, then Fields &amp; Relationships.</li>
           <li>Add a Checkbox field named Claritia Do Not Sync (API name Claritia_Do_Not_Sync__c).</li>
           <li>Do the same on Contact.</li>
-          <li>Tick it on any record. Claritia stops syncing that person on the next run.</li>
+          <li>Select it on any record. Claritia stops syncing the contact on the next run.</li>
         </ol>
       </details>
       <ErrorNote message={error} />

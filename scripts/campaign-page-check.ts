@@ -216,7 +216,7 @@ try {
   if (await edit.count()) {
     await edit.click();
     await page.waitForTimeout(SETTLE_MS);
-    check((await page.getByText("Use this filter").count()) > 0, "Edit filter opens the filter");
+    check((await page.getByText("Apply filter").count()) > 0, "Edit filter opens the filter");
     await shot("draft-filter-light-1440");
   } else check(false, "Overview has Edit filter");
 

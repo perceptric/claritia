@@ -24,7 +24,7 @@ import {
 
 const APP = "app.tryclaritia.com";
 
-test("a draft is Not published, wherever it was set to go", () => {
+test("a draft is Not published, wherever it was scheduled", () => {
   assert.deepEqual(liveOn({ status: "draft", slug: "spring", target: "domain", target_url: "go.acme.com/spring" }, APP), { icon: "none", text: "Not published", full: "", href: "" });
 });
 
@@ -88,13 +88,13 @@ test("the Publish choice a saved place opens on", () => {
 
 test("the link domain's words, record and steps", () => {
   assert.deepEqual(domainWords("active"), { label: "Connected", tone: "green" });
-  assert.deepEqual(domainWords("failed"), { label: "Not pointing", tone: "red" });
+  assert.deepEqual(domainWords("failed"), { label: "Not configured", tone: "red" });
   assert.deepEqual(domainWords("odd"), { label: "Waiting", tone: "amber" });
   assert.equal(dnsName("go.acme.com"), "go");
   assert.equal(apexOf("go.acme.com"), "acme.com");
   const steps = domainSteps({ hostname: "go.acme.com", status: "pending", dns_ok: true, cert_ok: false });
   assert.deepEqual(steps.map((s) => s.done), [true, false, false]);
-  assert.equal(steps[2]!.label, "Pages live at go.acme.com");
+  assert.equal(steps[2]!.label, "Pages published at go.acme.com");
 });
 
 test("the code for a path and an embed points at the page's plain copy", () => {

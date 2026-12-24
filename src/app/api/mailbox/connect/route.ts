@@ -11,8 +11,8 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const b = ((await request.json().catch(() => null)) ?? {}) as { workspaceId?: unknown; provider?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
-  if (!isProvider(b.provider)) return Response.json({ error: "Pick Gmail or Outlook." }, { status: 400 });
+  if (!isProvider(b.provider)) return Response.json({ error: "Select Gmail or Outlook." }, { status: 400 });
   const url = mailboxUrl(b.provider, `${appBase()}/api/mailbox/callback`, { ws: b.workspaceId as string, user: auth.user.id });
-  if (!url) return Response.json({ error: `${b.provider === "gmail" ? "Gmail" : "Outlook"} sign-in isn't set up yet.` }, { status: 400 });
+  if (!url) return Response.json({ error: `${b.provider === "gmail" ? "Gmail" : "Outlook"} sign-in isn't available yet.` }, { status: 400 });
   return Response.json({ url });
 }

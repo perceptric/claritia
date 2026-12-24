@@ -23,9 +23,9 @@ function load(session: Session, ws: string, source: string, fresh = false): Prom
   })
     .then(async (r) => {
       const d = (await r.json().catch(() => ({}))) as { properties?: CrmProperty[]; error?: string };
-      return Array.isArray(d.properties) ? { properties: d.properties } : { error: d.error ?? "Couldn't read its fields." };
+      return Array.isArray(d.properties) ? { properties: d.properties } : { error: d.error ?? "The fields couldn't be loaded." };
     })
-    .catch(() => ({ error: "Couldn't reach Claritia. Try again." }));
+    .catch(() => ({ error: "Unable to connect to Claritia. Try again." }));
   loads.set(key, p);
   void p.then((r) => {
     if ("error" in r && loads.get(key) === p) loads.delete(key);

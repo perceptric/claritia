@@ -15,10 +15,10 @@ export async function POST(request: Request) {
   const db = serviceClient();
   if (!db) return Response.json({ error: "Not set up." }, { status: 503 });
   const found = await findClient(b.client_id, loadRegistered(db)).catch(() => undefined);
-  if (found === undefined) return Response.json({ error: "Couldn't read the app. Try again." }, { status: 503 });
+  if (found === undefined) return Response.json({ error: "The app couldn't be loaded. Try again." }, { status: 503 });
   const q = checkAuthorize(b, found);
   if ("error" in q) return Response.json({ error: q.error }, { status: 400 });
-  if (!q.client.public && !clientSecret(q.client)) return Response.json({ error: `${q.client.name} isn't set up on this server yet.` }, { status: 503 });
+  if (!q.client.public && !clientSecret(q.client)) return Response.json({ error: `${q.client.name} isn't configured on this server yet.` }, { status: 503 });
   if (b.action === "check") return Response.json({ client: { id: q.client.id, name: q.client.name, domain: q.client.domain, ...(q.client.public ? { public: true } : {}) } });
   if (b.action === "deny") return Response.json({ redirect: backTo(q.redirect, { error: "access_denied", state: q.state }) });
   if (b.action !== "allow") return Response.json({ error: "Bad request." }, { status: 400 });

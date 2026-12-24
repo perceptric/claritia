@@ -24,9 +24,9 @@ export async function POST(request: Request) {
   try {
     u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
   } catch {
-    return bad("Enter the site's address, like acme.com.");
+    return bad("Enter the site's address, such as acme.com.");
   }
-  if (!/^https?:$/.test(u.protocol) || u.username || !u.hostname.includes(".")) return bad("Enter the site's address, like acme.com.");
+  if (!/^https?:$/.test(u.protocol) || u.username || !u.hostname.includes(".")) return bad("Enter the site's address, such as acme.com.");
   if (await hostIsPrivate(u.hostname)) return bad("That address is on a private network.");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);

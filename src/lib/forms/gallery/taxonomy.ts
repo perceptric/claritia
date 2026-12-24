@@ -12,7 +12,7 @@ export const FAMILIES = [
   { id: "leads", label: "Leads and sales" },
   { id: "booking", label: "Booking" },
   { id: "money", label: "Orders and payments" },
-  { id: "apply", label: "Apply and join" },
+  { id: "apply", label: "Applications and registration" },
   { id: "events", label: "Events" },
   { id: "feedback", label: "Feedback and surveys" },
   { id: "quizzes", label: "Quizzes and assessments" },
@@ -153,7 +153,7 @@ export const TEAMS = [
   { id: "events", label: "Event organizers" },
   { id: "teachers", label: "Teachers and trainers" },
   { id: "care", label: "Care staff" },
-  { id: "volunteers", label: "Volunteer leads" },
+  { id: "volunteers", label: "Volunteer coordinators" },
   { id: "personal", label: "Personal" },
 ] as const;
 export type Team = (typeof TEAMS)[number]["id"];
@@ -286,10 +286,10 @@ export type Length = (typeof LENGTHS)[number]["id"];
 
 /** What happens after the send. */
 export const DOES = [
-  { id: "payment", label: "Takes payment" },
-  { id: "price", label: "Shows a price" },
-  { id: "score", label: "Shows a score" },
-  { id: "follow-up", label: "Sends a follow-up" },
+  { id: "payment", label: "Payment collection" },
+  { id: "price", label: "Price calculation" },
+  { id: "score", label: "Scoring" },
+  { id: "follow-up", label: "Automated follow-up" },
   { id: "anonymous", label: "Anonymous" },
 ] as const;
 export type Does = (typeof DOES)[number]["id"];

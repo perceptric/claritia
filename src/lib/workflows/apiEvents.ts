@@ -16,10 +16,10 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 /** The body as sent ({ event, email, properties, fields, add_contact, idempotency_key }), or what's wrong with it. */
 export function checkEvent(b: Record<string, unknown>, header: string | null): EventCall | EventProblem {
   const event = typeof b.event === "string" ? b.event.trim() : typeof b.name === "string" ? b.name.trim() : "";
-  if (!event) return { status: 400, code: "missing_event", message: "Send the event's name.", field: "event" };
+  if (!event) return { status: 400, code: "missing_event", message: "The event name is required.", field: "event" };
   if (!EVENT_NAME.test(event)) return { status: 400, code: "invalid_event", message: "Event names use letters, numbers, dots, dashes and underscores, up to 100.", field: "event" };
   const email = typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
-  if (!email) return { status: 400, code: "missing_email", message: "Send the person's email.", field: "email" };
+  if (!email) return { status: 400, code: "missing_email", message: "The contact's email is required.", field: "email" };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return { status: 400, code: "invalid_email", message: "Check the email address.", field: "email" };
   const properties = b.properties ?? b.event_properties ?? {};
   if (!isObject(properties) || JSON.stringify(properties).length > MAX_JSON) return { status: 400, code: "invalid_properties", message: "properties must be an object under 10 KB.", field: "properties" };
@@ -43,12 +43,12 @@ export function eventRefusal(message: string): EventProblem | null {
   const gone = MISSING.exec(message)?.[1]?.split(",");
   if (gone) return { status: 400, code: "missing_data", message: `Missing data: ${gone.join(", ")}.`, errors: gone.map((k) => ({ field: `properties.${k}`, message: "Required by the email." })) };
   const wait = LIMITED.exec(message);
-  if (wait) return { status: 429, code: "rate_limited", message: "Too many calls. Try again shortly.", retryAfterS: Math.max(1, Number(wait[1])) };
+  if (wait) return { status: 429, code: "rate_limited", message: "Too many requests. Try again shortly.", retryAfterS: Math.max(1, Number(wait[1])) };
   if (message.includes("workflow_paused")) return { status: 409, code: "workflow_paused", message: "The workflow for this event is paused. Resume it in Workflows.", field: "event" };
   if (message.includes("transactional_only")) return { status: 400, code: "transactional_only", message: "Files, copies, headers, tags and scheduled_at need a live transactional workflow for this event." };
-  if (message.includes("email_first")) return { status: 400, code: "email_first", message: "Files, copies, headers and tags go with a workflow's first step, and this one doesn't start with a transactional email." };
-  if (message.includes("person_not_found")) return { status: 404, code: "person_not_found", message: "No one with that email. Send add_contact: true to add them.", field: "email" };
-  if (message.includes("bad_event_name")) return { status: 400, code: "invalid_event", message: "Check the event's name.", field: "event" };
+  if (message.includes("email_first")) return { status: 400, code: "email_first", message: "Attachments, copies, headers and tags require a workflow whose first step is a transactional email." };
+  if (message.includes("person_not_found")) return { status: 404, code: "person_not_found", message: "No contact has this email. Send add_contact: true to create one.", field: "email" };
+  if (message.includes("bad_event_name")) return { status: 400, code: "invalid_event", message: "Check the event name.", field: "event" };
   if (message.includes("bad_email")) return { status: 400, code: "invalid_email", message: "Check the email address.", field: "email" };
   if (message.includes("bad_properties")) return { status: 400, code: "invalid_properties", message: "properties must be an object under 10 KB.", field: "properties" };
   if (message.includes("bad_fields")) return { status: 400, code: "invalid_fields", message: "fields must be an object under 10 KB.", field: "fields" };

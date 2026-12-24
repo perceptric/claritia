@@ -66,7 +66,7 @@ export function CalendarPage(props: ViewProps) {
       }
     >
       {none ? (
-        <NoAccounts q={accounts} navigate={navigate} drawing="calendar" title="Nothing on the calendar yet" />
+        <NoAccounts q={accounts} navigate={navigate} drawing="calendar" title="No posts scheduled" />
       ) : (
         <div className="flex min-w-0 flex-col gap-4 pb-16">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -85,9 +85,9 @@ export function CalendarPage(props: ViewProps) {
           {waiting.length ? (
             <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
               <AiMark size={16} />
-              <span className="min-w-0 flex-1 text-[13px] text-ink">{waiting.length === 1 ? "1 draft waits for your OK." : `${waiting.length} drafts wait for your OK.`}</span>
+              <span className="min-w-0 flex-1 text-[13px] text-ink">{waiting.length === 1 ? "1 draft awaiting approval." : `${waiting.length} drafts awaiting approval.`}</span>
               <Button size="sm" variant="ghost" onClick={() => navigate("social", `post/${waiting[0]!.id}`)}>
-                Review one by one
+                Review individually
               </Button>
               <Button size="sm" busy={busy} onClick={() => void approve(waiting)}>
                 {waiting.length === 1 ? "Approve" : `Approve all ${waiting.length}`}

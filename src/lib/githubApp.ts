@@ -43,7 +43,7 @@ export async function gh<T = Record<string, unknown>>(method: string, path: stri
 
 const jwt = () => {
   const c = githubConfig();
-  if (!c) throw new GitHubError("GitHub isn't set up on the server.", 500);
+  if (!c) throw new GitHubError("GitHub isn't configured on the server.", 500);
   return appJwt(c.appId, c.privateKey);
 };
 
@@ -73,7 +73,7 @@ export async function installationToken(id: number): Promise<string> {
 /** Trade the code GitHub sends back after an install for the installing person's token. */
 export async function userToken(code: string): Promise<string> {
   const c = githubConfig();
-  if (!c) throw new GitHubError("GitHub isn't set up on the server.", 500);
+  if (!c) throw new GitHubError("GitHub isn't configured on the server.", 500);
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "Claritia" },
@@ -81,7 +81,7 @@ export async function userToken(code: string): Promise<string> {
     signal: AbortSignal.timeout(10_000),
   });
   const data = (await res.json().catch(() => ({}))) as { access_token?: string; error_description?: string };
-  if (!data.access_token) throw new GitHubError(data.error_description ?? "GitHub didn't confirm the install.", 400);
+  if (!data.access_token) throw new GitHubError(data.error_description ?? "GitHub didn't confirm the installation.", 400);
   return data.access_token;
 }
 

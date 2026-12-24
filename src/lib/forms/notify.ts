@@ -23,7 +23,7 @@ export const DEFAULT_REPLY: Reply = {
 /** A new thank-you email's words; the ones a new form's workflow starts with are the same (form_flow_body, 234). */
 export const THANKS: Omit<Reply, "on"> = {
   from: "team",
-  subject: "Thanks for getting in touch",
+  subject: "Thank you for contacting us",
   body: "Hi {{first_name|there}},\n\nThank you for writing to us. We read every answer and will get back to you soon.",
   workOnly: false,
 };
@@ -117,9 +117,9 @@ export function alertEmail(v: AlertView): MailParts {
     : "";
   const html = page(
     `<p style="margin:0 0 4px;font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#71717a">${esc(v.form)}</p><h1 style="margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em">${esc(who)}</h1>${v.owner ? `<p style="margin:4px 0 0;color:#71717a;font-size:14px">Routed to ${esc(v.owner)}</p>` : ""}${table}<a href="${esc(v.link)}" style="display:inline-block;margin-top:${rows.length ? 0 : 20}px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-weight:500;font-size:14px;padding:11px 20px;border-radius:999px">Open submission</a>`,
-    `${who} sent ${v.form}`,
+    `${who} submitted ${v.form}`,
   );
-  const text = [`${who} sent ${v.form}.`, v.owner ? `Routed to ${v.owner}.` : "", "", ...rows.map((a) => `${a.label}: ${a.value}`), "", `Open: ${v.link}`].filter((l, i, a) => l || a[i - 1]).join("\n");
+  const text = [`${who} submitted ${v.form}.`, v.owner ? `Routed to ${v.owner}.` : "", "", ...rows.map((a) => `${a.label}: ${a.value}`), "", `Open: ${v.link}`].filter((l, i, a) => l || a[i - 1]).join("\n");
   return { subject, html, text };
 }
 
@@ -163,9 +163,9 @@ export function resultsEmail(v: ResultsView): MailParts {
 export function resumeEmail(v: { form: string; sender: string; link: string }): MailParts {
   const subject = `Finish ${v.form}`.slice(0, 200);
   const html = page(
-    `<p style="margin:0 0 6px;font-size:18px;font-weight:600">Pick up where you left off</p><p style="margin:0 0 18px">Your answers to ${esc(v.form)} are saved for 30 days.</p><p style="margin:0 0 18px"><a href="${esc(v.link)}" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:99px;font-weight:600">Finish the form</a></p><p style="margin:8px 0 0;color:#71717a">${esc(v.sender)}</p>`,
-    "Your answers are saved",
+    `<p style="margin:0 0 6px;font-size:18px;font-weight:600">Select up where you left off</p><p style="margin:0 0 18px">Your answers to ${esc(v.form)} are saved for 30 days.</p><p style="margin:0 0 18px"><a href="${esc(v.link)}" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:99px;font-weight:600">Finish the form</a></p><p style="margin:8px 0 0;color:#71717a">${esc(v.sender)}</p>`,
+    "Your answers have been saved",
   );
-  const text = `Pick up where you left off.\nYour answers to ${v.form} are saved for 30 days.\n\nFinish the form: ${v.link}\n\n${v.sender}`;
+  const text = `Your answers to ${v.form} are saved for 30 days. Finish the form: ${v.link} ${v.sender}`;
   return { subject, html, text };
 }

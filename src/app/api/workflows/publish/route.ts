@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!db) return bad("The server is not set up for this.", 500);
   if (w.form_id) {
     const { data: f } = await db.from("forms").select("status").eq("id", w.form_id).maybeSingle();
-    if (f?.status === "draft") return bad("This starts when you publish the form.");
+    if (f?.status === "draft") return bad("This workflow activates when you publish the form.");
   }
   const r = await publishWorkflow(db, w, { user: auth.user.id, note: typeof b.note === "string" ? b.note : null, owner: async () => (await roleIn(auth, w.workspace_id)) === "owner" });
   if ("version" in r) return Response.json({ version: r.version });

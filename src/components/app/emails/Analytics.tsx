@@ -45,7 +45,7 @@ const HUNDRED = 100;
 const DAY_MS = 86_400_000;
 /** The dashed line asks for this many periods, and keeps the first. */
 const BOTH_PERIODS = 2;
-const OWN: Record<string, string> = { form: "Forms", manual: "Added by hand", import: "Imports", api: "API", newsletter: "Newsletters", list: "Lists", meeting: "Meetings", booking: "Meetings", page: "Landing pages" };
+const OWN: Record<string, string> = { form: "Forms", manual: "Added manually", import: "Imports", api: "API", newsletter: "Newsletters", list: "Lists", meeting: "Meetings", booking: "Meetings", page: "Landing pages" };
 const SOURCE_ICON: Record<string, React.ReactNode> = {
   form: <FormIcon size={15} />,
   import: <Upload size={15} />,
@@ -119,8 +119,8 @@ export function AnalyticsPage(props: ViewProps) {
       <Page title="Performance">
         <ToolIntro
           drawing="dashboards"
-          title="No numbers yet"
-          lead="They show up after your first email goes out."
+          title="No data yet"
+          lead="Data appears after your first email is sent."
           action={
             <Button variant="ghost" onClick={() => navigate("emails", "campaigns")}>
               <Plus size={14} /> New campaign
@@ -137,7 +137,7 @@ export function AnalyticsPage(props: ViewProps) {
         <Strip report={r.data!} label={label} />
         <Panel>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-light px-4 py-3">
-            <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">People on your lists</h2>
+            <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">Contacts</h2>
             <span className="flex items-center gap-1.5 text-[12px] text-muted">
               <span aria-hidden="true" className="h-0.5 w-3 bg-ink" />
               This period
@@ -155,7 +155,7 @@ export function AnalyticsPage(props: ViewProps) {
         </Panel>
         <div className="flex flex-wrap gap-4">
           <Panel className="min-w-0 flex-[3_1_480px] overflow-hidden">
-            <Head title="Best emails">
+            <Head title="Top emails">
               <button type="button" onClick={() => navigate("emails", "campaigns")} className="rounded-sm text-[13px] text-muted hover:text-ink focus-visible:shadow-focus">
                 All campaigns
               </button>
@@ -183,8 +183,8 @@ export function AnalyticsPage(props: ViewProps) {
             )}
           </Panel>
           <Panel className="min-w-0 flex-[2_1_340px]">
-            <Head title="Where people came from" />
-            {d.sources.length ? <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} /> : <p className="px-4 py-4 text-[13px] text-muted">No one new in {WORDS[period]}.</p>}
+            <Head title="Contact sources" />
+            {d.sources.length ? <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} /> : <p className="px-4 py-4 text-[13px] text-muted">No new contacts in {WORDS[period]}.</p>}
           </Panel>
         </div>
         {d.workflows.length || d.forms.some((f) => f.fills) ? (
@@ -206,7 +206,7 @@ export function AnalyticsPage(props: ViewProps) {
             {d.forms.some((f) => f.fills) ? (
               <Panel className="min-w-0 flex-[1_1_400px] overflow-hidden">
                 <Head title="Forms" />
-                <Table heads={["Form", "Fills"]}>
+                <Table heads={["Form", "Submissions"]}>
                   {d.forms
                     .filter((f) => f.fills)
                     .map((f) => (
@@ -238,13 +238,13 @@ const toneOf = (d: number, goodWhenUp = true): Tone => {
 /** The change in points between two rates, or "Same as before". */
 function pts(now: number, before: number, goodWhenUp = true): { note: string; tone: Tone } {
   const d = Math.round((now - before) * TENTHS) / TENTHS;
-  return { note: d ? signed(d, " pts") : "Same as before", tone: toneOf(d, goodWhenUp) };
+  return { note: d ? signed(d, " pts") : "No change", tone: toneOf(d, goodWhenUp) };
 }
 
 /** Emails sent against the period before, in percent: nothing when there was none before. */
 function sentNote(change: number | null, label: string) {
   if (change === null) return "";
-  return change ? `${signed(change, "%")} on last ${label}` : "Same as before";
+  return change ? `${signed(change, "%")} on last ${label}` : "No change";
 }
 
 /** A campaign opens on its results; a workflow's email on its group's canvas. */
@@ -266,7 +266,7 @@ function cellsOf({ a, unsub }: Report, label: string): Cell[] {
   const unsubNow = unsub ? rate(unsub.now, a.now.sent) : 0;
   const unsubNote = unsub && both ? pts(unsubNow, rate(unsub.before, a.before.sent), false) : none;
   return [
-    { label: "People on your lists", value: num(a.people), note: grew ? `${signed(grew)} since ${a.since ? shortDay(a.since) : "the start"}` : "Same as before", tone: toneOf(grew) },
+    { label: "Contacts", value: num(a.people), note: grew ? `${signed(grew)} since ${a.since ? shortDay(a.since) : "the start"}` : "No change", tone: toneOf(grew) },
     { label: "Emails sent", value: num(a.now.sent), note: sentNote(sentChange, label), tone: toneOf(sentChange ?? 0) },
     { label: "Open rate", value: a.now.sent ? pctWords(open) : "–", ...openNote },
     { label: "Click rate", value: a.now.sent ? pctWords(click) : "–", ...clickNote },
@@ -354,20 +354,20 @@ function exportCsv({ a, unsub }: Report, label: string) {
   const line = (...vs: (string | number)[]) => vs.map(cell).join(",");
   const rows = [
     line("Period", label),
-    line("Number", "This period", "Period before"),
-    line("People on your lists", a.people, a.people_before),
+    line("Number", "This period", "Previous period"),
+    line("Contacts", a.people, a.people_before),
     line("Emails sent", a.now.sent, a.before.sent),
     line("Opened", a.now.opened, a.before.opened),
     line("Clicked", a.now.clicked, a.before.clicked),
     ...(unsub ? [line("Unsubscribed", unsub.now, unsub.before)] : []),
     "",
-    line("Day", "People on your lists"),
+    line("Day", "Contacts"),
     ...a.growth.series.map((p) => line(p.d.slice(0, "yyyy-mm-dd".length), p.n)),
     "",
     line("Email", "Sent", "Opened", "Clicked"),
     ...a.emails.map((e) => line(e.name || e.subject, e.sent, e.opened, e.clicked)),
     "",
-    line("Came from", "People"),
+    line("Source", "Contacts"),
     ...a.sources.map((s) => line(sourceName(s.source), s.n)),
   ];
   const url = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));

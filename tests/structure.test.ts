@@ -40,7 +40,7 @@ test("company types: worked out before the rules, tested by name, checked and re
   assert.deepEqual(skipped.skipped[0]?.failed?.actual, [], "the run shows the lead had no company type");
   // A rule naming a type that's gone, and a type with no conditions, stop Make live.
   const broken: RouterBody = { ...b, segments: [{ id: "s_x", name: "Empty", match: "all", conds: [] }] };
-  assert.deepEqual(problems(broken, { members: new Set([A, B]) }).map((p) => p.text), ["Empty has no conditions", `"Big" uses a company type that's gone`]);
+  assert.deepEqual(problems(broken, { members: new Set([A, B]) }).map((p) => p.text), ["Empty has no conditions", `"Big" uses a company type that no longer exists`]);
   // Names are unique; a type can't test company types.
   const clean = cleanBody({ ...b, segments: [...b.segments, { id: "s_dup", name: "enterprise", match: "all", conds: [{ field: "company.type", op: "filled" }] }] });
   assert.deepEqual(clean.segments?.map((s) => s.name), ["Enterprise", "Finance"]);
@@ -64,8 +64,8 @@ test("Read it back: the whole setup as a paragraph", () => {
   b.fallback = { kind: "user", id: B };
   b.sla = { on: true, minutes: 60, nudge: 30, next: "route", manager: null };
   const text = readBack(b, { names: { [B]: "Ben" } });
-  assert.match(text, /^Leads with throwaway emails, made-up names or too many forms from one person wait for you to review\./);
-  assert.match(text, /A lead from a company you already work with goes to the owner of its open deal, or else the company's owner\./);
-  assert.match(text, /When country is United States, it goes to the US team, who take turns\./);
-  assert.match(text, /Fallback: assign to Ben\. Team members must reach out within 1 hour, or it goes to someone else\.$/);
+  assert.match(text, /^Leads with disposable emails, invalid names or too many submissions from one contact are held for review\./);
+  assert.match(text, /A lead from an existing company is assigned to the owner of its open deal, or the company owner\./);
+  assert.match(text, /When country is United States, it is assigned to the US team, round robin\./);
+  assert.match(text, /Fallback: assign to Ben\. Team members must respond within 1 hour, or it is reassigned\.$/);
 });

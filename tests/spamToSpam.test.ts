@@ -18,7 +18,7 @@ test("only rows the routing spam check caught, with a lead, need routing when le
   assert.equal(routedSpam({ spam_reason: "routing", contact_id: null }), false, "a contact that's gone has nothing to route");
 });
 
-test("the trigger acts on form spam only, after the child trigger, and skips test fills", () => {
+test("the trigger acts on form spam only, after the child trigger, and skips test submissions", () => {
   assert.match(SQL, /if new\.reason <> 'spam' or new\.submission_id is null then return new; end if;/);
   assert.match(SQL, /and not test\) then return new; end if;/);
   // Triggers on one table fire by name: the child trigger (which folds a child attempt into its parent) runs first.
@@ -57,5 +57,5 @@ test("flaky: a reopen that fails writes nothing else; a resolved item or a missi
   assert.deepEqual(await routeSpamLead(done.rpc, done.db, { ws: "w", user: "u", submission: "s" }), { owner: null });
   assert.equal(done.calls.length, 0);
   const gone = fakes(null, () => false);
-  await assert.rejects(routeSpamLead(gone.rpc, gone.db, { ws: "w", user: "u", submission: "s" }), /gone/);
+  await assert.rejects(routeSpamLead(gone.rpc, gone.db, { ws: "w", user: "u", submission: "s" }), /no longer exists/);
 });

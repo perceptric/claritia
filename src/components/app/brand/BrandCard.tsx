@@ -21,7 +21,7 @@ const VOICE_ROWS = 2;
 const BUTTON_WEIGHT = 500;
 type Part = "voice" | "design" | "image";
 const PARTS: Record<Part, { label: string; max: number; rows: number }> = {
-  voice: { label: "Voice line", max: VOICE_MAX, rows: VOICE_ROWS },
+  voice: { label: "Voice summary", max: VOICE_MAX, rows: VOICE_ROWS },
   design: { label: "Design guide", max: DESIGN_MAX, rows: GUIDE_ROWS },
   image: { label: "Image style guide", max: IMAGE_MAX, rows: GUIDE_ROWS },
 };
@@ -89,7 +89,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
       onChanged();
     });
   const startOver = async () => {
-    if (!(await askConfirm("Start over", { body: "Your edits to the guides and voice line are replaced by a fresh read.", ok: "Start over", danger: true }))) return;
+    if (!(await askConfirm("Start over", { body: "Your edits to the guides and voice summary will be replaced.", ok: "Start over", danger: true }))) return;
     await run(() => onReadAgain(true));
   };
 
@@ -143,7 +143,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
                   Edit
                 </Button>
               </span>
-              <p className="text-[13px] text-ink">{card.voice || "Not written yet."}</p>
+              <p className="text-[13px] text-ink">{card.voice || "Not created yet."}</p>
             </section>
           </div>
           <Samples card={card} name={kit.name} />
@@ -177,7 +177,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {card.colors.length && !kit.card_ok_at ? (
           <Button size="sm" icon={<Check size={ICON} />} busy={busy} disabled={reading} onClick={() => void ok()}>
-            Looks right
+            Confirm
           </Button>
         ) : null}
         {card.hasGuides ? (
@@ -193,7 +193,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
         {kit.source_url ? (
           <>
             <Button variant="ghost" size="sm" icon={<Refresh size={ICON} />} disabled={busy || reading} onClick={() => void run(() => onReadAgain(false))}>
-              Read again
+              Reimport
             </Button>
             <Button variant="plain" size="sm" icon={<Undo size={ICON} />} disabled={busy || reading} onClick={() => void startOver()}>
               Start over
@@ -236,7 +236,7 @@ function Samples({ card, name }: { card: Card; name: string }) {
       <span className="label-mono">Samples</span>
       <div className="flex flex-col gap-3 rounded-[10px] p-5 shadow-rest" style={{ background: surface, color: ink, fontFamily: card.fonts.bodyStack }}>
         <span className="text-[22px] font-semibold" style={{ fontFamily: card.fonts.headingStack }}>
-          Get in touch
+          Contact us
         </span>
         <span className="h-10 px-3 text-[13px] leading-10" style={{ border: `1px solid ${hairline}`, borderRadius: card.field?.radius ?? "6px", color: muted }}>
           Work email

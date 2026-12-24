@@ -39,7 +39,7 @@ const checkedWords = (iso: string) => {
 /** The check's note, with the certificate service's own words (not for people) swapped for a plain line. */
 const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The certificate isn't ready yet. Check again in a few minutes." : e);
 
-const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not pointing", "red"] };
+const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not configured", "red"] };
 
 export function LinkDomainSettings({ session, ws, role, onBilling }: Pick<ViewProps, "session" | "ws"> & { role: Role; onBilling?: () => void }) {
   const q = useQuery(`link_domain:${ws.id}`, () => getLinkDomain(session, ws.id), { staleMs: 0 });
@@ -103,7 +103,7 @@ export function LinkDomainSettings({ session, ws, role, onBilling }: Pick<ViewPr
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "Links on it stop working. Links on Claritia's address keep working.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "Links on this domain will stop working. Links on Claritia's domain aren't affected.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove
@@ -146,11 +146,11 @@ export function LinkDomainSettings({ session, ws, role, onBilling }: Pick<ViewPr
           <PlanPeek feature="link_domain" owner={owner} onUpgrade={onBilling} />
         ) : owner ? (
           <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">Your forms and pages on your own address.</span>
+            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">Host your forms and pages on your own domain.</span>
             <Button onClick={() => setAdding(true)}>Add domain</Button>
           </div>
         ) : (
-          <p className="px-5 py-4 text-[13px] text-muted">An owner adds the domain.</p>
+          <p className="px-5 py-4 text-[13px] text-muted">A workspace owner must add the domain.</p>
         )}
       </Panel>
     </div>

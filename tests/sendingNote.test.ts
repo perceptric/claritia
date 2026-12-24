@@ -20,6 +20,6 @@ test("the month's limit: 80% warns, 100% says new ones are refused; names are es
   const near = sendingEmail("tx_limit", { ...info, sends: 8000, cap: 10_000 }, { base: "https://app.test", share: 80 });
   assert.equal(near.subject, "80% of your transactional emails are used");
   assert.match(near.html, /Harbor &amp; Pine has sent 8,000 of the 10,000/);
-  assert.match(sendingEmail("tx_limit", { ...info, sends: 10_000 }, { base: "https://app.test", share: 100 }).text, /refused until the 1st/);
+  assert.match(sendingEmail("tx_limit", { ...info, sends: 10_000 }, { base: "https://app.test", share: 100 }).text, /rejected until the 1st/);
   assert.match(sendingEmail("tx_paused", { ...info, reason: "Hard bounces reached 9 of 200 sent in 7 days" }, { base: "https://app.test" }).text, /^Hard bounces reached 9 of 200/);
 });

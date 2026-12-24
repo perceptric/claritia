@@ -73,7 +73,7 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
   return (
     <Wizard title={`Add a form to ${label}`} onClose={onClose} size="lg" stage={<BrowserPicture url="yoursite.com" blank title={forms.data?.find((f) => f.id === form)?.name} shows="embed" />}>
       <div className="flex min-w-0 flex-col gap-4">
-        {forms.data && !forms.data.length ? <p className="text-[13px] text-muted">Make a form first.</p> : null}
+        {forms.data && !forms.data.length ? <p className="text-[13px] text-muted">Create a form first.</p> : null}
         {forms.data?.length ? (
           <>
             <Field label="Form">
@@ -87,11 +87,11 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
                     <a href={PLUGIN} download className="text-ink underline underline-offset-2">
                       Download the plugin
                     </a>
-                    , then in WordPress go to Plugins, Add New, Upload Plugin.
+                    , then in WordPress open Plugins, Add New, Upload Plugin.
                   </li>
                   <li>Activate it.</li>
                   <li className="wrap-break-word">
-                    Add <code className="font-mono text-[12px]">[claritia form=&quot;{form}&quot;]</code> where the form goes.
+                    Add <code className="font-mono text-[12px]">[claritia form=&quot;{form}&quot;]</code> where the form should appear.
                   </li>
                 </ol>
               </div>

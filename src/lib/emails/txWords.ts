@@ -77,16 +77,16 @@ export function sendState(m: Pick<TxLog, "status" | "skip_reason" | "error" | "s
     rejected: { label: "Rejected", tone: "red" },
     failed: { label: "Failed", tone: "red" },
     canceled: { label: "Canceled", tone: "gray" },
-    unknown: { label: "May have gone out", tone: "amber" },
+    unknown: { label: "Possibly sent", tone: "amber" },
   };
   return all[m.status] ?? { label: m.status, tone: "gray" };
 }
 
 /** Why it didn't go, one line; empty when it did. */
 export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced">): string {
-  if (m.status === "skipped" && m.skip_reason === "suppressed") return "This address is blocked. An earlier email bounced, or the person said stop.";
+  if (m.status === "skipped" && m.skip_reason === "suppressed") return "This address is blocked because of an earlier bounce or an opt-out.";
   if (m.status === "skipped") return SKIP_WORDS[m.skip_reason ?? ""] ?? "";
-  return m.status === "bounced" ? (m.bounced === "hard" ? "This mailbox doesn't exist." : "The mailbox didn't take it.") : "";
+  return m.status === "bounced" ? (m.bounced === "hard" ? "This mailbox doesn't exist." : "The mailbox rejected the email.") : "";
 }
 
 /** Whether its data is still here, to look at and to send again. */
@@ -102,7 +102,7 @@ export type Step = { key: string; label: string; at: string; note?: string; bad?
 /** Every change of one send with its time: from its own row, then each event that adds something. */
 export function timeline(m: TxSend, events: TxEvent[], now: number): Step[] {
   const own: Step[] = [
-    ahead(m, now) ? { key: "queued", label: "Goes out", at: m.send_after! } : { key: "queued", label: "Queued", at: m.created_at },
+    ahead(m, now) ? { key: "queued", label: "Scheduled for", at: m.send_after! } : { key: "queued", label: "Queued", at: m.created_at },
     ...(m.sent_at ? [{ key: "sent", label: "Sent", at: m.sent_at }] : []),
     ...(m.delivered_at && Date.parse(m.delivered_at) <= now ? [{ key: "delivered", label: "Delivered", at: m.delivered_at }] : []),
     ...(m.first_open_at && !m.bot_open ? [{ key: "opened", label: "Opened", at: m.first_open_at }] : []),
@@ -135,13 +135,13 @@ export function monthLine(u: Pick<TxUsage, "sends" | "cap" | "open" | "month">, 
   if (u.sends < u.cap) return planName;
   const [y, m] = u.month.split("-").map(Number);
   const next = new Date(Date.UTC(y!, m!, 1)).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
-  return `Full. New sends are refused until ${next}.`;
+  return `Limit reached. New sends are rejected until ${next}.`;
 }
 
 /** Under Today: when it opens again, or what it rises to. The day turns at midnight UTC. */
 export function dayLine(u: Pick<TxUsage, "today" | "day_cap" | "next_day_cap">): string {
   if (u.day_cap === null) return "";
-  if (u.today >= u.day_cap) return "Full. Opens again at midnight UTC.";
+  if (u.today >= u.day_cap) return "Limit reached. Resets at midnight UTC.";
   return u.next_day_cap === null ? "No daily limit next week" : u.next_day_cap > u.day_cap ? `Rises to ${num(u.next_day_cap)} next week` : "";
 }
 
@@ -150,11 +150,11 @@ export function readSample(text: string): { data: Record<string, unknown> } | { 
   if (!text.trim()) return { data: {} };
   try {
     const v: unknown = JSON.parse(text);
-    if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "Use an object, like { \"name\": \"Ana\" }." };
+    if (!v || typeof v !== "object" || Array.isArray(v)) return { error: 'Use an object, such as { "name": "Ana" }.' };
     if (Object.values(v).some((x) => x !== null && typeof x === "object")) return { error: "Use plain values: words, numbers, true or false." };
     return { data: v as Record<string, unknown> };
   } catch {
-    return { error: "This isn't valid JSON yet." };
+    return { error: "This isn't valid JSON." };
   }
 }
 

@@ -96,13 +96,13 @@ export function Domains(props: ViewProps & { open?: string; adding?: true }) {
           </table>
         </div>
       ) : (
-        <ToolIntro drawing="domains" title="Send from your own domain" lead="Add your domain, then copy its records into your DNS. Campaigns, workflows and transactional emails can all use it." action={addButton} />
+        <ToolIntro drawing="domains" title="Send from your own domain" lead="Add your domain and its DNS records to use it for campaigns, workflows and transactional emails." action={addButton} />
       )}
       {tester ? (
         <div className="p-4">
           <div className={`${CARD} max-w-xl`}>
             <Line label="Test sender" sub={tester}>
-              <span className="text-muted">Only reaches your team</span>
+              <span className="text-muted">Sends to team members only</span>
             </Line>
           </div>
         </div>
@@ -128,7 +128,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
   if (!d)
     return (
       <Page title="Domain" back={back}>
-        <ErrorNote message="This domain is gone." />
+        <ErrorNote message="This domain no longer exists." />
       </Page>
     );
   const act = async (fn: () => Promise<unknown>) => {
@@ -155,7 +155,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
     });
   const toSes = () =>
     act(async () => {
-      if (!(await askConfirm(`Move ${d.domain} to the new sending`, { body: "Add the records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
+      if (!(await askConfirm(`Migrate ${d.domain} to the new sending service`, { body: "Add the records provided. Emails continue to send as they do now until verification is complete.", ok: "Move" }))) return;
       must(await sb.rpc("sending_domain_move", { p_id: d.id }));
     });
   const copyAll = async (rs: NonNullable<DomainView["records"]>) => ((await copyText(recordsText(rs))) ? toast("Records copied") : setError("Couldn't copy. Copy each value below."));
@@ -176,7 +176,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
           <Button variant="ghost" busy={checking} onClick={check}>
             {checking ? "Checking" : "Check records"}
           </Button>
-          {owner ? <MoreMenu label={`More for ${d.domain}`} items={[canMove ? { label: "Move to new sending", run: () => void toSes() } : null, { label: "Remove", danger: true, run: () => void remove() }]} /> : null}
+          {owner ? <MoreMenu label={`More for ${d.domain}`} items={[canMove ? { label: "Migrate sending", run: () => void toSes() } : null, { label: "Remove", danger: true, run: () => void remove() }]} /> : null}
         </span>
       }
     >
@@ -184,7 +184,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
         <ErrorNote message={error} onClose={() => setError("")} />
         {d.until ? (
           <p role="status" className="m-0 rounded-xl bg-butter-wash px-4 py-3 text-[13px] text-ink">
-            <b className="font-medium">{missingLine(d)}</b> Emails keep sending until {until(d.until)}.
+            <b className="font-medium">{missingLine(d)}</b> Emails continue sending until {until(d.until)}.
           </p>
         ) : (
           <ErrorNote message={domainNote(d.error)} />
@@ -199,7 +199,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
         </div>
         {left.length && host && dns?.dnsUrl ? (
           <div className={CARD}>
-            <Line label={host} sub="Your DNS is managed here">
+            <Line label={host} sub="DNS provider">
               <Button onClick={() => window.open(dns.dnsUrl!, "_blank", "noopener")} icon={<ExternalLink size={14} />}>
                 Open {host}
               </Button>
@@ -208,7 +208,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
         ) : null}
         {moving ? (
           <Group
-            title="New sending"
+            title="New sending service"
             side={
               d.ses_records?.length ? (
                 <Button size="sm" variant="plain" onClick={() => void copyAll(d.ses_records!)}>

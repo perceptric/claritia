@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   const stripe = stripeClient();
-  if (!stripe) return Response.json({ error: "Billing isn't set up yet." }, { status: 503 });
+  if (!stripe) return Response.json({ error: "Billing isn't configured yet." }, { status: 503 });
 
   // The role and the billing row are read together; the row is only used once the caller is known to be the owner.
   const [role, { data: billing }, configuration] = await Promise.all([

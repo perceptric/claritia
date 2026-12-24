@@ -27,7 +27,7 @@ const LOGO = 20;
 const FORM_ID = "custom-domain";
 
 /** The certificate service's own words aren't for people: they read as this plain line. */
-const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The secure connection isn't ready yet. Check again in a few minutes." : e);
+const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The SSL certificate isn't ready yet. Check again in a few minutes." : e);
 
 type Domain = NonNullable<LinkDomainState["domain"]>;
 
@@ -93,7 +93,7 @@ function Steps({ d }: { d: Domain }) {
             <Check size={12} />
           </span>
           <span className={`min-w-0 flex-1 break-words ${s.done ? "text-ink" : "text-muted"}`}>{s.label}</span>
-          <span className="sr-only">{s.done ? "Done" : "Not yet"}</span>
+          <span className="sr-only">{s.done ? "Done" : "Pending"}</span>
         </li>
       ))}
     </ol>
@@ -103,7 +103,7 @@ function Steps({ d }: { d: Domain }) {
 /** Why the domain can't be added from here, or "". */
 const blockedWords = (paid: boolean, owner: boolean) => {
   if (!paid) return "Custom domains are on the Scale plan.";
-  if (!owner) return "Only an owner can connect a domain.";
+  if (!owner) return "Only a workspace owner can connect a domain.";
   return "";
 };
 
@@ -139,7 +139,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
     }
   };
   const remove = async (hostname: string) => {
-    const ok = await askConfirm(`Remove ${hostname}`, { body: "Pages and links on it stop working. Their Claritia links keep working.", ok: "Remove", danger: true });
+    const ok = await askConfirm(`Remove ${hostname}`, { body: "Pages and links on this domain will stop working. Their Claritia links aren't affected.", ok: "Remove", danger: true });
     if (ok) void act("remove");
   };
 

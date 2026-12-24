@@ -29,16 +29,16 @@ function Way({ icon, title, line, extra, onClick }: { icon: React.ReactNode; tit
 
 export function AudienceStart({ onImport, onForms, onApps, onAdd }: { onImport: (el: HTMLElement) => void; onForms: () => void; onApps: () => void; onAdd: () => void }) {
   return (
-    <section aria-label="Add your first people" className="anim-rise flex flex-1 flex-col items-center justify-center px-6 pt-10 pb-20 text-center">
+    <section aria-label="Add your first contacts" className="anim-rise flex flex-1 flex-col items-center justify-center px-6 pt-10 pb-20 text-center">
       <Drawing kind="audience" size={DRAWING} />
-      <h2 className="mt-3 text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Add your first people</h2>
+      <h2 className="mt-3 text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Add your first contacts</h2>
       <div className="mt-6 grid w-full max-w-[620px] grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <Way icon={<Upload size={ICON} />} title="Import a file" line="A CSV from another tool, up to a million rows" onClick={onImport} />
-        <Way icon={<FileText size={ICON} />} title="Connect a form" line="Everyone who fills it joins a list" onClick={onForms} />
+        <Way icon={<Upload size={ICON} />} title="Import a file" line="Upload a CSV file with up to one million rows" onClick={onImport} />
+        <Way icon={<FileText size={ICON} />} title="Connect a form" line="Submissions are added to a list" onClick={onForms} />
         <Way
           icon={<Store size={ICON} />}
           title="Connect an app"
-          line="Customers from your store or billing"
+          line="Sync customers from your store or billing system"
           onClick={onApps}
           extra={
             <span className="mt-2 flex flex-wrap gap-1.5">
@@ -47,7 +47,7 @@ export function AudienceStart({ onImport, onForms, onApps, onAdd }: { onImport: 
             </span>
           }
         />
-        <Way icon={<UserPlus size={ICON} />} title="Add by hand" line="One person at a time" onClick={onAdd} />
+        <Way icon={<UserPlus size={ICON} />} title="Add manually" line="Add one contact at a time" onClick={onAdd} />
       </div>
     </section>
   );

@@ -65,7 +65,7 @@ const checked = (raw: Record<string, unknown>) => {
 export async function addHook(sb: SupabaseClient, ws: string, raw: Record<string, unknown>) {
   const r = checked(raw);
   if (!r.url) throw new HookError(400, "missing_url", "Send the endpoint's url.");
-  if (!r.events) throw new HookError(400, "missing_events", "Send the events it gets.");
+  if (!r.events) throw new HookError(400, "missing_events", "Send a list of events.");
   const secret = newSecret();
   const s = sealEndpoint(r.url, secret);
   const id = await rpc<string>(sb, "webhook_save", { p_ws: ws, p_id: null, p_host: s.host, p_sealed: s.sealed, p_hint: s.hint, p_events: r.events, p_description: r.description ?? "", p_active: r.active ?? true, p_by: null });

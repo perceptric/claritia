@@ -55,7 +55,7 @@ export const PLATFORMS: Record<
     where: "app/layout.tsx, inside <head>",
   },
   html: {
-    label: "Your own code",
+    label: "Custom code",
     logo: "",
     where: "Every page, inside <head>",
   },
@@ -121,16 +121,16 @@ export const ROUTES: Record<
     ],
   },
   wordpress: {
-    short: "Adds it with a small plugin",
-    promise: "Tia installs a small Claritia plugin that adds the tag.",
+    short: "Adds it with a plugin",
+    promise: "Tia installs a Claritia plugin that adds the tag.",
     label: "WordPress",
     logo: "wordpress",
     via: "Apps",
-    plan: ["Install the Claritia plugin", "Turn it on with your site key"],
+    plan: ["Install the Claritia plugin", "Activate it with your site key"],
     steps: [
       "Connected to WordPress",
       "Installed the Claritia plugin",
-      "Turned it on",
+      "Activated the plugin",
     ],
   },
   gtm: {
@@ -489,7 +489,7 @@ const DID: Record<string, string> = {
   Open: "Opened",
   Publish: "Published",
   Install: "Installed",
-  Turn: "Turned",
+  Activate: "Activated",
   Leave: "Left",
   Find: "Found",
 };

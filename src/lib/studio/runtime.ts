@@ -53,19 +53,19 @@ export function oneNone(e: { target: EventTarget | null }, w: ParentNode) {
 export function limitMsg(el: HTMLInputElement, group: HTMLInputElement[]): string {
   if (el.type === "checkbox") {
     const most = Number(el.closest("[data-cl-limit]")?.getAttribute("data-cl-limit"));
-    return most > 0 && group.filter((x) => x.checked).length > most ? `Pick up to ${most}.` : "";
+    return most > 0 && group.filter((x) => x.checked).length > most ? `Select up to ${most}.` : "";
   }
   const t = el.value.trim();
   if (!t || el.type === "radio") return "";
   const lo = Number(el.getAttribute("minlength")),
     hi = Number(el.getAttribute("maxlength"));
   if (lo > 0 && t.length < lo) return `Write at least ${lo} characters.`;
-  if (hi > 0 && t.length > hi) return `Keep it under ${hi} characters.`;
+  if (hi > 0 && t.length > hi) return `Use fewer than ${hi} characters.`;
   // Formatted text (a ZIP code, an ID): the page's own pattern, with its own words for a miss.
   const pat = el.getAttribute("pattern");
   if (pat) {
     try {
-      if (!new RegExp(`^(?:${pat})$`).test(t)) return el.getAttribute("title") || "Check the format.";
+      if (!new RegExp(`^(?:${pat})$`).test(t)) return el.getAttribute("title") || "Enter a value in the correct format.";
     } catch {}
   }
   if (el.type === "number") {
@@ -351,7 +351,7 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page
     }
     const show = () => {
       const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      left!.textContent = `Time left ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      left!.textContent = `Time remaining ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       if (s > 0) return;
       clearInterval(tick);
       if (at < steps.length - 1 && !ends) move(1);
@@ -399,7 +399,7 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page
       const group = visible(scope).filter((x) => x.name === el.name);
       const filled = el.type === "radio" || el.type === "checkbox" ? group.some((x) => x.checked) : !!el.value.trim();
       let msg = "";
-      if (group.some((x) => x.required) && !filled) msg = "Fill this in.";
+      if (group.some((x) => x.required) && !filled) msg = "This field is required.";
       else if (el.type === "email" && el.value && !EMAIL.test(el.value.trim())) msg = "Enter a valid email.";
       // A work email field refuses common free mail on its own page, before Next (the server checks the full list).
       else if (el.type === "email" && el.value && el.getAttribute("data-cl-check") === "work_email" && isFreeTop(el.value)) msg = "Use your work email.";

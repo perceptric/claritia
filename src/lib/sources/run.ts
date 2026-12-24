@@ -65,7 +65,7 @@ async function needRoom(d: Deps) {
   if (!r) return;
   await call(d.rpc, "source_api_save", { p_id: d.ctx.source.id, p_used: r.used, p_max: r.max });
   const cap = d.ctx.source.settings.daily_cap ?? CAP_DEFAULT;
-  if (r.used >= (r.max * cap) / PERCENT) throw new RateLimited("Salesforce is near its daily API limit. The sync waits and tries again.", WAIT_FOR_ROOM_S);
+  if (r.used >= (r.max * cap) / PERCENT) throw new RateLimited("Salesforce is near its daily API limit. The sync will retry automatically.", WAIT_FOR_ROOM_S);
 }
 
 /** A scheduled pull, then a push for two-way sources. Returns whether there's more to read. */

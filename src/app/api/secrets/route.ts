@@ -11,9 +11,9 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   const { environmentId, name, value } = body as { environmentId?: unknown; name?: unknown; value?: unknown };
   if (typeof environmentId !== "string" || !environmentId) return Response.json({ error: "Missing environment." }, { status: 400 });
-  if (typeof name !== "string" || !SECRET_NAME.test(name)) return Response.json({ error: "Use capital letters, numbers and _ for the name, like LOGIN_PASSWORD." }, { status: 400 });
+  if (typeof name !== "string" || !SECRET_NAME.test(name)) return Response.json({ error: "Use capital letters, numbers and _ for the name, such as LOGIN_PASSWORD." }, { status: 400 });
   if (typeof value !== "string" || !value) return Response.json({ error: "Enter a value." }, { status: 400 });
-  if (value.length > MAX_VALUE) return Response.json({ error: "That value is too long." }, { status: 400 });
+  if (value.length > MAX_VALUE) return Response.json({ error: "This value is too long." }, { status: 400 });
 
   let sealed: string;
   try {

@@ -149,7 +149,7 @@ export function cleanPatch(p: PostPatch): Record<string, unknown> {
       p.authors.length > 10 ||
       !p.authors.every((a) => typeof a === "string" && isUuid(a))
     )
-      throw new UserError("Pick up to 10 authors from the team.");
+      throw new UserError("Select up to 10 authors from the team.");
     out.authors = [...new Set(p.authors)];
   }
   if (p.publish_date !== undefined) {
@@ -157,7 +157,7 @@ export function cleanPatch(p: PostPatch): Record<string, unknown> {
       p.publish_date !== null &&
       (typeof p.publish_date !== "string" || !DAY.test(p.publish_date))
     )
-      throw new UserError("Pick a date.");
+      throw new UserError("Select a date.");
     out.publish_date = p.publish_date;
   }
   if (p.body !== undefined) {
@@ -170,7 +170,7 @@ export function cleanPatch(p: PostPatch): Record<string, unknown> {
     )
       throw new UserError("The post's body can't be read.");
     if (JSON.stringify(b).length > BODY_MAX)
-      throw new UserError("That post is too long to save.");
+      throw new UserError("This post is too long to save.");
     out.body = b;
     out.words = docWords(b as never);
   }
@@ -223,7 +223,7 @@ export async function savePost(
   if (!data)
     throw Object.assign(
       new UserError(
-        "Someone else changed this post. It's loaded again with their changes.",
+        "Another user updated this post. Showing the latest version.",
       ),
       { status: CONFLICT },
     );
@@ -328,7 +328,7 @@ export async function connect(
   f: typeof fetch = fetch,
 ): Promise<ConnRow> {
   const kind = b.kind as CmsKind;
-  if (!CMS_KINDS.includes(kind)) throw new UserError("Pick a CMS.");
+  if (!CMS_KINDS.includes(kind)) throw new UserError("Select a CMS.");
   const site = cleanSite(s(b.site));
   const secret = s(b.secret);
   if (!secret) throw new UserError("Enter the key.");
@@ -339,11 +339,11 @@ export async function connect(
   )
     throw new UserError(
       kind === "shopify"
-        ? "Enter the store's address, like acme.myshopify.com."
-        : "Enter the site's address, like acme.com.",
+        ? "Enter the store's address, such as acme.myshopify.com."
+        : "Enter the site's address, such as acme.com.",
     );
   if (site && (await hostIsPrivate(site.split("/")[0]!)))
-    throw new UserError("That address isn't on the public internet.");
+    throw new UserError("This URL isn't publicly accessible.");
   const username = kind === "wordpress" ? s(b.username) : null;
   if (kind === "wordpress" && !username)
     throw new UserError("Enter the WordPress username.");
@@ -380,7 +380,7 @@ export async function disconnect(
   ws: string,
   kind: unknown,
 ): Promise<void> {
-  if (!CMS_KINDS.includes(kind as CmsKind)) throw new UserError("Pick a CMS.");
+  if (!CMS_KINDS.includes(kind as CmsKind)) throw new UserError("Select a CMS.");
   const { error } = await db
     .from("site_connections")
     .delete()
@@ -401,10 +401,10 @@ export async function publishPost(
   f: typeof fetch = fetch,
 ): Promise<PostRow> {
   if (!CMS_KINDS.includes(kind as CmsKind))
-    throw new UserError("Pick where to publish.");
+    throw new UserError("Select where to publish.");
   const post = await getPost(db, ws, id);
-  if (!post.title.trim()) throw new UserError("Give the post a title first.");
-  if (!post.slug) throw new UserError("Give the post a slug first.");
+  if (!post.title.trim()) throw new UserError("Add a title first.");
+  if (!post.slug) throw new UserError("Add a slug first.");
   if (!post.words) throw new UserError("Write the post first.");
   const conn = await sealedConn(db, ws, kind as CmsKind);
   if (!conn) throw new UserError("Connect that CMS first.");

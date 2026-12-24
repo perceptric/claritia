@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const key = process.env.SECRETS_KEY?.trim() ?? "";
-  if (!githubConfig() || !key) return Response.json({ error: "GitHub isn't set up on the server." }, { status: 500 });
+  if (!githubConfig() || !key) return Response.json({ error: "GitHub isn't configured on the server." }, { status: 500 });
   const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   if (!(await roleIn(auth, body.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });

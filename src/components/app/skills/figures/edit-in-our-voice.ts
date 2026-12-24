@@ -1,4 +1,4 @@
-// Edit in our voice: a sheet of six lines and a round dial beside it, a short knob on a base with four ticks, one per
+// Edit in brand voice: a sheet of six lines and a round dial beside it, a short knob on a base with four ticks, one per
 // tone. The pointer's angle round the dial turns the knob on a spring, and the lines on the sheet reflow as it goes:
 // even and full when plain, swinging when warm, short and long by turns when bold, cut back when brief. At rest the
 // knob sits just past plain and its notch is the bright mark. The slider is how far the lines reflow between tones.

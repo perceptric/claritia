@@ -47,8 +47,8 @@ const modeOf = (link: Link): LinkMode => {
 };
 const LINK_OPTIONS: { value: LinkMode; label: string }[] = [
   { value: "form", label: "The form on this page" },
-  { value: "web", label: "A web address" },
-  { value: "none", label: "Nowhere yet" },
+  { value: "web", label: "URL" },
+  { value: "none", label: "Not set" },
 ];
 
 /** Where a button goes: the page's form or a web address typed in. */
@@ -65,15 +65,15 @@ function LinkField({ link, onChange }: { link: Link; onChange: (v: Link) => void
   };
   const commit = () => {
     const url = cleanLink(text);
-    setError(text.trim() && !url ? "Enter a web address, like example.com." : "");
+    setError(text.trim() && !url ? "Enter a URL, such as example.com." : "");
     onChange(url);
   };
   return (
-    <Field label="Goes to">
+    <Field label="Destination">
       <div className="flex min-w-0 flex-col gap-2">
-        <Select value={mode} options={LINK_OPTIONS} onChange={pick} ariaLabel="Where the button goes" />
+        <Select value={mode} options={LINK_OPTIONS} onChange={pick} ariaLabel="Button destination" />
         {mode === "web" ? (
-          <Input value={text} placeholder="https://example.com" maxLength={2000} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="Web address" />
+          <Input value={text} placeholder="https://example.com" maxLength={2000} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="URL" />
         ) : null}
         {error ? <p className="text-[13px] text-rose">{error}</p> : null}
       </div>
@@ -96,7 +96,7 @@ function Picker({ label, value, items, empty, make, onChange, offHint }: { label
     );
   return (
     <Field label={label}>
-      <Select value={value} options={items.map((i) => ({ value: i.id, label: i.name, hint: i.live ? undefined : offHint }))} onChange={onChange} ariaLabel={label} placeholder={`Pick a ${label.toLowerCase()}`} />
+      <Select value={value} options={items.map((i) => ({ value: i.id, label: i.name, hint: i.live ? undefined : offHint }))} onChange={onChange} ariaLabel={label} placeholder={`Select a ${label.toLowerCase()}`} />
     </Field>
   );
 }
@@ -115,7 +115,7 @@ function PictureFields({ b, patch, session, ws }: { b: BlockOf<"picture">; patch
       body.append("file", f, f.name);
       const res = await fetch("/api/assets", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` }, body });
       const out = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !out.url) throw new UserError(out.error ?? "The picture didn't upload. Try again.");
+      if (!res.ok || !out.url) throw new UserError(out.error ?? "The image couldn't be uploaded. Try again.");
       setUrl(out.url);
       patch({ url: out.url }, "url");
     } catch (e) {
@@ -127,22 +127,22 @@ function PictureFields({ b, patch, session, ws }: { b: BlockOf<"picture">; patch
   };
   const commit = () => {
     const clean = cleanUrl(url);
-    setError(url.trim() && !clean ? "Enter a web address, like https://example.com/photo.jpg." : "");
+    setError(url.trim() && !clean ? "Enter a URL, such as https://example.com/photo.jpg." : "");
     patch({ url: clean }, "url");
   };
   return (
     <>
-      <Field label="Picture">
+      <Field label="Image">
         <div className="flex min-w-0 flex-col gap-2">
           <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
           <Button variant="ghost" size="sm" busy={busy} onClick={() => file.current?.click()} className="self-start">
             <Upload size={14} /> Upload
           </Button>
-          <Input value={url} placeholder="Or paste its web address" maxLength={2000} onChange={(e) => setUrl(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="Picture's web address" />
+          <Input value={url} placeholder="Or paste an image URL" maxLength={2000} onChange={(e) => setUrl(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="Image URL" />
           {error ? <p className="text-[13px] text-rose">{error}</p> : null}
         </div>
       </Field>
-      <Text label="What it shows" value={b.alt} max={LINE_MAX} onChange={(v) => patch({ alt: v }, "alt")} placeholder="For people who can't see it" />
+      <Text label="Alt text" value={b.alt} max={LINE_MAX} onChange={(v) => patch({ alt: v }, "alt")} placeholder="Describes the image for screen readers" />
       <Text label="Caption" value={b.caption} max={LINE_MAX} onChange={(v) => patch({ caption: v }, "caption")} />
     </>
   );
@@ -156,7 +156,7 @@ function PointsFields({ b, patch }: { b: BlockOf<"points">; patch: Patch }) {
       {b.points.map((p, i) => (
         <div key={i} className="flex min-w-0 flex-col gap-3 rounded-lg bg-paper p-3">
           <Text label={`Point ${i + 1}`} value={p.title} max={SHORT_MAX} onChange={(v) => setPoint(i, { title: v }, "title")} />
-          <Text label="Line" value={p.body} max={LINE_MAX} rows={2} onChange={(v) => setPoint(i, { body: v }, "body")} />
+          <Text label="Description" value={p.body} max={LINE_MAX} rows={2} onChange={(v) => setPoint(i, { body: v }, "body")} />
         </div>
       ))}
     </>
@@ -165,7 +165,7 @@ function PointsFields({ b, patch }: { b: BlockOf<"points">; patch: Patch }) {
 
 function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Common) {
   const heading = (stand?: string) => <Text label="Heading" value={"heading" in b ? b.heading : ""} max={SHORT_MAX} placeholder={stand} onChange={(v) => patch({ heading: v }, "heading")} />;
-  const line = <Text label="Line" value={"line" in b ? b.line : ""} max={LINE_MAX} rows={2} onChange={(v) => patch({ line: v }, "line")} />;
+  const line = <Text label="Description" value={"line" in b ? b.line : ""} max={LINE_MAX} rows={2} onChange={(v) => patch({ line: v }, "line")} />;
   if (b.type === "hero")
     return (
       <>
@@ -179,7 +179,7 @@ function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Comm
     return (
       <>
         {heading("Optional")}
-        <Text label="Words" value={b.body} max={BODY_MAX} rows={8} onChange={(v) => patch({ body: v }, "body")} />
+        <Text label="Text" value={b.body} max={BODY_MAX} rows={8} onChange={(v) => patch({ body: v }, "body")} />
       </>
     );
   if (b.type === "picture") return <PictureFields b={b} patch={patch} {...c} />;
@@ -203,11 +203,11 @@ function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Comm
   if (b.type === "button")
     return (
       <>
-        <Text label="Words" value={b.label} max={SHORT_MAX} onChange={(v) => patch({ label: v }, "label")} />
+        <Text label="Text" value={b.label} max={SHORT_MAX} onChange={(v) => patch({ label: v }, "label")} />
         <LinkField link={b.link} onChange={(v) => patch({ link: v }, "link")} />
       </>
     );
-  return <Text label="Words" value={b.text} max={LINE_MAX} placeholder={`© ${new Date().getFullYear()} ${c.ws.name}`} onChange={(v) => patch({ text: v }, "text")} />;
+  return <Text label="Text" value={b.text} max={LINE_MAX} placeholder={`© ${new Date().getFullYear()} ${c.ws.name}`} onChange={(v) => patch({ text: v }, "text")} />;
 }
 
 /** The picked block's settings. Keyed by the block's id where it's used, so each block starts fresh. */

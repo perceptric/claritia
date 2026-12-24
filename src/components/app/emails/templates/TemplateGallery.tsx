@@ -174,9 +174,9 @@ export function EmailTemplatePage({ t, brand, session, ws, onMade, onBack, onAll
   };
   const facts: [string, string][] = [
     ["Subject", t.subject],
-    ["When", t.when],
-    ["Sends", t.sends === "auto" ? "On its own, from a workflow" : "When you send it"],
-    ["For", `${caseLabel(t.useCase)}, ${t.industry === "general" ? "any business" : industryLabel(t.industry)}`],
+    ["Timing", t.when],
+    ["Sends", t.sends === "auto" ? "Automatic, from a workflow" : "Manual send"],
+    ["For", `${caseLabel(t.useCase)}, ${t.industry === "general" ? "All industries" : industryLabel(t.industry)}`],
   ];
 
   return (
@@ -195,7 +195,7 @@ export function EmailTemplatePage({ t, brand, session, ws, onMade, onBack, onAll
           </Button>
           {stuck ? (
             <Button variant="ghost" disabled={busy} onClick={() => void sample()}>
-              Use the sample words
+              Use sample content
             </Button>
           ) : null}
           {onAll ? (
@@ -215,7 +215,7 @@ export function EmailTemplatePage({ t, brand, session, ws, onMade, onBack, onAll
         ))}
       </dl>
       <Field label="Details to include">
-        <textarea value={about} disabled={busy} onChange={(e) => setAbout(e.target.value)} rows={4} maxLength={2000} placeholder="Dates, prices, names" className="w-full resize-none rounded-lg bg-card px-3.5 py-3 text-[14px] leading-relaxed shadow-input outline-none placeholder:text-faint focus:shadow-input-hover disabled:opacity-60" />
+        <textarea value={about} disabled={busy} onChange={(e) => setAbout(e.target.value)} rows={4} maxLength={2000} placeholder="Dates, prices and names" className="w-full resize-none rounded-lg bg-card px-3.5 py-3 text-[14px] leading-relaxed shadow-input outline-none placeholder:text-faint focus:shadow-input-hover disabled:opacity-60" />
       </Field>
       <ErrorNote message={error} className="mt-3" />
     </Wizard>

@@ -96,7 +96,7 @@ function PersonCell<R>({ col, row }: CellProps<R>) {
   const people = col.people ?? [];
   const picked = people.find((p) => p.id === v);
   if (!col.set) return <ValueView col={col} row={row} />;
-  const menu: SelectOption<string>[] = [...people.map((p) => ({ value: p.id, label: p.label, icon: <PersonFace person={p} size={FACE} /> })), { value: "", label: "Nobody" }];
+  const menu: SelectOption<string>[] = [...people.map((p) => ({ value: p.id, label: p.label, icon: <PersonFace person={p} size={FACE} /> })), { value: "", label: "Unassigned" }];
   return <Select ariaLabel={col.label} value={typeof v === "string" ? v : ""} options={menu} onChange={(next) => col.set!(row, next || null)} shown={picked ? <PersonChip person={picked} /> : " "} down className={PICKER} />;
 }
 

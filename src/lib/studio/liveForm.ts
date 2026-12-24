@@ -42,7 +42,7 @@ export function studioForm(raw: unknown, css: string, ctx: { custom?: { key: str
   const next = made as Record<string, unknown>;
   for (const k of KEEP) if (old.form[k] !== undefined) next[k] = old.form[k];
   const r = checkForm(next, ctx);
-  if ("errors" in r) return { error: r.errors[0] ?? "The page can't be made." };
+  if ("errors" in r) return { error: r.errors[0] ?? "The page can't be created." };
   return { form: r.form, lost: conv.lost };
 }
 

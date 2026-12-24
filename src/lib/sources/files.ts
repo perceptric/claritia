@@ -127,12 +127,12 @@ export const googleDrive: Connector = {
     return { id: d.id, name: d.name, url: driveUrl(d.id) };
   },
   async copy(ctx, target, fill) {
-    if (!target) throw refusal("Pick a Drive folder.");
+    if (!target) throw refusal("Select a Drive folder.");
     const parent = await ctx.api<{ trashed?: boolean }>(`${DRIVE}/${enc(target.id)}?fields=id,trashed`).catch((e) => {
       if ((e as { status?: number }).status === 404) return { trashed: true };
       throw e;
     });
-    if (parent.trashed) throw refusal(`The Drive folder ${target.name} is gone.`);
+    if (parent.trashed) throw refusal(`The Drive folder ${target.name} no longer exists.`);
     const sub = (await driveFind(ctx, target.id, fill.folder, true)) ?? (await ctx.api<{ id: string }>(`${DRIVE}?fields=id`, { method: "POST", body: JSON.stringify({ name: fill.folder, mimeType: FOLDER, parents: [target.id] }) })).id;
     for (const f of fill.files) if (!(await driveFind(ctx, sub, f.name, false))) await driveUpload(ctx, sub, f);
     return { id: sub, url: driveUrl(sub) };
@@ -201,9 +201,9 @@ export const oneDrive: Connector = {
     return { id: d.id, name: d.name, ...(d.webUrl ? { url: d.webUrl } : {}) };
   },
   async copy(ctx, target, fill) {
-    if (!target) throw refusal("Pick a OneDrive folder.");
+    if (!target) throw refusal("Select a OneDrive folder.");
     const parent = await raw(ctx)(`${OD}/items/${enc(target.id)}?$select=id`);
-    if (parent.status === 404) throw refusal(`The OneDrive folder ${target.name} is gone.`);
+    if (parent.status === 404) throw refusal(`The OneDrive folder ${target.name} no longer exists.`);
     await ok(parent, "OneDrive");
     let sub = await odFind(ctx, target.id, fill.folder);
     if (!sub) sub = await ctx.api<{ id: string; webUrl?: string }>(`${OD}/items/${enc(target.id)}/children`, { method: "POST", body: JSON.stringify({ name: fill.folder, folder: {}, "@microsoft.graph.conflictBehavior": "fail" }) });
@@ -289,7 +289,7 @@ export const dropbox: Connector = {
     return { id: p, name: p, url: `https://www.dropbox.com/home${encodeURI(p)}` };
   },
   async copy(ctx, target, fill) {
-    if (!target) throw refusal("Pick a Dropbox folder.");
+    if (!target) throw refusal("Select a Dropbox folder.");
     const sub = `${target.id.replace(/\/+$/, "")}/${fill.folder}`;
     const made = await dbx(ctx, "/files/create_folder_v2", { path: sub, autorename: false });
     if (made.status === 409 && !/path\/conflict/.test(made.data.error_summary ?? "")) throw refusal(`Dropbox: ${made.data.error_summary ?? "it refused the folder"}`);
@@ -316,7 +316,7 @@ async function boxFolder(ctx: Ctx, parent: string, name: string): Promise<string
     const id = j.context_info?.conflicts?.[0]?.id;
     if (id) return id;
   }
-  if (res.status === 404) throw refusal("The Box folder is gone.");
+  if (res.status === 404) throw refusal("The Box folder no longer exists.");
   return (await jsonOf<{ id: string }>(await ok(res, "Box"))).id;
 }
 
@@ -337,9 +337,9 @@ export const box: Connector = {
     return { id, name: name || "Claritia uploads", url: boxUrl(id) };
   },
   async copy(ctx, target, fill) {
-    if (!target) throw refusal("Pick a Box folder.");
+    if (!target) throw refusal("Select a Box folder.");
     const parent = await raw(ctx)(`${BOX}/folders/${enc(target.id)}?fields=id`);
-    if (parent.status === 404) throw refusal(`The Box folder ${target.name} is gone.`);
+    if (parent.status === 404) throw refusal(`The Box folder ${target.name} no longer exists.`);
     await ok(parent, "Box");
     const sub = await boxFolder(ctx, target.id, fill.folder);
     const have = new Set(((await ctx.api<{ entries?: { name: string }[] }>(`${BOX}/folders/${enc(sub)}/items?fields=name&limit=1000`)).entries ?? []).map((e) => e.name));
@@ -390,7 +390,7 @@ type S3Keys = { accessKey: string; secret: string; region: string; bucket: strin
 function s3Keys(ctx: Ctx): S3Keys {
   const k = { accessKey: ctx.secret("access_key_id").trim(), secret: ctx.secret("secret_access_key").trim(), region: ctx.secret("region").trim() || "us-east-1", bucket: ctx.secret("bucket").trim(), prefix: ctx.secret("prefix").trim().replace(/^\/+/, "") };
   if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(k.bucket)) throw refusal("Add the bucket's name in Settings › Integrations.");
-  if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(k.region)) throw refusal("Add the bucket's region, like us-east-1.");
+  if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(k.region)) throw refusal("Add the bucket's region, such as us-east-1.");
   if (k.prefix && !k.prefix.endsWith("/")) k.prefix += "/";
   return k;
 }
@@ -478,7 +478,7 @@ export async function readUpload(path: string, fetcher: typeof fetch = fetch, en
   const key = (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   if (!url || !key) throw new Error("File storage isn't set up on the worker (SUPABASE_URL and SUPABASE_SECRET_KEY).");
   const res = await fetcher(`${url}/storage/v1/object/form-uploads/${path.split("/").map(enc).join("/")}`, { headers: { authorization: `Bearer ${key}`, apikey: key }, signal: AbortSignal.timeout(60_000) });
-  if (res.status === 404 || res.status === 400) throw refusal("The file is gone from the form's uploads.");
+  if (res.status === 404 || res.status === 400) throw refusal("The file no longer exists in the form's uploads.");
   if (!res.ok) throw new Error(`File storage answered ${res.status}.`);
   return new Uint8Array(await res.arrayBuffer());
 }

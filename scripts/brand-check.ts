@@ -96,7 +96,7 @@ try {
   } catch (e) {
     blocked = e instanceof ScanBlocked ? e.message : `other: ${(e as Error).message}`;
   }
-  check(/turned the scan away/.test(blocked), "wall: a bot wall is reported, not guessed");
+  check(/blocked the import/.test(blocked), "wall: a bot wall is reported, not guessed");
 
   let priv = "";
   try {

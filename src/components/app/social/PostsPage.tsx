@@ -16,7 +16,7 @@ const DAY_MS = 86_400_000;
 const SPAN_DAYS = 60;
 const TAB_LABEL: Record<PostTab, string> = { all: "All", drafts: "Drafts", scheduled: "Scheduled", posted: "Posted", failed: "Failed" };
 const MADE_BY = [
-  { value: "", label: "Anyone" },
+  { value: "", label: "All authors" },
   { value: "tia", label: "Tia" },
   { value: "person", label: "People" },
 ];
@@ -40,7 +40,7 @@ export function PostsPage(props: ViewProps) {
     setBusy(p.id);
     try {
       await postJson(session, "/api/social/posts", { workspaceId: ws.id, action: "retry", id: p.id });
-      toast("Sending again");
+      toast("Retrying");
       invalidate(isPostsKey(ws.id));
     } catch (e) {
       setError(errorText(e));
@@ -69,9 +69,9 @@ export function PostsPage(props: ViewProps) {
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Tabs inline value={tab} onChange={setTab} tabs={(Object.keys(POST_TABS) as PostTab[]).map((t) => ({ value: t, label: TAB_LABEL[t], count: filtered.filter((p) => inTab(p, t)).length }))} />
           <span className="flex-1" />
-          <Select ariaLabel="Account" value={account} onChange={setAccount} options={[{ value: "", label: "Every account" }, ...channels.map((c) => ({ value: c.id, label: `${c.name} ${c.network_name}` }))]} down />
-          {plans.length ? <Select ariaLabel="Campaign" value={plan} onChange={setPlan} options={[{ value: "", label: "Every campaign" }, ...plans.map(([value, label]) => ({ value, label }))]} down /> : null}
-          <Select ariaLabel="Made by" value={madeBy} onChange={setMadeBy} options={MADE_BY} down />
+          <Select ariaLabel="Account" value={account} onChange={setAccount} options={[{ value: "", label: "All accounts" }, ...channels.map((c) => ({ value: c.id, label: `${c.name} ${c.network_name}` }))]} down />
+          {plans.length ? <Select ariaLabel="Campaign" value={plan} onChange={setPlan} options={[{ value: "", label: "All campaigns" }, ...plans.map(([value, label]) => ({ value, label }))]} down /> : null}
+          <Select ariaLabel="Created by" value={madeBy} onChange={setMadeBy} options={MADE_BY} down />
         </div>
         <ErrorNote message={error} onClose={() => setError("")} />
         {rows.length ? (
@@ -81,15 +81,15 @@ export function PostsPage(props: ViewProps) {
                 <tr>
                   <Th>Post</Th>
                   <Th>Status</Th>
-                  <Th>Goes out</Th>
-                  <Th>Made by</Th>
+                  <Th>Send date</Th>
+                  <Th>Created by</Th>
                   <Th>Campaign</Th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((p) => {
                   const piece = pieces[p.id];
-                  const failed = p.status === "failed" ? (p.channels.map((c) => c.error).find(Boolean) ?? "It didn't go out.") : "";
+                  const failed = p.status === "failed" ? (p.channels.map((c) => c.error).find(Boolean) ?? "Publishing failed.") : "";
                   return (
                     <tr key={p.id} onClick={() => navigate("social", `post/${p.id}`)} className="cursor-pointer hover:bg-hover">
                       <Td className="max-w-[360px] py-2 whitespace-normal">
@@ -122,7 +122,7 @@ export function PostsPage(props: ViewProps) {
                           ) : null}
                         </span>
                       </Td>
-                      <Td className="text-muted tabular-nums">{when(p.publish_at) || "Next free slot"}</Td>
+                      <Td className="text-muted tabular-nums">{when(p.publish_at) || "Next available slot"}</Td>
                       <Td>{piece?.made_by === "tia" ? <AiTag /> : <span className="text-muted">You</span>}</Td>
                       <Td className="text-muted">{piece?.plan_name ?? ""}</Td>
                     </tr>
@@ -132,7 +132,7 @@ export function PostsPage(props: ViewProps) {
             </table>
           </div>
         ) : (
-          <p className="text-[13px] text-muted">No posts here.</p>
+          <p className="text-[13px] text-muted">No posts.</p>
         )}
       </>
     );

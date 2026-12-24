@@ -176,7 +176,7 @@ function drawCheck() {
   if (!w.studioState?.issues.length) {
     const none = document.createElement("div");
     none.className = "none";
-    none.textContent = "Nothing to fix";
+    none.textContent = "No issues found";
     none.style.cssText = "border-top:1px solid #e5e5e5;padding:10px 8px;color:#6c6c6d";
     box.append(none);
   }

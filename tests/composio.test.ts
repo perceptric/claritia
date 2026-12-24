@@ -189,7 +189,7 @@ test("errors: each Composio status as the answer a tool would give", async () =>
   assert.equal((await st(500)).status, 500);
   assert.equal((await st(503)).status, 503);
   for (const s of [403, 404, 410, 422]) assert.equal((await st(s)).status, 401, `${s}: sign in again`);
-  assert.equal((await st(400, "Connection revoked by user")).status, 401, "a 400 that says the connection is gone");
+  assert.equal((await st(400, "Connection revoked by user")).status, 401, "a 400 that says the connection no longer exists");
   assert.equal((await st(400, "endpoint is required")).status, 400, "a request Composio can't run is a refusal");
   assert.equal((await st(501, "Not supported for this auth scheme")).status, 400, "501 won't change by trying again");
   assert.equal((await st(408)).status, 504);
@@ -246,7 +246,7 @@ test("connectors: Mailchimp on Composio uses the data center found at connect, a
   await assert.rejects(connectorFor("mailchimp")!.account(mk({})), /Reconnect Mailchimp/);
 });
 
-test("connectors: Dynamics 365 on Composio calls the environment picked on Composio's page, with no token exchange of its own", async () => {
+test("connectors: Dynamics 365 on Composio calls the environment selected on Composio's page, with no token exchange of its own", async () => {
   const cz = new FakeComposio();
   const t = tool((u) => (u.pathname.endsWith("/WhoAmI") ? json({ UserId: "u1" }) : u.pathname.endsWith("/leads") && !u.search ? json({ leadid: "0000-lead" }) : json({ value: [] })));
   cz.add({ id: "ca_dy", toolkit: "dynamics365", user: WS, token: "z", tool: t.fetcher });
@@ -313,7 +313,7 @@ test("connect: only this workspace's ACTIVE account for this tool is saved; one 
   assert.equal((await activeAccount("attio", WS, "ca_mine", o)).status, "ACTIVE");
   await assert.rejects(activeAccount("attio", WS, "ca_other", o), /isn't this workspace's/, "another workspace's account, whatever the query says");
   await assert.rejects(activeAccount("attio", WS, "ca_sheets", o), /isn't this workspace's/, "another tool's account");
-  await assert.rejects(activeAccount("attio", WS, "ca_failed", o), /didn't finish connecting/);
+  await assert.rejects(activeAccount("attio", WS, "ca_failed", o), /wasn't completed/);
   await assert.rejects(activeAccount("attio", WS, "../x", o), /Could not connect/);
   // HubSpot isn't on Composio any more: a way back naming a HubSpot account is refused before any call.
   cz.add({ id: "ca_hs", toolkit: "hubspot", user: WS, token: "t" });
@@ -333,7 +333,7 @@ test("connect: extras from the connection's own fields", async () => {
   assert.deepEqual(await composioExtras("zoho", { region: "EU" }, none), { api_domain: "https://www.zohoapis.eu" });
   assert.deepEqual(await composioExtras("zoho", {}, none), { api_domain: "https://www.zohoapis.com" });
   assert.deepEqual(await composioExtras("dynamics", { subdomain: "acme", region: "crm4" }, none), { org_url: "https://acme.crm4.dynamics.com" });
-  await assert.rejects(composioExtras("dynamics", {}, none), /which environment/);
+  await assert.rejects(composioExtras("dynamics", {}, none), /return the environment/);
   assert.deepEqual(await composioExtras("freshdesk", { subdomain: "acme" }, none), { domain: "acme.freshdesk.com" });
   assert.deepEqual(await composioExtras("freshsales", { subdomain: "acme" }, none), { domain: "acme.myfreshworks.com" });
   assert.deepEqual(await composioExtras("zendesk", { subdomain: "https://acme.zendesk.com" }, none), { subdomain: "acme" });
@@ -372,7 +372,7 @@ function hubspotDelivery(cz: FakeComposio, creds: Creds, sleeps: number[]) {
 }
 const UPSERT = /\/crm\/v3\/objects\/contacts\/batch\/upsert$/;
 
-test("reliability: a fill to HubSpot through Composio survives a timeout after HubSpot took it, a 429 and a 502: one contact, the retries recorded", async () => {
+test("reliability: a submission to HubSpot through Composio survives a timeout after HubSpot took it, a 429 and a 502: one contact, the retries recorded", async () => {
   const hub = new FakeHubspot(rng(7));
   const cz = new FakeComposio();
   cz.add({ id: "ca_hs", toolkit: "hubspot", user: WS, token: hub.token, tool: hub.fetch });

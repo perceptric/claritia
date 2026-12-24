@@ -57,7 +57,7 @@ function Hero({ b, ctx }: { b: Extract<Block, { type: "hero" }>; ctx: RenderCtx 
       <div className="mx-auto flex max-w-3xl min-w-0 flex-col items-center gap-5">
         <Heading value={b.heading} stand="Your heading" ctx={ctx} big />
         <p className="max-w-2xl text-pretty text-lg text-muted">
-          <Words value={b.line} stand="One line under the heading" ctx={ctx} className="" />
+          <Words value={b.line} stand="Subheading" ctx={ctx} className="" />
         </p>
         <div className="pt-2">
           <Pill label={b.button} link={b.link} ctx={ctx} />
@@ -80,7 +80,7 @@ function Text({ b, ctx }: { b: Extract<Block, { type: "text" }>; ctx: RenderCtx 
             </p>
           ))
         ) : (
-          <p className="text-[17px] text-faint">{ctx.mode === "edit" ? "Your words" : ""}</p>
+          <p className="text-[17px] text-faint">{ctx.mode === "edit" ? "Your text" : ""}</p>
         )}
       </div>
     </section>
@@ -96,7 +96,7 @@ function Picture({ b, ctx }: { b: Extract<Block, { type: "picture" }>; ctx: Rend
           // eslint-disable-next-line @next/next/no-img-element
           <img src={b.url} alt={b.alt} loading="lazy" className="h-auto w-full rounded-xl shadow-rest" />
         ) : (
-          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-paper-deep text-sm text-faint shadow-rest">Add a picture</div>
+          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-paper-deep text-sm text-faint shadow-rest">Add image</div>
         )}
         {b.caption.trim() ? <figcaption className="text-center text-sm text-muted">{b.caption}</figcaption> : null}
       </figure>
@@ -110,14 +110,14 @@ function Points({ b, ctx }: { b: Extract<Block, { type: "points" }>; ctx: Render
       <div className="mx-auto flex max-w-4xl min-w-0 flex-col gap-8">
         {b.heading.trim() || ctx.mode === "edit" ? (
           <div className="text-center">
-            <Heading value={b.heading} stand="A heading for your points" ctx={ctx} />
+            <Heading value={b.heading} stand="Section heading" ctx={ctx} />
           </div>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-3">
           {b.points.map((p, i) => (
             <div key={i} className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-card p-5 shadow-rest">
-              <Words value={p.title} stand="A point" ctx={ctx} className="break-words font-semibold text-ink" />
-              <Words value={p.body} stand="One line about it" ctx={ctx} className="break-words text-[15px] leading-relaxed text-muted" />
+              <Words value={p.title} stand="Item title" ctx={ctx} className="break-words font-semibold text-ink" />
+              <Words value={p.body} stand="Item description" ctx={ctx} className="break-words text-[15px] leading-relaxed text-muted" />
             </div>
           ))}
         </div>
@@ -133,7 +133,7 @@ function Quote({ b, ctx }: { b: Extract<Block, { type: "quote" }>; ctx: RenderCt
     <section className="px-6 py-12">
       <figure className="mx-auto flex max-w-2xl min-w-0 flex-col items-center gap-4 text-center">
         <blockquote className="text-balance break-words text-2xl font-medium leading-snug tracking-tight text-ink">
-          <Words value={b.quote} stand="Their words" ctx={ctx} className="" />
+          <Words value={b.quote} stand="Quote" ctx={ctx} className="" />
         </blockquote>
         {who ? <figcaption className="text-[15px] text-muted">{who}</figcaption> : null}
       </figure>

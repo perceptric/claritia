@@ -88,14 +88,14 @@ function Describe({ sb, session, ws, navigate, onDone, tx = false }: Pick<ViewPr
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && words.trim().length >= 8 && !busy) void build();
           }}
           rows={5}
-          placeholder={tx ? "When someone asks to sign in, send their code. It works for 10 minutes." : "When someone signs up for the workshop, send what to bring two days before. Stop if they book a private class."}
+          placeholder={tx ? "When a user requests to sign in, send a code that expires after 10 minutes." : "When a contact registers for the workshop, send a preparation guide two days before. Stop if they book a private class."}
           className="w-full resize-none rounded-lg bg-card pr-3.5 pl-10 py-3 text-[14px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover"
         />
       </BoxIcon>
       <ErrorNote message={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={() => void build()} busy={busy} disabled={words.trim().length < 8}>
-          {busy ? "Building…" : "Build it"}
+          {busy ? "Building…" : "Create"}
         </Button>
       </div>
     </div>

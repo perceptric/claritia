@@ -3,6 +3,7 @@
 // later by the database (1, 5, 30 minutes, then 2 and 6 hours); throw `new JobError(msg, { retry: false })` to stop
 // retrying. Jobs run in lanes: 0 for what a person waits on, 1 for normal work, 2 for bulk (087_job_lanes.sql).
 
+import { dbWords } from "./dbWords.ts";
 import { UserError } from "./errors.ts";
 
 export type Job = {
@@ -60,11 +61,11 @@ export class JobError extends Error {
 
 /**
  * Call a database function and return its data, or throw its error named after the function. The error keeps the
- * database's code, and a message the function wrote for people (P0001) is thrown as it is (src/lib/errors.ts).
+ * database's code, and a message the function wrote for people (P0001) is thrown in the app's words (src/lib/dbWords.ts).
  */
 export async function call<T>(rpc: Rpc, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await rpc(fn, args);
-  if (error?.code === "P0001") throw new UserError(error.message);
+  if (error?.code === "P0001") throw new UserError(dbWords(error.message));
   if (error) throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code });
   return data as T;
 }

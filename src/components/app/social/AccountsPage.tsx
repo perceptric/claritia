@@ -63,7 +63,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
     }
   };
   const disconnect = async (c: Channel, name: string) => {
-    if (!(await askConfirm(`Disconnect ${c.name}`, { body: `Posts planned for this ${name} account won't go out.`, ok: "Disconnect", danger: true }))) return;
+    if (!(await askConfirm(`Disconnect ${c.name}`, { body: `Scheduled posts for this ${name} account won't be published.`, ok: "Disconnect", danger: true }))) return;
     try {
       await postJson(session, "/api/social", { workspaceId: ws.id, action: "disconnect", channelId: c.id });
       q.reload();
@@ -77,7 +77,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
   const body = () => {
     if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
-    if (!q.data.on) return <p className="text-[13px] text-muted">Social accounts aren&apos;t set up on this server yet.</p>;
+    if (!q.data.on) return <p className="text-[13px] text-muted">Social accounts aren&apos;t available on this server yet.</p>;
     const { channels, networks } = q.data;
     return (
       <>
@@ -93,7 +93,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
                     <span className="font-medium">{c.name}</span>
                     <span className="block text-[13px] text-muted">{nameOf(c.network)}</span>
                   </span>
-                  {c.status === "reconnect" ? <Badge tone="amber">Needs reconnect</Badge> : <Badge tone="green">Connected</Badge>}
+                  {c.status === "reconnect" ? <Badge tone="amber">Reconnection required</Badge> : <Badge tone="green">Connected</Badge>}
                   <span className="flex shrink-0 flex-wrap gap-1.5">
                     {c.status === "reconnect" ? (
                       <Button size="sm" variant="ghost" busy={busy === c.network} disabled={!!busy} onClick={() => void connect(c.network)}>
@@ -178,7 +178,7 @@ function PickAccounts({ pick, name, session, ws, done }: { pick: Pick; name: str
     <Wizard
       name="Connect accounts"
       title={`Choose ${name} accounts`}
-      label={`Pick ${name} accounts`}
+      label={`Select ${name} accounts`}
       onClose={done}
       stage={<ConnectPicture apps={(picked.length ? picked : [{ id: "none", name }]).map((o) => ({ key: o.id, logo: <NetworkLogo id={pick.network} name={name} size={48} />, name: o.name, line: picked.length ? name : undefined }))} />}
       footer={

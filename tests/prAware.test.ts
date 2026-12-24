@@ -29,7 +29,7 @@ const tests = [
   { id: "t2", name: "Sign in", use_case: "Account", steps: ["Sign in"] },
 ];
 
-test("the picker's answer: known tests only; nothing picked or unsure means everything", () => {
+test("the picker's answer: known tests only; nothing selected or unsure means everything", () => {
   const s = selectionFrom({ runAll: false, reason: "Only the cart changed.", tests: [{ name: "apply a coupon", why: "Cart total code changed" }, { name: "Made up", why: "x" }, { name: "Apply a coupon", why: "dupe" }] }, tests);
   assert.deepEqual(s, { mode: "picked", reason: "Only the cart changed.", tests: [{ id: "t1", name: "Apply a coupon", why: "Cart total code changed" }] });
   assert.equal(selectionFrom({ runAll: false, reason: "", tests: [{ name: "Nope", why: "" }] }, tests).mode, "all");

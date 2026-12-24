@@ -4,6 +4,7 @@
 // through (a missed lead costs more than a feature used once on a lower plan), and the database's own
 // checks (171_plan_locks.sql) still hold every new link, tool and destination to the plan.
 
+import { dbWords } from "./dbWords.ts";
 import type { Rpc } from "./jobs.ts";
 import { allows, FEATURES, lockLine, type Feature } from "./plans.ts";
 import { isMissingFunction } from "./rpcCompat.ts";
@@ -78,6 +79,6 @@ export async function lockFor(rpc: Rpc, ws: string, f: Feature | null, o: PlanRe
 /** A database refusal from a plan lock (171_plan_locks.sql raises the line itself), or null for any other error. */
 export function planRefusal(message: string | null | undefined): string | null {
   if (!message) return null;
-  for (const f of Object.keys(FEATURES) as Feature[]) if (message.includes(lockLine(f))) return lockLine(f);
+  for (const f of Object.keys(FEATURES) as Feature[]) if (message.includes(lockLine(f)) || dbWords(message).includes(lockLine(f))) return lockLine(f);
   return null;
 }

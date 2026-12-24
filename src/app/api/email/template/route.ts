@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const model = claudeChat();
-  if (!model) return bad("The AI isn't set up on the server (ANTHROPIC_API_KEY).", 503);
+  if (!model) return bad("The AI isn't configured on the server (ANTHROPIC_API_KEY).", 503);
   const doc = templateDoc(t);
   const parts = await emailChatParts(db, ws, doc);
   const ask: RewriteAsk = { brand: parts.brand ?? null, about: typeof b.about === "string" ? b.about.trim().slice(0, MAX_ABOUT) : "", forms: parts.links?.forms ?? [] };

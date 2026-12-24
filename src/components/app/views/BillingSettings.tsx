@@ -162,7 +162,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
             </span>
           )}
         </div>
-        {trial && ended ? <p className="px-5 pb-4 text-[13px] text-body">Sending, Tia and new posts are paused. Pick a plan to start again.</p> : null}
+        {trial && ended ? <p className="px-5 pb-4 text-[13px] text-body">Sending, Tia and new posts are paused. Choose a plan to resume.</p> : null}
       </Panel>
 
       <Panel>
@@ -206,7 +206,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                   <span>{amount(p.aiCredits)} AI credits/month</span>
                   <span>{amount(p.submissions)} submissions/month</span>
                   <span>{p.socials} social accounts</span>
-                  <span>Unlimited teammates</span>
+                  <span>Unlimited team members</span>
                 </div>
                 {owner ? (
                   <Button className="mt-auto w-full" variant={on ? "ghost" : "primary"} disabled={on || !!busy} busy={busy === p.id} onClick={() => pick(p.id)}>

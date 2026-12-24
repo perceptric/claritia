@@ -29,8 +29,8 @@ export const NAME_MAX = 80;
 /** A policy's name: trimmed, not empty, at most 80 characters. */
 export function nameProblem(raw: unknown): string | null {
   const n = typeof raw === "string" ? raw.trim() : "";
-  if (!n) return "Name the policy.";
-  if (n.length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters.`;
+  if (!n) return "Enter a name for the policy.";
+  if (n.length > NAME_MAX) return `Names can have up to ${NAME_MAX} characters.`;
   return null;
 }
 
@@ -57,7 +57,7 @@ export function validatePolicy(body: RouterBody, ctx: ValidateCtx): { errors: Is
     const then = r.then ?? "queue";
     if (then === "queue") destinations.push({ kind: "queue", id: r.queue, where: { kind: "rule", id: r.id } });
     if (then === "user") {
-      if (!r.user) errors.push({ code: "invalid_configuration", where: { kind: "rule", id: r.id }, text: `"${r.name}" needs a person` });
+      if (!r.user) errors.push({ code: "invalid_configuration", where: { kind: "rule", id: r.id }, text: `"${r.name}" needs a recipient` });
       else destinations.push({ kind: "user", id: r.user, where: { kind: "rule", id: r.id } });
     }
   }
@@ -65,12 +65,12 @@ export function validatePolicy(body: RouterBody, ctx: ValidateCtx): { errors: Is
 
   if (body.v === 2) {
     const reviewer = body.review?.owner ?? null;
-    if (!reviewer) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "Pick who reviews leads that need a person" });
+    if (!reviewer) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "Select a reviewer for leads that need review" });
     else if (!ctx.members.has(reviewer)) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "The reviewer is no longer in the workspace" });
 
     const scope = body.scope ?? { everyone: false, people: [], teams: [] };
-    if (!scope.everyone && !scope.people.length && !scope.teams.length) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "Pick who this policy may assign to" });
-    for (const t of scope.teams) if (!full.queues.some((q) => q.id === t)) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "A team in the scope is gone" });
+    if (!scope.everyone && !scope.people.length && !scope.teams.length) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "Select the recipients for this policy" });
+    for (const t of scope.teams) if (!full.queues.some((q) => q.id === t)) errors.push({ code: "invalid_configuration", where: { kind: "policy" }, text: "A team in the scope no longer exists" });
     const inScope = (u: string) => scope.everyone || scope.people.includes(u) || scope.teams.some((t) => membersOf(t).includes(u));
     const outside = (d: { kind: "queue" | "user"; id: string }) => (d.kind === "user" ? !inScope(d.id) : !scope.everyone && !scope.teams.includes(d.id));
     for (const d of destinations) if (outside(d)) errors.push({ code: "invalid_configuration", where: d.where, text: d.kind === "user" ? "This person is outside the policy's scope" : "This team is outside the policy's scope" });
@@ -78,12 +78,12 @@ export function validatePolicy(body: RouterBody, ctx: ValidateCtx): { errors: Is
     const b = body.backup ?? { kind: "review" as const };
     if (b.kind === "user" || b.kind === "queue") {
       if (b.kind === "user" && !ctx.members.has(b.id)) errors.push({ code: "invalid_configuration", where: { kind: "fallback" }, text: "The backup is no longer in the workspace" });
-      if (b.kind === "queue" && !full.queues.some((q) => q.id === b.id)) errors.push({ code: "invalid_configuration", where: { kind: "fallback" }, text: "The backup team is gone" });
+      if (b.kind === "queue" && !full.queues.some((q) => q.id === b.id)) errors.push({ code: "invalid_configuration", where: { kind: "fallback" }, text: "The backup team no longer exists" });
       if (outside(b)) errors.push({ code: "invalid_configuration", where: { kind: "fallback" }, text: "The backup is outside the policy's scope" });
       // One hop only: a backup that is itself a destination would back itself up.
       if (destinations.some((d) => d.kind === b.kind && d.id === b.id)) errors.push({ code: "fallback_cycle", where: { kind: "fallback" }, text: "The backup can't be a destination it backs up" });
     }
-    if (b.kind === "default") errors.push({ code: "fallback_cycle", where: { kind: "fallback" }, text: "Pick a backup person or team, or review" });
+    if (b.kind === "default") errors.push({ code: "fallback_cycle", where: { kind: "fallback" }, text: "Select a backup person or team, or review" });
 
     // Typed values (Section 11): numbers are numbers; employee counts are whole and positive.
     const fields = ctx.fields ?? BASE_FIELDS;
@@ -101,7 +101,7 @@ export function validatePolicy(body: RouterBody, ctx: ValidateCtx): { errors: Is
   for (const s of ctx.sources ?? []) {
     if (s.enabled && s.outcome === "assign_and_calendar") {
       if (!s.meetingTypeId) errors.push({ code: "invalid_configuration", where: { kind: "source", id: s.id }, text: `${s.name} shows a calendar but has no meeting type` });
-      else if (ctx.meetingTypes && !ctx.meetingTypes.has(s.meetingTypeId)) errors.push({ code: "invalid_configuration", where: { kind: "source", id: s.id }, text: `${s.name}'s meeting type is gone` });
+      else if (ctx.meetingTypes && !ctx.meetingTypes.has(s.meetingTypeId)) errors.push({ code: "invalid_configuration", where: { kind: "source", id: s.id }, text: `${s.name}'s meeting type no longer exists` });
     }
   }
   if (ctx.sources && !ctx.sources.some((s) => s.enabled)) warnings.push({ code: "no_sources", where: { kind: "policy" }, text: "No connected sources" });
@@ -116,6 +116,6 @@ export function validatePolicy(body: RouterBody, ctx: ValidateCtx): { errors: Is
     if (first) warnings.push({ code: "shadowed_rule", where: { kind: "rule", id: r.id }, text: `"${r.name}" can't match: "${first}" above has the same conditions` });
     else seen.set(k, r.name);
   }
-  for (const d of destinations) if (d.kind === "queue" && full.queues.some((q) => q.id === d.id) && !membersOf(d.id).length) warnings.push({ code: "no_eligible_member", where: d.where, text: "This team has nobody yet" });
+  for (const d of destinations) if (d.kind === "queue" && full.queues.some((q) => q.id === d.id) && !membersOf(d.id).length) warnings.push({ code: "no_eligible_member", where: d.where, text: "This team has no members" });
   return { errors, warnings };
 }

@@ -47,7 +47,7 @@ export function readiness(o: {
   const badReply = !!o.from.reply && !EMAIL.test(o.from.reply);
   const p = o.preview;
   const checks: Check[] = [
-    { key: "recipients", label: "Recipients", ok: !!p && p.ready > 0, note: p ? `${n(p.ready)} ${p.ready === 1 ? "person" : "people"}` : "Counting" },
+    { key: "recipients", label: "Recipients", ok: !!p && p.ready > 0, note: p ? `${n(p.ready)} ${p.ready === 1 ? "contact" : "contacts"}` : "Calculating" },
     { key: "subject", label: "Subject", ok: !!o.subject.trim(), note: o.subject.trim() ? "" : "Add a subject" },
     {
       key: "sender",
@@ -56,13 +56,13 @@ export function readiness(o: {
       note: senderNote({ noDomain, badFrom, badReply }, o.from.email),
     },
     { key: "design", label: "Design", ok: !check.stops.length, note: check.stops[0] ?? check.warns[0] ?? "" },
-    { key: "when", label: "When", ok: !past, note: past ? "Pick a time in the future" : "" },
+    { key: "when", label: "Send time", ok: !past, note: past ? "Select a future time" : "" },
   ];
   const first = checks.find((c) => !c.ok);
   const abWords = p ? abProblem(o.ab, p.ready) : "";
   if (!first) return { checks, problem: abWords };
   if (first.key !== "recipients") return { checks, problem: first.note || `Check ${first.label.toLowerCase()}` };
-  return { checks, problem: p ? "Nobody gets this yet" : "Counting who gets it" };
+  return { checks, problem: p ? "No recipients" : "Calculating recipients" };
 }
 
 /** The sender line: the first thing wrong with it, or the address. */

@@ -31,19 +31,19 @@ export type Applied = { body: RouterBody; line: string; id?: string } | { error:
 
 const METHOD_IDS = METHODS.map((m) => m.value);
 const OP_IDS = OPS.map((o) => o.value);
-const METHOD_WORDS: Record<Method, string> = { rr: "taking turns", weighted: "some get more", load: "fewest meetings first" };
+const METHOD_WORDS: Record<Method, string> = { rr: "round robin", weighted: "weighted", load: "fewest meetings first" };
 
 /** A member id from an id, an email or a name (first name when it's the only one). Ambiguous or unknown: an error. */
 export function findMember(ctx: OpCtx, who: string): { id: string } | { error: string } {
   const w = who.trim().toLowerCase();
-  if (!w) return { error: "Name a teammate." };
+  if (!w) return { error: "Name a team member." };
   const exact = ctx.members.filter((m) => m.id === who || m.email?.toLowerCase() === w || m.name.toLowerCase() === w);
   if (exact.length === 1) return { id: exact[0]!.id };
   const first = ctx.members.filter((m) => m.name.toLowerCase().split(/\s+/)[0] === w);
   if (first.length === 1 && !exact.length) return { id: first[0]!.id };
   const many = exact.length > 1 ? exact : first;
-  if (many.length > 1) return { error: `More than one teammate is called ${who}: ${many.map((m) => m.name).join(", ")}. Ask which one.` };
-  return { error: `No teammate called ${who}. The team is: ${ctx.members.map((m) => m.name).join(", ")}.` };
+  if (many.length > 1) return { error: `More than one team member is called ${who}: ${many.map((m) => m.name).join(", ")}. Ask which one.` };
+  return { error: `No team member called ${who}. The team is: ${ctx.members.map((m) => m.name).join(", ")}.` };
 }
 
 function people(ctx: OpCtx, list: unknown): { ids: string[] } | { error: string } {
@@ -63,7 +63,7 @@ const fieldsOf = (ctx: OpCtx) => (ctx.fields?.length ? ctx.fields : BASE_FIELDS)
 /** One condition, checked against the fields and the tests that fit each. Region names open into countries. */
 function checkCond(body: RouterBody, ctx: OpCtx, c: CondInput): { cond: Cond } | { error: string } {
   const f = fieldsOf(ctx).find((x) => x.key === c.field);
-  if (!f && !/^(answer|contact\.f|company\.f)\./.test(c.field)) return { error: `No field ${c.field}. Pick one of: ${fieldsOf(ctx).map((x) => x.key).join(", ")}.` };
+  if (!f && !/^(answer|contact\.f|company\.f)\./.test(c.field)) return { error: `No field ${c.field}. Select one of: ${fieldsOf(ctx).map((x) => x.key).join(", ")}.` };
   if (!OP_IDS.includes(c.op)) return { error: `Unknown test ${c.op}.` };
   if (f && !opsFor(f.type).includes(c.op)) return { error: `${f.label} takes these tests: ${opsFor(f.type).join(", ")}.` };
   if (!needsValue(c.op)) return { cond: { field: c.field, op: c.op } };
@@ -90,7 +90,7 @@ function checkCond(body: RouterBody, ctx: OpCtx, c: CondInput): { cond: Cond } |
   if (f?.type === "choice" && f.options?.length) {
     const list = (Array.isArray(v) ? v : [v]).map(String);
     const bad = list.find((x) => !f.options!.some((o) => o.toLowerCase() === x.toLowerCase()));
-    if (bad && c.field !== "company.type" && c.field !== "lead.form") return { error: `${bad} isn't a ${f.label.toLowerCase()}. Pick from: ${f.options.join(", ")}.` };
+    if (bad && c.field !== "company.type" && c.field !== "lead.form") return { error: `${bad} isn't a ${f.label.toLowerCase()}. Select from: ${f.options.join(", ")}.` };
   }
   if (c.field === "company.type") {
     const list = (Array.isArray(v) ? v : [v]).map(String);
@@ -158,7 +158,7 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
     case "set_spam": {
       for (const k of ["on", "disposable", "fakeName", "tooMany", "freeMail"] as const) if (typeof op[k] === "boolean") b.spam[k] = op[k]!;
       if (typeof op.maxPerHour === "number") b.spam.maxPerHour = Math.min(100, Math.max(1, Math.round(op.maxPerHour)));
-      return done(b.spam.on ? "Changed what counts as junk" : "Turned off the junk check");
+      return done(b.spam.on ? "Changed what counts as spam" : "Turned off the spam check");
     }
     case "set_account": {
       for (const k of ["on", "oppFirst", "setCompanyOwner"] as const) if (typeof op[k] === "boolean") b.account[k] = op[k]!;
@@ -170,7 +170,7 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
         if (!["keep", "backup", "route"].includes(op.whenOut)) return { error: "whenOut is keep, backup or route." };
         b.keep.whenOut = op.whenOut;
       }
-      return done(b.keep.on ? "Leads keep the owner they have" : "Turned off keep their owner");
+      return done(b.keep.on ? "Leads keep the owner they have" : "Turned off existing owner matching");
     }
     case "set_sla": {
       const sla = { ...(b.sla ?? { on: false, minutes: 60, nudge: 30, next: "route" as const, manager: null }) };
@@ -195,7 +195,7 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
     }
     case "add_team": {
       const name = (op.name ?? "").trim().slice(0, 80);
-      if (!name) return { error: "Name the team." };
+      if (!name) return { error: "Enter a name for the team." };
       if (findTeam(b, name)) return { error: `There's already a team called ${name}. Use edit_team.` };
       const p = people(ctx, op.people);
       if ("error" in p) return p;
@@ -203,14 +203,14 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
       if (op.method && !METHOD_IDS.includes(op.method)) return { error: "method is rr, weighted or load." };
       const q: Queue = { id: newId("q_"), name, method: op.method ?? "rr", strict: op.strict === true, hoursOnly: op.hoursOnly === true, members: p.ids.map((user, i) => ({ user, weight: Math.min(10, Math.max(1, Math.round(op.weights?.[i] ?? 1))) })) };
       b.queues.push(q);
-      return done(`Made the ${name} team, ${METHOD_WORDS[q.method]}`, q.id);
+      return done(`Created the ${name} team, ${METHOD_WORDS[q.method]}`, q.id);
     }
     case "edit_team": {
       const q = findTeam(b, op.team);
       if (!q) return { error: `No team ${op.team}.` };
       if (op.name !== undefined) {
         const n = op.name.trim().slice(0, 80);
-        if (!n) return { error: "Name the team." };
+        if (!n) return { error: "Enter a name for the team." };
         if (b.queues.some((x) => x !== q && x.name.toLowerCase() === n.toLowerCase())) return { error: `There's already a team called ${n}.` };
         q.name = n;
       }
@@ -231,13 +231,13 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
       const q = findTeam(b, op.team);
       if (!q) return { error: `No team ${op.team}.` };
       if (b.rules.list.some((r) => r.queue === q.id && (r.then ?? "queue") === "queue")) return { error: `A rule still sends leads to ${q.name}. Change or remove that rule first.` };
-      if (b.fallback?.kind === "queue" && b.fallback.id === q.id) return { error: `${q.name} gets everyone else. Pick someone else for that first.` };
+      if (b.fallback?.kind === "queue" && b.fallback.id === q.id) return { error: `${q.name} gets everyone else. Select someone else for that first.` };
       b.queues = b.queues.filter((x) => x !== q);
       return done(`Removed the ${q.name} team`);
     }
     case "add_region": {
       const name = (op.name ?? "").trim().slice(0, 60);
-      if (!name) return { error: "Name the region." };
+      if (!name) return { error: "Enter a name for the region." };
       const known = REGIONS.find((r) => r.name.toLowerCase() === name.toLowerCase());
       const countries = [...new Set((op.countries?.length ? op.countries : (known?.countries ?? [])).map((c) => String(c).trim().toUpperCase()))];
       if (!countries.length || countries.some((c) => !/^[A-Z]{2}$/.test(c))) return { error: "Pass the region's countries as two-letter codes." };
@@ -248,11 +248,11 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
       }
       const t = { id: newId("t_"), name, countries };
       b.territories.push(t);
-      return done(`Made the region ${name}`, t.id);
+      return done(`Created the region ${name}`, t.id);
     }
     case "add_company_type": {
       const name = (op.name ?? "").trim().slice(0, 60);
-      if (!name) return { error: "Name the company type." };
+      if (!name) return { error: "Enter a name for the company type." };
       if ((b.segments ?? []).some((sg) => sg.name.toLowerCase() === name.toLowerCase())) return { error: `There's already a company type called ${name}.` };
       const c = checkConds(b, ctx, op.conds);
       if ("error" in c) return c;
@@ -260,7 +260,7 @@ export function applyOp(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied {
       if (c.conds.some((x) => x.field === "company.type")) return { error: "A company type can't test company type." };
       const sg = { id: newId("s_"), name, match: op.match === "any" ? ("any" as const) : ("all" as const), conds: c.conds };
       b.segments = [...(b.segments ?? []), sg];
-      return done(`Made the company type ${name}`, sg.id);
+      return done(`Created the company type ${name}`, sg.id);
     }
     case "add_rule": {
       const c = checkConds(b, ctx, op.conds);
@@ -351,7 +351,7 @@ export function applyStrict(body: RouterBody, op: RouterOp, ctx: OpCtx): Applied
   const r = applyOp(body, op, ctx);
   if ("error" in r) return r;
   const before = new Set(problemKeys(body, ctx));
-  const added = problemKeys(r.body, ctx).filter((p) => !before.has(p) && p !== "Pick a fallback");
+  const added = problemKeys(r.body, ctx).filter((p) => !before.has(p) && p !== "Select a fallback");
   if (added.length) return { error: `That would leave a problem: ${added.join("; ")}. Fix it in the same change.` };
   return r;
 }

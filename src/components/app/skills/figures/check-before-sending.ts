@@ -1,4 +1,4 @@
-// Check before sending: a checklist board of five rows, each a small box and a line. Scrubbing down the board ticks
+// Pre-send check: a checklist board of five rows, each a small box and a line. Scrubbing down the board ticks
 // every row above the pointer, nearest first, and the row under it lifts its box to be checked. At rest four rows are
 // ticked and the last box is the bright mark: the one thing left. The slider is how far the pointer's row lifts.
 

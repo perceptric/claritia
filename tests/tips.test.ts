@@ -124,20 +124,20 @@ test("every email has the hero, one button, a plain-text copy and a way to turn 
 });
 
 test("the emails carry the workspace's real numbers and escape what people typed", () => {
-  assert.match(all.welcome.html, /Welcome, Ana\. Here&#39;s your first week\./);
-  assert.match(all.welcome.html, /1 of 2 done/);
+  assert.match(all.welcome.html, /Welcome, Ana\. Your setup steps are below\./);
+  assert.match(all.welcome.html, /1 of 2 completed/);
   assert.match(all.welcome.text, /\[x\] Set up your workspace/);
   assert.match(all.form.html, /all 1,000 templates/);
-  assert.equal(all.responses.subject, "Your first response came in");
+  assert.equal(all.responses.subject, "You received your first submission");
   assert.match(all.responses.text, /- Demo request, Tue 3:12 PM/);
   assert.match(all.limit.subject, /212 of 250 responses in your free trial/);
   assert.match(all.limit.html, /Your trial ends on Dec 30/);
-  assert.match(all.limit.html, /Get Growth, \$49 a month/);
-  assert.match(all.away.subject, /14 new responses since you were last here/);
+  assert.match(all.limit.html, /Upgrade to Growth, \$49\/month/);
+  assert.match(all.away.subject, /14 new responses since your last visit/);
   assert.match(all.help.html, />AL</);
   const x = shareMail({ form: "<b>Hi</b>", live: false, link: "https://app.tryclaritia.com/f/x", url }, foot);
   assert.doesNotMatch(x.html, /<b>Hi/);
-  assert.match(x.subject, /^Put <b>Hi<\/b> live$/);
+  assert.match(x.subject, /^Publish <b>Hi<\/b>$/);
 });
 
 // ─────────────── the sender ───────────────
@@ -182,7 +182,7 @@ test("a send is claimed first, a hiccup is tried again, and the email goes once"
   assert.equal(sent.length, 1);
   assert.match(sent[0]!, /List-Unsubscribe: <https:\/\/app\.tryclaritia\.com\/api\/email\/tips\?t=/);
   assert.match(sent[0]!, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
-  assert.match(sent[0]!, /Subject: Your first week with Claritia/);
+  assert.match(sent[0]!, /Subject: Get started with Claritia/);
 });
 
 test("a send that keeps failing gives its claim back so a later run tries again", async () => {

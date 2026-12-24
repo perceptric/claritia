@@ -129,7 +129,7 @@ export function TryPanel({ sb, session, ws, body, names, form = "", onPath, onCl
         {who && !out && !error ? <Spinner size={14} className="text-muted" /> : null}
         {out ? (
           !out.entered ? (
-            <p className="text-[14px] text-muted">They wouldn&apos;t enter: the entry conditions don&apos;t match.</p>
+            <p className="text-[14px] text-muted">This contact doesn&apos;t meet the entry conditions.</p>
           ) : !out.lines.length ? (
             <p className="text-[14px] text-muted">No steps yet</p>
           ) : (
@@ -141,7 +141,7 @@ export function TryPanel({ sb, session, ws, body, names, form = "", onPath, onCl
                     <span className="flex items-baseline gap-2 text-[14px] text-ink">
                       <span className="w-5 shrink-0 text-right text-[12px] text-faint tabular-nums">{i + 1}</span>
                       <span>
-                        {s ? stepWords(s, names) : "A removed step"}
+                        {s ? stepWords(s, names) : "Deleted step"}
                         {l.path ? <span className="text-muted">, {PATH[l.path] ?? l.path}</span> : null}
                         {l.note ? <span className="text-muted"> {l.note}</span> : null}
                       </span>
@@ -198,7 +198,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
 
   const [retrying, setRetrying] = useState<string | null>(null);
   const retry = async (run: string) => {
-    if (!(await askConfirm("Try the failed step again", { ok: "Try again" }))) return;
+    if (!(await askConfirm("Retry failed step", { ok: "Try again" }))) return;
     setError("");
     setRetrying(run);
     try {
@@ -206,7 +206,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
       if (e) setError(errorText(dbError(e)));
       else {
         setTick((t) => t + 1);
-        toast("Trying the step again");
+        toast("Retrying step");
       }
     } catch (e) {
       setError(errorText(e));
@@ -238,7 +238,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
         ) : (
           <ul className="flex flex-col">
             {runs.data.map((r) => {
-              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || r.to_email || (r.submission_id ? "Someone with no email" : "Deleted contact");
+              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || r.to_email || (r.submission_id ? "Contact without an email" : "Deleted contact");
               const body = bodies.get(r.version) ?? live;
               return (
                 <li key={r.id} className="flex flex-col">
@@ -261,13 +261,13 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
                         return (
                           <div key={`${d.step_id}-${d.visit}`} className="flex gap-3 text-[13px]">
                             <span className="w-16 shrink-0 text-faint tabular-nums">{new Date(d.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
-                            <span className={d.status === "failed" ? "text-rose" : "text-body"}>{d.status === "running" ? `${s ? stepWords(s, names) : "A step"}: working on it` : resultWords(s, d.status, d.status === "failed" && d.result ? { ...d.result, error: undefined } : d.result, names)}</span>
+                            <span className={d.status === "failed" ? "text-rose" : "text-body"}>{d.status === "running" ? `${s ? stepWords(s, names) : "A step"}: in progress` : resultWords(s, d.status, d.status === "failed" && d.result ? { ...d.result, error: undefined } : d.result, names)}</span>
                           </div>
                         );
                       })}
                       {r.status === "waiting" ? <span className="text-[13px] text-muted">Next {timeAgo(r.next_at).replace(" ago", "")}</span> : null}
                       {/* The stored error is the worker's own words, never shown as they are. */}
-                      {r.error ? <span className="text-[13px] text-rose">A step couldn&apos;t finish.</span> : null}
+                      {r.error ? <span className="text-[13px] text-rose">A step couldn&apos;t be completed.</span> : null}
                       {r.status === "failed" ? (
                         <Button variant="ghost" size="sm" className="self-start" busy={retrying === r.id} disabled={!!retrying} onClick={() => void retry(r.id)}>
                           Try again
@@ -306,7 +306,7 @@ export function VersionsDrawer({ versions, live, people, onOpen, onCopy, onClose
                     {timeAgo(v.published_at)}
                   </span>
                 </span>
-                <span className="truncate text-[13px] text-muted">{(v.published_by && people[v.published_by]) || "A teammate"}</span>
+                <span className="truncate text-[13px] text-muted">{(v.published_by && people[v.published_by]) || "A team member"}</span>
                 {v.note ? <span className="text-[13px] text-body">{v.note}</span> : null}
               </button>
               <Button variant="ghost" size="sm" onClick={() => onCopy(v)}>
@@ -366,8 +366,8 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
                   {thumbs[s.id] ? <iframe title="" tabIndex={-1} srcDoc={thumbs[s.id]} sandbox="" className="pointer-events-none absolute top-0 left-0 h-[840px] w-[600px] origin-top-left scale-[0.11] border-0 bg-white" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-[14px] font-medium break-words text-ink">{s.email.subject || "No subject yet"}</span>
-                  <span className="text-[13px] text-muted">{tx.has(s.id) ? "Transactional" : s.from === "owner" ? "From their owner" : "From your team"}</span>
+                  <span className="text-[14px] font-medium break-words text-ink">{s.email.subject || "No subject"}</span>
+                  <span className="text-[13px] text-muted">{tx.has(s.id) ? "Transactional" : s.from === "owner" ? "From the contact owner" : "From your team"}</span>
                 </span>
               </li>
             ))}

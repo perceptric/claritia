@@ -33,38 +33,38 @@ function words(about: SendingAbout, i: SendingInfo, share: number): Words {
     case "domain_failing":
       return {
         subject: `${domain}: DNS records are missing`,
-        line: `Some DNS records for ${domain} can't be found any more. Your emails still go out. Put the records back${i.until ? ` by ${day(i.until)}` : " within 72 hours"} so sending doesn't stop.`,
-        button: "See the records",
+        line: `Some DNS records for ${domain} are no longer detected. Your emails are still being sent. Restore the records${i.until ? ` by ${day(i.until)}` : " within 72 hours"} to avoid interruption.`,
+        button: "View records",
         path: "/emails/domains",
         records: missing,
       };
     case "domain_off":
       return {
         subject: `${domain} stopped sending`,
-        line: `The DNS records for ${domain} are still missing, so emails from it have stopped. Add the records below and sending starts again on its own.`,
-        button: "See the records",
+        line: `The DNS records for ${domain} are still missing, so sending from this domain has stopped. Add the records below and sending resumes automatically.`,
+        button: "View records",
         path: "/emails/domains",
         records: missing,
       };
     case "tx_paused":
       return {
         subject: "Transactional emails are paused",
-        line: `${i.reason || "Too many of your transactional emails bounced or were marked as spam"}. New ones are refused until you start them again, and the ones already waiting are kept. Your campaigns and workflows aren't affected.`,
-        button: "See what happened",
+        line: `${i.reason || "Too many of your transactional emails bounced or were marked as spam"}. New emails are rejected until you resume sending, and queued emails are kept. Your campaigns and workflows aren't affected.`,
+        button: "View details",
         path: "/emails/transactional/logs",
       };
     case "tx_limit":
       return share >= FULL
         ? {
-            subject: "Your transactional emails for this month are used up",
-            line: `${i.workspace} has sent ${n(i.sends)} transactional emails this month, all that its plan includes. New ones are refused until the 1st, or until you change your plan.`,
-            button: "See plans",
+            subject: "You've reached this month's transactional email limit",
+            line: `${i.workspace} has sent ${n(i.sends)} transactional emails this month, the maximum for its plan. New emails are rejected until the 1st, or until you change your plan.`,
+            button: "View plans",
             path: "/settings/billing",
           }
         : {
             subject: `${share}% of your transactional emails are used`,
-            line: `${i.workspace} has sent ${n(i.sends)} of the ${n(i.cap)} transactional emails its plan includes each month. At ${n(i.cap)}, new ones are refused until the 1st.`,
-            button: "See plans",
+            line: `${i.workspace} has sent ${n(i.sends)} of the ${n(i.cap)} transactional emails its plan includes each month. At ${n(i.cap)}, new emails are rejected until the 1st.`,
+            button: "View plans",
             path: "/settings/billing",
           };
   }

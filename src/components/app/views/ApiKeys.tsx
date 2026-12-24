@@ -53,8 +53,8 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
   const flip = (s: Scope, on: boolean) => setScopes((l) => (on ? [...l, s] : l.filter((x) => x !== s)));
   const make = async () => {
     setError("");
-    if (!name.trim()) return setError("Name the key.");
-    if (access === "choose" && !scopes.length) return setError("Pick at least one scope.");
+    if (!name.trim()) return setError("Enter a key name.");
+    if (access === "choose" && !scopes.length) return setError("Select at least one scope.");
     setBusy(true);
     try {
       const { key } = await postJson<{ key: string }>(session, "/api/keys", { workspaceId: ws.id, name: name.trim(), expires, scopes: access === "full" ? [] : scopes, test });
@@ -70,7 +70,7 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
       label="New API key"
       step={step}
       of={2}
-      title={step === 1 ? "Name the key" : "Choose its access"}
+      title={step === 1 ? "Key name" : "Select access"}
       about={step === 2 ? name.trim() : undefined}
       stage={
         <KeyPicture
@@ -213,7 +213,7 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
   const revoke = async (k: ApiKey) => {
     setError("");
     try {
-      if (!(await askConfirm(`Revoke ${k.name}`, { body: "Anything using this key stops working.", ok: "Revoke key", danger: true }))) return;
+      if (!(await askConfirm(`Revoke ${k.name}`, { body: "Applications using this key will lose access.", ok: "Revoke key", danger: true }))) return;
       await keys.mutate(
         (l) => l.filter((x) => x.id !== k.id),
         async () => must(await sb.rpc("revoke_api_key", { p_key: k.id })),
@@ -228,7 +228,7 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
       <>
         <ToolIntro
           drawing="keys"
-          title="Connect your own code"
+          title="Connect your application"
           lead="Use a key with the REST API, the CLI or Claude Code."
           action={
             <Button onClick={() => setMaking(true)}>
@@ -252,7 +252,7 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
       </CardHead>
       {fresh ? (
         <div className="anim-rise-sm flex flex-col gap-2 border-b border-line px-5 py-4">
-          <span className="text-[13px] font-medium">Copy {fresh.name} now. It won&apos;t show again.</span>
+          <span className="text-[13px] font-medium">Copy {fresh.name} now. It won&apos;t be shown again.</span>
           <CopyRow label="Key" text={fresh.key} />
           <CopyRow label="Claude Code" text={`claude mcp add --transport http claritia ${APP_URL}/api/mcp --header "Authorization: Bearer ${fresh.key}"`} />
           <div>

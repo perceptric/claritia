@@ -52,7 +52,7 @@ function checkUrl(raw: unknown): { url: string } | { error: string } {
     return { error: "Enter the full address, starting with https://." };
   }
   if (u.protocol !== "https:") return { error: "Webhooks need an https:// address." };
-  if (u.username || u.password) return { error: "Take the name and password out of the address." };
+  if (u.username || u.password) return { error: "Remove the username and password from the URL." };
   if (u.href.length > URL_MAX) return { error: "That address is too long." };
   return { url: u.href };
 }
@@ -64,9 +64,9 @@ export function checkEndpoint(raw: unknown): Checked | { error: string } {
   if (url && "error" in url) return url;
   let events: WebhookEvent[] | null = null;
   if (r.events !== undefined) {
-    if (!Array.isArray(r.events)) return { error: "Pick at least one event." };
+    if (!Array.isArray(r.events)) return { error: "Select at least one event." };
     events = WEBHOOK_EVENTS.filter((e) => (r.events as unknown[]).includes(e));
-    if (!events.length) return { error: "Pick at least one event." };
+    if (!events.length) return { error: "Select at least one event." };
   }
   const description = r.description === undefined ? null : String(r.description ?? "").trim().slice(0, NOTE_MAX);
   const active = typeof r.active === "boolean" ? r.active : null;
@@ -163,7 +163,7 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
     });
   } catch (e) {
     const err = e as Error;
-    return { status: "retry", code: null, error: err.name === "TimeoutError" ? "No answer within 15 seconds." : `Couldn't reach it: ${err.message}`.slice(0, ERROR_MAX) };
+    return { status: "retry", code: null, error: err.name === "TimeoutError" ? "No response within 15 seconds." : `Couldn't reach it: ${err.message}`.slice(0, ERROR_MAX) };
   }
   const head = await headOf(res);
   if (res.ok) return { status: "done", code: res.status, head };

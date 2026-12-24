@@ -109,7 +109,7 @@ export const Artboard = memo(function Artboard({ id, email, name, html, x, w, h,
       {live && html ? (
         <iframe ref={frame} title={name} srcDoc={first} sandbox="allow-same-origin" tabIndex={-1} className={`${typing ? "" : "pointer-events-none"} block border-0 bg-white`} style={{ width: w, height: h }} />
       ) : live && !html ? (
-        <div className="flex h-full items-center justify-center p-6 text-center text-[13px] text-muted">This email couldn&apos;t be shown</div>
+        <div className="flex h-full items-center justify-center p-6 text-center text-[13px] text-muted">This email couldn&apos;t be displayed</div>
       ) : null}
     </div>
   );

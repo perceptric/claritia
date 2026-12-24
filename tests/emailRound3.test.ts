@@ -28,7 +28,7 @@ test("a trigger pointing at a deleted form is a problem; known ones aren't", () 
   const b = emptyBody();
   const forms = { f1: "Contact us" };
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: ["f1"] } }, { forms }), []);
-  assert.match(goneProblems({ ...b, trigger: { kind: "form", forms: ["gone"] } }, { forms })[0]!.text, /was deleted\. Pick a form/);
+  assert.match(goneProblems({ ...b, trigger: { kind: "form", forms: ["gone"] } }, { forms })[0]!.text, /was deleted\. Select a form/);
   assert.match(goneProblems({ ...b, trigger: { kind: "form", forms: ["f1", "gone"] } }, { forms })[0]!.text, /deleted/);
   // "Any form" (none picked) is fine, and without the names nothing is called deleted.
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: [] } }, { forms }), []);

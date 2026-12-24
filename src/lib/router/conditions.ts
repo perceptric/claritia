@@ -7,16 +7,16 @@ import type { Cond, Op, Rule, Segment, Territory } from "./types.ts";
 
 export type FieldType = "text" | "number" | "country" | "choice" | "bool";
 
-export type FieldDef = { key: string; label: string; group: "Contact" | "Company" | "Form answers" | "Past fills" | "Source"; type: FieldType; options?: string[] };
+export type FieldDef = { key: string; label: string; group: "Contact" | "Company" | "Form answers" | "Previous submissions" | "Source"; type: FieldType; options?: string[] };
 
 /**
  * Past fills: what the person did before this send, read on the server (routing_past, 115) when a rule tests one.
  * "Booked in the last N days" is "Days since they last booked is at most N". Yes/no fields hold "true" or "false".
  */
 export const PAST_FIELDS: FieldDef[] = [
-  { key: "past.sent_form", label: "Has sent this form before", group: "Past fills", type: "bool", options: ["true", "false"] },
-  { key: "past.has_meeting", label: "Has a meeting booked", group: "Past fills", type: "bool", options: ["true", "false"] },
-  { key: "past.days_since_booked", label: "Days since they last booked", group: "Past fills", type: "number" },
+  { key: "past.sent_form", label: "Previously submitted this form", group: "Previous submissions", type: "bool", options: ["true", "false"] },
+  { key: "past.has_meeting", label: "Has a meeting booked", group: "Previous submissions", type: "bool", options: ["true", "false"] },
+  { key: "past.days_since_booked", label: "Days since they last booked", group: "Previous submissions", type: "number" },
 ];
 export const isPast = (field: string) => field.startsWith("past.");
 /** Whether any condition in these tests a past fill (so the one extra read only happens when it's needed). */
@@ -45,7 +45,7 @@ export const BASE_FIELDS: FieldDef[] = [
   { key: "company.employees", label: "Employees", group: "Company", type: "number" },
   { key: "company.type", label: "Company type", group: "Company", type: "choice" },
   { key: "lead.form", label: "Form", group: "Source", type: "choice" },
-  { key: "lead.source", label: "Came from", group: "Source", type: "choice", options: ["form", "import", "crm", "api"] },
+  { key: "lead.source", label: "Source", group: "Source", type: "choice", options: ["form", "import", "crm", "api"] },
   { key: "lead.channel", label: "Form channel", group: "Source", type: "choice", options: [...CHANNELS] },
   { key: "utm.source", label: "UTM source", group: "Source", type: "text" },
   { key: "utm.medium", label: "UTM medium", group: "Source", type: "text" },
@@ -303,7 +303,7 @@ export function condWords(c: Cond, fields: FieldDef[], territories: Territory[])
 }
 
 const PAST_YES: Record<string, [string, string]> = {
-  "past.sent_form": ["has sent this form before", "hasn't sent this form before"],
+  "past.sent_form": ["has submitted this form before", "hasn't submitted this form before"],
   "past.has_meeting": ["has a meeting booked", "has no meeting booked"],
 };
 
@@ -326,7 +326,7 @@ const OPS_WORDS: Record<Op, string> = {
   not_one_of: "is not one of",
   contains: "contains",
   starts_with: "starts with",
-  filled: "is filled",
+  filled: "is answered",
   empty: "is empty",
   gt: "is more than",
   gte: "is at least",

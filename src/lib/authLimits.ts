@@ -39,11 +39,11 @@ export function retryIn(s: number): string {
 
 /** What the sign-in service said, as one plain line for the sign-in screen. */
 export function authMessage(text: string): string {
-  if (/captcha/i.test(text)) return "The security check didn't pass. Try again.";
+  if (/captcha/i.test(text)) return "The security check failed. Try again.";
   if (/rate limit|too many/i.test(text) && !/^Too many sign-in emails/.test(text)) return "Too many emails were sent in a short time. Wait a minute and try again.";
-  if (/provider is not enabled/i.test(text)) return "This sign-in option is not turned on yet. Use email for now.";
+  if (/provider is not enabled/i.test(text)) return "This sign-in option isn't available yet. Sign in with email.";
   if (/took too long/i.test(text)) return "This is taking longer than usual. Check your inbox; if nothing arrives in a minute, try again.";
-  if (/token has expired|otp.*(expired|invalid)|invalid.*(otp|token)/i.test(text)) return "That code is wrong or has expired. Check the newest email.";
+  if (/token has expired|otp.*(expired|invalid)|invalid.*(otp|token)/i.test(text)) return "The code is incorrect or has expired. Use the code from the most recent email.";
   return text;
 }
 

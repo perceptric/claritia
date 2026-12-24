@@ -175,12 +175,12 @@ export class PageBuilder {
     this.cover = `<section data-cl-cover id="cover">${title.trim() ? `<h1 class="heading">${esc(title.trim())}</h1>` : ""}${text.trim() ? `<p class="text">${esc(text.trim())}</p>` : ""}<button class="btn" type="button" data-cl-start>${esc(button.trim() || "Start")}</button></section>`;
   }
   setThanks(title: string, text: string) {
-    this.thanks = `<section data-cl-thanks hidden id="thanks"><h2 class="heading">${esc(title.trim() || "Thanks, we got it.")}</h2>${text.trim() ? `<p class="text">${esc(text.trim())}</p>` : ""}</section>`;
+    this.thanks = `<section data-cl-thanks hidden id="thanks"><h2 class="heading">${esc(title.trim() || "Thank you. Your response has been received.")}</h2>${text.trim() ? `<p class="text">${esc(text.trim())}</p>` : ""}</section>`;
   }
 
   finish(name: string, o: { one?: boolean; submit?: string } = {}): Imported {
     const real = this.pages.filter((p, i) => i === 0 || p.length);
-    const thanks = this.thanks || `<section data-cl-thanks hidden id="thanks"><h2 class="heading">Thanks, we got it.</h2></section>`;
+    const thanks = this.thanks || `<section data-cl-thanks hidden id="thanks"><h2 class="heading">Thank you. Your response has been received.</h2></section>`;
     const submit = `<button class="btn" type="submit">${esc(o.submit?.trim() || "Submit")}</button>`;
     const formTag = o.one && real.length <= 1 ? `<form data-cl-one>` : `<form>`;
     let body: string;
@@ -279,7 +279,7 @@ export function importTypeform(f: TypeformForm): Imported {
       case "multiple_choice":
         return b.pick(p.allow_multiple_selection ? "checkbox" : "radio", q, p.allow_other_choice ? [...opts, "Other"] : opts);
       case "picture_choice":
-        b.notes.push(`"${label}" came in as a plain list, without its pictures.`);
+        b.notes.push(`"${label}" was imported as a list, without its images.`);
         return b.pick(p.allow_multiple_selection ? "checkbox" : "radio", q, opts);
       case "yes_no":
         return b.pick("radio", q, ["Yes", "No"]);
@@ -339,10 +339,10 @@ export function importTypeform(f: TypeformForm): Imported {
   // The first thank-you screen that isn't Typeform's built-in one.
   const t = (f.thankyou_screens ?? []).find((s) => s.ref !== "default_tys") ?? f.thankyou_screens?.[0];
   if (t) b.setThanks(tfText(t.title), tfText(t.properties?.description));
-  if ((f.thankyou_screens ?? []).filter((s) => s.ref !== "default_tys").length > 1) b.notes.push("It had several thank-you screens; the first one came in.");
-  if (f.logic?.length) b.notes.push(`Its ${f.logic.length} logic ${f.logic.length === 1 ? "rule" : "rules"} weren't copied; set them again with Show if.`);
+  if ((f.thankyou_screens ?? []).filter((s) => s.ref !== "default_tys").length > 1) b.notes.push("The form had multiple thank-you screens. Only the first was imported.");
+  if (f.logic?.length) b.notes.push(`Its ${f.logic.length} logic ${f.logic.length === 1 ? "rule" : "rules"} weren't imported. Add them again in Logic.`);
   if (f.variables && Object.keys(f.variables).length) b.notes.push("Its score and price variables weren't copied.");
-  if (recalled) b.notes.push("Questions that repeated an earlier answer lost that part; add it again with the answer picker.");
+  if (recalled) b.notes.push("Questions that referenced an earlier answer lost the reference. Add it again with the answer picker.");
   return b.finish(name, { one: true });
 }
 
@@ -456,7 +456,7 @@ export function importTally(t: TallyPage): Imported {
         logic++;
         continue;
       case "IMAGE":
-        b.notes.push("Its pictures weren't copied: forms here show none.");
+        b.notes.push("Its images weren't imported.");
         continue;
       case "EMBED_VIDEO":
       case "EMBED":
@@ -552,7 +552,7 @@ export function importTally(t: TallyPage): Imported {
     }
   }
   b.setThanks(thanksTitle, thanksText.join("\n"));
-  if (logic) b.notes.push(`Its ${logic} logic ${logic === 1 ? "rule" : "rules"} weren't copied; set them again with Show if.`);
+  if (logic) b.notes.push(`Its ${logic} logic ${logic === 1 ? "rule" : "rules"} weren't imported. Add them again in Logic.`);
   if (hiddenText) b.notes.push("Text shown only by logic wasn't copied.");
   return b.finish(name || (t.name ?? "").trim() || "Imported form");
 }

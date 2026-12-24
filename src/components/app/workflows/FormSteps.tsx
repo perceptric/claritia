@@ -67,7 +67,7 @@ export function ReplyStep({ step: s, onPatch, readOnly, form }: P<Reply> & { for
           value={s.from}
           options={[
             { value: "team", label: "Your team" },
-            { value: "owner", label: "Their owner" },
+            { value: "owner", label: "Contact owner" },
           ]}
           onChange={(from) => onPatch({ from } as Partial<Step>)}
           ariaLabel="From"
@@ -75,11 +75,11 @@ export function ReplyStep({ step: s, onPatch, readOnly, form }: P<Reply> & { for
           className="h-9 w-full"
         />
       </div>
-      <SwitchRow label="Work emails only" on={s.workOnly} onChange={(workOnly) => onPatch({ workOnly } as Partial<Step>)} disabled={readOnly} />
+      <SwitchRow label="Business emails only" on={s.workOnly} onChange={(workOnly) => onPatch({ workOnly } as Partial<Step>)} disabled={readOnly} />
       <div className="flex flex-col gap-1.5">
         <FieldName>Preview</FieldName>
         <div className="flex flex-col gap-3 rounded-[10px] bg-paper p-4 text-[14px] leading-relaxed text-body shadow-rest" data-reply-preview="">
-          <span className="border-b border-line pb-3 font-semibold break-words text-ink">{merge(s.subject, lead) || "No subject yet"}</span>
+          <span className="border-b border-line pb-3 font-semibold break-words text-ink">{merge(s.subject, lead) || "No subject"}</span>
           {merge(s.body, lead)
             .split(/\n{2,}/)
             .filter((x) => x.trim())
@@ -125,8 +125,8 @@ export function TeamStep({ step: s, onPatch, readOnly, names }: P<Team> & { name
           })}
         </div>
         <Input
-          aria-label="Other addresses"
-          placeholder="Other addresses"
+          aria-label="Additional recipients"
+          placeholder="Additional recipients"
           value={typed}
           onChange={(e) => {
             setTyped(e.target.value);
@@ -135,7 +135,7 @@ export function TeamStep({ step: s, onPatch, readOnly, names }: P<Team> & { name
           className="h-9"
           disabled={readOnly}
         />
-        {wrong ? <span className="text-[13px] break-words text-butter">Finish this address: {wrong}</span> : null}
+        {wrong ? <span className="text-[13px] break-words text-butter">Complete this address: {wrong}</span> : null}
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
@@ -144,7 +144,7 @@ export function TeamStep({ step: s, onPatch, readOnly, names }: P<Team> & { name
         </div>
         <Input aria-label="Subject" value={s.subject} onChange={(e) => onPatch({ subject: e.target.value } as Partial<Step>, "subject")} className="h-9" disabled={readOnly} />
       </div>
-      <SwitchRow label="Include every answer" on={s.answers} onChange={(answers) => onPatch({ answers } as Partial<Step>)} disabled={readOnly} />
+      <SwitchRow label="Include all submission data" on={s.answers} onChange={(answers) => onPatch({ answers } as Partial<Step>)} disabled={readOnly} />
     </>
   );
 }
@@ -153,8 +153,8 @@ export function TeamStep({ step: s, onPatch, readOnly, names }: P<Team> & { name
 export function FormFlowPanel({ body, words, waiting, onSelect }: { body: Body; words: WordNames; /** The form was never published. */ waiting: boolean; onSelect: (id: string) => void }) {
   return (
     <div className="flex flex-col gap-3" data-form-flow="">
-      <h2 className="m-0 text-[16px] font-semibold tracking-[-0.02em] text-ink">What gets sent</h2>
-      {waiting ? <p className="m-0 -mt-2 text-[13px] text-muted">Starts when you publish the form</p> : null}
+      <h2 className="m-0 text-[16px] font-semibold tracking-[-0.02em] text-ink">Emails</h2>
+      {waiting ? <p className="m-0 -mt-2 text-[13px] text-muted">Activates when the form is published</p> : null}
       {body.steps.length ? (
         <div className="flex flex-col gap-2">
           {body.steps.map((s) => (
@@ -169,7 +169,7 @@ export function FormFlowPanel({ body, words, waiting, onSelect }: { body: Body; 
           ))}
         </div>
       ) : (
-        <p className="m-0 text-[13px] text-muted">Press + to add a step</p>
+        <p className="m-0 text-[13px] text-muted">Select + to add a step</p>
       )}
     </div>
   );

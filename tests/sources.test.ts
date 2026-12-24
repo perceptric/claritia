@@ -271,8 +271,8 @@ test("warehouse queries: one SELECT, nothing that writes, :cursor bound outside 
   assert.equal(queryError({ ...q0, sql: "delete from users" }), "Start with SELECT or WITH.");
   assert.equal(queryError({ ...q0, sql: "with gone as (delete from users returning *) select * from gone" }), "Only reading is allowed.");
   assert.equal(queryError({ ...q0, sql: "select * into backup from users" }), "Only reading is allowed.");
-  assert.equal(queryError({ ...q0, key: "email; drop", sql: "select 1" }), "Name the key column.");
-  assert.equal(queryError({ ...q0, cursor: "", sql: "select 1" }), "Name the cursor column.");
+  assert.equal(queryError({ ...q0, key: "email; drop", sql: "select 1" }), "Enter a name for the key column.");
+  assert.equal(queryError({ ...q0, cursor: "", sql: "select 1" }), "Enter a name for the cursor column.");
   const b = bindCursor("select ':cursor' as x from t where a >= :cursor and b < :cursor", (n) => `$${n}`);
   assert.equal(b.sql, "select ':cursor' as x from t where a >= $1 and b < $2");
   assert.equal(b.count, 2);
@@ -400,7 +400,7 @@ test("Pipedrive, Attio and Close take contacts: found by email first, made when 
     { localId: "b", externalId: "rec_gone", values: lead },
     { localId: "c", externalId: null, values: { first_name: "No email" } },
   ]);
-  assert.deepEqual(at.results.map((r) => r.externalId ?? (r.gone ? "gone" : r.error)), ["rec_1", "gone", "Attio needs an email to match the person."]);
+  assert.deepEqual(at.results.map((r) => r.externalId ?? (r.gone ? "gone" : r.error)), ["rec_1", "gone", "Attio requires an email to match the contact."]);
   const asserted = at.sent.find((s) => s.method === "PUT")!.body as { data: { values: { email_addresses: string[]; name: { full_name: string }[]; phone_numbers: unknown[] } } };
   assert.deepEqual(asserted.data.values.email_addresses, ["ana@acme.com"]);
   assert.equal(asserted.data.values.name[0].full_name, "Ana Diaz");

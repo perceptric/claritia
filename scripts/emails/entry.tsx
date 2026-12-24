@@ -61,7 +61,7 @@ const rpc = async (fn: string, a: Row) => {
   if (fn === "audience_person_update") {
     const c = contacts.find((x) => x.id === a.p_id)!;
     const patch = a.p_patch as Row;
-    if (typeof patch.country === "string" && patch.country && !/^[A-Z]{2}$/.test(patch.country)) return { data: null, error: { message: "Use a two-letter country code, like US." } };
+    if (typeof patch.country === "string" && patch.country && !/^[A-Z]{2}$/.test(patch.country)) return { data: null, error: { message: "Enter a two-letter country code, such as US." } };
     for (const [k, v] of Object.entries(patch)) c[k] = v === "" ? null : v;
     return { data: c.id, error: null };
   }

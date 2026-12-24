@@ -66,8 +66,8 @@ type Chat = {
 
 export const ASK_TIA_EVENT = "claritia:ask-tia";
 const IDEAS = [
-  "How did my last email do?",
-  "Which forms got the most fills this month?",
+  "Summarize my last email's performance",
+  "Rank my forms by submissions this month",
   "Draft a welcome email for new customers",
 ];
 
@@ -364,7 +364,7 @@ function MadeLinks({
           key={`${i}:${m.href}`}
           className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]"
         >
-          <span className="text-muted">{m.verb}</span>
+          <span className="text-muted">{VERB[m.verb] ?? m.verb}</span>
           <a
             href={m.href}
             onClick={(e) => {
@@ -542,6 +542,8 @@ export function TiaThread({
 const FILE_BYTES = 1_000_000;
 const FILE_CHARS = 40_000;
 /** The text kinds Attach takes. */
+/** What Tia did to a piece, as the app words it. */
+const VERB: Record<string, string> = { Made: "Created", Changed: "Updated" };
 const FILE_TYPES = ".txt,.csv,.tsv,.md,.json,.html,.xml,.yaml,.yml,text/*";
 
 type Speech = {
@@ -622,8 +624,8 @@ function BoxChip({
       <span className="min-w-0 break-words">{label}</span>
       <button
         type="button"
-        aria-label={`Leave out ${label}`}
-        title="Leave out"
+        aria-label={`Exclude ${label}`}
+        title="Exclude"
         onClick={onRemove}
         className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-faint hover:text-ink focus-visible:shadow-focus"
       >
@@ -683,7 +685,7 @@ export function TiaInput({
   const query =
     t.text.startsWith("/") && !t.text.includes("\n") ? t.text.slice(1) : null;
   const menu = useSlashMenu(t.skills, query, (s) => t.pickSkill(s, s.starter));
-  const hint = t.skill ? `Ask with ${t.skill.title}` : placeholder;
+  const hint = t.skill ? `Use ${t.skill.title}` : placeholder;
   const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (menu.onKey(e)) return;
     // Backspace in an empty box takes the skill off.
@@ -701,7 +703,7 @@ export function TiaInput({
     setFileError("");
     if (!f) return;
     if (f.size > FILE_BYTES) {
-      setFileError("That file is over 1 MB.");
+      setFileError("This file exceeds 1 MB.");
       return;
     }
     const text = await f.text();
@@ -777,7 +779,7 @@ export function TiaInput({
           />
           {mic.supported ? (
             <IconButton
-              label={mic.on ? "Stop talking" : "Talk"}
+              label={mic.on ? "Stop dictation" : "Dictate"}
               onClick={mic.toggle}
               className={mic.on ? "bg-hover text-ink" : ""}
             >
@@ -844,7 +846,7 @@ export function TiaInput({
             <span className="flex-1" />
             {mic.supported ? (
               <IconButton
-                label={mic.on ? "Stop talking" : "Talk"}
+                label={mic.on ? "Stop dictation" : "Dictate"}
                 onClick={mic.toggle}
                 className={mic.on ? "bg-hover text-ink" : ""}
               >

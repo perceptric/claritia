@@ -122,9 +122,9 @@ export async function readPage(raw: string, now = Date.now()): Promise<PageLook 
   try {
     url = new URL(raw.trim());
   } catch {
-    return { error: "That isn't a full address." };
+    return { error: "Enter a complete URL." };
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return { error: "That isn't a web address." };
+  if (url.protocol !== "https:" && url.protocol !== "http:") return { error: "Enter a valid URL." };
   const key = url.href;
   const hit = pageCache.get(key);
   if (hit && now - hit.at < 10 * 60_000) return hit.look;
@@ -136,7 +136,7 @@ export async function readPage(raw: string, now = Date.now()): Promise<PageLook 
         try { shot = og ? new URL(og, page.url).href : null; } catch { shot = null; }
         return { url: page.url, preview: previewHtml(page.text, page.url), shot: shot && /^https:\/\//.test(shot) ? shot : null };
       })()
-    : { error: "Couldn't open that page." };
+    : { error: "The page couldn't be opened." };
   if (pageCache.size > 200) pageCache.delete(pageCache.keys().next().value!);
   pageCache.set(key, { at: now, look });
   return look;
@@ -145,8 +145,8 @@ export async function readPage(raw: string, now = Date.now()): Promise<PageLook 
 /** The quick look: the site's name and real logo (its inline SVG, its logo picture, else its touch icon). */
 export async function readSite(raw: string): Promise<SiteLook | { error: string }> {
   const host = hostOf(raw);
-  if (!host || !host.includes(".")) return { error: "Enter the site's address, like acme.com." };
-  if (await hostIsPrivate(host)) return { error: "That address is on a private network." };
+  if (!host || !host.includes(".")) return { error: "Enter the site's address, such as acme.com." };
+  if (await hostIsPrivate(host)) return { error: "This URL is on a private network." };
   const home = await homeOf(host);
   if (!home) return { error: `Couldn't open ${host}. Check the address and try again.` };
   const brand = extractBrand(home.pages, home.sheets);

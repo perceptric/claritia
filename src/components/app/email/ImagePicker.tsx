@@ -58,7 +58,7 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
     }
   };
   const remove = async (a: Asset) => {
-    if (!ctx || !(await askConfirm(`Delete ${a.name || "this image"}`, { body: "Emails already sent with it stop showing it.", ok: "Delete", danger: true }))) return;
+    if (!ctx || !(await askConfirm(`Delete ${a.name || "this image"}`, { body: "Sent emails that use this image will no longer display it.", ok: "Delete", danger: true }))) return;
     setError("");
     try {
       const res = await fetch(`/api/assets?id=${a.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${ctx.session.access_token}` } });

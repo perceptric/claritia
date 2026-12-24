@@ -58,7 +58,7 @@ export type RunRecord = {
 
 export async function runOf(rpc: Rpc, c: Caller, run: unknown): Promise<RunRecord> {
   const r = await call<RunRecord | null>(rpc, "routing_screen_run", { p_ws: c.ws, p_run: uuid(run, "run") });
-  if (!r) throw new Refusal(404, "not_found", "That run is gone.");
+  if (!r) throw new Refusal(404, "not_found", "That run no longer exists.");
   return r;
 }
 
@@ -67,8 +67,8 @@ const OPEN = new Set(["open", "approved_pending_execution", "in_progress"]);
 /** A database refusal as the API's typed error. */
 function refusal(e: unknown): never {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Someone else changed this item. Open it again.");
-  if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "That's gone.");
+  if (/draft_conflict/.test(msg)) throw new Refusal(409, "draft_conflict", "Another user changed this item. Open it again.");
+  if (/not_found/.test(msg)) throw new Refusal(404, "not_found", "This item no longer exists.");
   if (/invalid_configuration: reason/.test(msg)) throw new Refusal(400, "invalid_configuration", "Add a reason.");
   if (/invalid_configuration/.test(msg)) throw new Refusal(409, "invalid_configuration", "This item has moved on. Open it again.");
   throw e instanceof Error ? e : new Error(msg);
@@ -125,7 +125,7 @@ export async function versionChoices(rpc: Rpc, c: Caller, deps: Deps, r: RunReco
     const v = pol ? (await versionsOf(pol.id)).find((x) => x.version === r.version) : undefined;
     const body = v ? cleanBody(v.config) : null;
     if (body) configs.set(`${r.policy_id}:${r.version}`, body);
-    const why = !pol ? "That policy is gone." : pol.archived ? "That policy is archived." : !body ? "That version is gone." : check(body);
+    const why = !pol ? "That policy no longer exists." : pol.archived ? "That policy is archived." : !body ? "That version no longer exists." : check(body);
     options.push({ policy: r.policy_id, version: r.version, name: pol?.name ?? "Policy", original: true, valid: !why, why });
   }
   for (const p of policies) {
@@ -161,7 +161,7 @@ function corrected(v: unknown): unknown {
 async function childFacts(rpc: Rpc, c: Caller, r: RunRecord, body: RouterBody, corrections: Record<string, unknown>, users: string[] = []) {
   if (!r.contact_id) throw new Refusal(409, "not_found", "This run has no contact to route.");
   const read = await readFacts(rpc, { ws: c.ws, contact: r.contact_id, key: null, body, reason: "manual", users });
-  if (!read || "existing" in read) throw new Refusal(404, "not_found", "That contact is gone.");
+  if (!read || "existing" in read) throw new Refusal(404, "not_found", "That contact no longer exists.");
   const f = read.facts;
   for (const v of r.trace?.input?.values ?? []) {
     if (!v.known || !["form", "handoff", "review"].includes(v.source)) continue;
@@ -292,7 +292,7 @@ export async function childRun(rpc: Rpc, c: Caller, deps: Deps, o: ChildIn & { o
   if (res.status === "stale") return fresh();
   if (res.status === "gone") {
     await back();
-    throw new Refusal(404, "not_found", "That contact is gone.");
+    throw new Refusal(404, "not_found", "That contact no longer exists.");
   }
   if (res.kind === "owner") return { status: "resolved", run: res.id!, owner: res.owner ?? null, repeat: res.status === "dup" };
   return { status: "review", run: res.id!, state: res.kind === "held" ? "held_for_review" : "unassigned_needs_review" };
@@ -402,7 +402,7 @@ export async function reassign(rpc: Rpc, c: Caller, o: { contact?: unknown; run?
     if (res.reason === "ownership_changed") return { status: "changed", reason: "ownership_changed", owner: (res as { owner?: string | null }).owner ?? null };
     throw new Refusal(400, "no_eligible_recipient", `${facts.reps[user]?.name ?? "That person"} ${WHY[res.reason === "cap" ? "cap_day" : res.reason === "away" ? "paused" : (res.reason ?? "")] ?? "can't take this lead now"}.`);
   }
-  if (res.status === "gone") throw new Refusal(404, "not_found", "That contact is gone.");
+  if (res.status === "gone") throw new Refusal(404, "not_found", "That contact no longer exists.");
   return { status: "assigned", run: res.id!, owner: res.owner ?? user, effect: res.effect ?? effect, repeat: res.status === "dup" };
 }
 

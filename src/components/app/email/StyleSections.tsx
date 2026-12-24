@@ -291,7 +291,7 @@ export function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; p
       aria-label={label}
       onFocus={(ev) => ev.target.select()}
       aria-invalid={bad || undefined}
-      title={bad ? "This value isn't allowed here" : undefined}
+      title={bad ? "This value isn't valid" : undefined}
       onChange={(ev) => {
         setDraft(ev.target.value);
         setBad(false);
@@ -403,7 +403,7 @@ export function BoxModel({ ctx, margins = true }: { ctx: Ctx; margins?: boolean 
     <div className="flex flex-col gap-2">
       <div className="flex h-7">
         <Seg<Reach>
-          label="Sides that change together"
+          label="Linked sides"
           value={reach}
           options={[
             { value: "one", label: "One side" },

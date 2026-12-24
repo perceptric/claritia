@@ -101,11 +101,11 @@ async function fetchFile(a: TxAttachmentIn, room: number, f: typeof fetch, i: nu
   try {
     res = await f(url, { redirect: MAX_REDIRECTS ? "follow" : "manual", signal: AbortSignal.timeout(FETCH_MS) });
   } catch {
-    throw new TxError("Couldn't fetch an attachment.", BAD, undefined, { code: "attachment_fetch_failed", errors: [{ field, message: "Didn't answer within 10 seconds." }] });
+    throw new TxError("Couldn't fetch an attachment.", BAD, undefined, { code: "attachment_fetch_failed", errors: [{ field, message: "No response within 10 seconds." }] });
   }
   if (res.status < HTTP_OK_MIN || res.status > HTTP_OK_MAX) throw new TxError("Couldn't fetch an attachment.", BAD, undefined, { code: "attachment_fetch_failed", errors: [{ field, message: `Answered ${res.status}.` }] });
   const bytes = Buffer.from(await res.arrayBuffer());
-  if (bytes.length > room) throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field, message: "Too big." }] });
+  if (bytes.length > room) throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field, message: "Too large." }] });
   return { filename: a.filename, type: a.type ?? res.headers.get("content-type")?.split(";")[0]?.trim() ?? null, content: bytes.toString("base64") };
 }
 
@@ -117,7 +117,7 @@ export async function readFiles(list: TxAttachmentIn[] | undefined, f: typeof fe
     const used = done.reduce((n, x) => n + base64Bytes(x.content), 0);
     const file = a.content ? { filename: a.filename, type: a.type ?? null, content: a.content } : await fetchFile(a, LIMITS.attachmentBytes - used, f, i);
     if (used + base64Bytes(file.content) > LIMITS.attachmentBytes)
-      throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field: `attachments[${i}]`, message: "Too big." }] });
+      throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field: `attachments[${i}]`, message: "Too large." }] });
     return [...done, file];
   }, Promise.resolve([]));
   return { files, meta: files.map((x) => ({ filename: x.filename, size: base64Bytes(x.content), type: x.type })) };
@@ -154,11 +154,11 @@ export function fromDb(message: string): TxError {
   if (PAUSED.test(message)) return refuse("Transactional emails are paused because too many bounced or were marked as spam. The workspace owner can start them again in Emails › Workflows › Logs.", "transactional_paused");
   if (ENDED.test(message)) return refuse("Your trial has ended. Choose a plan to send again.", "transactional_plan_ended");
   const daily = DAILY.exec(message);
-  if (daily) return new TxError(`Today's limit of ${Number(daily[1]).toLocaleString("en-US")} transactional emails is used up. It opens again at midnight UTC.`, TOO_MANY, untilMidnight(), { code: "daily_limit_exceeded" });
-  if (IN_PROGRESS.test(message)) return new TxError("A send with this idempotency key is still being made. Try again in a moment.", CONFLICT, 1, { code: "idempotency_in_progress" });
-  if (QUOTA.test(message)) return new TxError("Your plan's transactional emails for this month are used up. Change your plan to send more.", TOO_MANY, undefined, { code: "transactional_quota_exceeded" });
+  if (daily) return new TxError(`You've reached today's limit of ${Number(daily[1]).toLocaleString("en-US")} transactional emails. It resets at midnight UTC.`, TOO_MANY, untilMidnight(), { code: "daily_limit_exceeded" });
+  if (IN_PROGRESS.test(message)) return new TxError("A send with this idempotency key is still being processed. Try again in a moment.", CONFLICT, 1, { code: "idempotency_in_progress" });
+  if (QUOTA.test(message)) return new TxError("You've reached this month's transactional email limit. Change your plan to send more.", TOO_MANY, undefined, { code: "transactional_quota_exceeded" });
   const field = UNKNOWN_FIELD.exec(message);
-  if (field) return new TxError(`Unknown field: ${field[1]}.`, BAD, undefined, { code: "unknown_field", errors: [{ field: `fields.${field[1]}`, message: "Make this field in Audiences first." }] });
+  if (field) return new TxError(`Unknown field: ${field[1]}.`, BAD, undefined, { code: "unknown_field", errors: [{ field: `fields.${field[1]}`, message: "Create this field in Audiences first." }] });
   const known = KNOWN.exec(message);
   if (known) return new TxError(`${known[0]}.`, known[0] === "Email not found" ? NOT_FOUND : BAD);
   return new TxError("Couldn't queue the email. Try again.", SERVER);
@@ -168,7 +168,7 @@ export function fromDb(message: string): TxError {
 async function readEmail(db: SupabaseClient, ws: string, ref: string) {
   const q = db.from("emails").select("id, subject, doc, html, text, links, preheader, draft_rev, built_rev").eq("workspace_id", ws).eq("kind", "transactional").neq("status", "archived");
   const { data: found, error } = isUuid(ref) ? await q.eq("id", ref).maybeSingle() : await q.eq("slug", ref.toLowerCase()).maybeSingle();
-  if (error) throw new TxError("Couldn't read the email. Try again.", SERVER);
+  if (error) throw new TxError("The email couldn't be loaded. Try again.", SERVER);
   const row = found as Row | null;
   if (!row) throw new TxError(`Email ${ref} not found.`, NOT_FOUND, undefined, { code: "email_not_found" });
   let built = { html: row.html, text: row.text, links: row.links, preheader: row.preheader ?? "" };
@@ -244,10 +244,10 @@ export async function sendTests(db: SupabaseClient, ws: string, email: string, t
 /** A send again, to the same address with the same data, as a new send. Refused once its data is hidden or deleted. */
 export async function sendAgain(db: SupabaseClient, ws: string, id: string): Promise<TxResult> {
   const { data, error } = await db.from("email_messages").select("to_email, vars, tx_extra, email_id, created_at").eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
-  if (error) throw new TxError("Couldn't read the send. Try again.", SERVER);
+  if (error) throw new TxError("The send couldn't be loaded. Try again.", SERVER);
   const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; subject?: string; preheader?: string } | null; email_id: string; created_at: string } | null;
   if (!m) throw new TxError("Send not found.", NOT_FOUND, undefined, { code: "send_not_found" });
-  if (m.tx_extra?.hidden) throw new TxError("This send's data is hidden, so it can't go again. Send it from your app.", CONFLICT, undefined, { code: "data_hidden" });
+  if (m.tx_extra?.hidden) throw new TxError("This send's data is hidden, so it can't be resent. Send it from your app.", CONFLICT, undefined, { code: "data_hidden" });
   if (Date.now() - Date.parse(m.created_at) > KEPT_DAYS * DAY_S * 1000) throw new TxError("This send's data was deleted after 30 days. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
   const { subject, preheader } = m.tx_extra ?? {};
   return sendParsed(db, ws, { email: m.email_id, to: m.to_email, data: m.vars ?? {}, key: `again:${id}:${Date.now()}`, subject, preheader });

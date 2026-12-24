@@ -57,7 +57,7 @@ export function fillHookBody(x: HookFill, ws: string): HookBody {
 
 /** Whether a fill can go out: not spam, and inside the plan's fills for the month. */
 export const fillHeld = (x: HookFill | null): string | null =>
-  !x ? "The fill was deleted." : x.submission.spam ? "The fill is in Spam." : x.submission.over_cap ? "Held: past this plan's fills for the month." : null;
+  !x ? "The submission was deleted." : x.submission.spam ? "The submission is in Spam." : x.submission.over_cap ? "Held: past this plan's submissions for the month." : null;
 
 /** What the apps read off each event's body: the one object a step maps from. */
 export function itemOf(b: HookBody): Record<string, unknown> {
@@ -76,11 +76,11 @@ export function checkHook(raw: unknown): { url: string; events: ApiEvent[]; form
     return { error: "Send the hook's address as url, starting with https://." };
   }
   if (u.protocol !== "https:") return { error: "Hooks need an https:// address." };
-  if (u.username || u.password) return { error: "Take the name and password out of the address." };
-  if (u.href.length > 2000) return { error: "That address is too long." };
+  if (u.username || u.password) return { error: "Remove the username and password from the URL." };
+  if (u.href.length > 2000) return { error: "This URL is too long." };
   const asked = Array.isArray(r.events) ? r.events : [r.event];
   const events = API_EVENTS.filter((e) => asked.includes(e));
-  if (!events.length) return { error: `Pick an event: ${API_EVENTS.join(", ")}.` };
+  if (!events.length) return { error: `Select an event: ${API_EVENTS.join(", ")}.` };
   const rawForms = Array.isArray(r.forms) ? r.forms : r.form ? [r.form] : [];
   if (rawForms.length > 50) return { error: "Up to 50 forms per hook." };
   const forms = [...new Set(rawForms.map((f) => String(f).trim().toLowerCase()))];
