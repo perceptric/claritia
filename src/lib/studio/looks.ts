@@ -676,7 +676,7 @@ export const LOOKS: Record<string, string> = {
     .page .bar{height:10px;border:1px solid var(--brand-line);border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 9px,var(--brand-line) 9px 10px)}
     .page .bar i{border-radius:0}`,
 
-  // A job sheet: every question a ruled box with its name in the corner, and safety stripes on the send button.
+  // A job sheet: every question a ruled box with its name across the top, and safety stripes on the send button.
   workorder: `
     h1.heading{padding-bottom:12px;border-bottom:8px solid var(--brand-text);text-transform:uppercase;letter-spacing:-.005em;line-height:.98}
     .page .fields{gap:12px}
@@ -704,6 +704,8 @@ export const LOOKS: Record<string, string> = {
     .page .fields>*{grid-column:1/-1;padding:14px 16px;box-sizing:border-box}
     .page .fields>*+*{border-top:1px solid var(--brand-line)}
     .label{font-size:15px;font-weight:600}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
     .field{min-height:46px;border-color:var(--brand-line);border-radius:8px;font-size:16px}
     .field:focus{box-shadow:0 0 0 3px var(--brand-soft)}
     .page .choices{display:flex;flex-flow:row wrap;gap:8px}
@@ -757,6 +759,8 @@ export const LOOKS: Record<string, string> = {
     .page .fields>:last-child{border-bottom:0}
     .page .fields>:nth-child(odd){background:var(--brand-soft)}
     .label{font-weight:600}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
     .field{min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
     .field:focus{box-shadow:0 0 0 1px var(--brand-primary)}
     .page .choices{gap:0;border:1px solid var(--brand-line);background:var(--brand-field)}

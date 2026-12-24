@@ -10,7 +10,7 @@ from `--brand-*`, 44px to tap, 4.5 to 1 contrast.
 | Style | What it looks like | Suits first |
 |---|---|---|
 | Blueprint | Drafting lines and title block | saas, real estate, construction, solar, manufacturing, it, architecture |
-| Work order | Job sheet with numbered boxes | construction, manufacturing, automotive, hr |
+| Work order | Job sheet with ruled boxes | construction, manufacturing, automotive, hr |
 | Clinic chart | Calm rows on one chart | healthcare, wellness, pets |
 | Porcelain | Smooth, bright and polished | healthcare, wellness, beauty |
 | Legal pad | Yellow lines, red margin | legal |
