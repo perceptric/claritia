@@ -10,9 +10,11 @@ import { GUIDE_MODEL, type GuideWriter, type Guides } from "../src/lib/brand/gui
 import { factsFrom, type BrandFacts } from "../src/lib/brand/readFacts.ts";
 import type { ReadStepId, ReadStepState } from "../src/lib/brand/readSteps.ts";
 import type { SiteRead } from "../src/lib/brand/scan.ts";
+import type { BusinessReader } from "../src/lib/business/fromSite.ts";
 import type { SaveAsset } from "./brandAssets.ts";
+import { readBusiness } from "./businessRead.ts";
 
-export type ReaderOpts = { guideWriter?: GuideWriter; saveAsset?: SaveAsset; log?: (...a: unknown[]) => void };
+export type ReaderOpts = { guideWriter?: GuideWriter; businessReader?: BusinessReader; saveAsset?: SaveAsset; log?: (...a: unknown[]) => void };
 export type SavedPhoto = { id: string; url: string; width: number; height: number; alt: string };
 
 /** At most this many site photos go to Assets. */
@@ -26,6 +28,9 @@ export const stepSaver = (sb: SupabaseClient, kit: string) => async (step: ReadS
 /** Steps 2 to 5. Step 1 (the browser read) is done by the caller, which marks it. */
 export async function runBrandReader(sb: SupabaseClient, ws: string, kit: string, url: string, read: SiteRead, o: ReaderOpts): Promise<{ facts: BrandFacts; guides: Guides | null }> {
   const step = stepSaver(sb, kit);
+  // The business map reads the same visit at the same time (docs/tia-business-map-plan.md). It never fails the brand read, and
+  // it's done before the last step is marked, so Settings › Business has everything when the read ends.
+  const business = readBusiness(sb, ws, kit, url, read, o.businessReader).then(() => undefined, (e: Error) => o.log?.(`Business read skipped: ${e.message}`));
   await step("colors", "running");
   const facts = factsFrom(read.pages);
   await step("colors", facts.colors.length ? "done" : "failed", facts.colors.length ? undefined : "No colors found on the site.");
@@ -46,6 +51,7 @@ export async function runBrandReader(sb: SupabaseClient, ws: string, kit: string
     o.log?.(`Brand guides skipped: ${e.message}`);
     return null;
   });
+  await business;
   if (!guides) {
     await step("voice", "failed", o.guideWriter ? "The guides didn't finish. Read again in a moment." : "AI is not set up on this server.");
     return { facts, guides: null };

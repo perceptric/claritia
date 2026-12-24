@@ -13,5 +13,8 @@ export const TIA_MODELS = [
 export type TiaModel = (typeof TIA_MODELS)[number]["id"];
 /** A picked model, or the default when it isn't one of Tia's. */
 export const tiaModelOf = (v: unknown): TiaModel => TIA_MODELS.find((m) => m.id === v)?.id ?? CHAT_MODEL;
-/** One chat call: the system prompt, the tools and the messages so far. Tests pass a fake. */
-export type Model = (params: { system: Anthropic.Beta.BetaTextBlockParam[]; tools: Anthropic.Beta.BetaTool[]; messages: Anthropic.Beta.BetaMessageParam[] }) => Promise<Anthropic.Beta.BetaMessage>;
+/**
+ * One chat call: the system prompt, the tools and the messages so far. Tests pass a fake. `cacheChat` marks the end of the
+ * messages for Claude's prompt cache, for a turn that sends them again on its next call.
+ */
+export type Model = (params: { system: Anthropic.Beta.BetaTextBlockParam[]; tools: Anthropic.Beta.BetaTool[]; messages: Anthropic.Beta.BetaMessageParam[]; cacheChat?: boolean }) => Promise<Anthropic.Beta.BetaMessage>;

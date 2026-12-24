@@ -230,6 +230,13 @@ const FIELDS: [string, IconT][] = [
   ["id", Hash],
   ["sid", Hash],
   ["number", Hash],
+  // The business map
+  ["offers", Box],
+  ["audiences", Users],
+  ["problems", Flag],
+  ["proof", CheckCircle],
+  ["competitors", Building],
+  ["goals", Target],
   // Words
   ["headline", TypeIcon],
   ["heading", TypeIcon],
