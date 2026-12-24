@@ -25,6 +25,8 @@ export const IN_SM = "h-[30px] w-full min-w-0 rounded-md bg-card shadow-input px
 /** A small text box with its own width (set beside it). */
 export const IN_FIT = IN_SM.replace("w-full ", "");
 export const AREA = "w-full min-w-0 resize-y rounded-md bg-card shadow-input px-[10px] py-[8px] text-[13px] leading-normal text-ink outline-none placeholder:text-faint";
+/** The small label over a group in a left list (Settings, Sync); the narrow row of chips leaves it out. */
+export const GROUP = "px-[10px] pt-[14px] pb-[4px] text-[12px] font-medium text-muted first:pt-[4px] max-[860px]:hidden";
 export const EYEBROW = "text-[13px] font-medium text-muted";
 export const CARD = "rounded-[10px] bg-card shadow-rest";
 /** A row in a card: what it is on the left, the control on the right. */

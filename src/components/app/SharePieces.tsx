@@ -53,19 +53,22 @@ export function LinkRow({ url, disabled = false, primary = true }: { url: string
 }
 
 /** Code to paste, with its own bar: a label, anything else for the bar (like platform picks), and Copy. */
-/** `tall`: a long file (a form's whole HTML) scrolls inside the box, under its Copy button. */
-export function CodeBox({ code, label = "Code", bar, embed = false, tall = false }: { code: string; label?: string; bar?: React.ReactNode; embed?: boolean; tall?: boolean }) {
+/**
+ * `tall`: a long file (a form's whole HTML) scrolls inside the box, under its Copy button. `wrap`: long lines wrap
+ * instead of scrolling sideways. `primary`: Copy is the view's one black button.
+ */
+export function CodeBox({ code, label = "Code", bar, embed = false, tall = false, wrap = false, primary = false, disabled = false }: { code: string; label?: string; bar?: React.ReactNode; embed?: boolean; tall?: boolean; wrap?: boolean; primary?: boolean; disabled?: boolean }) {
   const { done, copy } = useCopied();
   return (
     <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
       <div className="flex items-start gap-2 border-b border-line px-3 py-2">
         <div className="flex min-h-[28px] min-w-0 flex-1 items-center">{bar ?? <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase">{label}</span>}</div>
-        <Button size="sm" variant="ghost" onClick={() => void copy("code", code)}>
+        <Button size="sm" variant={primary ? "primary" : "ghost"} disabled={disabled} onClick={() => void copy("code", code)}>
           {done === "code" ? <Check size={13} /> : <Copy size={13} />}
           {done === "code" ? "Copied" : "Copy code"}
         </Button>
       </div>
-      <pre {...(embed ? { "data-embed-code": "" } : {})} className={`m-0 overflow-x-auto bg-paper px-4 py-3.5 font-mono text-[12px] leading-[1.6] whitespace-pre text-body ${tall ? "max-h-[440px] overflow-y-auto" : ""}`}>
+      <pre {...(embed ? { "data-embed-code": "" } : {})} className={`m-0 overflow-x-auto bg-paper px-4 py-3.5 font-mono text-[12px] leading-[1.6] text-body ${wrap ? "break-all whitespace-pre-wrap" : "whitespace-pre"} ${tall ? "max-h-[440px] overflow-y-auto" : ""}`}>
         {code}
       </pre>
     </div>
@@ -132,9 +135,9 @@ function tones() {
 /**
  * A plain sample page in a browser frame with the real code in it, so people see the form the way it will
  * sit on their site. `code` is pasted as is; `after` runs once the script is in (opening a popup to show it).
- * `still`: look only, no clicks.
+ * `still`: look only, no clicks. `fill`: as tall as the flex column it's in, in place of `height`.
  */
-export function SitePreview({ code, after = "", still = false, label, height = 380 }: { code: string; after?: string; still?: boolean; label: string; height?: number }) {
+export function SitePreview({ code, after = "", still = false, label, height = 380, fill = false }: { code: string; after?: string; still?: boolean; label: string; height?: number; fill?: boolean }) {
   const look = useBrandLook();
   const doc = useMemo(() => {
     const t = tones();
@@ -146,14 +149,14 @@ export function SitePreview({ code, after = "", still = false, label, height = 3
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${t.bg};color:${t.ink};font:14px/1.5 Inter,system-ui,sans-serif}.site{max-width:720px;margin:0 auto;padding:22px 24px 40px}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}button[data-claritia-open],a[data-claritia-book]{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:0;background:${t.ink};color:${t.bg};font:500 13px Inter,system-ui,sans-serif;text-decoration:none;margin:6px 0 18px;cursor:pointer}</style></head><body><div class="site"><div class="nav">${brand || bar("90px", 14, t.line)}<div style="display:flex;gap:14px">${bar("40px", 8)}${bar("40px", 8)}${bar("40px", 8)}</div></div>${bar("58%", 22, t.line)}${bar("88%")}${bar("72%")}<div style="height:12px"></div>${code}<div style="height:16px"></div>${bar("80%")}${bar("64%")}${bar("76%")}</div><script>customElements.whenDefined("claritia-form").then(function(){setTimeout(function(){${after}},700)});</script></body></html>`;
   }, [code, after, look.name, look.logo]);
   return (
-    <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
-      <div aria-hidden="true" className="flex h-[30px] items-center gap-[6px] border-b border-line bg-paper px-[12px]">
+    <div className={`overflow-hidden rounded-[10px] bg-card shadow-rest ${fill ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+      <div aria-hidden="true" className="flex h-[30px] shrink-0 items-center gap-[6px] border-b border-line bg-paper px-[12px]">
         <i className="size-[8px] rounded-full bg-line-strong" />
         <i className="size-[8px] rounded-full bg-line-strong" />
         <i className="size-[8px] rounded-full bg-line-strong" />
         <span className="mx-auto h-[14px] w-[40%] rounded-full bg-paper-deep" />
       </div>
-      {doc ? <iframe title={label} srcDoc={doc} data-site-preview="" style={{ height }} className={`block w-full border-0 ${still ? "pointer-events-none" : ""}`} /> : <div style={{ height }} />}
+      {doc ? <iframe title={label} srcDoc={doc} data-site-preview="" style={fill ? undefined : { height }} className={`block w-full border-0 ${fill ? "min-h-0 flex-1" : ""} ${still ? "pointer-events-none" : ""}`} /> : <div style={{ height }} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-// Forms' small number parts (docs/forms-redesign-plan.md Part A): the strip of numbers over the Forms list and over a
-// form's Results, a form's line of fills a day, and where it lives.
+// Forms' small number parts (docs/forms-redesign-plan.md Part A): the row of numbers over a form's
+// Results, a form's line of fills a day, and where it lives.
 
 import { curve } from "@/lib/curve";
 import { falling, livesWords, sparkPoints, type Lives, type StatLine } from "@/lib/forms/overviewWords";
@@ -15,19 +15,32 @@ const SPARK_PAD = 4;
 /** The dot on the latest day. */
 const SPARK_DOT = 2.5;
 
-/** Numbers side by side, each a label, the number and one line; gray bars until they load. */
-export function NumbersStrip({ lines, labels }: { lines: StatLine[] | null; labels: string[] }) {
+/** An empty cell in a table: a quiet mark, with the word for screen readers. */
+export const NONE = (
+  <span className="text-faint">
+    <span aria-hidden="true">–</span>
+    <span className="sr-only">None</span>
+  </span>
+);
+
+/** Numbers side by side in one row, each with what it means beside it; `end` is the range they cover. Gray bars until they load. */
+export function NumbersStrip({ lines, labels, end }: { lines: StatLine[] | null; labels: string[]; end?: React.ReactNode }) {
   const shown = lines ?? labels.map((label): StatLine => ({ label, value: "", note: "", tone: "flat" }));
   return (
-    <dl aria-label="Numbers" className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px border-b border-line bg-line-light">
-      {shown.map((l) => (
-        <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3.5 md:px-6">
-          <dt className="text-[13px] font-medium text-muted">{l.label}</dt>
-          <dd className="text-[28px] leading-[34px] font-bold tracking-[-0.035em] break-words text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
-          <dd className={`min-h-[18px] text-[13px] break-words tabular-nums ${TONE[l.tone]}`}>{l.note}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3">
+      <dl aria-label="Numbers" className="flex min-w-0 flex-1 flex-wrap gap-x-10 gap-y-3">
+        {shown.map((l) => (
+          <div key={l.label} className="flex min-w-0 flex-col">
+            <dt className="text-[13px] font-medium text-muted">{l.label}</dt>
+            <dd className="flex flex-wrap items-baseline gap-x-2 text-[28px] leading-[34px] font-bold tracking-[-0.035em] text-ink tabular-nums">
+              {lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}
+              {l.note ? <span className={`text-[13px] font-normal tracking-normal ${TONE[l.tone]}`}>{l.note}</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {end}
+    </div>
   );
 }
 
@@ -35,7 +48,7 @@ export function NumbersStrip({ lines, labels }: { lines: StatLine[] | null; labe
 export function Spark({ perDay, label }: { perDay: number[]; label: string }) {
   const points = sparkPoints(perDay, SPARK_W - SPARK_PAD, SPARK_H, SPARK_PAD);
   const end = points.at(-1);
-  if (!end || !perDay.some((n) => n > 0)) return <span className="text-faint">None yet</span>;
+  if (!end || !perDay.some((n) => n > 0)) return NONE;
   const down = falling(perDay);
   return (
     <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} data-spark={down ? "falling" : "rising"} className="block">

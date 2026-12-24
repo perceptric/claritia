@@ -2,6 +2,7 @@
 // ?view=form&way=<link|personal|embed|email|qr|own> draws a form's Share tab;
 // ?view=domain&state=<none|pending|active|failed> Settings › Link domain. Server calls go to window.calls.
 
+import { ToastHost } from "../../src/components/app/Toaster";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { SupabaseClient, Session } from "@supabase/supabase-js";
@@ -148,5 +149,6 @@ createRoot(document.getElementById("root")!).render(
   <>
     <App />
     <DialogHost />
+    <ToastHost />
   </>,
 );

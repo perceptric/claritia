@@ -56,7 +56,7 @@ test("the strip says each number against the range before", () => {
       ["Rate", "9.9%", "Steady", "flat"],
     ],
   );
-  assert.equal(changeNote(1, 0, DAYS).note, "None in the 30 before");
+  assert.equal(changeNote(1, 0, DAYS).note, "");
   assert.equal(changeNote(0, 0, DAYS).note, "");
   assert.equal(changeNote(BOOKED_FORMS, BOOKED_FORMS, DAYS).note, "Same as the 30 before");
   assert.deepEqual(changeNote(1, TWO, DAYS), { note: "-50% on the 30 before", tone: "down" });
@@ -90,7 +90,7 @@ test("Results: the numbers on top", () => {
   assert.deepEqual(
     lines.map((l) => [l.label, l.value, l.note]),
     [
-      ["Views", "4,120", "None in the 30 before"],
+      ["Views", "4,120", ""],
       ["Started", "2,980", "72% of views"],
       ["Fills", "386", "9.4% of views"],
       ["Time to fill", "1m 48s", "Median"],

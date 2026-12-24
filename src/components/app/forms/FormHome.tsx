@@ -19,7 +19,7 @@ import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, inval
 import { Ic } from "./ic";
 import { copyText, useNote } from "./parts";
 import { Menu } from "./Menu";
-import { LivesOn, Spark } from "./Numbers";
+import { LivesOn, NONE, Spark } from "./Numbers";
 import { confirmPause } from "./pause";
 import { formLink } from "@/lib/forms/linkImport";
 import { UserError } from "@/lib/errors";
@@ -360,7 +360,7 @@ export function FormHome(props: ViewProps) {
                   }
                   menuOpen={menu?.id === r.id}
                   onOpen={() => navigate("forms", r.id)}
-                  onShare={() => navigate("forms", r.id, "share=1")}
+                  onShare={() => navigate("forms", r.id, "tab=share")}
                   onMenu={(at) => setMenu(menu?.id === r.id ? null : { id: r.id, at })}
                 />
               ))}
@@ -470,7 +470,7 @@ function StateTag({ r }: { r: ListRow }) {
   );
 }
 
-/** One form in the table: the whole row opens it; the box picks it, Share opens its Share dialog, and ⋯ its menu. */
+/** One form in the table: the whole row opens it; the box picks it, Share opens its Share page, and ⋯ its menu. */
 function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }: { r: ListRow; days: number; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onShare: () => void; onMenu: (at: HTMLElement) => void }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const draft = r.status === "draft";
@@ -500,8 +500,8 @@ function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }:
       <Td>
         <LivesOn lives={r.lives} />
       </Td>
-      <Td>{draft && !r.fills ? <span className="text-faint">None yet</span> : <Spark perDay={r.per_day} label={`Fills a day, last ${days} days`} />}</Td>
-      <Td className="text-right tabular-nums">{r.views ? r.views.toLocaleString("en-US") : <span className="text-faint">None yet</span>}</Td>
+      <Td>{draft && !r.fills ? NONE : <Spark perDay={r.per_day} label={`Fills a day, last ${days} days`} />}</Td>
+      <Td className="text-right tabular-nums">{r.views ? r.views.toLocaleString("en-US") : NONE}</Td>
       <Td className="text-right tabular-nums">{r.views || r.fills ? r.fills.toLocaleString("en-US") : null}</Td>
       <Td className="text-right tabular-nums">{rateText(r.fills, r.views)}</Td>
       <Td className={`text-muted ${NARROW_HIDE}`}>{changedOn(r.updated_at)}</Td>

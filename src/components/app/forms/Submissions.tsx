@@ -17,7 +17,7 @@ import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { usePeople } from "../people";
 import { Select } from "../Select";
-import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, useLoad, type ViewProps } from "../ui";
+import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, Td as Cell, Th, useLoad, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
 import { Lock } from "../../Icons";
 import { PlanPeek, planHas, usePlan } from "../PlanLock";
@@ -25,7 +25,8 @@ import { maskFill } from "@/lib/planHidden";
 import { Eyebrow, PanelFooter, PanelSection } from "../panel";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
-import { GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
+import { NONE } from "./Numbers";
+import { copyText, GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
 import { ResultsTop } from "./ResultsTop";
 import type { Destination, SourceRow } from "./shared";
 import { UserError } from "@/lib/errors";
@@ -75,7 +76,7 @@ const SPAM_WHY: Record<string, string> = {
 const YEAR_DAYS = 365;
 const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days || YEAR_DAYS;
 
-export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
+export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Published, so its link can be copied. */ live?: boolean }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
   const plan = usePlan(sb, ws.id);
   // Left early (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
@@ -179,7 +180,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
         </Badge>
       );
     if (s.deliveries.length) return <Badge>Sending</Badge>;
-    return <span className="text-faint">None</span>;
+    return NONE;
   };
 
   const run = async (fn: () => Promise<unknown>, words?: string) => {
@@ -273,6 +274,10 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     });
 
   const openRow = rows?.find((r) => r.id === open) ?? null;
+  const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? "Any time";
+  const ways = CHANNELS.filter((c) => channels.data?.[c]);
+  // Nothing sent, started or caught in this range: one line and the link in place of tabs, a search and an empty table.
+  const unused = view === "leads" && !!counts.data && !counts.data.leads && !counts.data.spam && !counts.data.left.count && !text && !channel;
   const all = rows ?? [];
   const head = view === "spam" ? ["Sent", "Name", "Why", "From"] : ["Sent", "Name", ...(hasCompany ? ["Company"] : []), ...shownCols.map((c) => c.label), "Owner", "Sync"];
   const leftLabel = (id: string | null) => (id ? (fields.find((x) => x.id === id)?.label || "A question that's gone") : "Before the first question");
@@ -281,7 +286,14 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     <>
       <div className={`relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${openRow ? "grid-cols-[minmax(0,1fr)_400px] max-[860px]:grid-cols-1" : "grid-cols-[minmax(0,1fr)]"}`}>
         <div data-results-scroll="" className="flex min-h-0 min-w-0 flex-col overflow-auto">
-          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} html={props.form.page?.html ?? ""} />
+          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} html={props.form.page?.html ?? ""}
+            range={
+              <button type="button" className={GHOST} aria-label={`Range, ${rangeLabel}`} onClick={(e) => setRangeAt(e.currentTarget)}>
+                <Ic n="cal" />
+                {rangeLabel}
+              </button>
+            }
+          />
           {sel.size && view !== "partial" ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
               <b className="font-semibold">{`${sel.size} selected`}</b>
@@ -293,7 +305,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 <Ic n="x" />
               </BulkBtn>
             </div>
-          ) : (
+          ) : unused ? null : (
             <div className="flex shrink-0 flex-wrap items-center gap-[8px] border-b border-line px-[16px] py-[10px]">
               <Seg
                 label="Submissions"
@@ -311,12 +323,17 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                   <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search" aria-label="Search submissions" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
                 </label>
               ) : null}
+              {view === "leads" && (ways.length > 1 || channel) ? (
+                <Select<Channel | "">
+                  ariaLabel="Came from"
+                  className="h-[30px] rounded-sm bg-card px-[12px] text-[13px] text-body shadow-outline hover:bg-paper"
+                  value={channel ?? ""}
+                  options={[{ value: "", label: "From anywhere" }, ...ways.map((c) => ({ value: c, label: channelLabel(c), hint: `${channels.data![c]!.fills.toLocaleString("en-US")} fills` }))]}
+                  onChange={(c) => (setChannel(c || null), setRows(null), setSel(new Set()))}
+                />
+              ) : null}
               <span className="flex-1" />
-              <button type="button" className={GHOST} onClick={(e) => setRangeAt(e.currentTarget)}>
-                <Ic n="cal" />
-                {RANGES.find((r) => r.value === range)?.label.replace(/^Last /, "") ?? "Any time"}
-              </button>
-              {openRow || view === "partial" ? null : (
+              {openRow || view === "partial" || !answerCols.length ? null : (
                 <button type="button" className={GHOST} onClick={(e) => setColsAt(e.currentTarget)}>
                   Columns
                 </button>
@@ -329,23 +346,6 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
               ) : null}
             </div>
           )}
-          {view === "leads" && channels.data && CHANNELS.some((c) => channels.data![c]) ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-[6px] border-b border-line px-[16px] py-[8px]">
-              <Select<Channel | "">
-                ariaLabel="Came from"
-                className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input"
-                value={channel ?? ""}
-                options={[
-                  { value: "", label: "Anywhere" },
-                  ...CHANNELS.filter((c) => channels.data![c]).map((c) => {
-                    const n = channels.data![c]!;
-                    return { value: c, label: channelLabel(c), hint: `${n.fills.toLocaleString("en-US")} fills` };
-                  }),
-                ]}
-                onChange={(c) => (setChannel(c || null), setRows(null), setSel(new Set()))}
-              />
-            </div>
-          ) : null}
           <ErrorNote message={error} onClose={() => setError("")} />
           <ErrorNote message={loadErr || counts.error} onRetry={reload} />
           <div className="flex-1">
@@ -378,6 +378,16 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
               ) : (
                 <EmptyLine title="Nobody left early" />
               )
+            ) : unused ? (
+              <div className="flex flex-col items-center gap-[12px] px-[16px] py-[72px] text-center">
+                <b className="text-[16px] font-bold tracking-[-0.018em] text-ink">{!from ? "No fills yet" : `No fills in the ${rangeLabel.toLowerCase()}`}</b>
+                {props.live ? (
+                  <button type="button" className={GHOST} onClick={() => void copyText(`${window.location.origin}/f/${formId}`).then((ok) => note.show(ok ? "Link copied" : "Couldn't copy the link"))}>
+                    <Ic n="copy" />
+                    Copy link
+                  </button>
+                ) : null}
+              </div>
             ) : !rows ? (
               <Loading />
             ) : !rows.length ? (
@@ -410,9 +420,9 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                         : [
                             ago(s.created_at),
                             who,
-                            ...(hasCompany ? [String(s.values.company ?? "") || <span key="c" className="text-faint">None</span>] : []),
-                            ...shownCols.map((c) => answerText(c, s.values[c.key]) || <span key={c.key} className="text-faint">None</span>),
-                            rep(s) || <span key="r" className="text-faint">None</span>,
+                            ...(hasCompany ? [String(s.values.company ?? "") || NONE] : []),
+                            ...shownCols.map((c) => answerText(c, s.values[c.key]) || NONE),
+                            rep(s) || NONE,
                             syncCell(s),
                           ];
                     return (
@@ -545,12 +555,8 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
-const Th = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <th className={`sticky top-0 z-[1] border-b border-line bg-paper px-[12px] py-[9px] text-left text-[12px] font-medium whitespace-nowrap text-muted ${className}`}>{children}</th>
-);
-const Td = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <td className={`h-[52px] max-w-[220px] truncate border-b border-line px-[12px] whitespace-nowrap ${className}`}>{children}</td>
-);
+/** The app's table cells, cut short at 220px: answers can be long. */
+const Td = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <Cell className={`max-w-[220px] truncate ${className}`}>{children}</Cell>;
 const EmptyLine = ({ title }: { title: string }) => (
   <div className="flex flex-col items-center px-[16px] py-[56px] text-center">
     <b className="font-medium text-ink">{title}</b>

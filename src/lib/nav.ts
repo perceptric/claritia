@@ -1,8 +1,8 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
-// Audiences, Emails (Workflows, Performance, Domains; docs/email-workflows-plan.md,
-// docs/transactional-build.md), Forms, Blog, Identity, Templates (Forms and Emails; docs/templates-page.md) and Ads, with Apps
+// Campaigns, Forms, Emails (Workflows, Performance, Domains; docs/email-workflows-plan.md, docs/transactional-build.md),
+// Identity, Social, Blog, Audiences and Templates (Forms and Emails; docs/templates-page.md), with Ads hidden, and Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
 // CRM, Enrichment, Scoring and Scheduling open Workflows. Identity (docs/visitors-plan.md) was called Visitors: /visitors opens it.
@@ -44,15 +44,11 @@ export const NAV: NavItem[] = [
   item("top", "chat", "Chat"),
   // Tia's skills (docs/tia-skills-plan.md Part 5): each a page at /skills/<slug>.
   item("top", "skills", "Skills"),
+  // The six parts in the order a team uses them: Campaigns, Forms, Emails, Identity, Social, Blog. Then what they share:
+  // Audiences and Templates.
   // Campaigns that Tia plans with everything on one calendar (docs/tia-campaigns-plan.md); one-off emails are Email › Emails.
   item("main", "campaigns", "Campaigns"),
-  // Social (docs/social-plan.md): posts in Capybaroar through its partner API, run from here.
-  pageItem("social", "social", "", "Calendar"),
-  pageItem("social", "social", "posts", "Posts"),
-  pageItem("social", "social", "inbox", "Inbox"),
-  pageItem("social", "social", "analytics", "Analytics"),
-  pageItem("social", "social", "accounts", "Accounts"),
-  mainPage("audiences", "emails", "audiences", "Audiences"),
+  item("main", "forms", "Forms"),
   // Emails (docs/email-workflows-plan.md): every email lives in a workflow, and a one-time send is a workflow of one
   // email, so Workflows is the one list of them; its old Campaigns page and canvas addresses still open.
   pageItem("emails", "emails", "automations", "Workflows"),
@@ -60,12 +56,18 @@ export const NAV: NavItem[] = [
   pageItem("emails", "emails", "analytics", "Performance"),
   // The domains every email goes from (docs/transactional-build.md).
   pageItem("emails", "emails", "domains", "Domains"),
-  item("main", "forms", "Forms"),
+  // Identity (docs/visitors-plan.md): who's on the team's site, as Visitors and Accounts.
+  item("main", "identity", "Identity"),
+  // Social (docs/social-plan.md): posts in Capybaroar through its partner API, run from here.
+  pageItem("social", "social", "", "Calendar"),
+  pageItem("social", "social", "posts", "Posts"),
+  pageItem("social", "social", "inbox", "Inbox"),
+  pageItem("social", "social", "analytics", "Analytics"),
+  pageItem("social", "social", "accounts", "Accounts"),
   // Blog (docs/blog-plan.md): posts Tia writes in the brand's voice, published to the team's own CMS. It took Landing
   // pages' place; /pages still opens them until they're removed.
   item("main", "blog", "Blog"),
-  // Identity (docs/visitors-plan.md): who's on the team's site, as Visitors and Accounts.
-  item("main", "identity", "Identity"),
+  mainPage("audiences", "emails", "audiences", "Audiences"),
   // Every form and email template on one page with two sections (docs/templates-page.md): /templates/forms and
   // /templates/emails.
   item("main", "templates", "Templates"),

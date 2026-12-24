@@ -110,7 +110,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* Stage */
 .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-.bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 12px 16px 0; background: var(--paper); }
+.bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 12px 16px 0; background: var(--paper); }
 /* Add field lives in the pages list, Logic in the page's header: their old buttons stay for the code, out of sight. */
 #addFieldBtn, #logicBtn, #logicBack { display: none !important; }
 .grp { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 6px; background: var(--paper-deep); }
@@ -611,7 +611,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .steps .fq[aria-current="true"] { background: var(--paper-deep); box-shadow: inset 2px 0 0 var(--brand); }
 .steps .fq.add { color: var(--faint); }
 .steps .fq.add:hover { color: var(--ink); }
-.subfoot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; text-align: start; }
+.subfoot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; text-align: start; }
 .subfoot:hover { background: var(--hover); }
 .subfoot svg { flex: none; color: var(--muted); }
 .subfoot .sfw { flex: 1 0 auto; }
@@ -620,11 +620,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* Above the form: the pages as steps, then the devices and Languages. */
 .tools { flex: 1 1 auto; min-width: 0; }
-.tsteps { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
-.tsteps .ts { height: 30px; max-width: 100%; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; }
+/* One line however many pages there are: the row scrolls, and the page that is open stays in view. */
+.tsteps { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; margin: -3px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.tsteps::-webkit-scrollbar { display: none; }
+.tsteps .ts { flex: none; height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; }
 .tsteps .ts:hover { color: var(--ink); background: var(--hover); }
 .tsteps .ts .tn { width: 18px; height: 18px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 500 11px var(--sans); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--muted); }
-.tsteps .ts .tw { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.tsteps .ts .tw { white-space: nowrap; }
 .tsteps .ts.done .tn { box-shadow: none; color: var(--signal); }
 .tsteps .ts.on { background: var(--bg); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-chip, 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05)); }
 .tsteps .ts.on .tn { background: var(--brand); color: var(--on-brand); box-shadow: none; }
@@ -1737,6 +1739,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       return b;
     }));
     box.hidden = all.length < 2;
+    const on = box.children[here];
+    if (on && !box.hidden) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
   }
   /** On submission at the foot of the pages: what the send does, with its rule count. It opens the Ending. */
   function subFootUi(go) {

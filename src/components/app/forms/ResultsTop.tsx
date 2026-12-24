@@ -1,7 +1,7 @@
 "use client";
 
-// The top of a form's Results (docs/forms-redesign-plan.md Part A 3): Views, Started, Fills and Time to fill
-// for the range in view, then two cards: Where people stop (each page with how many reached it as a bar, the drop
+// The top of a form's Results (docs/forms-redesign-plan.md Part A 3, docs/forms-tidy.md): Views, Started, Fills and
+// Time to fill in one row with the range they cover, then two cards, each only once it has something to show: Where people stop (each page with how many reached it as a bar, the drop
 // from the page before, red when over half, and Ask Tia why) and Where fills come from (each channel, its fills and
 // share). One call: form_results_summary (214).
 
@@ -13,8 +13,8 @@ import { ASK_TIA_EVENT } from "../AgentBar";
 import { Button, ErrorNote, must, useLoad, type ViewProps } from "../ui";
 import { NumbersStrip } from "./Numbers";
 
-const LABELS = ["Views", "Started", "Fills", "Time to fill"];
-const CARD = "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest";
+const LABELS = ["Views", "Started", "Fills"];
+const CARD = "flex min-w-0 flex-col gap-2 rounded-xl bg-card px-4 py-3 shadow-rest";
 const TITLE = "text-[16px] font-bold tracking-[-0.018em] text-ink";
 
 /**
@@ -28,22 +28,24 @@ export function studioPages(html: string): string[] {
   return steps.map((s) => (s.querySelector("h1, h2, h3, .heading")?.textContent ?? s.querySelector("label, [data-cl-label]")?.textContent ?? "").trim());
 }
 
-export function ResultsTop({ sb, formId, name, days, tick, html = "" }: Pick<ViewProps, "sb"> & { formId: string; name: string; days: number; tick: number; html?: string }) {
+export function ResultsTop({ sb, formId, name, days, tick, html = "", range }: Pick<ViewProps, "sb"> & { formId: string; name: string; days: number; tick: number; html?: string; /** The range picker. */ range: React.ReactNode }) {
   const sum = useLoad(async () => must(await sb.rpc("form_results_summary", { p_form: formId, p_days: days })) as Summary, `${formId}:${days}:${tick}`);
   const named = useMemo(() => studioPages(html), [html]);
   const r = sum.data ? { ...sum.data, pages: named.length > sum.data.pages.length ? named : sum.data.pages } : null;
+  // Before anyone starts the form there's nobody to have stopped.
+  const stops = !!r && (r.starts > 0 || r.fills > 0);
   return (
     <>
-      <NumbersStrip lines={r ? resultLines(r) : null} labels={LABELS} />
+      <NumbersStrip lines={r ? resultLines(r) : null} labels={LABELS} end={range} />
       {sum.error ? (
         <div className="px-4 pt-3">
           <ErrorNote message={sum.error} onRetry={sum.reload} />
         </div>
       ) : null}
-      {r ? (
+      {r && (stops || r.channels.length) ? (
         <div className="flex min-w-0 flex-wrap items-stretch gap-4 p-4">
-          <StopCard r={r} name={name} />
-          <ChannelCard r={r} />
+          {stops ? <StopCard r={r} name={name} /> : null}
+          {r.channels.length ? <ChannelCard r={r} /> : null}
         </div>
       ) : null}
     </>
@@ -66,20 +68,16 @@ function StopCard({ r, name }: { r: Summary; name: string }) {
           </Button>
         ) : null}
       </div>
-      {r.views || r.fills ? (
-        <div className="flex flex-col gap-2.5">
-          {rows.map((x) => (
-            <div key={x.label} data-stop-row={x.label} className="grid min-w-0 grid-cols-[minmax(72px,1fr)_minmax(40px,3fr)_56px_44px] items-center gap-3">
-              <span className="min-w-0 text-[13px] break-words text-ink">{x.label}</span>
-              <Meter value={x.n} max={top} size="lg" />
-              <span className="text-right text-[13px] text-ink tabular-nums">{count(x.n)}</span>
-              <span className={`text-right text-[13px] tabular-nums ${x.bad ? "text-rose" : "text-muted"}`}>{dropText(x.drop)}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="m-0 text-[13px] text-muted">No views in this range yet.</p>
-      )}
+      <div className="flex flex-col gap-2">
+        {rows.map((x) => (
+          <div key={x.label} data-stop-row={x.label} className="grid min-w-0 grid-cols-[minmax(72px,1fr)_minmax(40px,3fr)_56px_44px] items-center gap-3">
+            <span className="min-w-0 text-[13px] break-words text-ink">{x.label}</span>
+            <Meter value={x.n} max={top} size="lg" />
+            <span className="text-right text-[13px] text-ink tabular-nums">{count(x.n)}</span>
+            <span className={`text-right text-[13px] tabular-nums ${x.bad ? "text-rose" : "text-muted"}`}>{dropText(x.drop)}</span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -92,19 +90,15 @@ function ChannelCard({ r }: { r: Summary }) {
       <div className="flex min-h-8 items-center">
         <h3 className={TITLE}>Where fills come from</h3>
       </div>
-      {rows.length ? (
-        <div className="flex flex-col">
-          {rows.map((c) => (
-            <div key={c.label} className="flex min-h-9 min-w-0 items-center gap-3 border-t border-line-light first:border-t-0">
-              <span className="min-w-0 flex-1 text-[13px] break-words text-ink">{c.label}</span>
-              <span className="text-[13px] text-ink tabular-nums">{count(c.fills)}</span>
-              <span className="w-12 text-right text-[13px] text-muted tabular-nums">{c.share}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="m-0 text-[13px] text-muted">No fills in this range yet.</p>
-      )}
+      <div className="flex flex-col">
+        {rows.map((c) => (
+          <div key={c.label} className="flex min-h-9 min-w-0 items-center gap-3 border-t border-line-light first:border-t-0">
+            <span className="min-w-0 flex-1 text-[13px] break-words text-ink">{c.label}</span>
+            <span className="text-[13px] text-ink tabular-nums">{count(c.fills)}</span>
+            <span className="w-12 text-right text-[13px] text-muted tabular-nums">{c.share}</span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

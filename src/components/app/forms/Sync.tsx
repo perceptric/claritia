@@ -1,6 +1,7 @@
 "use client";
 
-// Sync (docs/form-builder.md Part 7): where each lead goes. On the left: each CRM with its state, and webhooks. A CRM
+// Sync (docs/form-builder.md Part 7): where each lead goes. On the left: each connected tool with its state, webhooks,
+// then every tool to connect in its group, with a search. A CRM
 // this form sends to shows the leads that didn't reach it with Send again, what a lead is made as, what happens when
 // the email is already there, the owner and consent, then every question and the field it goes to with Fix or Check
 // choices. A CRM that's connected but not used here, or not connected at all, has one
@@ -20,7 +21,7 @@ import { askConfirm, askText, tell } from "../Dialogs";
 import { attempt, Badge, ErrorNote, errorText, must, Panel, postJson, Spinner, useQuery, type ViewProps } from "../ui";
 import { daysAgo, issuesOf } from "./formModel";
 import { Ic } from "./ic";
-import { BTN, CARD, CROW, GHOST_SM, GHOST_SM_RED, RowText, Seg, useNote, Tg } from "./parts";
+import { BTN, CARD, CROW, GHOST_SM, GHOST_SM_RED, GROUP, RowText, Seg, useNote, Tg } from "./parts";
 import { LeftItem } from "./Share";
 import { Select } from "../Select";
 import type { Destination, SourceRow } from "./shared";
@@ -57,7 +58,7 @@ export function Sync(props: Props) {
   const sent = useQuery(`form:${formId}:sent:${crmDests.map((d) => d.id).join()}`, async () =>
     crmDests.length ? ((must(await sb.rpc("form_deliveries_by_dest", { p_form: formId, p_status: "done", p_since: daysAgo(30) })) ?? {}) as Record<string, number>) : ({} as Record<string, number>),
   );
-  const items: { key: string; logo: React.ReactNode; title: string; sub: string; bad?: boolean; on?: boolean; group?: string }[] = [
+  const items: { key: string; logo: React.ReactNode; title: string; sub?: string; bad?: boolean; on?: boolean }[] = [
     ...tools.map((s) => {
       const d = crmDests.find((x) => x.source_id === s.id);
       const n = d ? (failed[d.id] ?? 0) : 0;
@@ -71,30 +72,53 @@ export function Sync(props: Props) {
       };
     }),
     { key: "webhook", logo: <span className="inline-flex size-[28px] items-center justify-center rounded-lg bg-paper-deep text-body"><Ic n="code" /></span>, title: "Webhook", sub: hooks.length ? `${hooks.filter((h) => !h.paused).length} on` : "Off", on: hooks.some((h) => !h.paused) },
-    ...OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, title: e.label, sub: "Not connected", group: groupLabel(e.kind) })),
   ];
+  // Every tool not connected yet: one short line each under its group, found by typing.
+  const offers = OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, small: <BrandLogo domain={e.domain} name={e.label} size={18} />, title: e.label, group: groupLabel(e.kind) }));
+  const [find, setFind] = useState("");
+  const word = find.trim().toLowerCase();
+  const shown = word ? offers.filter((o) => o.title.toLowerCase().includes(word) || o.group.toLowerCase().includes(word)) : offers;
   const [pick, setPick] = useState<string>(() => crmDests[0]?.source_id ?? items[0]!.key);
-  const cur = items.find((i) => i.key === pick) ?? items[0]!;
+  const cur = [...items, ...offers].find((i) => i.key === pick) ?? items[0]!;
   const plan = usePlan(sb, props.ws.id);
   const curKind = cur.key === "webhook" ? null : cur.key.startsWith("connect:") ? cur.key.slice(8) : (tools.find((s) => s.id === cur.key)?.kind ?? null);
   const lockedBy = curKind && !planHas(plan.data, toolFeature(curKind)) ? toolFeature(curKind) : null;
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[860px]:grid-cols-1 max-[860px]:grid-rows-[auto_minmax(0,1fr)]">
       <div className="flex flex-col gap-[2px] overflow-y-auto border-r border-line px-[8px] py-[12px] max-[860px]:flex-row max-[860px]:overflow-x-auto max-[860px]:border-r-0 max-[860px]:border-b max-[860px]:p-[8px]">
-        {items.map((i, n) => (
-          <Fragment key={i.key}>
-            {i.group && i.group !== items[n - 1]?.group ? <span className="px-[10px] pt-[14px] pb-[4px] text-[12px] font-medium text-muted max-[860px]:hidden">{i.group}</span> : null}
-            <LeftItem
-              on={pick === i.key}
-              onClick={() => setPick(i.key)}
-              icon={i.logo}
-              title={i.title}
-              sub={i.sub}
-              subTone={i.bad ? "bad" : undefined}
-              right={i.on ? <span className="max-[860px]:hidden"><Badge tone="green" dot>On</Badge></span> : null}
-            />
+        {items.map((i) => (
+          <LeftItem
+            key={i.key}
+            on={cur.key === i.key}
+            onClick={() => setPick(i.key)}
+            icon={i.logo}
+            title={i.title}
+            sub={i.sub}
+            subTone={i.bad ? "bad" : undefined}
+            right={i.on ? <span className="max-[860px]:hidden"><Badge tone="green" dot>On</Badge></span> : null}
+          />
+        ))}
+        {offers.length ? (
+          <label className="mx-[2px] mt-[12px] flex h-[34px] shrink-0 items-center gap-[8px] rounded-md bg-card px-[10px] shadow-input max-[860px]:mx-0 max-[860px]:mt-0 max-[860px]:w-[160px]">
+            <Ic n="search" className="shrink-0 text-muted" />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search tools" aria-label="Search tools" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+          </label>
+        ) : null}
+        {shown.map((o, n) => (
+          <Fragment key={o.key}>
+            {o.group !== shown[n - 1]?.group ? <span className={GROUP}>{o.group}</span> : null}
+            <button
+              type="button"
+              aria-current={cur.key === o.key ? "true" : undefined}
+              onClick={() => setPick(o.key)}
+              className={`flex min-h-[34px] w-full shrink-0 items-center gap-[10px] rounded-lg px-[10px] py-[5px] text-left transition-colors duration-[120ms] max-[860px]:w-auto max-[860px]:whitespace-nowrap ${cur.key === o.key ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-paper"}`}
+            >
+              {o.small}
+              {o.title}
+            </button>
           </Fragment>
         ))}
+        {word && !shown.length ? <span className="px-[10px] py-[10px] text-[13px] text-muted">No matches</span> : null}
       </div>
       <div className="min-w-0 overflow-y-auto px-[16px] pt-[20px] pb-[32px] sm:px-[clamp(16px,3vw,32px)]">
         <div className="flex max-w-[760px] flex-col gap-[16px]">
@@ -135,7 +159,6 @@ export function Sync(props: Props) {
 }
 
 const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[13px] text-muted">{children}</p>;
 
 /** What a tool that isn't sending this form's leads yet is, and what people do with it (src/lib/sources/details.ts). */
 function About({ kind }: { kind: string | null }) {
@@ -154,7 +177,6 @@ function Start({ logo, name, kind = null, button, onClick, busy = false }: { log
         {logo}
         <H3>{name}</H3>
       </div>
-      <p className="m-0 text-[13px] text-muted">{`Send every lead from this form to ${name}.`}</p>
       <button type="button" className={`${BTN} self-start`} onClick={onClick} disabled={busy}>
         {busy ? <Spinner size={12} /> : null}
         {button}
@@ -1178,7 +1200,6 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
   return (
     <>
       <H3>Webhook</H3>
-      <Sub>Send each fill to your own system.</Sub>
       <ErrorNote message={error} />
       <div className={CARD}>
         {hooks.map((h) => (

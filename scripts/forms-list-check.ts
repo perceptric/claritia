@@ -1,7 +1,7 @@
 // Forms, redesigned (214, docs/forms-redesign-plan.md Part A), in a real browser against the whole app: the local
 // stack and `next dev`, signed in as one test user. With no forms the first screen shows its four ways; with forms the
 // list opens on its numbers, its tabs count, each row says where the form lives with a trend line; a form's Results
-// opens on its numbers and the two cards; Share opens as a dialog with its four tabs. No page errors and nothing
+// opens on its numbers and the two cards; Share is a page of the form with its five ways. No page errors and nothing
 // spilling out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/forms-list-check.ts   (SHOTS=dir saves screenshots)
 
@@ -289,7 +289,7 @@ try {
     check((await count("Ask Tia why")) > 0, "Where people stop has Ask Tia why");
   });
 
-  // Share: a dialog with the link on top and four tabs.
+  // Share: a page of the form with the link on top and five ways.
   await everyView("share", `/forms/${demo}?share=1`, "Copy code", async () => {
     check((await page.locator("[data-share-link]").count()) > 0, "Share shows the link on top");
     check((await page.locator("[data-embed-code]").count()) > 0, "Embed shows its code");
@@ -299,22 +299,22 @@ try {
     await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
     await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
     if (!(await tried(() => open(`/forms/${webinar}?share=1`, "Copy code"), `Share opens (${theme})`))) return;
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("radio", { name: "Popup", exact: true }).first().click();
+    const share = page.locator("[data-share-page]");
+    await share.getByRole("radio", { name: "Popup", exact: true }).first().click();
     await page.waitForTimeout(CLICK_MS);
-    check((await dialog.getByText("Shows as").count()) > 0, `Popup shows its choices (${theme})`);
+    check((await share.getByText("Shows as").count()) > 0, `Popup shows its choices (${theme})`);
     await shot(`share-popup-${theme}-1440`);
-    await dialog.getByRole("radio", { name: "Link", exact: true }).first().click();
+    await share.getByRole("radio", { name: "Link", exact: true }).first().click();
     await page.waitForTimeout(CLICK_MS);
     await shot(`share-link-${theme}-1440`);
-    await dialog.getByRole("radio", { name: "Landing page", exact: true }).first().click();
+    await share.getByRole("radio", { name: "Landing page", exact: true }).first().click();
     await page.waitForTimeout(CLICK_MS);
-    check((await dialog.locator("[data-landing-page]").getByText("Webinar: January").count()) > 0, `Landing page lists the page that holds the form (${theme})`);
-    check((await dialog.getByRole("button", { name: "New page" }).count()) > 0, `Landing page offers New page (${theme})`);
+    check((await share.locator("[data-landing-page]").getByText("Webinar: January").count()) > 0, `Landing page lists the page that holds the form (${theme})`);
+    check((await share.getByRole("button", { name: "New page" }).count()) > 0, `Landing page offers New page (${theme})`);
     await shot(`share-pages-${theme}-1440`);
-    check(errors.length === 0, `the Share dialog has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
+    check(errors.length === 0, `the Share page has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
     const spilled = await spills();
-    check(spilled.length === 0, `the Share dialog has nothing spilling (${theme})${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
+    check(spilled.length === 0, `the Share page has nothing spilling (${theme})${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
   });
 } catch (e) {
   check(false, `the run finished: ${(e as Error).message}`);

@@ -46,7 +46,7 @@ export function Share(props: Props) {
       <div className="min-w-0 overflow-y-auto px-[16px] pt-[20px] pb-[32px] sm:px-[clamp(16px,3vw,32px)]">
         <div className="flex max-w-[760px] flex-col gap-[16px]">
           {!row.version ? <Box tone="warn" title="Publish the form first" /> : null}
-          {way === "link" ? <LinkPane {...props} /> : way === "embed" ? <EmbedPane {...props} /> : way === "html" ? <HtmlPane {...props} /> : way === "email" ? <EmailPane {...props} /> : <QrPane {...props} />}
+          {way === "link" ? <LinkPane {...props} /> : way === "embed" ? <EmbedPane {...props} /> : way === "html" ? <><H3>Embed HTML</H3><HtmlPane {...props} /></> : way === "email" ? <EmailPane {...props} /> : <QrPane {...props} />}
         </div>
       </div>
     </div>
@@ -289,7 +289,6 @@ export function HtmlPane({ form }: Pick<Props, "form">) {
   const label = { both: "HTML + CSS", html: "HTML", css: "CSS", brand: "Brand CSS" }[file];
   return (
     <>
-      <H3>Embed HTML</H3>
       <Seg
         label="Code"
         value={file}

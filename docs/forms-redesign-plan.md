@@ -1,5 +1,7 @@
 # Forms, redesigned: the plan
 
+> Share is a page of the form now, and Results, Sync, Settings and the Build bar were tidied: `docs/forms-tidy.md`.
+
 Built from the demo boards on the design canvas (pages "Forms, improved" and "Form editor, improved"). Two parts that
 touch different files, built side by side.
 

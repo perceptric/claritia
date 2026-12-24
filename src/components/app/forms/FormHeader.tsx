@@ -71,7 +71,8 @@ export function FormHeader({
   syncDot?: string;
   tools?: React.ReactNode;
   more?: React.ReactNode;
-  action: HeaderAction;
+  /** Left out on Share once the form is live: that page has its own black button. */
+  action?: HeaderAction;
   actionRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
   const list: { value: FormTab; label: string; count?: number; dot?: string }[] = [
@@ -87,7 +88,7 @@ export function FormHeader({
       : []),
   ];
   // Share sits with the actions on a form with a page; the button says Share once the form is live and unchanged.
-  const shareIcon = build && tabs && action.label !== "Share";
+  const shareIcon = build && tabs && action?.label !== "Share";
   return (
     <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
       <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
@@ -121,17 +122,19 @@ export function FormHeader({
         ) : null}
         {tools}
         {shareIcon ? (
-          <button type="button" data-form-share="" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
+          <button ref={action ? undefined : actionRef} type="button" data-form-share="" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
             <Ic n="share" />
             Share
           </button>
         ) : null}
         {more}
-        <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
-          {action.busy ? <Spinner size={12} /> : null}
-          {action.label}
-          {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
-        </button>
+        {action ? (
+          <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
+            {action.busy ? <Spinner size={12} /> : null}
+            {action.label}
+            {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
+          </button>
+        ) : null}
       </div>
     </header>
   );

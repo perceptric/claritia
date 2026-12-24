@@ -1,10 +1,10 @@
 "use client";
 
-// Settings (docs/forms-plan.md Part 6): a list on the left with icons (Access, Team alerts, Auto-reply, Consent, Spam
-// and security, Data; what happens after a submit is On Submission on Build), the one picked on the right. Every change is an op on the draft, so it saves,
+// Settings (docs/forms-plan.md Part 6): a list on the left with icons, in two groups (The form: Access, Consent, Spam and
+// security; After a fill: Team alerts, Auto-reply, Tracking, Data; what happens after a submit is On Submission on Build), the one picked on the right. Every change is an op on the draft, so it saves,
 // undoes and publishes like the rest of the form.
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { DEFAULT_NOTIFY, DEFAULT_REPLY, merge } from "@/lib/forms/notify";
 import type { Op } from "@/lib/forms/ops";
 import { allFields, cleanTrack, DEFAULT_CONSENT, type Form, type Track } from "@/lib/forms/schema";
@@ -17,7 +17,7 @@ import { askText } from "../Dialogs";
 import { Badge, ErrorNote, errorText, must, postJson, Spinner, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
 import { Ic } from "./ic";
-import { AREA, Box, CARD, CROW, CSTACK, GHOST_SM, GHOST_SM_RED, IN, IN_FIT, RowText, Seg, useNote, Tg } from "./parts";
+import { AREA, Box, CARD, CROW, CSTACK, GHOST_SM, GHOST_SM_RED, GROUP, IN, IN_FIT, RowText, Seg, useNote, Tg } from "./parts";
 import { UserError } from "@/lib/errors";
 
 export type SetupSub = "access" | "alerts" | "reply" | "consent" | "spam" | "tracking" | "data";
@@ -39,30 +39,45 @@ type Props = ViewProps & {
 
 export function Setup(p: Props) {
   const { form, sub, setSub } = p;
-  const items: [SetupSub, string, string, boolean?][] = [
-    ["access", "clock", "Access", !!form.access || !!p.paused],
-    ["alerts", "bell", "Team alerts", !!form.notify?.on],
-    ["reply", "reply", "Auto-reply", !!form.reply?.on],
-    ["consent", "shield", "Consent"],
-    ["spam", "lock", "Spam and security"],
-    ["tracking", "chart", "Tracking", !!form.track],
-    ["data", "data", "Data"],
+  const groups: { label: string; items: [SetupSub, string, string, boolean?][] }[] = [
+    {
+      label: "The form",
+      items: [
+        ["access", "clock", "Access", !!form.access || !!p.paused],
+        ["consent", "shield", "Consent"],
+        ["spam", "lock", "Spam and security"],
+      ],
+    },
+    {
+      label: "After a fill",
+      items: [
+        ["alerts", "bell", "Team alerts", !!form.notify?.on],
+        ["reply", "reply", "Auto-reply", !!form.reply?.on],
+        ["tracking", "chart", "Tracking", !!form.track],
+        ["data", "data", "Data"],
+      ],
+    },
   ];
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[860px]:grid-cols-1 max-[860px]:grid-rows-[auto_minmax(0,1fr)]">
       <nav aria-label="Settings" className="flex flex-col gap-[2px] overflow-y-auto border-r border-line px-[8px] py-[12px] max-[860px]:flex-row max-[860px]:overflow-x-auto max-[860px]:border-r-0 max-[860px]:border-b max-[860px]:p-[8px]">
-        {items.map(([v, i, l, on]) => (
-          <button
-            key={v}
-            type="button"
-            aria-current={sub === v ? "page" : undefined}
-            onClick={() => setSub(v)}
-            className={`flex h-[34px] w-full items-center gap-[9px] rounded-lg px-[10px] text-left whitespace-nowrap transition-colors duration-[120ms] max-[860px]:w-auto max-[860px]:shrink-0 ${sub === v ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-paper"}`}
-          >
-            <Ic n={i} />
-            {l}
-            {on ? <span title="On" aria-label="On" className="ml-auto size-[6px] rounded-full bg-signal max-[860px]:ml-[4px]" /> : null}
-          </button>
+        {groups.map((g) => (
+          <Fragment key={g.label}>
+            <span className={GROUP}>{g.label}</span>
+            {g.items.map(([v, i, l, on]) => (
+              <button
+                key={v}
+                type="button"
+                aria-current={sub === v ? "page" : undefined}
+                onClick={() => setSub(v)}
+                className={`flex h-[34px] w-full items-center gap-[9px] rounded-lg px-[10px] text-left whitespace-nowrap transition-colors duration-[120ms] max-[860px]:w-auto max-[860px]:shrink-0 ${sub === v ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-paper"}`}
+              >
+                <Ic n={i} />
+                {l}
+                {on ? <span title="On" aria-label="On" className="ml-auto size-[6px] rounded-full bg-signal max-[860px]:ml-[4px]" /> : null}
+              </button>
+            ))}
+          </Fragment>
         ))}
       </nav>
       <div className="min-w-0 overflow-y-auto px-[16px] pt-[20px] pb-[32px] sm:px-[clamp(16px,3vw,32px)]">
@@ -75,10 +90,6 @@ export function Setup(p: Props) {
 }
 
 const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[13px] text-muted">{children}</p>;
-
-
-
 
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
@@ -163,7 +174,6 @@ function Alerts({ form, apply, routing }: Props) {
   return (
     <>
       <H3>Team alerts</H3>
-      <Sub>Who hears about each new lead</Sub>
       <div className={CARD}>
         <div className={CROW}>
           <RowText title="Email the team" />
@@ -240,7 +250,6 @@ function Reply({ form, apply, ws }: Props) {
   return (
     <>
       <H3>Auto-reply</H3>
-      <Sub>An email to the person who sent it</Sub>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,320px)] items-start gap-[16px] max-[860px]:grid-cols-1">
         <div className={CARD}>
           <div className={CROW}>
@@ -304,7 +313,6 @@ function Consent({ form, apply }: Props) {
   return (
     <>
       <H3>Consent</H3>
-      <Sub>Permission to send them emails</Sub>
       <div className={CARD}>
         <div className={CSTACK}>
           <FieldName>Checkbox text</FieldName>
@@ -342,7 +350,6 @@ function Spam({ sb, form, apply, formId, onReview }: Props) {
   return (
     <>
       <H3>Spam and security</H3>
-      <Sub>What gets in</Sub>
       <div className={CARD}>
         <div className={CROW}>
           <RowText title="Bot check" sub={!s.turnstile ? "Off" : s.bot === "always" ? "Everyone sees it" : "Only shown when a fill looks like a bot"} />
@@ -432,7 +439,6 @@ function Data({ sb, session, form, apply, formId, subs, name }: Props) {
   return (
     <>
       <H3>Data</H3>
-      <Sub>How long answers are kept</Sub>
       <div className={CARD}>
         <div className={CROW}>
           <RowText title="Fill in from the link" sub="?email= and ?company= fill those questions" />

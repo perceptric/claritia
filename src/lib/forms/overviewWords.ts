@@ -77,7 +77,7 @@ const shareText = (part: number, whole: number) => `${Math.round(pct(part, whole
 
 /** A number against the range before: "+12% on the 30 before", or nothing when there was nothing before. */
 export function changeNote(now: number, before: number, days: number): Pick<StatLine, "note" | "tone"> {
-  if (!before) return { note: now ? `None in the ${days} before` : "", tone: "flat" };
+  if (!before) return { note: "", tone: "flat" };
   const change = Math.round(pct(now - before, before));
   if (change === 0) return { note: `Same as the ${days} before`, tone: "flat" };
   if (change > 0) return { note: `+${count(change)}% on the ${days} before`, tone: "up" };
@@ -112,14 +112,14 @@ export function durationText(ms: number | null | undefined): string {
   return sec ? `${m}m ${sec}s` : `${m}m`;
 }
 
-/** One form's numbers on top of Results: Views, Started, Fills and Time to fill. */
+/** One form's numbers on top of Results: Views, Started, Fills and, once there is one, Time to fill. */
 export function resultLines(r: Summary): StatLine[] {
   const time = durationText(r.median_ms);
   return [
     { label: "Views", value: count(r.views), ...changeNote(r.views, r.views_before, r.days) },
-    { label: "Started", value: count(r.starts), note: r.views ? `${shareText(r.starts, r.views)} of views` : "", tone: "flat" },
-    { label: "Fills", value: count(r.fills), note: r.views ? `${rateText(r.fills, r.views)} of views` : changeNote(r.fills, r.fills_before, r.days).note, tone: "flat" },
-    { label: "Time to fill", value: time || "None yet", note: time ? "Median" : "", tone: "flat" },
+    { label: "Started", value: count(r.starts), note: r.views && r.starts ? `${shareText(r.starts, r.views)} of views` : "", tone: "flat" },
+    { label: "Fills", value: count(r.fills), note: r.views && r.fills ? `${rateText(r.fills, r.views)} of views` : changeNote(r.fills, r.fills_before, r.days).note, tone: "flat" },
+    ...(time ? [{ label: "Time to fill", value: time, note: "Median", tone: "flat" as const }] : []),
   ];
 }
 

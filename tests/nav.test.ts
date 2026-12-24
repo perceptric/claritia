@@ -34,13 +34,13 @@ test("Templates has two sections, Forms and Emails, and every older address of a
     assert.deepEqual(resolveRoute(route, id), { route: "templates", id: to }, `/${route}/${id}`);
 });
 
-test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Identity; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Campaigns, Forms, Emails, Identity, Social, Blog, Audiences, Templates; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Domains", "Forms", "Blog", "Identity", "Templates", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Forms", "Workflows", "Performance", "Domains", "Identity", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Blog", "Audiences", "Templates", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat", "Skills"]);
   // Every page of the emails route is an item but Campaigns and Transactional: both live in Workflows (docs/email-workflows-plan.md, docs/transactional-workflows.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns" && v !== "transactional").sort());
