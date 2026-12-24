@@ -39,7 +39,6 @@ import {
   Send,
   Shuffle,
   Share,
-  Sparkle,
   Trash,
   Undo,
   Upload,
@@ -48,6 +47,7 @@ import {
   Wand,
   X,
 } from "../Icons";
+import { AiMark } from "./Ai";
 
 type IconT = (p: { size?: number; className?: string }) => React.ReactNode;
 
@@ -88,9 +88,9 @@ const ACTIONS: [string, IconT][] = [
   ["use all contacts", Users],
   ["choose another", Refresh],
   ["paste contacts", Pencil],
-  ["describe", Sparkle],
-  ["write", Sparkle],
-  ["ask tia", Sparkle],
+  ["describe", AiMark],
+  ["write", AiMark],
+  ["ask tia", AiMark],
   ["build", Wand],
   ["add", Plus],
   ["new", Plus],

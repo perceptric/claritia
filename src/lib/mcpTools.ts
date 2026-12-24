@@ -222,7 +222,7 @@ export const mcp = mcpServer<Ctx>({
   instructions:
     "Claritia runs end-to-end tests written in plain English, in a cloud browser. list_projects first. To check a change: " +
     "verify_change on the environment or preview address where it's live, then fix app bugs it reports. Write or edit tests with save_test (YAML). " +
-    "Lead forms: list_forms, create_form, set_form_page, then publish_form; get_answers reads what came in. " +
+    "Forms: to design one, create_form with its name, then set_form_page with the whole page's HTML and CSS, exactly as the person wants it; Claritia handles the answers, emails and workflow. publish_form puts it live once they say so; list_forms and get_answers read. " +
     "Lead routing: get_router, route_explain, route_test; route_suggest saves a draft a person publishes. " +
     "Emails: list_audiences, create_email (Tia writes it in the brand), change_email, send_test, schedule_campaign, then email_results.",
   tools: [...tools, ...formTools, ...routerTools, ...emailTools],

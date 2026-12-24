@@ -7,6 +7,7 @@
 // reload comes back to it; "done" ends it. The rules are in src/lib/setup.ts. Each step is a setup page (Wizard.tsx)
 // beside a picture of what it makes, in the name being typed and, once their website is read, their logo.
 
+import { AiMark } from "./Ai";
 import { useEffect, useState } from "react";
 import { PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
@@ -468,8 +469,8 @@ function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to
           <Button variant="ghost" disabled={!!busy} onClick={() => finish(["templates", "forms"])}>
             View all templates
           </Button>
-          <Button variant="plain" icon={false} disabled={!!busy} onClick={() => finish(["forms", "new"])}>
-            Start blank
+          <Button variant="plain" icon={<AiMark size={14} />} disabled={!!busy} onClick={() => finish(["forms", "new"])}>
+            Create with Tia
           </Button>
         </>
       }

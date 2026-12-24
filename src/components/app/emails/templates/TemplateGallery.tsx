@@ -16,7 +16,8 @@ import { templateDoc } from "@/lib/design/email/gallery/kit";
 import type { EmailTemplate, UseCaseId } from "@/lib/design/email/gallery/types";
 import { sampleDoc } from "@/lib/design/email/gallery/words";
 import type { Industry } from "@/lib/forms/gallery/types";
-import { Search, Sparkle } from "../../../Icons";
+import { Search } from "../../../Icons";
+import { AiMark } from "../../Ai";
 import { Select } from "../../Select";
 import { Button, Empty, ErrorNote, errorText, Field, postJson, Segmented } from "../../ui";
 import { Wizard } from "../../Wizard";
@@ -190,7 +191,7 @@ export function EmailTemplatePage({ t, brand, session, ws, onMade, onBack, onAll
       onClose={onClose}
       footer={
         <>
-          <Button icon={<Sparkle size={14} />} onClick={() => void use()} busy={busy}>
+          <Button icon={<AiMark size={14} />} onClick={() => void use()} busy={busy}>
             {busy ? "Tia is writing…" : stuck ? "Try again" : "Use template"}
           </Button>
           {stuck ? (

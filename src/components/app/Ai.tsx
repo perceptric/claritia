@@ -1,10 +1,12 @@
-// How AI shows up in the app (docs/brand.md): a sparkle. The mark alone beside AI controls, Tia herself where AI
-// speaks, the sparkle after the name of anything it made, and three dots while anything loads.
+// How AI shows up in the app (docs/brand.md): Tia herself, always, never a sparkle. Beside AI controls, where AI
+// speaks, and after the name of anything she made; and three dots while anything loads.
 
-import { Sparkle } from "../Icons";
-import { TiaAvatar } from "./Tia";
+import { Tia, TiaAvatar } from "./Tia";
 
-/** The sparkle. `working` makes it shimmer while AI writes. */
+/** Her face needs a little more room than a line icon to read at the same size. */
+const MARK_SCALE = 1.2;
+
+/** Tia as an icon, beside the words of an AI control. `working` makes her look up and bob while she writes. */
 export function AiMark({
   size = 16,
   working = false,
@@ -15,9 +17,11 @@ export function AiMark({
   className?: string;
 }) {
   return (
-    <Sparkle
-      size={size}
-      className={`text-lilac ${working ? "anim-shimmer" : ""} ${className}`}
+    <Tia
+      mark
+      size={Math.round(size * MARK_SCALE)}
+      mood={working ? "thinking" : "idle"}
+      className={className}
     />
   );
 }
@@ -49,16 +53,16 @@ export function ClaudeLogo({ size = 16 }: { size?: number }) {
   );
 }
 
-/** On anything Tia made: her sparkle alone, with the words for screen readers and on hover. */
+/** On anything Tia made: her face alone, with the words for screen readers and on hover. */
 export function AiTag() {
   return (
     <span
       role="img"
       aria-label="Created by Tia"
       title="Created by Tia"
-      className="inline-flex size-[18px] shrink-0 items-center justify-center align-middle text-lilac"
+      className="inline-flex size-[18px] shrink-0 items-center justify-center align-middle"
     >
-      <Sparkle size={15} />
+      <Tia mark size={16} />
     </span>
   );
 }

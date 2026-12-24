@@ -9,7 +9,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertsKey, loadAlerts, loadTeam, readAlerts, teamKey } from "@/lib/campaigns/client";
 import type { Alert } from "@/lib/campaigns/shape";
 import type { Route } from "@/lib/nav";
-import { AtSign, Bell, Check, CheckCircle, Clock, Sparkle, User } from "../Icons";
+import { AtSign, Bell, Check, CheckCircle, Clock, User } from "../Icons";
+import { AiMark } from "./Ai";
 import { Popover } from "./FilterBar";
 import { invalidate, timeAgo, usePoll, useQuery } from "./ui";
 
@@ -21,7 +22,7 @@ const KIND_ICON: Record<Alert["kind"], React.ReactNode> = {
   mention: <AtSign size={ICON_SIZE} />,
   assigned: <User size={ICON_SIZE} />,
   approve: <CheckCircle size={ICON_SIZE} />,
-  review: <Sparkle size={ICON_SIZE} />,
+  review: <AiMark size={ICON_SIZE} />,
   late: <Clock size={ICON_SIZE} />,
 };
 

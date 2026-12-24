@@ -1,6 +1,6 @@
 "use client";
 
-// How a value looks when it isn't being edited: option chips, a person with their avatar (Tia with the sparkle), dates,
+// How a value looks when it isn't being edited: option chips, a person with their avatar (Tia with her face), dates,
 // numbers. Shared by the table's cells, the board's cards and the pickers' menus.
 
 import { Check } from "../../../Icons";
@@ -20,7 +20,7 @@ export function OptionChip({ option }: { option: Option }) {
   );
 }
 
-/** A person's avatar, or Tia's sparkle. */
+/** A person's avatar, or Tia's face. */
 export function PersonFace({ person, size = AVATAR }: { person: Person; size?: number }) {
   return person.tia ? <AiAvatar size={size} /> : <Avatar label={person.label} size={size} />;
 }

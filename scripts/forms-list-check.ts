@@ -179,7 +179,7 @@ try {
   // No forms yet: the first screen with its four ways.
   await everyView("start", "/forms", "Create your first form", async () => {
     check((await page.locator("[data-first-ways] button, [data-first-ways] a").count()) >= PAGES + 1, "the first screen shows four ways");
-    check((await count("Create with Tia")) > 0 && (await count("Start blank")) > 0, "the first screen names its ways");
+    check((await count("Design from your own AI")) > 0 && (await count("Create with Tia")) > 0 && (await count("Start blank")) === 0, "the first screen names its ways");
   });
 
   // Forms made the way Form Studio saves them, then published.

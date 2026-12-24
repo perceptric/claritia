@@ -5,82 +5,22 @@
 // (status, last sync, Manage), then categories down the left beside groups of app cards, each a logo, the name, one
 // line, a plan tag where one is needed and Connect on hover (Finish connecting first, for the tools picked in setup). The
 // connecting itself is Settings › Integrations' code (SourcesSettings in apps mode). AI assistants and the API are a
-// group of their own: an assistant opens a sheet with the MCP address and the steps for each. Move from another tool
+// group of their own: an assistant opens a page with the MCP address and its steps (Assistants.tsx). Move from another tool
 // holds the imports (G7). Request app is in the header.
 
 import { useState } from "react";
-import { APP_URL } from "@/lib/site";
 import { BrandLogo } from "../BrandLogo";
-import { CopyButton } from "../CopyButton";
-import { Wizard } from "../Wizard";
-import { ConnectPicture } from "../WizardPictures";
-import { Button, Field, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
+import { Button, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
 import { Code, Search } from "../../Icons";
 import { AppGroup, AppTile } from "./AppPieces";
+import { ASSISTANTS, AssistantSheet, type Assistant } from "./Assistants";
 import { appCounts, SourcesSettings } from "./SourcesSettings";
 import { MoveApps } from "./MoveApps";
 import { RequestApp } from "./RequestApp";
 
-const MCP = `${APP_URL}/api/mcp`;
 const RECOMMENDED_COUNT = appCounts().recommended;
-const JSON_INDENT = 2;
 
-type Assistant = { id: "claude" | "chatgpt" | "claude_code" | "cursor" | "codex"; name: string; domain: string; line: string };
 const API = { id: "api", name: "API", domain: "", line: "" } as const;
-export const ASSISTANTS: Assistant[] = [
-  { id: "claude", name: "Claude", domain: "claude.ai", line: "Draft emails, build lists and check results from Claude" },
-  { id: "chatgpt", name: "ChatGPT", domain: "chatgpt.com", line: "Work on your emails and lists from ChatGPT" },
-  { id: "claude_code", name: "Claude Code", domain: "claude.com", line: "Use Claritia from your terminal" },
-  { id: "cursor", name: "Cursor", domain: "cursor.com", line: "Use Claritia from your editor" },
-  { id: "codex", name: "Codex", domain: "openai.com", line: "Use Claritia from OpenAI's coding agent" },
-];
-
-/** What to do in each assistant, in its own words for its own menus. */
-function steps(id: Assistant["id"]): { lines: string[]; code?: string } {
-  if (id === "claude") return { lines: ["In Claude, open Settings, then Connectors.", "Click Add custom connector and paste the address below.", "Click Connect and approve on Claritia's page."] };
-  if (id === "chatgpt") return { lines: ["In ChatGPT, open Settings, then Apps and Connectors.", "Create a connector and paste the address below.", "Click Connect and approve on Claritia's page."] };
-  if (id === "claude_code") return { lines: ["Make a key in Settings › API keys.", "Run this, with your key in place of clr_…"], code: `claude mcp add --transport http claritia ${MCP} --header "Authorization: Bearer clr_..."` };
-  if (id === "cursor") return { lines: ["Make a key in Settings › API keys.", "Add this to .cursor/mcp.json, with your key in place of clr_…"], code: JSON.stringify({ mcpServers: { claritia: { url: MCP, headers: { Authorization: "Bearer clr_..." } } } }, null, JSON_INDENT) };
-  return { lines: ["Make a key in Settings › API keys.", "Add this to ~/.codex/config.toml, with your key in place of clr_…"], code: `[mcp_servers.claritia]\nurl = "${MCP}"\nhttp_headers = { Authorization = "Bearer clr_..." }` };
-}
-
-function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
-  const s = steps(a.id);
-  return (
-    <Wizard name="Apps" title={`Connect ${a.name}`} onClose={onClose} stage={<ConnectPicture apps={[{ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={48} />, name: a.name }]} />}>
-      <div className="flex min-w-0 flex-col gap-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <BrandLogo domain={a.domain} name={a.name} size={36} />
-          <p className="min-w-0 text-[14px] text-muted">{a.line}</p>
-        </div>
-        <ol className="flex flex-col gap-2 text-[14px] text-ink">
-          {s.lines.map((l, i) => (
-            <li key={l} className="flex min-w-0 gap-2.5">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-paper text-[12px] text-muted shadow-chip tabular-nums">{i + 1}</span>
-              <span className="min-w-0">{l}</span>
-            </li>
-          ))}
-        </ol>
-        <Field label="Address">
-          <div className="flex min-w-0 items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md bg-paper px-3 py-2 font-mono text-[12px] text-ink shadow-input" title={MCP}>
-              {MCP}
-            </code>
-            <CopyButton text={MCP} label="Copy" />
-          </div>
-        </Field>
-        {s.code ? (
-          <div className="flex min-w-0 flex-col gap-2">
-            <pre className="overflow-x-auto rounded-md bg-paper px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre text-ink shadow-input">{s.code}</pre>
-            <div>
-              <CopyButton text={s.code} label="Copy" />
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </Wizard>
-  );
-}
 
 type Tab = "all" | "connected" | "recommended" | "move";
 

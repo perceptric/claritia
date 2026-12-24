@@ -778,8 +778,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 `;
 
 const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-/** The sparkle, AI's mark across the app (src/components/app/Ai.tsx). */
-const SPARK = (w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>`;
 const P = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   brush: '<path d="M9.06 11.9 17.6 3.4a2 2 0 0 1 2.9 2.9l-8.5 8.5"/><path d="M7 14a3 3 0 0 0-3 3c0 1.5-1 2-2 2 1 1.5 3 2 4 2a4 4 0 0 0 4-4 3 3 0 0 0-3-3z"/>',
@@ -907,7 +905,7 @@ export const STUDIO_HTML = `
         <div class="ptabs">
           <div class="pseg" id="pseg" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true">${SVG(P.review, 15)}Questions</button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false">${SVG(P.style, 15)}Design</button></div>
           <div class="phead" id="phead" hidden><button class="ib tipright" type="button" id="panelBack" data-tip="Back" aria-label="Back to the questions">${SVG(P.back, 16)}</button><h2 id="selName"></h2></div>
-          <button class="ib tipleft" type="button" id="chatTab" data-tip="Chat with Tia" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(16)}</span></button>
+          <button class="ib tipleft" type="button" id="chatTab" data-tip="Chat with Tia" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${tiaSvg(19)}</span></button>
         </div>
         <div class="pscroll" id="plist"><section class="guide" id="flowNote" aria-label="Workflow" hidden></section><section class="guide" id="guide" aria-label="Setup checklist" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
         <section class="adds" id="adds" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, such as budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
@@ -1497,7 +1495,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const el2 = byK(S.sel);
     const up = b("Move up", P.arrowUp, () => move(-1)), down = b("Move down", P.arrowDown, () => move(1));
     up.disabled = !el2?.previousElementSibling; down.disabled = !el2?.nextElementSibling;
-    fb.append(up, down, b("Copy", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), h("button", { class: "ib tipleft", "data-tip": "Edit with Tia", "aria-label": "Edit with Tia", html: SPARK(15), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
+    fb.append(up, down, b("Copy", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), h("button", { class: "ib tipleft", "data-tip": "Edit with Tia", "aria-label": "Edit with Tia", html: tiaSvg(18), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
     const f = $("frame").getBoundingClientRect(), room = $("canvas").getBoundingClientRect().left + $("canvas").clientWidth - f.left;
     const w = fb.offsetWidth || FBAR_GUESS;
     fb.style.left = `${Math.min(box.left + box.width + FBAR_GAP, room - w - FBAR_EDGE)}px`;
@@ -1727,7 +1725,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("asks");
     const show = S.mode === "edit" && built() && !S.busy && S.side === "build" && !S.logic && !!brandOf(cur);
     const words = show ? `${src.textContent} ${[...allNames()].join(" ")}` : "";
-    box.replaceChildren(...(show ? ASKS.filter(([, , has]) => !has || !has.test(words)).slice(0, ASKS_SHOWN) : []).map(([text, ask]) => h("button", { type: "button", class: "pill", html: `<span class="spark" aria-hidden="true">${SPARK(14)}</span><span>${text}</span>`, onclick: () => { setSide("ai"); void send(ask); } })));
+    box.replaceChildren(...(show ? ASKS.filter(([, , has]) => !has || !has.test(words)).slice(0, ASKS_SHOWN) : []).map(([text, ask]) => h("button", { type: "button", class: "pill", html: `<span class="spark" aria-hidden="true">${tiaSvg(17)}</span><span>${text}</span>`, onclick: () => { setSide("ai"); void send(ask); } })));
   }
   /** Over the preview: that nothing is sent, and when a rule left a page out. */
   function pvUi() {
@@ -2334,7 +2332,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     }
     if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No matching field types" }));
     if (!f) list.append(h("button", { type: "button", class: "pill addmore", id: "addAll", text: S.addAll ? "Show common types" : `Show all ${ALL_TYPES} types`, onclick: () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); } }));
-    list.append(rowOf(SPARK(15), "sage", f ? `Create “${f}” with Tia` : "Create with Tia", { id: "addDescribe", onclick: describeIt }));
+    list.append(rowOf(tiaSvg(18), "sage", f ? `Create “${f}” with Tia` : "Create with Tia", { id: "addDescribe", onclick: describeIt }));
     addsAct(list.querySelector("[data-add]") || $("addDescribe"));
   }
   /** The tile the arrow keys are on, and Enter adds. */

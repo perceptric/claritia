@@ -37,7 +37,7 @@ import {
   Link,
   Plus,
   Send,
-  Sparkle,
+  CheckCircle,
   Tag,
   Trash,
   User,
@@ -279,7 +279,7 @@ function PostList({
               <Th className="w-[34%]">
                 {head(<BookOpen size={13} />, "Title")}
               </Th>
-              <Th>{head(<Sparkle size={13} />, "Status")}</Th>
+              <Th>{head(<CheckCircle size={13} />, "Status")}</Th>
               <Th>{head(<Users size={13} />, "Authors")}</Th>
               <Th>{head(<Tag size={13} />, "Tags")}</Th>
               <Th>{head(<CalendarIcon size={13} />, "Publish date")}</Th>
@@ -1183,7 +1183,7 @@ function PostTia({
                     onClick={() => void ask(i)}
                     className="press flex items-center gap-1.5 rounded-sm bg-card px-2.5 py-1.5 text-left text-[13px] text-ink shadow-chip hover:bg-hover"
                   >
-                    <Sparkle size={13} className="text-muted" />
+                    <AiMark size={13} />
                     {i}
                   </button>
                 ))}
@@ -1211,7 +1211,7 @@ function PostTia({
                         {s.done ? s.verb : `${s.doing}…`}
                       </span>
                       {s.icon === "voice" ? (
-                        <Sparkle size={14} className="text-muted" />
+                        <AiMark size={14} />
                       ) : (
                         <BookOpen size={14} className="text-sage" />
                       )}

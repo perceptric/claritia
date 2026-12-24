@@ -89,3 +89,21 @@ $0.10 per 1,000 on SES (check) and a guess of 300 answers a team a month with tw
 |---|---|
 | Beta (50 teams) | up to $3 (30,000 emails) |
 | Growth (500 teams) | up to $30 (300,000 emails) |
+
+## The ways to make a form (December 24, 2026)
+
+The first screen's four cards and New form's menu offer the same four, always in this order (`WAYS` in
+`src/components/app/forms/FormHome.tsx`):
+
+1. **Design from your own AI**: a pop-up (`OwnAi.tsx`) with the MCP address to copy and each assistant's steps
+   (`views/Assistants.tsx`, shared with Apps). The address is `/api/mcp/workspace`, which always asks for sign-in, so the
+   form lands in the person's own workspace (`docs/mcp.md`).
+2. **Create with Tia**, with Tia's face.
+3. **Import your existing forms**: Typeform, Tally, Google Forms, or pasted questions.
+4. **Choose a template**.
+
+Start blank left this screen; it's still in Form Studio, beside the templates. The list's header has New form alone:
+Import and Templates are in its menu. Tests: `scripts/forms-home-check.ts`, `tests/mcpSignIn.test.ts`.
+
+Running cost: $0 at Beta (50 teams) and $0 at Growth (500 teams). Designing from someone's own AI runs on their account
+and uses no Claude tokens of ours.

@@ -4,7 +4,10 @@ import { APP_URL } from "../site.ts";
 // (RFC 9728), and the sign-in server lists its addresses (RFC 8414). Both answer on any origin.
 
 export const MCP_URL = `${APP_URL}/api/mcp`;
-export const RESOURCE_META_URL = `${APP_URL}/.well-known/oauth-protected-resource`;
+/** The same server for someone with a workspace: it asks for sign-in first, so what an app makes lands there. */
+export const WORKSPACE_MCP_URL = `${MCP_URL}/workspace`;
+const META_PATH = "/.well-known/oauth-protected-resource";
+export const RESOURCE_META_URL = `${APP_URL}${META_PATH}`;
 
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -13,8 +16,9 @@ export const CORS = {
   "Access-Control-Max-Age": "86400",
 };
 
-export const resourceMeta = () => ({
-  resource: MCP_URL,
+/** `path` is what the app asked about: each of the two addresses names itself, as RFC 9728 has it. */
+export const resourceMeta = (path = "") => ({
+  resource: path.replace(/\/$/, "").endsWith("/api/mcp/workspace") ? WORKSPACE_MCP_URL : MCP_URL,
   authorization_servers: [APP_URL],
   scopes_supported: ["forms"],
   bearer_methods_supported: ["header"],
@@ -33,9 +37,9 @@ export const serverMeta = () => ({
   token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
 });
 
-/** The 401 an MCP app reads to find the sign-in. */
-export const mcpSignIn = () =>
+/** The 401 an MCP app reads to find the sign-in, for the address it called. */
+export const mcpSignIn = (workspace = false) =>
   Response.json(
     { error: "Sign in to Claritia, or send an API key as 'Authorization: Bearer clr_...'." },
-    { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${RESOURCE_META_URL}", scope="forms"`, ...CORS } },
+    { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${RESOURCE_META_URL}${workspace ? "/api/mcp/workspace" : ""}", scope="forms"`, ...CORS } },
   );

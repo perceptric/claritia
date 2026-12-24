@@ -48,7 +48,8 @@ test("no screen draws a pop-up of its own", () => {
 
 test("small asks open the pop-up, and only they do", () => {
   const uses = files(APP).filter((p) => /from "(\.\/|\.\.\/)+Popup"/.test(readFileSync(p, "utf8"))).map((p) => relative(APP, p));
-  assert.deepEqual(uses, ["Dialogs.tsx"]);
+  // Dialogs.tsx asks; Design from your own AI is a message with an address to copy.
+  assert.deepEqual(uses.sort(), ["Dialogs.tsx", "forms/OwnAi.tsx"]);
   assert.doesNotMatch(readFileSync(join(APP, "Dialogs.tsx"), "utf8"), /<Wizard\b/);
 });
 

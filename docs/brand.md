@@ -203,7 +203,7 @@ children are indented with no guide line, and only the chats hang from their gro
   search or filter with no results (`Empty drawing="nomatch"`). A part that's empty on a screen with other content gets
   one short line and its button, never a drawing. A feature on a higher plan also gets one (`PlanLock.tsx`), in the
   hue of the part of the app it belongs to. The 3D pictures in `src/components/sketches` are no longer used.
-- **AI:** the sparkle beside AI controls, and Tia herself where AI speaks (`src/components/app/Ai.tsx`, `Tia.tsx`).
+- **AI:** Tia herself, always, never a sparkle: her face beside AI controls and where AI speaks (`src/components/app/Ai.tsx`, `Tia.tsx`).
 
 ## 5. Outside the app
 
@@ -236,7 +236,7 @@ dark. `tests/charts.test.ts` fails on a bar built by hand.
 - Black is the one accent: one black primary button per view. Nothing open or picked is black (`tests/oneBlack.test.ts`). Green marks the logo, live states and charts only. No gradients. No emoji.
 - Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
 - **Field icons:** each field's heading starts with a gray 14px icon that fits its words (a globe for Domain, a key for API key). When the page's title names the field, the icon sits inside the box at 16px.
-- The sparkle marks AI. Tia (a green chat bubble with a face) is who speaks. Anything AI made gets a small sparkle beside its name (`AiTag`).
+- Tia (a green chat bubble with a face) marks AI, always, never a sparkle: beside AI controls, where AI speaks, and small beside the name of anything she made (`AiTag`). `tests/tiaMark.test.ts` checks it.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.
 
