@@ -162,9 +162,9 @@ With these, Tia has about 70 tools. Two ways of giving them to her are compared 
 
 A single change still happens in the chat as it does today. A request that needs several steps becomes a job.
 
-1. Tia writes a plan: 2 to 12 steps in plain words, each tied to one tool.
+1. Tia writes the whole plan in one call: 2 to 12 steps in plain words, each tied to one tool with its inputs filled in. An input can be the result of an earlier step.
 2. The person sees one card with every step, and can remove or reword a step before Approve.
-3. Steps run in order. Each one gets the results of the ones before it, such as the new form's address.
+3. Code runs the steps in order and fills in earlier results, such as the new form's address. Claude isn't called between steps. Tia is called again only when a step fails or needs a choice.
 4. A step can only use the tool that was approved for it.
 5. Everything that sends, schedules or publishes waits at the end as Needs you, each with its own Confirm.
 
@@ -204,8 +204,8 @@ Each step is its own pull request and is useful alone.
 
 | Step | What ships | What people notice |
 |---|---|---|
-| **1. Knows the business** | Map tables, types, website suggestions, Settings › Business, the summary and brand brief in chat and tasks, caching of her changing context, leak tests | Tia stops asking what the company does |
-| **2. Safe access and what's ready** | The person's own connection, the action list and its test, `whats_ready`, needs checked in code, the first 20 test requests | Tia says what's missing and where to fix it |
+| **1. Knows the business** | Map tables, types, website suggestions, Settings › Business, the summary and brand brief in chat and tasks, the caching in Part 10, leak tests | Tia stops asking what the company does |
+| **2. Safe access and what's ready** | The person's own connection, the action list and its test, `whats_ready`, needs checked in code, the first 20 test requests, simple questions on Haiku once they pass | Tia says what's missing and where to fix it |
 | **3. Audiences and Workflows** | Their tools; Clean a list, Welcome workflow, Win back the quiet ones and Build a workflow from words | Tia builds the follow-up, not only the email |
 | **4. Jobs** | Plan card, steps, resume, Needs you at the end | One approval, then finished drafts |
 | **5. The rest** | Results, Identity, Domains and Blog tools; Weekly digest, Where people stop, Which source brings sign-ups and Write a post from notes; all 50 test requests | Tia works across the whole product |
@@ -240,22 +240,50 @@ Step 1 comes first because it fixes the reply that started this. Step 2 comes be
 
 ## 10. Running cost
 
-No new servers. The cost is Claude tokens at the Sonnet 5.5 price in `docs/tia-skills-plan.md` ($2 in, $10 out per million, "check").
+No new servers. The cost is Claude tokens. A map lookup is a database read and costs nothing.
 
-These assume 200 messages a team a month and three model calls a message. Both are guesses. Replace them with the numbers in the AI call log before step 1.
+### Where the money goes today
+
+Every call to Claude sends everything again, and one message takes about three calls. Only the tools and fixed instructions are cached. The skills list, notes, chat history and tool results are paid at full price on every call.
+
+### How it goes down
+
+| Change | How | Effect |
+|---|---|---|
+| **Cache the skills list** | It's the same for every customer, so it moves into the fixed instructions | Read at a twentieth of the price |
+| **Cache each message's own context** | A cache mark after the team's context, and one that moves to the end of the chat on each call | The second and third calls reread at a twentieth of the price |
+| **Simple questions on Haiku** | Chosen when the message arrives, never halfway through, because each model has its own cache | About a twentieth of the price for those messages |
+| **One planning call for a job** | Code runs the approved steps (Part 6) | One call in place of about five |
+| **Test runs only when Tia changes** | Two full runs a month | $15 in place of $75 |
+
+The first two change nothing about what Tia reads, so her answers shouldn't change. Haiku ships only if it passes the test requests in Part 9.
+
+### The estimate
+
+It assumes 200 messages a team a month, three calls a message, a third of messages simple, and five jobs a team a month with two new emails each. All are guesses. Prices are Sonnet 5.5 at $2 in and $10 out per million, and Haiku 5.5 at $0.10 and $0.50 ("check"). Sizes come from the real prompt text at about 3.5 characters a token.
 
 | Change a month | Beta (50 teams) | Growth (500 teams) |
 |---|---|---|
-| Map summary and lookups | +$20 | +$200 |
-| Caching her changing context | −$50 | −$500 |
+| Chat today, for comparison | $433 | $4,330 |
+| Caching | −$161 | −$1,610 |
+| Map summary and brand brief | +$19 | +$190 |
+| Simple questions on Haiku | −$92 | −$920 |
 | About 25 more tools, cached | +$15 | +$150 |
-| Jobs: 1 message in 5, five more steps | +$165 | +$1,650 |
-| Test requests: 10 runs a month | +$75 | +$75 |
-| **Total** | **about +$225** | **about +$1,575** |
+| Jobs: about $0.18 each, $0.16 of it writing two emails | +$45 | +$450 |
+| Test runs | +$15 | +$15 |
+| **Total** | **about −$159** | **about −$1,725** |
+
+Step 1 alone (caching, map and brief) is about −$142 at Beta and −$1,420 at Growth.
+
+**What could make it wrong:** lighter messages save less (about $95 at Beta for step 1), and heavier ones save more. With few customers, the shared cache runs out between messages, after 5 minutes. A one-hour cache costs more to write and can fix that; the log decides.
+
+**Before step 1:** read a week of `agent_chat` rows from the AI call log and replace these guesses. Read the same rows a week after, and keep each change only if the cost per message went down.
 
 Reading each website once costs about $7 for 50 teams and $65 for 500. It isn't monthly.
 
-Jobs are most of the bill. If it runs high, the first lever is running simple steps on Haiku 5.5, once the test requests show it holds up.
+### Credits don't match the cost
+
+`docs/pricing.md` counts a Tia credit at $0.0015 at worst. One chat call takes one credit and is estimated here at about $0.014 today and $0.01 after caching. Check it in the log, then either charge more credits for a Sonnet call or change that line.
 
 ---
 
