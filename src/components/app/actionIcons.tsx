@@ -154,6 +154,7 @@ const ACTIONS: [string, IconT][] = [
   ["restore", Undo],
   ["reset", Undo],
   ["retry", Refresh],
+  ["fix", Wand],
   ["load more", ArrowDown],
   ["merge", Shuffle],
   ["switch", Shuffle],

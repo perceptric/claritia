@@ -100,7 +100,7 @@ try {
 
   const pages: { name: string; path: string; ready: string }[] = [
     { name: "analytics", path: "/emails/analytics", ready: "Contacts" },
-    { name: "apps", path: "/apps", ready: "Migrate from another platform" },
+    { name: "apps", path: "/apps", ready: "All apps" },
   ];
   for (const p of pages) {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -124,10 +124,10 @@ try {
 
   // Migrate from another platform: the three tools, each with Connect.
   await page.goto(`${base}/apps`);
-  await page.getByRole("button", { name: /Migrate from another platform/ }).click();
+  await page.getByRole("navigation", { name: "Apps", exact: true }).getByRole("button", { name: "Migrate" }).click();
   for (const t of ["Mailchimp", "Kit", "beehiiv"]) check(await page.getByText(t, { exact: true }).first().isVisible(), `Move shows ${t}`);
-  check((await page.getByRole("button", { name: "Connect" }).count()) === 3, "each tool has Connect");
-  await page.getByRole("button", { name: "Connect" }).nth(1).click();
+  check((await page.getByRole("button", { name: "Connect", exact: true }).count()) === 3, "each tool has Connect");
+  await page.getByRole("button", { name: "Connect", exact: true }).nth(1).click();
   check(await page.getByLabel("API secret").isVisible().catch(() => false), "Kit asks for its API secret");
   await shot("move-kit");
 
