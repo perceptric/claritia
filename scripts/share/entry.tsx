@@ -108,7 +108,7 @@ function FormShare() {
 /** Settings › Access on its own: ops change the form here, so the screen shows what they did. */
 function AccessSettings() {
   const [form, setForm] = useState<Form>(() => emptyForm());
-  const [sub, setSub] = useState<SetupSub>("access");
+  const [sub, setSub] = useState<SetupSub>("open");
   const [paused, setPaused] = useState(false);
   const apply = (ops: Op | Op[]) => {
     let f = form;

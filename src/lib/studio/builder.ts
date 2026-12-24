@@ -23,10 +23,10 @@ export type QType =
 export const QGROUPS: [string, [QType, string][]][] = [
   ["Contact", [["short", "Short answer"], ["long", "Long answer"], ["email", "Email"], ["phone", "Phone number"], ["name", "Full name"], ["company", "Company"], ["jobtitle", "Job title"], ["website", "Website"], ["social", "Social profile"], ["address", "Address"], ["country", "Country"], ["language", "Language"], ["timezone", "Time zone"], ["birthday", "Date of birth"]]],
   ["Text", [["pattern", "Formatted text"], ["rich", "Rich text"]]],
-  ["Choices", [["choice", "Multiple choice"], ["checks", "Checkboxes"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes / No"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
+  ["Choices", [["choice", "Pick one"], ["checks", "Pick several"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes or no"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
   ["Ratings", [["rating", "Rating"], ["scale", "Opinion scale"], ["nps", "Net Promoter Score"], ["faces", "Smiley scale"], ["thumbs", "Thumbs up or down"], ["semantic", "Semantic scale"], ["sum", "Points to spread"]]],
   ["Numbers and payments", [["number", "Number"], ["unit", "Number with unit"], ["slider", "Slider"], ["range", "Range slider"], ["currency", "Currency"], ["percent", "Percentage"], ["amount", "Amount picker"], ["products", "Product picker"], ["payment", "Payment"]]],
-  ["Date and time", [["date", "Date picker"], ["time", "Time picker"], ["datetime", "Date and time"], ["month", "Month"], ["daterange", "Date range"], ["duration", "Duration"], ["availability", "Availability grid"]]],
+  ["Date and time", [["date", "Date"], ["time", "Time"], ["datetime", "Date and time"], ["month", "Month"], ["daterange", "Date range"], ["duration", "Duration"], ["availability", "Availability grid"]]],
   ["Files and media", [["file", "File upload"], ["image", "Image upload"], ["camera", "Camera photo"], ["crop", "Image with crop"], ["record", "Audio or video answer"], ["signature", "Signature"], ["draw", "Drawing"]]],
   ["Location", [["location", "Current location"], ["map", "Map pin"]]],
   ["Quiz and logic", [["quiz", "Quiz question"], ["score", "Score"], ["calc", "Calculation"], ["hidden", "Hidden field"], ["color", "Color picker"]]],
@@ -271,7 +271,7 @@ export const baseName = (t: QType) => BASE[t];
 
 /** The kinds a question can turn into and keep its answers: text boxes among themselves, picks among themselves. */
 export const TEXT_KINDS: [string, string][] = [["text", "Short answer"], ["textarea", "Long answer"], ["email", "Email"], ["tel", "Phone number"], ["url", "Website"], ["number", "Number"]];
-export const PICK_KINDS: [string, string][] = [["radio", "Multiple choice"], ["checkbox", "Checkboxes"], ["select", "Dropdown"]];
+export const PICK_KINDS: [string, string][] = [["radio", "Pick one"], ["checkbox", "Pick several"], ["select", "Dropdown"]];
 
 // Jumps: "If size is More than 50, go to page 3" skips the pages in between. Written as show-ifs on those pages, the
 // rule every live form already runs, so a jump needs nothing new on the sites the form is on.

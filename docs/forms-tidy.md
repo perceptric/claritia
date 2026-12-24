@@ -1,5 +1,7 @@
 # Forms, tidied (December 2026)
 
+Status: the layout is replaced by `docs/forms-guided.md`; the sidebar order here stands.
+
 Every Forms screen, shorter and laid out the same way. Nothing a form could do before was removed.
 
 ## What changed

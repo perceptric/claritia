@@ -281,33 +281,39 @@ try {
     check((await page.locator("[data-form-row]").count()) === ONE, "search finds one form");
   }
 
-  // Results: the numbers and the two cards over the fills.
-  await everyView("results", `/forms/${demo}?tab=submissions`, "Where people stop", async () => {
-    check((await count("Time to fill")) > 0, "Results opens on its numbers");
-    check((await page.locator("[data-results-card=stop] [data-stop-row]").count()) >= PAGES, "Where people stop lists each page");
-    check((await page.locator("[data-results-card=channels]").getByText("Popup").count()) > 0, "Where fills come from names the channels");
-    check((await count("Ask Tia why")) > 0, "Where people stop has Ask Tia why");
+  // Results: how it's doing in a sentence, the pages people leave, and where the answers come from.
+  await everyView("results", `/forms/${demo}?tab=submissions`, "Where people leave", async () => {
+    check(((await page.locator("[data-results-headline]").textContent()) ?? "").includes("sent it"), "Results opens on one sentence about the form");
+    check((await count("Time to finish")) > 0, "Results shows the time to finish");
+    check((await page.locator("[data-results-card=stop] [data-stop-row]").count()) >= PAGES, "Where people leave lists each page");
+    check((await page.locator("[data-results-card=channels] [data-source]").count()) > 0, "Where answers come from names the channels");
+    check((await count("Ask Tia why")) > 0, "Where people leave has Ask Tia why");
   });
 
-  // Share: a page of the form with the link on top and five ways.
-  await everyView("share", `/forms/${demo}?share=1`, "Copy code", async () => {
-    check((await page.locator("[data-share-link]").count()) > 0, "Share shows the link on top");
-    check((await page.locator("[data-embed-code]").count()) > 0, "Embed shows its code");
-    check((await page.locator("[data-live-on]").count()) > 0, "Embed says where the form is live");
+  // Share: a page of the form, by where people will see it.
+  await everyView("share", `/forms/${demo}?share=1`, "Copy link", async () => {
+    check((await page.locator("[data-share-link]").count()) > 0, "Share opens on the link");
+    check((await page.locator("[data-way]").count()) === 4, "Share lists four places");
   });
   await inOrder(["light", "dark"], async (theme) => {
     await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
     await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
-    if (!(await tried(() => open(`/forms/${webinar}?share=1`, "Copy code"), `Share opens (${theme})`))) return;
+    if (!(await tried(() => open(`/forms/${webinar}?share=1`, "Copy link"), `Share opens (${theme})`))) return;
     const share = page.locator("[data-share-page]");
-    await share.getByRole("radio", { name: "Popup", exact: true }).first().click();
+    await share.locator("[data-way=site]").click();
+    await page.waitForTimeout(CLICK_MS);
+    check((await share.locator("[data-embed-code]").count()) > 0, `In a page shows its code (${theme})`);
+    check((await share.locator("[data-live-on]").count()) > 0, `In a page says where the form is live (${theme})`);
+    await shot(`share-site-${theme}-1440`);
+    await share.locator("[data-way=popup]").click();
     await page.waitForTimeout(CLICK_MS);
     check((await share.getByText("Shows as").count()) > 0, `Popup shows its choices (${theme})`);
     await shot(`share-popup-${theme}-1440`);
-    await share.getByRole("radio", { name: "Link", exact: true }).first().click();
+    await share.locator("[data-way=link]").click();
     await page.waitForTimeout(CLICK_MS);
     await shot(`share-link-${theme}-1440`);
-    await share.getByRole("radio", { name: "Landing page", exact: true }).first().click();
+    await share.getByRole("button", { name: "More ways" }).click();
+    await page.getByRole("menuitem", { name: /^Landing page/ }).click();
     await page.waitForTimeout(CLICK_MS);
     check((await share.locator("[data-landing-page]").getByText("Webinar: January").count()) > 0, `Landing page lists the page that holds the form (${theme})`);
     check((await share.getByRole("button", { name: "New page" }).count()) > 0, `Landing page offers New page (${theme})`);

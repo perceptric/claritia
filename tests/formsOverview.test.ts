@@ -2,7 +2,7 @@
 // list, where a form lives, its line of fills, and one form's Results.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeNote, channelRows, durationText, falling, livesWords, rateNote, resultLines, sparkPoints, stopRows, stripLines, tiaWhy, type Summary } from "../src/lib/forms/overviewWords.ts";
+import { changeNote, channelRows, durationText, falling, livesWords, rateNote, sparkPoints, stopRows, stripLines, tiaWhy, type Summary } from "../src/lib/forms/overviewWords.ts";
 
 const DAYS = 30;
 const VIEWS = 22068;
@@ -85,19 +85,6 @@ test("a line of fills: its points and whether it falls", () => {
   assert.equal(falling([0, 1, LOW, HIGH]), false);
 });
 
-test("Results: the numbers on top", () => {
-  const lines = resultLines(summary());
-  assert.deepEqual(
-    lines.map((l) => [l.label, l.value, l.note]),
-    [
-      ["Views", "4,120", ""],
-      ["Started", "2,980", "72% of views"],
-      ["Fills", "386", "9.4% of views"],
-      ["Time to fill", "1m 48s", "Median"],
-    ],
-  );
-});
-
 test("Where people stop: views, each page reached, then the fills", () => {
   const rows = stopRows(summary({ pages: ["Intro", "", "Your company"], steps: [{ step: 0, reached: STARTED }, { step: 1, reached: STARTED }, { step: TWO, reached: PAGE_2 }] }));
   assert.deepEqual(rows.map((r) => [r.label, r.n, r.bad]), [["Intro", RESULT_VIEWS, false], ["Page 2", STARTED, false], ["Your company", PAGE_2, true], ["Thank you", RESULT_FILLS, true]]);
@@ -111,5 +98,5 @@ test("Where people stop: views, each page reached, then the fills", () => {
 
 test("Where fills come from: each channel and its share", () => {
   const rows = channelRows(summary({ channels: [{ channel: "inline", fills: THREE }, { channel: "none", fills: 1 }] }));
-  assert.deepEqual(rows, [{ label: "Website, in the page", fills: THREE, share: "75.0%" }, { label: "Other", fills: 1, share: "25.0%" }]);
+  assert.deepEqual(rows, [{ channel: "inline", label: "Website, in the page", fills: THREE, share: "75.0%" }, { channel: "none", label: "Other", fills: 1, share: "25.0%" }]);
 });

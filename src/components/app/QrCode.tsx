@@ -23,7 +23,7 @@ const EDGE_DASHES = /^-+|-+$/g;
 const SCHEME = /^https?:\/\//;
 
 /** A link's QR code, made in the browser: the SVG to show and the PNG and SVG files to save. */
-function useQr(url: string, name: string) {
+export function useQr(url: string, name: string) {
   const [svg, setSvg] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {

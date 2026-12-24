@@ -6,9 +6,10 @@
 // the email is already there, the owner and consent, then every question and the field it goes to with Fix or Check
 // choices. A CRM that's connected but not used here, or not connected at all, has one
 // button that starts it. Tools are on Growth and up and Salesforce on Scale (docs/pricing.md): on a lower plan a
-// tool's pane shows the line and Upgrade instead; webhooks stay on every plan.
+// tool's pane shows the line and Upgrade instead; webhooks stay on every plan. A form with a page has the same thing as
+// a part of its Settings (SyncGroup, docs/forms-guided.md): a row per tool, opened in place.
 
-import { Fragment, useState } from "react";
+import { createContext, Fragment, useContext, useState } from "react";
 import { DUPLICATE, listOf, NEW_RULES, rulesOf, targetOf, type SyncRules } from "@/lib/delivery/rules";
 import { allFields, type Form } from "@/lib/forms/schema";
 import { CATALOG, entryOf, GROUPS } from "@/lib/sources/catalog";
@@ -21,8 +22,9 @@ import { askConfirm, askText, tell } from "../Dialogs";
 import { attempt, Badge, ErrorNote, errorText, must, Panel, postJson, Spinner, useQuery, type ViewProps } from "../ui";
 import { daysAgo, issuesOf } from "./formModel";
 import { Ic } from "./ic";
-import { BTN, CARD, CROW, GHOST_SM, GHOST_SM_RED, GROUP, RowText, Seg, useNote, Tg } from "./parts";
+import { BTN, CARD, CROW, GHOST, GHOST_SM, GHOST_SM_RED, GROUP, RowText, Seg, useNote, Tg } from "./parts";
 import { LeftItem } from "./Share";
+import { Tip } from "./tips";
 import { Select } from "../Select";
 import type { Destination, SourceRow } from "./shared";
 import type { useCrm } from "./useCrm";
@@ -49,8 +51,8 @@ type Props = ViewProps & {
   issueCtx: Parameters<typeof issuesOf>[1];
 };
 
-export function Sync(props: Props) {
-  const { sb, dests, sources, failed, formId } = props;
+/** The tools connected to the workspace, where this form sends now, and every tool it could send to. */
+function useTargets({ sb, ws, dests, sources, failed, formId }: Props) {
   const tools = sources.filter((s) => s.status !== "disconnected" && PUSHES.has(s.kind));
   const crmDests = dests.filter((d) => d.kind === "source");
   const hooks = dests.filter((d) => d.kind === "webhook");
@@ -58,12 +60,14 @@ export function Sync(props: Props) {
   const sent = useQuery(`form:${formId}:sent:${crmDests.map((d) => d.id).join()}`, async () =>
     crmDests.length ? ((must(await sb.rpc("form_deliveries_by_dest", { p_form: formId, p_status: "done", p_since: daysAgo(30) })) ?? {}) as Record<string, number>) : ({} as Record<string, number>),
   );
-  const items: { key: string; logo: React.ReactNode; title: string; sub?: string; bad?: boolean; on?: boolean }[] = [
+  const plan = usePlan(sb, ws.id);
+  const items: { key: string; kind: string | null; logo: React.ReactNode; title: string; sub?: string; bad?: boolean; on?: boolean }[] = [
     ...tools.map((s) => {
       const d = crmDests.find((x) => x.source_id === s.id);
       const n = d ? (failed[d.id] ?? 0) : 0;
       return {
         key: s.id,
+        kind: s.kind,
         logo: <BrandLogo domain={entryOf(s.kind)?.domain ?? ""} name={s.name} size={28} />,
         title: s.name,
         sub: !d ? "Not sending leads" : d.paused ? "Paused" : n ? `${n} didn't sync this week` : `Synced ${(sent.data?.[d.id] ?? 0).toLocaleString("en-US")} this month`,
@@ -71,18 +75,51 @@ export function Sync(props: Props) {
         on: !!d && !d.paused,
       };
     }),
-    { key: "webhook", logo: <span className="inline-flex size-[28px] items-center justify-center rounded-lg bg-paper-deep text-body"><Ic n="code" /></span>, title: "Webhook", sub: hooks.length ? `${hooks.filter((h) => !h.paused).length} on` : "Off", on: hooks.some((h) => !h.paused) },
+    { key: "webhook", kind: null, logo: <span className="inline-flex size-[28px] items-center justify-center rounded-lg bg-paper-deep text-body"><Ic n="code" /></span>, title: "Webhook", sub: hooks.length ? `${hooks.filter((h) => !h.paused).length} on` : "Off", on: hooks.some((h) => !h.paused) },
   ];
-  // Every tool not connected yet: one short line each under its group, found by typing.
-  const offers = OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, small: <BrandLogo domain={e.domain} name={e.label} size={18} />, title: e.label, group: groupLabel(e.kind) }));
-  const [find, setFind] = useState("");
+  // Every tool not connected yet.
+  const offers = OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, kind: e.kind, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, small: <BrandLogo domain={e.domain} name={e.label} size={18} />, title: e.label, group: groupLabel(e.kind) }));
+  return { tools, hooks, items, offers, first: crmDests[0]?.source_id ?? items[0]!.key, plan: plan.data };
+}
+type Targets = ReturnType<typeof useTargets>;
+type ToolPick = Pick<Targets["items"][number], "key" | "kind" | "logo" | "title">;
+
+const matching = <T extends { title: string; group: string }>(offers: T[], find: string) => {
   const word = find.trim().toLowerCase();
-  const shown = word ? offers.filter((o) => o.title.toLowerCase().includes(word) || o.group.toLowerCase().includes(word)) : offers;
-  const [pick, setPick] = useState<string>(() => crmDests[0]?.source_id ?? items[0]!.key);
+  return word ? offers.filter((o) => o.title.toLowerCase().includes(word) || o.group.toLowerCase().includes(word)) : offers;
+};
+
+/** Everything about sending to one tool: its settings when it's connected, how to start when it isn't. */
+function TargetPane({ at, to, ...props }: Props & { at: ToolPick; to: Targets }) {
+  if (at.key === "webhook") return <WebhookPane {...props} hooks={to.hooks} />;
+  const locked = at.kind && !planHas(to.plan, toolFeature(at.kind)) ? toolFeature(at.kind) : null;
+  if (locked)
+    return (
+      <>
+        <div className="flex items-center gap-[10px]">
+          {at.logo}
+          <H3>{at.title}</H3>
+        </div>
+        <Panel>
+          <PlanPeek feature={locked} owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
+        </Panel>
+        <About kind={at.kind} />
+      </>
+    );
+  const source = to.tools.find((s) => s.id === at.key);
+  if (!source) return <Start logo={at.logo} name={at.title} kind={at.kind} button={`Connect ${at.title}`} onClick={() => props.navigate("settings", "sources", `connect=${at.kind}`)} />;
+  const e = entryOf(source.kind);
+  const Pane = e?.lists ? ListPane : e?.docs ? DocPane : e?.files ? FilesPane : e?.analytics ? EventPane : e?.chat ? AlertPane : e?.rows ? RowsPane : CrmPane;
+  return <Pane {...props} source={source} logo={at.logo} />;
+}
+
+export function Sync(props: Props) {
+  const to = useTargets(props);
+  const { items, offers } = to;
+  const [find, setFind] = useState("");
+  const shown = matching(offers, find);
+  const [pick, setPick] = useState<string>(to.first);
   const cur = [...items, ...offers].find((i) => i.key === pick) ?? items[0]!;
-  const plan = usePlan(sb, props.ws.id);
-  const curKind = cur.key === "webhook" ? null : cur.key.startsWith("connect:") ? cur.key.slice(8) : (tools.find((s) => s.id === cur.key)?.kind ?? null);
-  const lockedBy = curKind && !planHas(plan.data, toolFeature(curKind)) ? toolFeature(curKind) : null;
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[860px]:grid-cols-1 max-[860px]:grid-rows-[auto_minmax(0,1fr)]">
       <div className="flex flex-col gap-[2px] overflow-y-auto border-r border-line px-[8px] py-[12px] max-[860px]:flex-row max-[860px]:overflow-x-auto max-[860px]:border-r-0 max-[860px]:border-b max-[860px]:p-[8px]">
@@ -118,47 +155,110 @@ export function Sync(props: Props) {
             </button>
           </Fragment>
         ))}
-        {word && !shown.length ? <span className="px-[10px] py-[10px] text-[13px] text-muted">No matches</span> : null}
+        {find.trim() && !shown.length ? <span className="px-[10px] py-[10px] text-[13px] text-muted">No matches</span> : null}
       </div>
       <div className="min-w-0 overflow-y-auto px-[16px] pt-[20px] pb-[32px] sm:px-[clamp(16px,3vw,32px)]">
         <div className="flex max-w-[760px] flex-col gap-[16px]">
-          {cur.key === "webhook" ? (
-            <WebhookPane {...props} hooks={hooks} />
-          ) : lockedBy ? (
-            <>
-              <div className="flex items-center gap-[10px]">
-                {cur.logo}
-                <H3>{cur.title}</H3>
-              </div>
-              <Panel>
-                <PlanPeek feature={lockedBy} owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
-              </Panel>
-              <About kind={curKind} />
-            </>
-          ) : cur.key.startsWith("connect:") ? (
-            <Start logo={cur.logo} name={cur.title} kind={curKind} button={`Connect ${cur.title}`} onClick={() => props.navigate("settings", "sources", `connect=${curKind}`)} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.lists ? (
-            <ListPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.docs ? (
-            <DocPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.files ? (
-            <FilesPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.analytics ? (
-            <EventPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.chat ? (
-            <AlertPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : entryOf(tools.find((s) => s.id === cur.key)!.kind)?.rows ? (
-            <RowsPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          ) : (
-            <CrmPane {...props} source={tools.find((s) => s.id === cur.key)!} logo={cur.logo} />
-          )}
+          <TargetPane key={cur.key} {...props} at={cur} to={to} />
         </div>
       </div>
     </div>
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
+/** The tools offered first, when nothing is typed in the search. */
+const POPULAR = ["hubspot", "salesforce", "google_sheets", "mailchimp", "slack", "notion"];
+
+/** What sending there does, in one line. */
+function toolLine(kind: string | null, name: string): string {
+  const e = kind ? entryOf(kind) : null;
+  if (!kind) return "For developers. Sends each answer to a web address you own.";
+  if (e?.lists) return "Adds each person to the email list you pick.";
+  if (e?.docs) return "Fills in a document from each answer.";
+  if (e?.files) return "Copies the files people upload into your folder.";
+  if (e?.analytics) return "Records each answer as an event in your reports.";
+  if (e?.chat) return "Posts a message in your channel for each answer.";
+  if (e?.work) return "Makes one item for each answer, so someone picks it up.";
+  if (e?.rows) return "Adds a row for each answer, ready to sort and share.";
+  if (e?.twoWay) return "Adds each person as a contact and keeps their details up to date.";
+  return `Adds each new person to ${name}.`;
+}
+
+/** Settings › Send answers to your tools: one row per tool, and its settings open under it. */
+export function SyncGroup(props: Props) {
+  const to = useTargets(props);
+  const { items, offers } = to;
+  const [find, setFind] = useState("");
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState("");
+  const found = matching(offers, find);
+  const shown = find.trim() || all ? found : POPULAR.flatMap((k) => offers.filter((o) => o.kind === k));
+  const row = (t: ToolPick & { sub?: string; bad?: boolean; on?: boolean }) => {
+    const on = open === t.key;
+    return (
+      <div key={t.key} className="border-t border-line first:border-t-0">
+        <div className="flex flex-wrap items-center gap-x-[12px] gap-y-[8px] px-[16px] py-[12px]">
+          {t.logo}
+          <span className="flex min-w-[180px] flex-1 flex-col">
+            <span className="flex flex-wrap items-center gap-[8px] font-medium text-ink">
+              {t.title}
+              {t.on ? <Badge tone="green" dot>On</Badge> : null}
+            </span>
+            {t.on || t.bad ? <span className={`text-[13px] ${t.bad ? "text-rose" : "text-muted"}`}>{t.sub}</span> : <Tip>{toolLine(t.kind, t.title)}</Tip>}
+          </span>
+          <button type="button" className={GHOST_SM} aria-expanded={on} aria-label={`${on ? "Close" : t.on ? "Change" : "Set up"} ${t.title}`} onClick={() => setOpen(on ? "" : t.key)}>
+            <Ic n={on ? "x" : t.on ? "gear" : "plus"} s={12} />
+            {on ? "Close" : t.on ? "Change" : "Set up"}
+          </button>
+        </div>
+        {on ? (
+          <div className="anim-rise-sm flex min-w-0 flex-col gap-[16px] overflow-x-auto border-t border-line bg-paper px-[16px] py-[16px]">
+            <InRow.Provider value>
+              <TargetPane {...props} at={{ ...t, logo: null }} to={to} />
+            </InRow.Provider>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+  return (
+    <>
+      <div className={CARD}>{items.map(row)}</div>
+      {offers.length ? (
+        <div className={CARD}>
+          <div className="flex flex-wrap items-center gap-[10px] border-b border-line px-[16px] py-[12px]">
+            <span className="flex-1 font-medium text-ink">Add a tool</span>
+            <label className="flex h-[34px] w-[220px] max-w-full items-center gap-[8px] rounded-md bg-card px-[10px] shadow-input">
+              <Ic n="search" className="shrink-0 text-muted" />
+              <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search tools" aria-label="Search tools" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+            </label>
+          </div>
+          {shown.map(row)}
+          {find.trim() && !shown.length ? <p className="px-[16px] py-[14px] text-[13px] text-muted">No matches. A webhook can reach most other tools.</p> : null}
+          {!find.trim() && !all && shown.length < offers.length ? (
+            <div className="border-t border-line px-[16px] py-[10px]">
+              <button type="button" className={GHOST_SM} onClick={() => setAll(true)}>
+                <Ic n="chev" s={12} />
+                {`Show all ${offers.length} tools`}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** True for a tool's settings opened under its row, which already has the tool's logo and name. */
+const InRow = createContext(false);
+function H3({ children }: { children: React.ReactNode }) {
+  return useContext(InRow) ? null : <h3 className="m-0 flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
+}
+
+/** A tool's main button. In a row of Settings it's white: black belongs to the header's button. */
+function GoButton(props: React.ComponentProps<"button">) {
+  return <button type="button" {...props} className={`${useContext(InRow) ? GHOST : BTN} self-start`} />;
+}
 
 /** What a tool that isn't sending this form's leads yet is, and what people do with it (src/lib/sources/details.ts). */
 function About({ kind }: { kind: string | null }) {
@@ -171,16 +271,24 @@ function About({ kind }: { kind: string | null }) {
 }
 
 function Start({ logo, name, kind = null, button, onClick, busy = false }: { logo: React.ReactNode; name: string; kind?: string | null; button: string; onClick: () => void; busy?: boolean }) {
+  const inRow = useContext(InRow);
   return (
     <>
       <div className="flex items-center gap-[10px]">
         {logo}
         <H3>{name}</H3>
       </div>
-      <button type="button" className={`${BTN} self-start`} onClick={onClick} disabled={busy}>
-        {busy ? <Spinner size={12} /> : null}
+      {inRow ? (
+        <ol className="flex list-decimal flex-col gap-[4px] pl-[18px] text-[13px] leading-[1.5] text-body">
+          <li>{button.startsWith("Connect") ? `Sign in to ${name} and let Claritia add things to it.` : `Press the button. ${name} is connected already.`}</li>
+          <li>Pick where each answer should go.</li>
+          <li>Send one test answer from your form and check that it arrived.</li>
+        </ol>
+      ) : null}
+      <GoButton onClick={onClick} disabled={busy}>
+        {busy ? <Spinner size={12} /> : inRow ? <Ic n="link" /> : null}
         {button}
-      </button>
+      </GoButton>
       <About kind={kind} />
     </>
   );
@@ -394,10 +502,10 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
           </div>
         </div>
         <ErrorNote message={error || lists.error} onRetry={!error && lists.error ? lists.reload : undefined} />
-        <button type="button" className={`${BTN} self-start`} disabled={!pickNew || busy} onClick={() => void run(() => save({ list: pickNew }), `Leads join ${pickNew?.name ?? source.name} now`)}>
+        <GoButton disabled={!pickNew || busy} onClick={() => void run(() => save({ list: pickNew }), `Leads join ${pickNew?.name ?? source.name} now`)}>
           {busy ? <Spinner size={12} /> : null}
           {`Add leads to ${source.name}`}
-        </button>
+        </GoButton>
       </>
     );
 
@@ -709,10 +817,10 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
         ) : null}
       </div>
       {s3 && !d ? (
-        <button type="button" className={`${BTN} self-start`} disabled={busy} onClick={() => void run(() => save(), `Files go to ${source.name} now`)}>
+        <GoButton disabled={busy} onClick={() => void run(() => save(), `Files go to ${source.name} now`)}>
           {busy ? <Spinner size={12} /> : null}
           {`Copy files to ${source.name}`}
-        </button>
+        </GoButton>
       ) : null}
       {d ? (
         <button
@@ -778,15 +886,13 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          className={`${BTN} self-start`}
+        <GoButton
           disabled={busy}
           onClick={() => void run(() => postJson(session, "/api/forms/destination", { workspaceId: ws.id, formId, kind: "source", sourceId: source.id, name: source.name }), `Fills go to ${source.name} now`)}
         >
           {busy ? <Spinner size={12} /> : null}
           {`Send fills to ${source.name}`}
-        </button>
+        </GoButton>
       )}
       {d ? (
         <button
@@ -878,10 +984,10 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
         ) : null}
       </div>
       {!d && !pick ? (
-        <button type="button" className={`${BTN} self-start`} disabled={busy} onClick={() => void run(() => save(), `Alerts go to ${source.name} now`)}>
+        <GoButton disabled={busy} onClick={() => void run(() => save(), `Alerts go to ${source.name} now`)}>
           {busy ? <Spinner size={12} /> : null}
           {`Alert ${source.name} on each fill`}
-        </button>
+        </GoButton>
       ) : null}
       {d ? (
         <button
@@ -1046,17 +1152,17 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
                 <div className="flex min-w-0 flex-1 items-center justify-end max-[860px]:basis-full">{tableBox}</div>
               </div>
             </div>
-            <button type="button" className={`${BTN} self-start`} disabled={busy || !table.trim()} onClick={takeTable}>
+            <GoButton disabled={busy || !table.trim()} onClick={takeTable}>
               {busy ? <Spinner size={12} /> : null}
               {`Send rows to ${source.name}`}
-            </button>
+            </GoButton>
           </>
         ) : google ? (
           <>
-            <button type="button" className={`${BTN} self-start`} disabled={busy} onClick={makeNew}>
+            <GoButton disabled={busy} onClick={makeNew}>
               {busy ? <Spinner size={12} /> : null}
               Send rows to a new sheet
-            </button>
+            </GoButton>
             <div className={CARD}>{linkRow}</div>
           </>
         ) : (

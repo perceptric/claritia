@@ -1,6 +1,6 @@
 // Forms' numbers as words (docs/forms-redesign-plan.md Part A): the strip over the Forms list (forms_overview, 214),
 // where each form lives, its line of fills a day, and one form's Results (form_results_summary): the numbers on top,
-// Where people stop and Where fills come from. Pure, so tests/formsOverview.test.ts can read them.
+// Where people leave, Where answers come from and the sentence over them (docs/forms-guided.md). Pure, so tests/formsOverview.test.ts can read them.
 
 import type { Spot } from "../curve.ts";
 import { channelLabel } from "../share/channels.ts";
@@ -72,8 +72,6 @@ export const count = (x: number) => x.toLocaleString("en-US");
 const pct = (part: number, whole: number) => (whole ? (part / whole) * PERCENT : 0);
 /** A rate as "9.4%"; nothing when there's nothing to divide by. */
 export const rateText = (part: number, whole: number) => (whole ? `${pct(Math.min(part, whole), whole).toFixed(1)}%` : "");
-/** A share, whole: "72%". */
-const shareText = (part: number, whole: number) => `${Math.round(pct(part, whole))}%`;
 
 /** A number against the range before: "+12% on the 30 before", or nothing when there was nothing before. */
 export function changeNote(now: number, before: number, days: number): Pick<StatLine, "note" | "tone"> {
@@ -110,17 +108,6 @@ export function durationText(ms: number | null | undefined): string {
   const sec = total % MINUTE_S;
   if (!m) return `${sec}s`;
   return sec ? `${m}m ${sec}s` : `${m}m`;
-}
-
-/** One form's numbers on top of Results: Views, Started, Fills and, once there is one, Time to fill. */
-export function resultLines(r: Summary): StatLine[] {
-  const time = durationText(r.median_ms);
-  return [
-    { label: "Views", value: count(r.views), ...changeNote(r.views, r.views_before, r.days) },
-    { label: "Started", value: count(r.starts), note: r.views && r.starts ? `${shareText(r.starts, r.views)} of views` : "", tone: "flat" },
-    { label: "Fills", value: count(r.fills), note: r.views && r.fills ? `${rateText(r.fills, r.views)} of views` : changeNote(r.fills, r.fills_before, r.days).note, tone: "flat" },
-    ...(time ? [{ label: "Time to fill", value: time, note: "Median", tone: "flat" as const }] : []),
-  ];
 }
 
 /** Where a form lives, as its list cell: an icon, the words, and the full text on hover. */
@@ -174,13 +161,66 @@ export function stopRows(r: Summary): StopRow[] {
 export const dropText = (drop: number | null) => (drop === null ? "" : `-${Math.round(drop * PERCENT)}%`);
 
 /** Where fills come from: each channel's fills and its share, most first. Fills from before channels say Other. */
-export function channelRows(r: Summary): { label: string; fills: number; share: string }[] {
+export function channelRows(r: Summary): { channel: string; label: string; fills: number; share: string }[] {
   const total = r.channels.reduce((a, c) => a + c.fills, 0);
-  return r.channels.map((c) => ({ label: channelLabel(c.channel) || "Other", fills: c.fills, share: total ? `${pct(c.fills, total).toFixed(1)}%` : "" }));
+  return r.channels.map((c) => ({ channel: c.channel, label: channelLabel(c.channel) || "Other", fills: c.fills, share: total ? `${pct(c.fills, total).toFixed(1)}%` : "" }));
 }
 
 /** What Ask Tia why sends: the form, the range and where people stopped. */
 export function tiaWhy(form: string, days: number, rows: StopRow[]): string {
   const steps = rows.map((r) => `${r.label} ${count(r.n)}${r.drop ? ` (${dropText(r.drop)})` : ""}`).join(", ");
   return `Why do people stop on my ${form} form? In the last ${days} days: ${steps}. What should I change?`;
+}
+
+/** One row of Where people leave: a page, how many got that far, and how many of them went no further. */
+export type LeaveRow = { label: string; n: number; left: number; kind: "open" | "page" | "sent"; /** The page's place, from 0. */ page: number | null };
+
+/**
+ * Where people leave (docs/forms-guided.md): everyone who opened the form, each page with the visits that reached it,
+ * then the answers sent. A form with one page shows Started in the middle.
+ */
+export function leaveRows(r: Summary): LeaveRow[] {
+  const pages = Math.max(r.pages.length, r.steps.length);
+  const reached = (i: number) => r.steps.find((s) => s.step === i)?.reached ?? 0;
+  const page = (i: number) => ({ label: r.pages[i]?.trim() || `Page ${i + 1}`, n: i ? reached(i) : Math.max(reached(0), r.starts), kind: "page" as const, page: i });
+  const middle = pages > 1 ? Array.from({ length: pages }, (_, i) => page(i)) : [{ label: "Started", n: Math.max(reached(0), r.starts), kind: "page" as const, page: 0 }];
+  const raw = [{ label: "Opened the form", n: Math.max(r.views, middle[0]!.n), kind: "open" as const, page: null }, ...middle, { label: "Sent it", n: r.fills, kind: "sent" as const, page: null }];
+  // More people on the next row (a page only some see, answers from before pages were counted) is nobody leaving.
+  return raw.map((row, i) => ({ ...row, left: i < raw.length - 1 ? Math.max(0, row.n - raw[i + 1]!.n) : 0 }));
+}
+
+/** The page that loses the most people once they've started, or null when none has lost anyone. */
+export function worstPage(rows: LeaveRow[]): LeaveRow | null {
+  const pages = rows.filter((x) => x.kind === "page" && x.left > 0);
+  return pages.length ? pages.reduce((a, b) => (b.left > a.left ? b : a)) : null;
+}
+
+const people = (n: number) => `${count(n)} ${n === 1 ? "person" : "people"}`;
+
+/** Results in one sentence: "11 of the 42 people who opened your form sent it". */
+export function resultHeadline(r: Summary): string {
+  const answers = `${count(r.fills)} ${r.fills === 1 ? "answer" : "answers"} in the last ${r.days} days`;
+  if (!r.views || r.fills > r.views) return answers;
+  if (!r.fills) return r.views === 1 ? "One person opened your form and hasn't sent it yet" : `${people(r.views)} opened your form and nobody has sent it yet`;
+  if (r.views === 1) return "The one person who opened your form sent it";
+  return `${count(r.fills)} of the ${people(r.views)} who opened your form sent it`;
+}
+
+/** The line under it: who started and left, then the answers against the days before. */
+export function resultLine(r: Summary): string {
+  const left = Math.max(0, r.starts - r.fills);
+  const started = !r.starts ? "" : left ? `${count(r.starts)} started and ${count(left)} of them left partway.` : `${count(r.starts)} started and everyone finished.`;
+  const change = r.fills_before ? Math.round(pct(r.fills - r.fills_before, r.fills_before)) : null;
+  const before = change === null ? "" : change === 0 ? `Answers are the same as the ${r.days} days before.` : `Answers are ${change > 0 ? "up" : "down"} ${count(Math.abs(change))}% on the ${r.days} days before.`;
+  return [started, before].filter(Boolean).join(" ");
+}
+
+/** A page with this many questions or more is worth making shorter. */
+const MANY_QUESTIONS = 4;
+
+/** What to try on the page that loses the most people, by how much it asks. */
+export function leaveTip(asks: number): string {
+  if (asks >= MANY_QUESTIONS) return `It asks ${asks} things. Try removing one you could ask for later.`;
+  if (asks > 1) return `It asks ${asks} things. Try making one of them optional.`;
+  return "Try a line of help text, so people know why you're asking.";
 }

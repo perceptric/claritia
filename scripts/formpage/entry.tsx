@@ -37,10 +37,21 @@ const AT = { id: "cccccccc-0000-4000-8000-000000000005", kind: "airtable", name:
 const PGS = { id: "cccccccc-0000-4000-8000-000000000006", kind: "postgres", name: "PostgreSQL", status: "active" };
 const XL = { id: "cccccccc-0000-4000-8000-000000000007", kind: "excel", name: "Excel Online", status: "active" };
 
+// Answers, for Results: with ?answers=1 the forms have some, else none yet.
+const WITH = new URLSearchParams(location.search).get("answers") === "1";
+const DAY = 86_400_000;
+const PEOPLE = [["Maya", "Chen", "link"], ["Sam", "Rivera", "inline"], ["Priya", "Nair", "inline"], ["Tom", "Becker", "qr"], ["Ana", "Costa", "inline"]] as const;
+const LONG = "a-very-long-address-that-has-to-wrap-in-its-own-column-and-never-run-under-the-next-one@acme-industries.com";
+const ANSWERS = PEOPLE.map(([first, last, channel], i) => ({ id: `eeeeeeee-0000-4000-8000-00000000000${i}`, created_at: new Date(Date.now() - (i + 1) * DAY).toISOString(), values: { email: `${first.toLowerCase()}@example.com`, name: `${first} ${last}` }, hidden: { channel, page: channel === "inline" ? "https://acme.dev/events" : "" }, spam: false, spam_reason: null, form_version: 1, contact_id: `c${i}`, contacts: { email: i ? `${first.toLowerCase()}@example.com` : LONG, first_name: first, last_name: last, owner_user_id: null, score: 60 }, deliveries: [], over_cap: false }));
+const SUMMARY = { days: 30, views: 42, views_before: 40, starts: 25, starts_before: 20, fills: 11, fills_before: 8, booked: 0, booked_before: 0, median_ms: 130_000, visits: 25, steps: [{ step: 0, reached: 25 }, { step: 1, reached: 22 }, { step: 2, reached: 18 }], pages: [], channels: [{ channel: "inline", fills: 6 }, { channel: "link", fills: 3 }, { channel: "qr", fills: 2 }] };
+const NO_SUMMARY = { ...SUMMARY, views: 0, views_before: 0, starts: 0, fills: 0, fills_before: 0, median_ms: null, visits: 0, steps: [], channels: [] };
+
 function from(table: string) {
   const eq: [string, unknown][] = [];
   const q: Record<string, unknown> = {};
-  for (const k of ["select", "order", "limit", "in", "neq", "gte", "lte", "is", "not", "or", "contains", "range", "ilike", "filter", "match"]) q[k] = () => q;
+  for (const k of ["select", "order", "limit", "neq", "gte", "lte", "is", "not", "or", "contains", "range", "ilike", "filter", "match"]) q[k] = () => q;
+  let ids: string[] | null = null;
+  q.in = (c: string, v: string[]) => ((ids = c === "id" ? v : ids), q);
   q.eq = (c: string, v: unknown) => (eq.push([c, v]), q);
   const rows = (): unknown[] => {
     if (table === "forms") return Object.values(w.db.forms).filter((r) => eq.every(([c, v]) => c !== "id" || r.id === v)).map((r) => jsonb(r));
@@ -49,6 +60,7 @@ function from(table: string) {
     if (table === "workspace_billing") return [{ plan: "business" }];
     if (table === "sources") return [MC, GS, AT, PGS, XL];
     if (table === "form_destinations") return w.db.dests.filter((d) => eq.every(([c, v]) => c !== "form_id" || d.form_id === v)).map((d) => clone(d));
+    if (table === "submissions") return ANSWERS.filter((x) => !ids || ids.includes(x.id));
     if (table === "form_chats") return Object.values(w.db.chats).filter((r) => eq.every(([c, v]) => r[c] === v || c === "workspace_id")).map((r) => clone(r));
     return [];
   };
@@ -62,8 +74,13 @@ const sb = {
   rpc: (fn: string, a: Record<string, unknown>) => {
     w.rpcs.push([fn, a]);
     const ok = (data: unknown) => Promise.resolve({ data, error: null });
-    if (fn === "form_page_stats") return ok({ published: w.db.published[a.p_form as string] ?? null, subs: 2, failed: {}, pages: 0 });
+    if (fn === "form_page_stats") return ok({ published: w.db.published[a.p_form as string] ?? null, subs: WITH ? ANSWERS.length : 0, failed: {}, pages: 0 });
     if (fn === "form_link") return ok({ ws: "finch", slug: null });
+    if (fn === "form_results_summary") return ok(WITH ? { ...SUMMARY, days: a.p_days } : NO_SUMMARY);
+    if (fn === "form_fill_count") return ok(WITH && (a.p_filters as { kind: string }).kind === "leads" ? ANSWERS.length : 0);
+    if (fn === "form_left_early") return ok(WITH ? { count: 14, rows: [{ started_at: new Date(Date.now() - DAY).toISOString(), left_field: null, step: 0 }] } : { count: 0, rows: [] });
+    if (fn === "form_fill_ids") return ok(!WITH || (a.p_filters as { kind: string }).kind === "spam" ? [] : ANSWERS.filter((x) => !(a.p_filters as { channel?: string }).channel || x.hidden.channel === (a.p_filters as { channel?: string }).channel).map((x) => x.id));
+    if (fn === "form_share_places") return ok({ pages: [], live_on: [{ page: "acme.dev/events", url: "https://acme.dev/events", way: "inline", at: new Date(Date.now() - DAY).toISOString(), fills: 6 }] });
     if (fn === "form_save") {
       const r = w.db.forms[a.p_id as string]!;
       if (r.draft_rev !== a.p_rev) return Promise.resolve({ data: null, error: { message: "This form changed in another window. Reload to see the latest." } });

@@ -1,16 +1,20 @@
 "use client";
 
 // The one header every form has (docs/form-ui-plan.md step 1, docs/redesign-plan.md R2): Forms › the name (typed in
-// place) with its state, the tabs beside it (Build, Logic, Results, Sync, Settings), then Saved, the Studio's tools
-// (Undo, Redo, Preview), Share in words, the more menu and the one black button that says what to do next (Go live,
-// Publish changes or Share; docs/forms-redesign-plan.md B1). Form Studio sits under it. When the form check finds problems, the button carries their count and opens the list.
+// place) with its state, the tabs beside it, each with its icon (Build, Logic, Results, Settings; Sync too on a form
+// that reads the site's own form), then Saved, the Studio's tools (Undo, Redo, Preview), Share, the one black button
+// that says what to do next (Go live, Publish changes or Share) and, last on the right, the more menu
+// (docs/forms-guided.md). Form Studio sits under it. The button opens the form check when it found problems, else the
+// list of what goes live.
 
 import { useEffect, useRef, useState } from "react";
+import type { Change } from "@/lib/forms/changes";
 import type { StudioIssue } from "./studio/studio";
 import { Popover } from "../FilterBar";
 import { Badge, Spinner, Tabs, type ViewProps } from "../ui";
 import { Ic } from "./ic";
 import { BTN, EYEBROW, GHOST, GHOST_SM } from "./parts";
+import { Tip } from "./tips";
 
 export type FormTab = "build" | "logic" | "submissions" | "share" | "sync" | "settings";
 export type HeaderState = "draft" | "live" | "changed" | "offline";
@@ -75,15 +79,16 @@ export function FormHeader({
   action?: HeaderAction;
   actionRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const list: { value: FormTab; label: string; count?: number; dot?: string }[] = [
-    ...(build ? [{ value: "build" as const, label: "Build" }] : []),
-    ...(build && logic ? [{ value: "logic" as const, label: "Logic" }] : []),
+  const list: { value: FormTab; label: string; count?: number; dot?: string; icon: React.ReactNode }[] = [
+    ...(build ? [{ value: "build" as const, label: "Build", icon: <Ic n="build" /> }] : []),
+    ...(build && logic ? [{ value: "logic" as const, label: "Logic", icon: <Ic n="branch" /> }] : []),
     ...(tabs
       ? [
-          ...(build ? [] : [{ value: "share" as const, label: "Share" }]),
-          { value: "submissions" as const, label: "Results", count: subs },
-          { value: "sync" as const, label: "Sync", dot: syncDot },
-          { value: "settings" as const, label: "Settings" },
+          ...(build ? [] : [{ value: "share" as const, label: "Share", icon: <Ic n="share" /> }]),
+          { value: "submissions" as const, label: "Results", count: subs, icon: <Ic n="chart" /> },
+          // Sending answers to your tools is a part of Settings; a form that reads the site's own form keeps its page.
+          ...(build ? [] : [{ value: "sync" as const, label: "Sync", dot: syncDot, icon: <Ic n="sync" /> }]),
+          { value: "settings" as const, label: "Settings", dot: build ? syncDot : undefined, icon: <Ic n="gear" /> },
         ]
       : []),
   ];
@@ -109,25 +114,24 @@ export function FormHeader({
         </span>
       </nav>
       {list.length > 1 ? (
-        <nav aria-label="Form" className="ml-2 min-w-0">
+        <nav aria-label="Form" className="ml-2 min-w-0 max-[640px]:order-last max-[640px]:ml-0 max-[640px]:w-full">
           <Tabs<FormTab> inline value={tab} onChange={onTab} tabs={list} />
         </nav>
       ) : null}
       <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
         {saving !== undefined ? (
-          <span className="inline-flex items-center gap-1.5 px-1.5 text-[13px] whitespace-nowrap text-muted max-[860px]:hidden">
+          <span className="inline-flex items-center gap-1.5 px-1.5 text-[13px] whitespace-nowrap text-muted max-[1400px]:hidden">
             {saving ? null : <Ic n="check" />}
             {saving ? "Saving" : "Saved"}
           </span>
         ) : null}
         {tools}
         {shareIcon ? (
-          <button ref={action ? undefined : actionRef} type="button" data-form-share="" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
+          <button ref={action ? undefined : actionRef} type="button" data-form-share="" aria-label="Share" title="Share" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] max-[1400px]:w-[32px] max-[1400px]:justify-center max-[1400px]:px-0 ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
             <Ic n="share" />
-            Share
+            <span className="max-[1400px]:hidden">Share</span>
           </button>
         ) : null}
-        {more}
         {action ? (
           <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
             {action.busy ? <Spinner size={12} /> : null}
@@ -135,6 +139,7 @@ export function FormHeader({
             {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
           </button>
         ) : null}
+        {more}
       </div>
     </header>
   );
@@ -169,6 +174,48 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
         ) : (
           <div className="border-t border-line px-[8px] py-[10px] text-[13px] text-muted">Nothing to fix</div>
         )}
+      </div>
+    </Popover>
+  );
+}
+
+/** What goes live, under the button: each change in words, what to look at first, then the one button that does it. */
+export function PublishList({ anchor, live, changes, notes, onGo, onPublish, onClose }: { anchor: HTMLElement | null; live: boolean; changes: Change[]; notes: StudioIssue[]; onGo: (where: string) => void; onPublish: () => void; onClose: () => void }) {
+  return (
+    <Popover anchor={anchor} onClose={onClose} width={340}>
+      <div role="dialog" aria-label={live ? "Ready to publish" : "Ready to go live"} data-publish-list="" className="flex flex-col gap-[10px] p-[14px]">
+        <div className="flex flex-col gap-[2px]">
+          <b className="text-[14px] font-semibold text-ink">{live ? "Ready to publish" : "Ready to go live"}</b>
+          <Tip>{live ? "These changes reach everywhere your form is within a minute." : "Once it's live, anyone with the link can fill it in. You can pause it whenever you like."}</Tip>
+        </div>
+        <ul className="flex flex-col gap-[8px]">
+          {changes.map((c) => (
+            <li key={c.text} className="flex min-w-0 items-start gap-[8px] text-[13px] leading-[1.45] text-ink">
+              <Ic n={c.icon} className="mt-[3px] text-muted" />
+              <span className="min-w-0 break-words">{c.text}</span>
+            </li>
+          ))}
+        </ul>
+        {notes.length ? (
+          <div className="flex flex-col gap-[6px] border-t border-line pt-[10px]">
+            <span className={EYEBROW}>Worth a look</span>
+            {notes.map((n) => (
+              <div key={n.text} className="flex items-start gap-[8px] text-[13px] leading-[1.45] text-body">
+                <Ic n="warn" className="mt-[3px] text-butter" />
+                <span className="min-w-0 flex-1 break-words">{n.text}</span>
+                {n.go ? (
+                  <button type="button" className={GHOST_SM} onClick={() => (onClose(), onGo(n.go!))}>
+                    Open
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <button type="button" data-publish-now="" className={`${BTN} w-full justify-center`} onClick={() => (onClose(), onPublish())}>
+          <Ic n="up" />
+          {live ? "Publish now" : "Go live now"}
+        </button>
       </div>
     </Popover>
   );

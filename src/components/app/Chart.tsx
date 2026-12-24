@@ -1,6 +1,7 @@
 // The parts every bar and line chart is drawn from (docs/brand.md, Charts): `Meter` is how far along something is
 // toward a limit or a goal, `LinePlot` a smooth line over days or hours with a dot on the latest. All wear the one data
-// color, `data` on its pale track `data-soft`, and a meter turns amber or red near its limit. A list of counts has no
+// color, `data` on its pale track `data-soft`, and a meter turns amber or red near its limit. `rest` adds the part that
+// was lost after it, in soft red, for a form's pages (the people who left there). A list of counts has no
 // bars: the number says it.
 
 import { curve, type Spot } from "@/lib/curve";
@@ -27,13 +28,24 @@ type MeterProps = {
   size?: keyof typeof SIZES;
   /** A line across the bar, in percent, such as where a sync stops for the day. */
   stop?: number;
+  /** What was lost, drawn after the value with no track behind it: the people who left a form's page. */
+  rest?: number;
   className?: string;
 };
 
-export function Meter({ value, max, label, running = false, tone = "data", size = "md", stop, className = "w-full" }: MeterProps) {
+export function Meter({ value, max, label, running = false, tone = "data", size = "md", stop, rest, className = "w-full" }: MeterProps) {
   const [fill, track] = TONES[tone];
   const share = max > 0 ? Math.min(FULL, (value / max) * FULL) : FULL;
   const said = label ? { role: running ? "progressbar" : "meter", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": Math.min(value, max) } : { "aria-hidden": true };
+  if (rest !== undefined) {
+    const part = (n: number) => ({ width: `${n > 0 && max > 0 ? Math.max(LEAST, (n / max) * FULL) : 0}%` });
+    return (
+      <span {...said} className={`flex min-w-0 gap-[2px] ${SIZES[size]} ${className}`}>
+        <span className="h-full rounded-[3px] bg-data" style={part(value)} />
+        <span className="h-full rounded-[3px] bg-danger/45" style={part(rest)} />
+      </span>
+    );
+  }
   return (
     <span {...said} className={`relative block min-w-0 overflow-hidden rounded-full ${SIZES[size]} ${track} ${className}`}>
       <span className={`block h-full rounded-full transition-[width] duration-[var(--duration-slow)] ease-out motion-reduce:transition-none ${fill}`} style={{ width: `${value > 0 ? Math.max(LEAST, share) : max > 0 ? 0 : FULL}%` }} />

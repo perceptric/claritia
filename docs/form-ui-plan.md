@@ -1,5 +1,7 @@
 # The form page: one header, a calmer Studio, a visual Share
 
+> The header and tabs today: `docs/forms-guided.md`.
+
 What's wrong today, from the live app:
 
 - A Studio form has two headers. Form Studio has its own bar (back, 4 views, layers, 3 devices, language, undo,

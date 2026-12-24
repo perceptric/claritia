@@ -56,17 +56,20 @@ const hostOf = (u: string | null | undefined) => {
  * `formId`: a studio form to open in its chat. `chatId`: one chat. `fresh`: New form, a new chat. The page's header
  * (FormHeader) shows the state from `onState` and publishes through `controlRef`.
  */
-export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
+export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onSettings, onPublish, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onSettings?: (part: string) => void; onPublish?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const hasSettings = !!onSettings;
   // The session changes as its token refreshes; the studio always calls with the newest.
   const sessionRef = useRef(session);
   const navRef = useRef(navigate);
   const stateRef = useRef(onState);
+  const partsRef = useRef({ onSettings, onPublish });
   useEffect(() => {
     sessionRef.current = session;
     navRef.current = navigate;
     stateRef.current = onState;
-  }, [session, navigate, onState]);
+    partsRef.current = { onSettings, onPublish };
+  }, [session, navigate, onState, onSettings, onPublish]);
 
   // The app's sidebar stays as the person left it: the Studio's columns shrink to fit beside it (docs/redesign-plan.md
   // R2), so its panels never sit under the sidebar when it opens.
@@ -345,6 +348,8 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         return r;
       },
       openForm: (id) => navRef.current("forms", id),
+      ...(hasSettings ? { openSettings: (part: string) => partsRef.current.onSettings?.(part) } : {}),
+      publishOrShare: () => partsRef.current.onPublish?.(),
     };
     const ctl = mountStudio(shell, api);
     if (controlRef) controlRef.current = ctl;
@@ -353,7 +358,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       if (controlRef?.current === ctl) controlRef.current = null;
       shell.innerHTML = "";
     };
-  }, [sb, ws.id, formId, chatId, fresh, text, controlRef]);
+  }, [sb, ws.id, formId, chatId, fresh, text, hasSettings, controlRef]);
 
   return <div ref={hostRef} data-studio-host="" className="relative flex h-full min-h-0 flex-1 flex-col bg-card" />;
 }

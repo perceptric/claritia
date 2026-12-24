@@ -28,6 +28,7 @@ import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
 import { useIsFullWindow } from "./fullWindow";
 import { CommandBar, type Command } from "./CommandBar";
+import { watchPointer } from "./pointer";
 import { DialogHost } from "./Dialogs";
 import { NAVIGATE_EVENT } from "./wizardStack";
 import {
@@ -224,6 +225,9 @@ export function ClientApp({
   const fullWindow = useIsFullWindow();
   const { theme, flip } = useTheme();
   const route = loc.route;
+
+  // The focus ring shows for the keyboard only.
+  useEffect(() => watchPointer(document), []);
 
   // ⌘K or Ctrl+K opens the command bar.
   useEffect(() => {

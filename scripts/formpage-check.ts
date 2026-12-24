@@ -60,11 +60,12 @@ const shots = process.env.SHOTS;
 
 try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
+  page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => check(false, `no page errors (${e.message}${process.env.STACK ? ` ${e.stack}` : ""})`));
   const shot = (name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : Promise.resolve());
   const action = page.locator("[data-form-action]");
   const tab = (name: string) => page.locator("header").first().getByRole("tab", { name: new RegExp(`^${name}`) });
-  const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("stepDock"), null, { timeout: 15000 });
+  const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("topSteps"), null, { timeout: 15000 });
   // Share: the header's Share button (in words, docs/forms-redesign-plan.md B1), or the one button when it says Share
   // (a live form with nothing to publish).
   const shareIcon = page.locator("header").first().locator("button[data-form-share]");
@@ -72,12 +73,17 @@ try {
     if (await shareIcon.count()) await shareIcon.click();
     else await action.click();
   };
-  // Share opens as a dialog over the form's page (docs/forms-redesign-plan.md Part A 4); Escape closes it.
-  const dialog = page.getByRole("dialog");
-  const onShare = async () => (await dialog.count()) > 0 && !!(await dialog.getAttribute("aria-label"))?.startsWith("Share");
-  const unshare = async () => {
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached" });
+  // Share is a page of the form under its header: a way is picked on the left (docs/forms-guided.md).
+  const way = (name: string) => page.locator(`[data-way="${name}"]`).click();
+  const onShare = async () => (await page.locator("[data-share-page]").count()) === 1;
+  const moreWay = async (name: string) => {
+    await page.getByRole("button", { name: "More ways" }).click();
+    await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+  };
+  /** Publish: the button lists what changes for visitors, and the list's own button publishes. */
+  const publish = async () => {
+    await action.click();
+    await page.locator("[data-publish-now]").click();
   };
   const $s = (sel: string) => page.locator(`[data-studio-host] ${sel}`);
 
@@ -86,21 +92,30 @@ try {
   await studioReady();
   await page.waitForTimeout(600);
   await shot("1-studio");
-  check((await tab("Results").isVisible()) && (await tab("Sync").isVisible()) && (await tab("Settings").isVisible()), "a Studio form shows its tabs");
+  check((await page.locator("header").first().getByRole("tab").allTextContents()).map((x) => x.replace(/\d+/, "").trim()).join() === "Build,Logic,Results,Settings", "a Studio form has four tabs: sending to tools is in Settings");
   const said = [(await action.textContent())?.trim(), await page.locator("header").first().getByText("Live", { exact: true }).count()];
   check(said[0] === "Share" && said[1] === 1, `published and unchanged (its saved copy comes back with the keys reordered): Live, and the button is Share (${said.join(", ")})`);
   check((await $s("#publish").count()) === 0 && (await $s("#backBtn").count()) === 0, "the Studio draws no Publish or back button of its own");
 
-  for (const [t, at] of [["Results", "submissions"], ["Sync", "sync"], ["Settings", "settings"]]) {
+  for (const [t, at] of [["Results", "submissions"], ["Settings", "settings"]]) {
     await tab(t).click();
     await page.waitForTimeout(250);
     check((await tab(t).getAttribute("aria-selected")) === "true" && new URL(page.url()).searchParams.get("tab") === at, `${t} opens from a Studio form, with its address`);
   }
   await share();
   await page.waitForTimeout(250);
-  check((await onShare()) && (await dialog.getByRole("button", { name: "Copy code" }).isVisible()), "Share opens from a Studio form as a dialog, on Embed");
+  check((await onShare()) && (await page.getByRole("button", { name: "Copy link" }).isVisible()) && (await page.locator("[data-way]").count()) === 4, "Share opens from a Studio form on Send a link, one of four places");
   await shot("2-settings");
-  await unshare();
+  await way("site");
+  const steps = await page.locator("[data-embed-steps] li").allTextContents();
+  check(steps.length === 5 && steps[2]!.includes("claritia-form") && steps[4]!.includes("test answer"), `In a page: Webflow's steps, the code inside the one that pastes it, then a test (${steps.length})`);
+  await way("popup");
+  await page.getByRole("button", { name: "When it opens" }).click();
+  await page.getByRole("option", { name: /^When they're leaving/ }).click();
+  check((await page.locator("[data-embed-code]").textContent())!.includes("exit") && (await page.getByText("A last chance, as they go to close the page.").isVisible()), "As a popup: when it opens goes into the code, with a line on what it's good for");
+  await way("qr");
+  await page.locator("[role=img][aria-label^='QR code'] svg").waitFor();
+  check(await page.getByRole("button", { name: "Download PNG" }).isEnabled(), "a QR code: the code on a card, with its downloads");
   await tab("Build").click();
   await studioReady();
   check(true, "Build brings the Studio back");
@@ -122,7 +137,7 @@ try {
   // Share › Code: all of it in one block, then the form's HTML, its own CSS and the brand's stylesheet.
   await share();
   check((await page.getByRole("button", { name: "Personal link", exact: true }).count()) === 0 && (await page.getByRole("button", { name: "Own form", exact: true }).count()) === 0, "Share has no Personal link or Own form");
-  await dialog.getByRole("radio", { name: "Code", exact: true }).click();
+  await moreWay("HTML and CSS");
   const codeShown = () => page.locator("pre").last().textContent();
   const both = (await codeShown()) ?? "";
   check(both.startsWith("<style>") && both.includes("</style>") && both.includes("data-cl-") && /check-in/.test(both), "Embed HTML opens on HTML + CSS: the stylesheets, then the form's HTML");
@@ -132,12 +147,11 @@ try {
   check(((await codeShown()) ?? "").length > 20 && !((await codeShown()) ?? "").includes("<section"), "and the brand's stylesheet");
   await page.getByRole("radio", { name: "CSS", exact: true }).click();
   check(await page.getByRole("button", { name: "Copy code" }).isVisible(), "each with Copy code");
-  await unshare();
 
   // Publish changes from another tab goes to Build and publishes through the Studio.
   await tab("Results").click();
   await page.waitForTimeout(250);
-  await action.click();
+  await publish();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 15000 });
   const calls = await page.evaluate(() => (window as unknown as { calls: { path: string; body: Record<string, unknown> }[] }).calls);
   const save = calls.find((c) => c.path === "/api/studio" && c.body.mode === "save");
@@ -148,7 +162,7 @@ try {
   // After the Studio wrote the draft on the server, a change on Share saves without "changed in another window".
   await tab("Settings").click();
   await share();
-  await dialog.getByRole("radio", { name: "Link", exact: true }).click();
+  await way("link");
   await page.getByLabel("Title").fill("Check in with Finch");
   await page.getByLabel("Title").blur();
   await page.waitForFunction(() => (window as unknown as { rpcs: [string][] }).rpcs.some(([f]) => f === "form_save"), null, { timeout: 5000 });
@@ -157,8 +171,8 @@ try {
   check(saved.share?.title === "Check in with Finch" && !!saved.page?.html.includes("Morning check-in"), "the Share change saved on top of the Studio's new page");
   check(!(await page.getByText("changed in another window").isVisible()), "no 'changed in another window'");
   check((await action.textContent())?.trim() === "Publish changes", "a Share change is a change to publish");
-  await unshare();
-  await action.click();
+  await tab("Settings").click();
+  await publish();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 10000 });
   check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await tab("Build").getAttribute("aria-selected")) !== "true", "a settings-only change publishes where it is, without opening the Studio");
 
@@ -169,7 +183,7 @@ try {
   await page.waitForTimeout(400);
   await shot("4-old");
   check(await page.evaluate(() => (window as unknown as { calls: { path: string; body: { mode?: string } }[] }).calls.some((c) => c.path === "/api/studio" && c.body.mode === "convert")), "an older form is turned into a Studio page when it opens");
-  check((await $s("#stepDock").count()) === 1, "its Build is Form Studio");
+  check((await $s("#topSteps").count()) === 1, "its Build is Form Studio");
   check((await action.textContent())?.trim() === "Publish changes", "its new page isn't live until it's published");
 
   // ── A template in a website style: the Studio keeps the style as its look ──
@@ -206,9 +220,43 @@ try {
   await page.goto(`${base}/?form=old`);
   await tab("Build").waitFor();
 
+  // ── Results: how it's doing in a sentence, a source as a filter, one answer, and the way to the worst page ──
+  await page.goto(`${base}/?form=studio&answers=1`);
+  await tab("Results").click();
+  await page.locator("tbody tr").first().waitFor();
+  const longName = await page.getByText("a-very-long-address").first().evaluate((e) => [e.getBoundingClientRect().right, e.closest("td")!.getBoundingClientRect().right]);
+  check(longName[0]! <= longName[1]!, `a long email wraps inside its column (${longName.map(Math.round).join(" of ")})`);
+  const headline = await page.locator("[data-results-headline]").textContent();
+  check(headline === "11 of the 42 people who opened your form sent it", `Results opens on one sentence (${headline})`);
+  check((await page.locator("[data-stop-row]").count()) >= 4 && (await page.locator("[data-results-tip]").textContent())!.includes("loses the most people"), "Where people leave lists each page and says which one to fix");
+  await page.locator("[data-source=link]").click();
+  await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 1);
+  check(await page.locator("[data-source-chip]").isVisible(), "a press on a source shows only its answers, with a way to clear it");
+  await page.locator("[data-source-chip]").click();
+  await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 5);
+  await page.getByRole("radio", { name: /^Spam/ }).click();
+  await page.getByRole("button", { name: "Keep junk out" }).click();
+  check((await tab("Settings").getAttribute("aria-selected")) === "true", "no spam: a button leads to Keep junk out in Settings");
+  await tab("Results").click();
+  await page.locator("[data-results-tip] button").click();
+  await studioReady();
+  check((await tab("Build").getAttribute("aria-selected")) === "true", "the page to fix opens in Build");
+  await page.goto(`${base}/?form=studio`);
+  await tab("Results").click();
+  await page.locator("[data-results-empty]").waitFor();
+  await page.getByRole("button", { name: "Show me how" }).click();
+  check((await page.locator("[data-share-page]").getAttribute("data-share-page")) === "site", "before the first answer, Show me how opens Share on the website steps");
+
   // ── Sync: a lead joins an email tool's list (docs/integrations-plan.md step 1) ──
-  await tab("Sync").click();
-  await page.getByRole("button", { name: /^Mailchimp/ }).first().click();
+  await tab("Settings").click();
+  await page.getByRole("button", { name: "Your tools" }).click();
+  const setUp = async (name: string) => {
+    const find = page.getByLabel("Search tools");
+    await find.fill(name);
+    await page.getByRole("button", { name: `Set up ${name}` }).first().click();
+    await find.fill("");
+  };
+  await setUp("Mailchimp");
   await page.getByRole("button", { name: "Audience" }).click();
   await page.getByRole("option", { name: "Webinar guests" }).click();
   await page.getByRole("button", { name: "Add leads to Mailchimp" }).click();
@@ -229,7 +277,7 @@ try {
   type Dests = { db: { dests: { source_id: string; config: { target?: { id: string; url?: string } } }[] } };
   const target = (src: string) => page.evaluate((s) => (window as unknown as Dests).db.dests.find((d) => d.source_id === s)?.config.target ?? null, src);
   const GS = "cccccccc-0000-4000-8000-000000000004";
-  await page.getByRole("button", { name: /^Google Sheets/ }).first().click();
+  await setUp("Google Sheets");
   await page.getByRole("button", { name: "Send rows to a new sheet" }).click();
   await page.getByRole("link", { name: "Open" }).waitFor();
   check((await target(GS))?.id === "NEWSHEET", "Sync: a new Google Sheet takes the rows");
@@ -240,7 +288,7 @@ try {
   check((await target(GS))?.id === "OLDSHEET", "Sync: a pasted sheet link takes the rows instead");
   check((await page.getByLabel("Sheet link").inputValue()) === "", "Sync: the link box clears");
   await shot("4d-sync-sheet");
-  await page.getByRole("button", { name: /^Airtable/ }).first().click();
+  await setUp("Airtable");
   await page.getByRole("button", { name: "Table", exact: true }).click();
   await page.getByRole("option", { name: "CRM / Events" }).click();
   await page.getByRole("button", { name: "Turn off" }).waitFor();
@@ -248,7 +296,7 @@ try {
   check((await page.getByRole("link", { name: "Open" }).getAttribute("href")) === "https://airtable.com/app1/tbl2", "Sync: Open goes to the table");
   // PostgreSQL: a table named from the form, made by the server; a bad name shows the server's words.
   const PGS = "cccccccc-0000-4000-8000-000000000006";
-  await page.getByRole("button", { name: /^PostgreSQL/ }).first().click();
+  await setUp("PostgreSQL");
   const tableBox = page.getByLabel("Table name");
   check(/^[a-z][a-z0-9_]*_fills$/.test(await tableBox.inputValue()), `Sync: PostgreSQL suggests a table from the form's name (${await tableBox.inputValue()})`);
   await tableBox.fill("demo leads");
@@ -262,7 +310,7 @@ try {
   await shot("4f-sync-postgres");
   // Excel Online: pick a workbook, or paste a shared one's link.
   const XL = "cccccccc-0000-4000-8000-000000000007";
-  await page.getByRole("button", { name: /^Excel Online/ }).first().click();
+  await setUp("Excel Online");
   await page.getByRole("button", { name: "Workbook", exact: true }).click();
   await page.getByRole("option", { name: "Leads 2026" }).click();
   await page.getByRole("button", { name: "Turn off" }).waitFor();
@@ -275,7 +323,7 @@ try {
   check(true, "Sync: the picker shows a linked workbook that isn't in its list");
   await shot("4g-sync-excel");
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.getByRole("button", { name: /^Google Sheets/ }).first().click();
+  await page.getByRole("button", { name: "Change Google Sheets" }).first().click();
   await page.getByText("Team leads 2026 with a long name that has to wrap on a phone").waitFor();
   const spill: string[] = [];
   for (const l of [page.getByText("Team leads 2026 with a long name that has to wrap on a phone"), page.getByRole("link", { name: "Open" }), page.getByLabel("Sheet link"), page.getByRole("button", { name: "Use", exact: true }), page.getByRole("button", { name: "New sheet" }), page.getByRole("button", { name: "Turn off" })]) {

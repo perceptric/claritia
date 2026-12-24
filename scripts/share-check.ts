@@ -189,16 +189,16 @@ async function run(width: number, tag: string) {
   await shot("form-qr");
   check(await page.getByRole("img", { name: /QR code for/ }).isVisible(), `${tag}: the QR code`);
 
-  // Settings › Access: Pause the form, the dates, the most fills and the closed message, each saved on the form.
+  // Settings › Open and close: Pause the form, the dates, the most fills and the closed message, each saved on the form.
   await page.goto(`${base}/?view=access`);
-  await page.getByRole("heading", { name: "Access" }).waitFor();
+  await page.getByRole("heading", { name: "Open and close" }).waitFor();
   const formNow = () => page.evaluate(() => (window as unknown as { form?: { access?: Record<string, unknown> } }).form?.access ?? null);
-  await page.getByRole("switch", { name: "Closes on", exact: true }).or(page.getByRole("button", { name: "Closes on", exact: true })).first().click();
-  check(typeof (await formNow())?.closes === "string" && (await page.getByLabel("Closes on, time").isVisible()), `${tag}: Closes on sets a close with a day and a time`);
-  await page.getByLabel("Closes on, time").fill("17:30");
+  await page.getByRole("switch", { name: "Close on a date", exact: true }).or(page.getByRole("button", { name: "Close on a date", exact: true })).first().click();
+  check(typeof (await formNow())?.closes === "string" && (await page.getByLabel("Close on a date, time").isVisible()), `${tag}: Close on a date sets a close with a day and a time`);
+  await page.getByLabel("Close on a date, time").fill("17:30");
   check(new Date(String((await formNow())?.closes)).getMinutes() === 30, `${tag}: the close time is kept`);
-  await page.getByRole("switch", { name: "Stop after this many fills" }).or(page.getByRole("button", { name: "Stop after this many fills" })).first().click();
-  await page.getByLabel("Most fills").fill("250");
+  await page.getByRole("switch", { name: "Close after a number of answers" }).or(page.getByRole("button", { name: "Close after a number of answers" })).first().click();
+  await page.getByLabel("Number of answers", { exact: true }).fill("250");
   check((await formNow())?.limit === 250, `${tag}: the most fills is kept`);
   await page.getByLabel("Closed message").fill("Sign-ups are closed.");
   check((await formNow())?.message === "Sign-ups are closed.", `${tag}: the closed message is kept`);
@@ -206,8 +206,8 @@ async function run(width: number, tag: string) {
   check(await page.getByText("Closed now").isVisible(), `${tag}: a paused form says Closed now`);
   await page.waitForTimeout(300);
   await shot("form-access");
-  await page.getByRole("switch", { name: "Closes on", exact: true }).or(page.getByRole("button", { name: "Closes on", exact: true })).first().click();
-  check(!("closes" in ((await formNow()) ?? {})), `${tag}: turning Closes on off takes the close away`);
+  await page.getByRole("switch", { name: "Close on a date", exact: true }).or(page.getByRole("button", { name: "Close on a date", exact: true })).first().click();
+  check(!("closes" in ((await formNow()) ?? {})), `${tag}: turning Close on a date off takes the close away`);
 
   // Before 117 the ending's function isn't there: the ending hides, no raw error shows.
   await page.goto(`${base}/?view=form&nolinks=1`);

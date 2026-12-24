@@ -20,6 +20,9 @@ import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, l
 import { AGE_IF, splitIf } from "../../../../lib/studio/showIf";
 import { ONE_CSS, oneKeys, PICK_CSS, pickers, splitOne } from "../../../../lib/studio/pageParts";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
+import { QHELP, typeHue, typeMatches } from "../../../../lib/studio/questionHelp";
+import { movesFocus } from "../../pointer";
+import { TIPS_EVENT, tipsOn } from "../tipsStore";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
 import { cleanMessages, cleanTitle, earlierMessages, turnsOf, whenWords } from "../../../../lib/studio/threads";
 import type { StudioTemplates } from "../../../../lib/forms/gallery/studioList";
@@ -53,20 +56,20 @@ export const STUDIO_CSS =
 * { box-sizing: border-box; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .4; }
+.pill, .ib, .swc, .lkt, .lay { transition: transform .16s var(--ease); }
+.pill:active:not(:disabled), .ib:active:not(:disabled), .swc:active, .lkt:active, .lay:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .pill, .ib, .swc, .lkt, .lay { transition: none; } .pill:active:not(:disabled), .ib:active:not(:disabled), .swc:active, .lkt:active, .lay:active { transform: none; } }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* The ring is for the keyboard: after a click it stays away until Tab or an arrow key moves on (pointer.ts). */
+:host([data-pointer]) :focus-visible { outline: none; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
-.app, .chat, .bar, .panel, .navi { user-select: none; -webkit-user-select: none; }
+.app, .bar, .panel { user-select: none; -webkit-user-select: none; }
 input, textarea { user-select: text; -webkit-user-select: text; }
 .tia { --tia-ink: var(--ink); --tia-face: var(--bg); --tia-signal: var(--signal); }
 .app { height: 100%; min-height: 0; display: flex; position: relative; }
 
-/* Chat */
-.chat { flex: 0 1 240px; min-width: 196px; display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
-.chat.prev .ptools { visibility: hidden; }
-.chathead { height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 0 16px; }
-.chathead .phtitle { font-size: 12px; font-weight: 500; color: var(--muted); }
-.chathead .ib { width: 26px; height: 26px; }
+/* Buttons, brands and messages */
 .bempty { width: 20px; height: 20px; border-radius: 999px; border: 1px dashed var(--line-strong); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 10.5px; font-weight: 600; }
 .ib { width: 30px; height: 30px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex: none; position: relative; }
 .ib:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
@@ -111,8 +114,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* Stage */
 .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 12px 16px 0; background: var(--paper); }
-/* Add field lives in the pages list, Logic in the page's header: their old buttons stay for the code, out of sight. */
-#addFieldBtn, #logicBtn, #logicBack { display: none !important; }
 .grp { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 6px; background: var(--paper-deep); }
 .grp .ib { width: 32px; height: 28px; border-radius: 6px; }
 .grp .ib[aria-selected="true"], .grp .ib[aria-pressed="true"], .ib.on { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(10 10 10 / .06); }
@@ -152,7 +153,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tcard { border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
 .tcard .tsw { height: 104px; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 0 20px; transition: transform .15s var(--ease); }
 .tcard:hover .tsw { transform: translateY(-2px); }
-.tcard[aria-pressed="true"] .tsw { box-shadow: 0 0 0 2px var(--ink); }
+.tcard[aria-pressed="true"] .tsw { box-shadow: 0 0 0 1px var(--signal); }
 .tcard .tsw > b { font-size: 15px; font-weight: 600; }
 .tcard .tsw > i { font-style: normal; font-size: 13px; font-weight: 500; padding: 7px 14px; }
 /* A style is shown by a small form that wears it (gallery/cardLook.ts). */
@@ -160,61 +161,18 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tsf .fc-in { zoom: .52; gap: 14px; padding: 22px 24px; }
 .tcard .nm { font-size: 13px; color: var(--body); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .tcard .tsw { transition: none; } }
-.navi { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.navi .ptitle { display: none; }
-.adds { min-height: 0; display: flex; flex-direction: column; padding-top: 10px; }
-.adds .ptitle { display: none; }
-.adds .in { margin: 0 10px 8px; width: auto; flex: none; height: 30px; }
-.aibody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.sidemode { flex: none; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-.mseg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--paper-deep); }
-.mseg button { flex: 1; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.mseg button[aria-selected="true"] { background: var(--bg); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(10 10 10 / .06); }
-.mseg .tia { width: 16px; height: 16px; }
 .mdot { width: 6px; height: 6px; border-radius: 999px; background: var(--signal); }
-.subt { display: flex; gap: 2px; }
-.subt button { height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; }
-.subt button[aria-selected="true"] { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--line); }
-.addlist.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-content: start; }
-.addlist.grid .ag { grid-column: 1 / -1; padding: 8px 2px 0; }
-.adds.pop2 .addlist.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 10px 12px; }
-.addlist.grid button { height: auto; flex-direction: column; justify-content: center; gap: 5px; padding: 9px 4px 7px; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); text-align: center; font-size: 11.5px; line-height: 1.25; min-width: 0; }
 .lk { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; background: var(--color-lilac-wash); color: var(--color-lilac); font-size: 10.5px; font-weight: 500; }
-.addlist.grid button:hover { box-shadow: 0 0 0 1px var(--line-strong), 0 2px 6px rgb(0 0 0 / .06); background: var(--bg); }
-.addlist.grid button i { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }
-.addlist.grid button i svg { width: 16px; height: 16px; }
-.addlist.grid button .nm { overflow-wrap: anywhere; }
 .ptools { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.pagesec { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 8px 16px; gap: 1px; }
-.steps { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.steps .pg { position: relative; display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 8px; padding-inline-end: 4px; }
-.steps .pg:hover { background: var(--hover); }
-.steps .pg.on { background: var(--paper-deep); }
-.steps .pg.drop { box-shadow: 0 -2px 0 var(--brand); }
-.steps .pg[draggable="true"] { cursor: grab; }
-.steps .sp { flex: 1; min-width: 0; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: start; display: flex; align-items: center; gap: 8px; }
-.steps .sp span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.steps .pg.on .sp { font-weight: 600; }
-.steps .sp .n { width: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
-.steps .pg .pm { width: 24px; height: 24px; opacity: 0; }
-/* The questions on the page in view, under its row: a click picks one; Add field opens the fields list. */
-.steps .fq { min-height: 32px; padding: 6px 8px 6px 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1.35; text-align: start; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.steps .fq:hover { background: var(--hover); color: var(--ink); }
-.steps .fq span { min-width: 0; overflow-wrap: anywhere; }
-.steps .fq[aria-current="true"] { color: var(--ink); font-weight: 500; }
-.steps .fq svg { flex: none; color: var(--faint); }
-.steps .pg:hover .pm, .steps .pg.on .pm, .steps .pg .pm:focus-visible, .steps .pg .pm[aria-expanded="true"] { opacity: 1; }
-/* Renaming a page: the row is the box, so the field inside has no line or ring of its own. */
-.steps .pg .ren, .steps .pg .ren:focus { flex: 1; min-width: 0; height: 40px; margin: 0; padding: 0 12px; background: transparent; box-shadow: none; }
 .stepdock { flex: none; display: flex; justify-content: center; padding: 10px 16px 14px; background: var(--paper); }
 .stepdock { position: relative; }
 .tdock { width: min(720px, 100%); position: relative; display: flex; flex-direction: column; gap: 6px; }
 .tdock > .about, .tdock > .chips { align-self: flex-start; }
-.askbox { width: 100%; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 14px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -12px rgb(0 0 0 / .2); }
-.askbox.drop { box-shadow: 0 0 0 2px var(--brand); }
+.askbox { width: 100%; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 12px; }
+.askcard { width: 100%; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -12px rgb(0 0 0 / .2); }
 .askbox .ib { width: 32px; height: 32px; }
 /* Tia's chat: a column beside the form, in the panel's place, so it never covers the form. */
-.thread { flex: 0 1 360px; min-width: 288px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); animation: thin .2s var(--ease) both; }
+.thread { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); animation: thin .2s var(--ease) both; }
 @keyframes thin { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
 .thhead { flex: none; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); }
 /* Tia's last reply, one line above the bar while the chat is closed. */
@@ -223,7 +181,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lastline .lltx { min-width: 0; overflow-wrap: anywhere; }
 .lastline .llopen { flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--paper-deep); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
 .lastline .llopen:hover { background: var(--hover, var(--paper-deep)); }
-.ptabs .chattab { margin-left: auto; flex: none; }
 .thtitle { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .thtitle b { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
 .thtitle small { color: var(--muted); font-size: 12px; }
@@ -265,16 +222,9 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .askbox .tia { position: relative; display: inline-flex; flex: none; }
 .askbox .tia .mdot { position: absolute; top: -2px; right: -3px; }
 .askbox input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); }
-.askbox .pill { height: 34px; padding: 0 18px; border-radius: 999px; }
+.askbox .pill { height: 32px; padding: 0 12px; }
 .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tools .pill[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
-.chat { position: relative; }
-.aibody { position: absolute; z-index: 40; inset: 52px 0 0 0; background: var(--bg); }
-.aihead { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
 .mid { position: relative; }
-.adds.pop2 { position: absolute; z-index: 30; top: 8px; left: 12px; width: min(560px, calc(100% - 24px)); max-height: min(72vh, 640px); flex: none; background: var(--bg); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 24px 48px -16px rgb(0 0 0 / .3); overflow: hidden; }
-.adds.pop2 .addlist { overflow-y: auto; }
-.adds.pop2.dragging { opacity: 0; pointer-events: none; }
 .tipup[data-tip]::after { top: auto; bottom: calc(100% + 6px); transform: translateX(-50%) translateY(2px); }
 .tipup.tipleft[data-tip]::after { transform: translateY(2px); }
 .tipup[data-tip]:hover::after, .tipup[data-tip]:focus-visible::after { transform: translateX(-50%); }
@@ -283,41 +233,25 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .peeknm { font-weight: 600; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .peekbar .primary { margin-inline-start: auto; }
 .peekbar:not([hidden]) ~ .spacer { display: none; }
-.addlist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 12px; display: flex; flex-direction: column; gap: 1px; }
-.addlist .ag { font-size: 11px; color: var(--faint); padding: 8px 6px 3px; }
-.addlist button { flex: none; height: 32px; border: 0; background: transparent; border-radius: 7px; display: flex; align-items: center; gap: 9px; padding: 0 6px; text-align: left; font-size: 12.5px; color: var(--ink); cursor: grab; }
-.addlist button:hover { background: var(--hover); }
-.addlist button i { width: 22px; height: 22px; border-radius: 6px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); flex: none; }
 .dropl { position: absolute; height: 3px; border-radius: 2px; background: var(--pick); pointer-events: none; z-index: 4; }
 .mh { font-size: 11px; color: var(--faint); padding: 6px 10px 2px; }
 .jrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatches button { width: 24px; height: 24px; border-radius: 999px; border: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }
-.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.swatches button svg { display: none; }
+.swatches button[aria-pressed="true"] svg, .swatches .swc.add svg { display: block; }
 .hchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hchip { height: 24px; display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 9px; border-radius: 999px; background: var(--paper-deep); font: 11.5px var(--mono); }
 .ptitle { height: 38px; flex: none; display: flex; align-items: center; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.tree { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 10px; display: flex; flex-direction: column; }
-.tree button { flex: none; height: 26px; border: 0; background: transparent; text-align: left; border-radius: 5px; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.tree button:hover { background: var(--hover); }
-.tree button.sel { background: var(--ink); color: var(--bg); }
-.tree .tg { font-family: var(--mono); font-size: 10.5px; opacity: .6; }
 .canvas { flex: 1; min-width: 0; overflow: auto; background: var(--paper); padding: 20px; display: flex; justify-content: center; position: relative; }
 .frame { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1100px; align-self: center; min-height: 100%; height: max-content; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 8px 28px -12px rgb(0 0 0 / .18); transition: max-width .32s var(--ease); background: var(--bg); }
 .frame.tablet { max-width: 768px; }
 .frame.phone { max-width: 390px; }
-#host { flex: 1 0 auto; display: flex; flex-direction: column; border-radius: 12px; overflow: clip; }
+#host { flex: 1 0 auto; display: flex; flex-direction: column; border-radius: 12px; overflow: clip; background: #fff; color: #0a0a0a; }
 .ov { position: absolute; pointer-events: none; }
 #hov { border: 1px dashed var(--pick); border-radius: 2px; }
 #hovtag, #seltag { position: absolute; top: -20px; left: -1px; height: 18px; padding: 0 6px; border-radius: 4px 4px 4px 0; font: 500 11px/18px var(--sans); white-space: nowrap; }
 #hovtag { background: color-mix(in srgb, var(--pick) 14%, var(--bg)); color: var(--pick); }
-#sel { border: 2px solid var(--pick); border-radius: 2px; }
-#seltag { background: var(--pick); color: #fff; }
-#fbar { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 3px; background: var(--ink); border-radius: 999px; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .45); }
-#fbar .ib { width: 28px; height: 28px; color: var(--bg); }
-#fbar .ib:hover { background: rgb(255 255 255 / .16); color: var(--bg); }
-#fbar .ib[data-tip]::after { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-#fbar .tia { --tia-ink: var(--bg); --tia-face: var(--ink); }
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--muted); padding: 80px 24px; text-align: center; flex: 1; }
 .empty.gal { justify-content: flex-start; align-items: stretch; text-align: start; padding: 28px clamp(16px, 4vw, 36px) 36px; color: var(--body); }
 .wait { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -367,25 +301,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .cstage > .frame { flex: none; }
 .logic { flex: 1; min-height: 0; display: flex; background: var(--paper); }
 .lmain { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
-.lgraph { display: flex; flex-direction: column; align-items: center; margin: 0 auto; max-width: 420px; }
-.lstep { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.lcol { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.lnode { min-height: 46px; border: 0; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05); padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: start; font-size: 13px; color: var(--ink); }
-.lnode[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
-.lnode .n { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 600 11px var(--sans); background: var(--paper-deep); }
-.lnode.end .n { background: var(--paper-deep); color: var(--ink); }
-.lnode span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.lchip { font-size: 12px; line-height: 1.35; padding: 6px 8px; border-radius: 8px; background: var(--paper-deep); color: var(--ink); overflow-wrap: anywhere; }
-.lchip.if { background: var(--paper-deep); }
-.larrow { width: 36px; height: 32px; transform: rotate(90deg); display: flex; align-items: center; justify-content: center; color: var(--faint); flex: none; }
-.lroutes { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.lroute { padding: 8px 12px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.lroute b { font-weight: 600; color: var(--ink); }
-.lroute span { color: var(--muted); }
-.lside { flex: 0 1 380px; min-width: 300px; overflow-y: auto; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
-.lside h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.lgbody { display: flex; flex-direction: column; gap: 12px; }
-.lgbody .sec { padding: 0; border: 0; }
+.lside { overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); }
+.lside h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .endbox { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
 .endbox .card2 { padding: 12px; gap: 10px; }
 .endbox .lbl { color: var(--muted); font-size: 12px; }
@@ -404,7 +321,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ib.sm { width: 18px; height: 18px; margin-right: -6px; }
 
 /* Element panel */
-.panel { flex: 0 1 320px; min-width: 272px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.panel { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .ptabs { height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line); }
 .ptabs .pt { height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .ptabs .pt[aria-selected="true"] { background: var(--paper-deep); color: var(--ink); }
@@ -456,8 +373,9 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .row2 { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 10px; }
 .in { height: 34px; width: 100%; min-width: 0; border: 0; border-radius: 8px; padding: 0 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .04); color: var(--ink); font: 13px var(--sans); }
 .in::placeholder { color: var(--faint); }
-.in:focus { outline: 0; }
+.in:focus { outline: 0; box-shadow: 0 0 0 1px var(--muted); }
 .dd { height: 28px; width: 100%; min-width: 0; border: 0; border-radius: 6px; background: var(--paper-deep); color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; font-size: 12px; text-align: left; }
+.dd > span:last-child:not(:first-child) { display: inline-flex; flex: none; }
 .dd span:first-child { min-width: 0; overflow-wrap: anywhere; text-align: start; }
 .dd { height: auto; min-height: 34px; padding: 4px 10px; border-radius: 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .04); font-size: 13px; }
 .dd:hover { box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / .04); }
@@ -598,39 +516,15 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @media (prefers-reduced-motion: reduce) { .lcatch, .lpage, .lh1, .lbtn, .lform, .lform .fl, .lnav .links i, .lhero .ln i, .lsteps li { transition: none; animation: none; } .lscan { animation: none; display: none; } }
 
 /* ── Form Studio, redesigned (docs/forms-redesign-plan.md Part B) ───────────────────────────────────────── */
-/* The pages column: counts, each question with its type and a red star when required, On submission at the foot. */
-.steps .sp .cnt { margin-inline-start: auto; padding-inline-start: 8px; font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
-.steps .sp .n { width: 18px; height: 18px; border-radius: 5px; background: var(--paper-deep); color: var(--muted); font: 500 11px var(--sans); }
-.steps .pg.on .sp .n { background: var(--brand); color: var(--on-brand); }
-.steps .pg.end .sp .n { background: transparent; color: var(--muted); }
-.steps .sp .pw { min-width: 0; overflow-wrap: anywhere; }
-.steps .fq { padding-left: 30px; gap: 8px; }
-.steps .fq .qi { display: inline-flex; flex: none; color: var(--faint); }
-.steps .fq .qw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.steps .fq .req { flex: none; color: var(--rose); font-weight: 600; }
-.steps .fq[aria-current="true"] { background: var(--paper-deep); box-shadow: inset 2px 0 0 var(--brand); }
-.steps .fq.add { color: var(--faint); }
-.steps .fq.add:hover { color: var(--ink); }
-.subfoot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; text-align: start; }
-.subfoot:hover { background: var(--hover); }
-.subfoot svg { flex: none; color: var(--muted); }
-.subfoot .sfw { flex: 1 0 auto; }
-.subfoot .cnt { flex: 0 1 auto; min-width: 0; color: var(--faint); font-size: 12px; text-align: end; overflow-wrap: anywhere; }
-.subfoot[aria-pressed="true"] { background: var(--paper-deep); }
-
 /* Above the form: the pages as steps, then the devices and Languages. */
 .tools { flex: 1 1 auto; min-width: 0; }
 /* One line however many pages there are: the row scrolls, and the page that is open stays in view. */
-.tsteps { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; margin: -3px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.tsteps { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; margin: -8px -4px; padding: 8px 4px; overflow-x: auto; scrollbar-width: none; }
 .tsteps::-webkit-scrollbar { display: none; }
-.tsteps .ts { flex: none; height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; }
+.tsteps .ts { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--body); font-size: 13px; }
 .tsteps .ts:hover { color: var(--ink); background: var(--hover); }
-.tsteps .ts .tn { width: 18px; height: 18px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 500 11px var(--sans); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--muted); }
 .tsteps .ts .tw { white-space: nowrap; }
-.tsteps .ts.done .tn { box-shadow: none; color: var(--signal); }
-.tsteps .ts.on { background: var(--bg); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-chip, 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05)); }
-.tsteps .ts.on .tn { background: var(--brand); color: var(--on-brand); box-shadow: none; }
-.tsteps .ts.end .tn { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tsteps .ts.on { background: var(--color-tile); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-tile); }
 .langbtn { width: 30px; padding: 0; justify-content: center; }
 .mid.inlogic > .bar, .mid.inlogic > .stepdock { display: none; }
 
@@ -642,14 +536,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .gap { pointer-events: auto; position: relative; top: -11px; width: 22px; height: 22px; border-radius: 999px; border: 0; padding: 0; background: var(--bg); color: var(--muted); box-shadow: 0 0 0 1px var(--line-strong); display: inline-flex; align-items: center; justify-content: center; opacity: .55; transition: opacity .15s var(--ease); }
 .gap:hover, .gap:focus-visible { opacity: 1; color: var(--ink); }
 
-/* The picked question's bar, in words: its type (a menu), Move, Copy, Delete, Ask Tia. */
-#fbar { border-radius: 8px; padding: 3px; gap: 2px; align-items: center; flex-wrap: nowrap; }
-#fbar .fw { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--bg); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-#fbar button.fw:hover { background: rgb(255 255 255 / .16); }
-#fbar .fw svg { flex: none; }
+/* What's picked on the form: a pale fill over the whole question, and its tools beside it, never over the form. */
+#sel::before { content: ""; position: absolute; inset: -9px -11px; border-radius: 10px; background: color-mix(in srgb, var(--pick) 9%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pick) 26%, transparent); }
 #seltag { visibility: hidden; }
-#fbar .fsep { width: 1px; height: 16px; background: rgb(255 255 255 / .22); margin: 0 3px; flex: none; }
-#fbar .ib { border-radius: 6px; }
+#fbar { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -10px rgb(0 0 0 / .3); }
+#fbar .ib { width: 28px; height: 28px; border-radius: 6px; color: var(--body); }
+#fbar .ib:hover { background: var(--hover); color: var(--ink); }
+#fbar .fsep { height: 1px; margin: 2px 4px; background: var(--line); }
 
 /* Tia's changes: New (green) and Changed (ink) on the form, and the bar to undo or keep them. */
 #marks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -671,37 +564,115 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .chg .cw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .chg .ck { flex: none; color: var(--faint); font-size: 12px; }
 
-/* Add a question: search, Describe it, groups of tiles, the keys. */
-.adds.pop2 { border-radius: 12px; padding-top: 0; }
-.addsq { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); color: var(--faint); }
+/* Add a question: a search, then the common types, each with the line that says when to use it. */
+.adds { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.addwhere { padding: 12px 16px 0; }
+.addsq { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; margin: 12px 16px 4px; padding: 0 10px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line-strong); color: var(--faint); }
+.addsq:focus-within { box-shadow: 0 0 0 1px var(--muted); }
 .addsq input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
 .addsq input::placeholder { color: var(--faint); }
-.adds kbd { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; box-shadow: 0 0 0 1px var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font: 500 11px var(--sans); color: var(--muted); flex: none; }
-.adesc { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: start; color: var(--ink); font-size: 13px; }
-.adesc:hover { background: var(--hover); }
-.adesc .spark { display: inline-flex; flex: none; }
-.adesc b { font-weight: 500; }
-.adesc span:last-child { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
-.adds.pop2 .addlist.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px; padding: 4px 8px 10px; }
-.addlist.grid .ag { padding: 10px 4px 4px; font-size: 12px; color: var(--muted); }
-.addlist.grid button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; min-height: 38px; padding: 4px 6px; border-radius: 6px; background: transparent; box-shadow: none; text-align: start; font-size: 13px; color: var(--ink); }
-.addlist.grid button:hover, .addlist.grid button.act { background: var(--hover); box-shadow: none; }
-.addlist.grid button i { width: 26px; height: 26px; border-radius: 6px; background: var(--paper-deep); box-shadow: none; color: var(--body); }
-.addlist.grid button.act i { background: var(--ink); color: var(--bg); }
-.addlist.grid button i svg { width: 14px; height: 14px; }
-.addlist .anone { grid-column: 1 / -1; margin: 0; padding: 16px 4px; color: var(--muted); font-size: 13px; }
-.addfoot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
-.addfoot span { margin-inline-end: 6px; }
-.addfoot button { margin-inline-start: auto; border: 0; background: transparent; padding: 0; color: var(--muted); font: 12px var(--sans); }
-.addfoot button:hover { color: var(--ink); }
-@container studio (max-width: 1100px) { .adds.pop2 .addlist.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.addlist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 20px; display: flex; flex-direction: column; }
+.addlist .ag { padding: 14px 8px 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.addt { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: start; }
+.addt[draggable="true"] { cursor: grab; }
+.addt:hover, .addt.act, .addt[aria-pressed="true"] { background: var(--hover); }
+.addt.top { align-items: flex-start; }
+.addt .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.addt .nm { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.addt small { font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.addt small.eg { margin-top: 2px; color: var(--body); }
+.addt > svg { flex: none; color: var(--signal); }
+.addlist .anone { margin: 0; padding: 16px 8px; color: var(--muted); font-size: 13px; }
+.addmore { align-self: flex-start; margin: 14px 8px 0; }
 
-/* The panel: Question and Design as tabs, Chat at the right. */
-.ptabs { gap: 2px; padding: 0 8px; }
-.ptabs .pt { border-radius: 6px; font-size: 13px; }
-.ptabs .pt:hover { color: var(--ink); }
-.ptabs .pt[aria-selected="true"] { background: var(--paper-deep); color: var(--ink); font-weight: 500; }
-.ptabs .pt .spark { display: inline-flex; }
+/* The one panel (docs/forms-guided.md): Questions and Look, or what's picked with a way back. */
+.panel, .thread, .lside { flex: 0 0 372px; min-width: 0; }
+.ptabs { height: 56px; gap: 8px; padding: 0 12px 0 16px; }
+.pseg { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 8px; background: var(--paper-deep); }
+.ptabs .pseg .pt { height: 32px; justify-content: center; gap: 7px; border-radius: 6px; font-size: 13px; }
+.ptabs .pseg .pt:hover { color: var(--ink); }
+.ptabs .pseg .pt[aria-selected="true"] { background: var(--color-tile); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-tile); }
+.phead { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin-left: -8px; }
+.phead h2 { margin: 0; min-width: 0; font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.ptabs .spark { display: inline-flex; }
+.sec { padding: 16px; gap: 12px; }
+.sec h4, .slbl { font-size: 13px; }
+
+/* An icon on its color's tile, and the plain line under a feature's name. */
+.tk { width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--paper-deep); color: var(--body); font-style: normal; }
+.tk.s { width: 24px; height: 24px; border-radius: 6px; }
+.tk[data-h="lilac"] { background: var(--color-lilac-wash); color: var(--color-lilac); }
+.tk[data-h="pink"] { background: var(--color-pink-wash); color: var(--color-pink); }
+.tk[data-h="sky"] { background: var(--color-sky-wash); color: var(--color-sky); }
+.tk[data-h="teal"] { background: var(--color-teal-wash); color: var(--color-teal); }
+.tk[data-h="amber"] { background: var(--color-amber-wash); color: var(--color-amber); }
+.tk[data-h="indigo"] { background: var(--color-indigo-wash); color: var(--color-indigo); }
+.tk[data-h="sage"] { background: var(--color-sage-wash); color: var(--color-sage); }
+.tk[data-h="rose"] { background: var(--color-rose-wash); color: var(--color-rose); }
+.tk[data-h="orange"] { background: var(--color-orange-wash); color: var(--color-orange); }
+.tk[data-h="cyan"] { background: var(--color-cyan-wash); color: var(--color-cyan); }
+.ekinds { display: flex; flex-direction: column; gap: 4px; margin-inline: -8px; }
+.in.area { height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; }
+.why { display: block; margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: pretty; overflow-wrap: anywhere; }
+:host([data-notips]) .why, :host([data-notips]) .asks { display: none; }
+.lrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.lrow.plain { grid-template-columns: minmax(0, 1fr) auto; }
+.lrow b { display: block; font-size: 13px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.lrow .sw { margin-top: 2px; }
+.lrow .pill { margin-top: 8px; }
+
+/* The guide: five steps that tick themselves off. */
+.guide { margin: 16px 16px 4px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.ghead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px 8px 10px 14px; }
+.ghead h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.ghead small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gst { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: start; color: var(--ink); }
+.gst:hover { background: var(--hover); }
+.gst .ck { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line-strong); color: transparent; }
+.gst.done .ck { background: var(--signal); box-shadow: none; color: var(--on-brand); }
+.gst .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gst b { font-size: 13px; font-weight: 500; }
+.gst.done b { color: var(--muted); font-weight: 400; }
+.gst small { font-size: 12px; color: var(--muted); }
+.gst > svg { flex: none; color: var(--faint); }
+
+/* The questions, page by page. */
+.steps { display: flex; flex-direction: column; padding: 4px 8px 12px; min-width: 0; }
+.steps .pg { display: flex; align-items: center; min-width: 0; margin-top: 12px; padding-inline: 8px 4px; border-radius: 8px; }
+.steps .pg:hover { background: var(--hover); }
+.steps .pg.drop { box-shadow: 0 -2px 0 var(--pick); }
+.steps .pg[draggable="true"] { cursor: grab; }
+.steps .sp { flex: 1; min-width: 0; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 13px; text-align: start; display: flex; align-items: center; gap: 8px; }
+.steps .pg.on .sp { color: var(--ink); font-weight: 500; }
+.steps .sp > svg { flex: none; }
+.steps .pw { min-width: 0; overflow-wrap: anywhere; }
+.steps .pg .ib { width: 28px; height: 28px; }
+.steps .pg .ren, .steps .pg .ren:focus { height: 32px; box-shadow: none; padding: 0; background: transparent; }
+.steps .fq { min-height: 36px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.35; text-align: start; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.steps .fq:hover { background: var(--hover); }
+.steps .fq .qw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.steps .fq .meta { flex: none; display: inline-flex; gap: 6px; color: var(--muted); }
+.steps .fq.add { color: var(--muted); }
+.steps .fq.add:hover { color: var(--ink); }
+
+/* Preview, said in words over the form. */
+.pvbar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pvtext { flex: 1 1 220px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--body); overflow-wrap: anywhere; }
+.pvtext b { font-weight: 600; color: var(--ink); }
+.pvbar:not([hidden]) ~ .spacer { display: none; }
+
+/* Ideas for Tia, over the box they'd be typed in. */
+.asks { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 10px 2px; }
+.asks:empty { display: none; }
+.asks .pill { height: 28px; font-size: 13px; }
+
+/* A menu row that says what it does. */
+.mi.two { height: auto; min-height: 40px; padding: 7px 10px; align-items: flex-start; }
+.mi.two .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+.mi.two small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.mi.two > svg { margin-top: 1px; }
+
+/* Rows that open in place. */
 .slbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--body); }
 .slbl svg { flex: none; color: var(--muted); }
 .stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -723,13 +694,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .addch { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 24px; border: 0; border-radius: 6px; background: transparent; color: var(--body); font-size: 13px; }
 .addch:hover { color: var(--ink); background: var(--hover); }
 .fx { border-bottom: 1px solid var(--line); }
-.frow { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 0; background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
+.frow { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 16px; border: 0; background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
 .frow:hover { background: var(--hover); }
-.frow i { display: inline-flex; flex: none; color: var(--muted); }
-.frow .fl { flex: none; font-weight: 500; }
-.frow .fv { flex: 1; min-width: 0; text-align: end; color: var(--muted); overflow-wrap: anywhere; }
-.frow .fchev { display: inline-flex; flex: none; color: var(--faint); transform: rotate(-90deg); transition: transform .15s var(--ease); }
-.frow[aria-expanded="true"] .fchev { transform: none; }
+.frow .tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.frow .fl { font-weight: 500; }
+.frow .fv { color: var(--body); overflow-wrap: anywhere; }
+.frow .fchev { display: inline-flex; margin-top: 6px; color: var(--faint); transition: transform .16s var(--ease); }
+.frow[aria-expanded="true"] .fchev { transform: rotate(180deg); }
 .fbody { display: flex; flex-direction: column; }
 .fbody > .sec:last-child, .fbody > .sec.qs:last-child { border-bottom: 0; }
 .fbody > .row2, .fbody > .rulew, .fbody > div:not(.sec) { margin: 0 14px 10px; }
@@ -739,7 +710,10 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lkt { min-width: 0; display: flex; flex-direction: column; border: 0; padding: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; text-align: start; }
 .lkt:hover { box-shadow: 0 0 0 1px var(--line-strong); }
-.lkt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
+.lkt, .lay, .tcard { position: relative; }
+/* The one in use wears a small green check: no ring, so it never looks like the keyboard's focus. */
+.lkt[aria-pressed="true"]::after, .lay[aria-pressed="true"]::after, .tcard[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; inset-inline-end: 6px; width: 18px; height: 18px; border-radius: 999px; background: var(--signal); color: var(--on-brand); font: 600 11px/18px var(--sans); text-align: center; }
+.lkt[aria-pressed="true"], .lay[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--signal); }
 .lkp { height: 84px; display: flex; align-items: center; justify-content: center; padding: 6px; }
 .lkc { width: 100%; height: 48px; border-radius: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; }
 .lkc i { display: block; height: 3px; width: 60%; border-radius: 2px; }
@@ -750,88 +724,74 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .lay { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 12px; }
 .lay:hover { box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); }
-.lay[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); color: var(--ink); }
+.lay[aria-pressed="true"] { color: var(--ink); }
 .lay .lt { overflow-wrap: anywhere; text-align: center; }
 .lp { width: 34px; height: 28px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 6px; }
 .lp i { display: block; height: 2px; border-radius: 1px; background: var(--line-strong); }
 .lp.one u { display: block; height: 4px; width: 40%; border-radius: 1px; background: currentColor; }
-.swatches .swc { width: 24px; height: 24px; }
+.swatches .swc { width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .swatches .swc.add { background: var(--bg); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line-strong); }
 .in.code { height: auto; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
 
 /* Logic as a map. */
-.lmain { padding: 0; display: flex; flex-direction: column; }
-.lgraph { max-width: none; width: 100%; align-items: stretch; min-height: 100%; }
-.lhead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 52px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.lhead b { font-weight: 600; color: var(--ink); }
-.lhead .lmeta { color: var(--muted); }
-.lhead .pill.ghost { border-color: transparent; background: transparent; }
-.lhead .pill.ghost:hover { background: var(--hover); }
-.lcanvas { position: relative; display: flex; align-items: flex-start; gap: 48px; padding: 28px 24px 40px; min-width: max-content; }
-.lcolm { position: relative; z-index: 1; width: 212px; flex: none; display: flex; flex-direction: column; gap: 28px; }
-.lcolm.pages { gap: 32px; margin-right: 16px; }
-.lcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05); }
-.lcard.on { box-shadow: 0 0 0 2px var(--brand); }
-.lnode { min-height: 0; box-shadow: none; padding: 6px; border-radius: 8px; gap: 8px; align-items: flex-start; background: transparent; width: 100%; text-align: start; }
-.lnode:hover { background: var(--hover); }
-.lnode.static:hover { background: transparent; }
-.lnode[aria-pressed="true"] { box-shadow: none; }
-.lnode i { display: inline-flex; flex: none; margin-top: 1px; color: var(--muted); }
-.lnode .lnm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lnode .lnm b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.lnode .lnm small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-.lrule { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--paper); color: var(--body); font-size: 12px; text-align: start; width: 100%; }
-button.lrule:hover { background: var(--paper-deep); }
-.lrule.on { background: var(--brand); color: var(--on-brand); }
-.lrule .lw { min-width: 0; overflow-wrap: anywhere; }
-.lrule .lto { flex: none; max-width: 50%; display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; text-align: end; }
-.lrule .lto svg { flex: none; }
-.ldead { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px 6px 4px; color: var(--rose); font-size: 12px; }
-.ldead svg { flex: none; }
-.lwires { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; overflow: visible; }
-.lwires path { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
-.lwires path.on { stroke: var(--ink); stroke-width: 2; }
-.lwires path.dash { stroke-dasharray: 4 4; }
-.sent { gap: 10px; }
-.srow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.srow .dd { width: auto; flex: 0 1 auto; max-width: 100%; }
-.sw0 { color: var(--muted); font-size: 13px; }
-.sfix { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-.lsent { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; text-align: start; }
-.lsent:hover { background: var(--paper-deep); }
-.lsent span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.lsent svg { flex: none; transform: rotate(-90deg); color: var(--faint); }
-.lpath { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--body); font-size: 13px; line-height: 1.45; }
-.lpath svg { flex: none; margin-top: 3px; color: var(--muted); }
-.lpath span { min-width: 0; overflow-wrap: anywhere; }
+/* Logic: the pages down the left with an arrow between them, and each rule as a line out on the right. */
+.lmain { padding: 24px 28px 48px; background-image: none; }
+.lmap { position: relative; width: 332px; margin-inline: 24px 260px; }
+.lcard { position: relative; z-index: 1; width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--ink); text-align: start; }
+.lcard:hover { box-shadow: 0 0 0 1px var(--line-strong); }
+.lnm { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.lnm b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ltys { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 13px; }
+.ltys span { display: inline-flex; }
+.lnm small { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--body); overflow-wrap: anywhere; }
+.lnm small svg { flex: none; margin-top: 2px; }
+.lnm small.ldead { color: var(--color-amber); }
+.lgap { display: flex; align-items: center; gap: 12px; height: 56px; padding-inline-start: 21px; color: var(--muted); font-size: 13px; }
+.lgap i { position: relative; width: 14px; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; color: var(--line-strong); }
+.lgap i::before { content: ""; position: absolute; top: 4px; bottom: 8px; left: 50%; width: 1.5px; margin-left: -.75px; background: currentColor; }
+.lcard, .lgap, .lpill { transition: opacity .16s var(--ease); }
+.lcard.dim, .lgap.dim { opacity: .45; }
+.lcard.lit { background: var(--color-sage-wash); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-sage) 24%, transparent); }
+.lcard.lit .ltys { color: var(--color-sage); }
+.lgap.lit { color: var(--ink); }
+.lgap.lit i { color: var(--signal); }
+.lwires { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.lwires path { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lwires path.lit { stroke: var(--signal); stroke-width: 2.5; }
+.lpill { position: absolute; z-index: 1; width: max-content; max-width: 210px; padding: 5px 9px; border-radius: 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); font-size: 13px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.lpill.lit { background: var(--color-sage-wash); color: var(--color-sage); box-shadow: none; }
+.rule { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+.rsay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--body); }
+.rsay .dd { width: auto; max-width: 100%; min-height: 32px; height: auto; color: var(--ink); font-weight: 500; }
+.rfoot { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.rthen { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.chipsr, .trail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.ch { min-height: 30px; padding: 4px 10px; border: 0; border-radius: 7px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: 13px; text-align: start; overflow-wrap: anywhere; }
+.ch:hover { background: var(--hover); }
+.ch.on, .trail span { background: var(--color-sage-wash); color: var(--color-sage); box-shadow: none; font-weight: 500; }
+.trail span { padding: 3px 8px; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.trail i { display: inline-flex; color: var(--faint); transform: rotate(-90deg); }
+.lstarts { display: flex; flex-direction: column; gap: 4px; margin-inline: -8px; }
+.addt:disabled { opacity: 1; }
+.addt:disabled .nm { color: var(--muted); }
+.addt:disabled:hover { background: transparent; }
 @media (prefers-reduced-motion: reduce) { .frow .fchev, .gap, .gapline::before { transition: none; } }
 
+@container studio (max-width: 1080px) { .panel, .thread, .lside { flex-basis: 328px; } }
 @container studio (max-width: 900px) {
-  /* One column that scrolls: the pages, the bar, the form in a box of its own height with Tia's bar under it, then the
-     panel. Nothing sits over anything. */
+  /* One column that scrolls: the form in a box of its own height with Tia's bar under it, then the panel. */
   .app { flex-direction: column; height: 100%; overflow-y: auto; }
-  .chat, .stage, .work, .mid { flex: none; }
-  .chat, .chat.folded { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  .chat.folded .chathead { justify-content: flex-start; padding: 0 12px; }
-  .msgs { max-height: 40vh; }
+  .stage, .work, .mid { flex: none; }
   .bar { flex-wrap: wrap; height: auto; padding: 8px 12px; row-gap: 8px; }
   .work { flex-direction: column; }
-  .navi { width: auto; border-right: 0; border-bottom: 1px solid var(--line); max-height: 220px; }
-  .adds { width: auto; border-right: 0; border-bottom: 1px solid var(--line); max-height: 220px; }
-  .canvas { flex: none; height: 70vh; min-height: 0; padding: 12px; }
+  .canvas { flex: none; height: 70vh; min-height: 0; padding: 12px; flex-direction: column; justify-content: flex-start; }
   .panel, .thread { width: auto; flex: none; min-height: 50vh; border-left: 0; border-top: 1px solid var(--line); }
-  .pscroll { overflow: visible; }
-  .chat { min-height: 0; }
-  .pagesec { flex: none; max-height: 260px; }
-  .aibody { position: relative; inset: auto; height: 70vh; display: flex; flex-direction: column; }
-  .aibody[hidden] { display: none; }
-  .msgs { max-height: none; flex: 1; }
-  .adds.pop2 { left: 8px; width: calc(100% - 16px); max-height: calc(70vh - 16px); }
-  .canvas { flex-direction: column; justify-content: flex-start; }
+  .pscroll, .addlist { overflow: visible; }
   .logic { flex-direction: column; }
-  .lside { width: auto; border-left: 0; border-top: 1px solid var(--line); }
+  .lmap { width: 240px; margin-inline: 0 200px; }
+  .lside { width: auto; flex: none; border-left: 0; border-top: 1px solid var(--line); }
 }
-@media (prefers-reduced-motion: reduce) { .chat, .frame { transition: none; } .live .sk span, .thread { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } .live .sk span, .thread { animation: none; } }
 `;
 
 const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -864,35 +824,52 @@ const P = {
   al: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', ac: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', ar: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>',
   js: '<path d="M4 4v16"/><rect x="8" y="7" width="6" height="10" rx="1"/>', jc: '<path d="M12 4v16"/><rect x="7" y="7" width="10" height="10" rx="1"/>', je: '<path d="M20 4v16"/><rect x="10" y="7" width="6" height="10" rx="1"/>', jb: '<path d="M4 4v16M20 4v16"/><rect x="8" y="7" width="3" height="10" rx="1"/><rect x="13" y="7" width="3" height="10" rx="1"/>',
   case0: '<path d="M4 18 8 6l4 12M5.5 14h5M15 18v-6a2.5 2.5 0 0 1 5 0v6M15 15h5"/>', caseU: '<path d="M3 18 7 6l4 12M4.5 14h5M14 18 17 6l4 12M15 14h5"/>', caseL: '<path d="M8 18v-5a2.5 2.5 0 0 1 5 0v5M8 15h5M16 9v9"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>', arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  page: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', party: '<path d="M4 20 8.5 8l7.5 7.5z"/><path d="M14 5.5c1.3-.6 1.7-1.6 1.4-2.8M16.5 10.5c1.6-1 3-.8 4.2.3M12.8 8.2 15 6M18.5 5.5h.01M20.5 15h.01"/>',
+  star: '<path d="M12 6v12M6.8 9l10.4 6M17.2 9 6.8 15"/>', bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>', skip: '<path d="m5 5 9 7-9 7z"/><path d="M19 5v14"/>', flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+  route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.5"/>', msg: '<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.8A8 8 0 1 1 21 12z"/>', people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   warn: '<path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17v.5"/>',
   branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11 6"/>',
   grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
   check: '<path d="m5 12 5 5 9-10"/>', more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', stop: "", clip: '<path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 };
 
-/** The floating bar: its width before it's drawn, the room it takes above a pick, and its gap to the pick. */
-const FBAR_GUESS = 360;
-const FBAR_ROOM = 48;
-const FBAR_GAP = 6;
+/** The picked question's tools: their width before they're drawn, and their gap to the question. */
+const FBAR_GUESS = 36;
+const FBAR_GAP = 18;
+const FBAR_EDGE = 6;
 /** Where the + under the last question of a page sits, below it. */
 const GAP_BELOW = 12;
 /** A text box's or a pick's kind (builder.ts TEXT_KINDS, PICK_KINDS) as the Add list's type, for its icon. */
 const KIND_ICON = { text: "short", textarea: "long", email: "email", tel: "phone", url: "website", number: "number", radio: "choice", checkbox: "checks", select: "dropdown" };
-/** Add a question: its widest, its gap to the column's edge, and its tiles per row (the arrow keys move by a row). */
-const ADD_WIDTH = 600;
-const ADD_EDGE = 12;
-const ADD_COLS = 4;
-/** The least height Add a question takes, scrolling inside, when the room by its spot is short. */
-const ADD_MIN = 240;
-/** The common types the Add menu opens on, in five groups (docs/forms-redesign-plan.md B5); search reaches all. */
+/** The common types Add a question opens on (docs/forms-guided.md); a search or the button under them reaches all. */
 const FEATURED = [
-  ["Contact", ["name", "email", "phone", "company", "website", "jobtitle"]],
-  ["Choice", ["choice", "checks", "dropdown", "rating", "ranking"]],
-  ["Text and numbers", ["short", "long", "number"]],
-  ["Dates", ["date", "time", "daterange"]],
-  ["More", ["file", "payment", "signature"]],
+  ["Words", ["short", "long"]],
+  ["Contact", ["name", "email", "phone"]],
+  ["Choices", ["dropdown", "choice", "checks", "yesno"]],
+  ["Numbers and dates", ["number", "date", "rating"]],
+  ["Files", ["file"]],
 ];
+/** The five steps from a new form to one that's shared, in order: its key, its name and what it's for. */
+const GUIDE = [
+  ["q", "Check your questions", "Click one to change its words"],
+  ["look", "Pick a look", "Color, font and corners"],
+  ["end", "Write the thank-you page", "What people see after they send"],
+  ["pv", "Fill it in yourself", "Nothing is sent"],
+  ["pub", "Publish and share", "Get the link, or put it on your site"],
+];
+/** Ideas for Tia: the words on the button, what Tia is asked, and what's already on a form that has it. */
+const ASKS = [
+  ["Ask how they found us", "Add a dropdown that asks how they found us, with four or five common choices.", /find us|found us|hear about|heard about|source/i],
+  ["Ask for a phone number", "Add a phone number question that isn't required.", /phone|mobile|tel\b/i],
+  ["Ask when they need it", "Add a date question that asks when they need it.", /\bdate\b|when|deadline/i],
+  ["Ask about their budget", "Add a question about their budget, with four ranges to pick from.", /budget|price|spend/i],
+  ["Make the words friendlier", "Make the words on the form friendlier, and keep every question.", null],
+  ["Make it shorter", "Make the form shorter. Drop the questions we can live without.", null],
+];
+const ASKS_SHOWN = 2;
+/** Under this width the panel sits below the form (the studio's container query). */
+const NARROW = 900;
 const ALL_TYPES = QGROUPS.reduce((n, [, xs]) => n + xs.length, 0);
 /** A block's type, and a box's input type, as the Add list names its icon. */
 const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", group: "group", birth: "birthday" };
@@ -905,18 +882,13 @@ const PAGE_NAME_MAX = 40;
 
 export const STUDIO_HTML = `
 <div class="app" id="app">
-  <section class="chat" id="chat" aria-label="Pages">
-    <div class="chathead"><span class="phtitle">Pages</span><div class="ptools" id="pageTools" role="toolbar" aria-label="Add page"></div></div>
-    <div class="pagesec" id="pageSec"><div class="steps" id="stepBar" role="list" aria-label="Pages" hidden></div></div>
-    <button type="button" class="subfoot" id="subFoot" hidden></button>
-  </section>
   <section class="stage" aria-label="Form">
     <div class="work" id="work">
       <div class="mid" id="mid">
         <div class="bar" id="bar">
-          <button class="pill" id="restartBtn" hidden>${SVG(P.restart, 14)}Restart</button>
+          <div class="pvbar" id="pvBar" hidden><i class="tk" data-h="sky">${SVG(P.eye, 15)}</i><span class="pvtext" id="pvText" role="status"></span><button type="button" class="pill" id="restartBtn">${SVG(P.restart, 14)}Start over</button></div>
           <div class="peekbar" id="peekBar" hidden><button class="pill" id="peekBack">${SVG(P.back, 14)}All templates</button><span class="peeknm" id="peekName"></span><button class="pill primary" id="peekUse">Use this template</button></div>
-          <div class="tools" id="tools"><button class="pill" id="logicBack" hidden>${SVG(P.back, 14)}Back to form</button><button class="pill" id="addFieldBtn" aria-haspopup="true" aria-expanded="false" hidden>${SVG(P.plus, 14)}Add question</button><button class="pill" id="logicBtn" aria-pressed="false" hidden>Logic</button><div class="tsteps" id="topSteps" role="list" aria-label="Pages"></div></div>
+          <div class="tools" id="tools"><div class="tsteps" id="topSteps" role="list" aria-label="Pages"></div><div class="ptools" id="pageTools"></div></div>
           <span class="spacer"></span>
           <div class="grp" id="devGrp" role="group" aria-label="Device">
             <button class="ib" id="d-desk" data-tip="Desktop" aria-label="Desktop" aria-pressed="true">${SVG(P.desk)}</button>
@@ -924,7 +896,6 @@ export const STUDIO_HTML = `
           </div>
           <button class="langbtn" id="langBtn" data-tip="Languages" aria-label="Languages" aria-haspopup="menu"></button>
         </div>
-    <aside class="adds pop2" id="adds" role="dialog" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 14)}<input id="addQ" placeholder="Search questions" aria-label="Search questions" autocomplete="off"><kbd>/</kbd></label><button type="button" class="adesc" id="addDescribe"><span class="spark" aria-hidden="true">${SPARK(15)}</span><b>Describe it</b><span>Tia writes the question and its choices</span></button><div class="addlist grid" id="addList" role="listbox" aria-label="Question types"></div><div class="addfoot"><kbd>${SVG(P.up, 11)}</kbd><kbd>${SVG(P.down, 11)}</kbd><span>to move</span><kbd>Enter</kbd><span>to add</span><button type="button" id="addAll"></button></div></aside>
       <div class="canvas" id="canvas">
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
@@ -939,7 +910,7 @@ export const STUDIO_HTML = `
         </div>
         </div>
       </div>
-      <div class="logic" id="logicView" hidden><div class="lmain"><div class="lgraph" id="lgraph" role="list" aria-label="The form's flow"></div></div><aside class="lside" aria-label="Logic"><h3 id="ltitle"></h3><div class="lgbody" id="lbody"></div></aside></div>
+      <div class="logic" id="logicView" hidden><div class="lmain"><div class="lgraph" id="lgraph" role="list" aria-label="The form's flow"></div></div><aside class="lside" aria-label="Rules"><div id="lbody"></div></aside></div>
       <div class="code" id="codeView" hidden>
         <div class="seg" role="group" aria-label="File"><button id="c-html" aria-pressed="true">HTML</button><button id="c-css" aria-pressed="false">Form CSS</button><button id="c-brand" aria-pressed="false">Brand CSS</button></div>
         <textarea id="codeText" spellcheck="false" aria-label="Code"></textarea>
@@ -950,13 +921,20 @@ export const STUDIO_HTML = `
         <div class="lastline" id="lastLine" hidden><span class="llic" aria-hidden="true">${SVG(P.check, 13)}</span><span class="lltx" id="lastText"></span><button type="button" class="llopen" id="lastOpen">Open chat</button></div>
         <div class="about" id="about" hidden><span id="aboutText"></span><button type="button" id="aboutX" aria-label="Not about this element">${SVG(P.x, 12)}</button></div>
         <div class="chips" id="attached" hidden></div>
-        <form class="askbox" id="askBox"><span class="tia" aria-hidden="true">${tiaSvg(18)}<span class="mdot" id="aiDot" hidden></span></span><input id="askIn" autocomplete="off" placeholder="Build with Tia: add questions, logic, design…" aria-label="Ask Tia"><button class="ib tipup" type="button" id="attachBtn" data-tip="Attach a picture, PDF or text file" aria-label="Attach a file">${SVG(P.clip, 16)}</button><input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.csv,.md,.json,text/plain,text/csv,text/markdown" hidden><button class="pill" type="submit" id="send">${SVG(P.send, 14)}Ask</button></form>
+        <div class="askcard"><div class="asks" id="asks" role="group" aria-label="Ideas for Tia"></div>
+        <form class="askbox" id="askBox"><span class="tia" aria-hidden="true">${tiaSvg(18)}<span class="mdot" id="aiDot" hidden></span></span><input id="askIn" autocomplete="off" placeholder="Tell Tia what to change, in your own words" aria-label="Ask Tia"><button class="ib tipup" type="button" id="attachBtn" data-tip="Attach a picture, PDF or text file" aria-label="Attach a file">${SVG(P.clip, 16)}</button><input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.csv,.md,.json,text/plain,text/csv,text/markdown" hidden><button class="pill" type="submit" id="send">${SVG(P.send, 14)}Ask</button></form></div>
       </div></div>
       </div>
       <section class="thread" id="thread" aria-label="Chat with Tia" hidden><div class="thhead"><span class="thtitle"><b id="thTitle"></b><small id="thWho"></small></span><button class="ib tipleft" type="button" id="thNew" data-tip="New chat" aria-label="New chat">${SVG(P.plus, 15)}</button><button class="ib tipleft" type="button" id="thHist" data-tip="Chats on this form" aria-label="Chats on this form" aria-pressed="false">${SVG(P.time, 15)}</button><button class="ib tipleft" type="button" id="thFold" data-tip="Close the chat" aria-label="Close the chat">${SVG(P.x, 14)}</button></div><div class="thlist" id="thList" role="list" aria-label="Chats on this form" hidden></div><div class="msgs" id="msgs" aria-live="polite"></div></section>
-      <aside class="panel" id="panel" aria-label="Element" hidden>
-        <div class="ptabs" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true"><span id="selName"></span></button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false" aria-pressed="false">Design</button><button class="pt chattab" type="button" id="chatTab" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(14)}</span>Chat</button></div>
-        <div class="pscroll" id="pscroll"></div>
+      <aside class="panel" id="panel" aria-label="Questions and look" hidden>
+        <div class="ptabs">
+          <div class="pseg" id="pseg" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true">${SVG(P.review, 15)}Questions</button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false">${SVG(P.style, 15)}Look</button></div>
+          <div class="phead" id="phead" hidden><button class="ib tipright" type="button" id="panelBack" data-tip="Back" aria-label="Back to the questions">${SVG(P.back, 16)}</button><h2 id="selName"></h2></div>
+          <button class="ib tipleft" type="button" id="chatTab" data-tip="Chat with Tia" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(16)}</span></button>
+        </div>
+        <div class="pscroll" id="plist"><section class="guide" id="guide" aria-label="Get your form ready" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
+        <section class="adds" id="adds" aria-label="Add a question" hidden><p class="why addwhere" id="addWhere"></p><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, like budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
+        <div class="pscroll" id="pscroll" hidden></div>
       </aside>
     </div>
   </section>
@@ -1024,6 +1002,10 @@ export type StudioApi = {
   setFormList(listId: string, formId: string, on: boolean): Promise<void>;
   newList(): Promise<{ id: string; name: string } | null>;
   openWorkflow(id: string): void;
+  /** Settings, at one of its parts ("after": the thank-you email). */
+  openSettings?(part: string): void;
+  /** The header's own next step: Publish, or Share once the form is live. */
+  publishOrShare?(): void;
   /** The form's Salesforce Campaign (222): its link, the org's Campaigns, and linking one (null unlinks). */
   crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
   crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
@@ -1061,6 +1043,8 @@ export type StudioControl = {
   rename(name: string): void;
   /** Open Logic (the form's flow) or go back to the form: the page's header has Build and Logic as tabs. */
   logic(on: boolean): void;
+  /** The page as Publish would send it now, or null while there's none. */
+  draft(): Parameters<typeof pageForm>[0] | null;
 };
 
 /** What every page wears in the Studio before its brand: Claritia's own parts, as the form script draws them. */
@@ -1109,7 +1093,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   let cur = null;
   let loaded = false;
   const looking = new Set();
-  const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, ptab: "settings", scope: "class", nav: false, adds: true, file: "html", publishing: false, pubMsg: "", folds: new Set(), marks: null, addAt: null, addAll: false };
+  const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, scope: "class", adding: false, skipped: "", file: "html", publishing: false, pubMsg: "", folds: new Set(), marks: null, addAt: null, addAll: false };
+  // The focus ring is for the keyboard (pointer.ts), and the explanations follow the more menu's Hide explanations.
+  const el0 = shell.host;
+  listen(document, "pointerdown", () => el0.toggleAttribute("data-pointer", true), true);
+  listen(document, "keydown", (e) => { if (movesFocus(e.key)) el0.removeAttribute("data-pointer"); }, true);
+  const tipsUi = () => el0.toggleAttribute("data-notips", !tipsOn());
+  listen(window, TIPS_EVENT, tipsUi);
+  tipsUi();
   const hist = {};
   const TG = { list: null, fams: [], fam: "all", kinds: [], kind: "all", q: "", n: 48, making: "", pages: pickedPages() };
   // A template open for a look before it's used: its page in the canvas, in Preview, with nothing saved.
@@ -1360,7 +1351,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       }
       return ok;
     };
-    const move = (dir) => { const shown = apply(); let i = stepAt + dir; while (i >= 0 && i < steps.length && !shown.includes(steps[i])) i += dir; if (i >= 0 && i < steps.length) stepAt = i; w.setAttribute("data-cl-dir", dir < 0 ? "b" : "f"); apply(); };
+    const pageOfStep = (i) => (oneMap.length ? (oneMap[i] ?? i) : i);
+    const move = (dir) => { const shown = apply(); let i = stepAt + dir; while (i >= 0 && i < steps.length && !shown.includes(steps[i])) i += dir; if (i >= 0 && i < steps.length) { S.skipped = dir > 0 && pageOfStep(i) - pageOfStep(stepAt) > 1 ? `A rule skipped ahead to ${stepName(stepsIn(src)[pageOfStep(i)] || steps[i], pageOfStep(i))}.` : ""; stepAt = i; pvUi(); } w.setAttribute("data-cl-dir", dir < 0 ? "b" : "f"); apply(); };
     w.addEventListener("change", (e) => oneNone(e, w), true); w.addEventListener("input", apply); w.addEventListener("change", apply);
     w.addEventListener("click", (e) => {
       if (editing) return;
@@ -1370,7 +1362,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (t.hasAttribute("data-cl-start")) { coverOn = false; apply(); stepUi(); return; }
       if (t.hasAttribute("data-cl-back")) return move(-1);
       if (t.hasAttribute("data-cl-next")) { if (!check(steps[stepAt] || w)) return; if (!ends) return move(1); }
-      if (check(w)) { done = true; apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
+      if (check(w)) { if (steps.length > 1 && stepAt < steps.length - 1) S.skipped = "A rule finished the form here."; done = true; pvUi(); apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
     });
     w.addEventListener("submit", (e) => e.preventDefault());
     apply();
@@ -1542,20 +1534,16 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!box) { fb.hidden = true; gapsUi(); return; }
     fb.hidden = false;
     fb.innerHTML = "";
-    const b = (tip, ic, fn) => h("button", { class: "ib", "data-tip": tip, "aria-label": tip, html: SVG(ic, 15), onclick: (e) => { e.stopPropagation(); fn(); } });
-    // The bar has words (docs/forms-redesign-plan.md B4): the question's type (a menu when it can change), Move, Copy,
-    // Delete and Ask Tia.
-    const kinds = kindsOf(byK(S.sel));
-    const word = (id, label, html, fn, cls = "") => h("button", { class: `fw${cls}`, ...(id ? { id } : {}), "aria-label": label, html, onclick: (e) => { e.stopPropagation(); fn(e.currentTarget); } });
-    const kindName = kinds ? [...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === kinds.now)?.[1] || nameOf(byK(S.sel)) : nameOf(byK(S.sel));
-    const typeEl = kinds
-      ? word("typeBtn", "Change field type", `${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}<span></span>${SVG(P.chev, 12)}`, (b) => typeChangeMenu(b), " fty")
-      : h("span", { class: "fw fty static", html: `${SVG(P.block, 14)}<span></span>` });
-    typeEl.querySelector("span").textContent = kindName;
-    fb.append(typeEl, h("i", { class: "fsep" }), b("Move up", P.up, () => move(-1)), b("Move down", P.down, () => move(1)), b("Duplicate", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), word("", "Ask Tia about this", `<span class="spark" aria-hidden="true">${SPARK(14)}</span><span>Ask Tia</span>`, () => askAbout()));
+    const b = (tip, ic, fn) => h("button", { class: "ib tipleft", "data-tip": tip, "aria-label": tip, html: SVG(ic, 15), onclick: (e) => { e.stopPropagation(); fn(); } });
+    // The question's tools stand beside it, so nothing covers the form; its kind and settings are in the panel.
+    const el2 = byK(S.sel);
+    const up = b("Move up", P.arrowUp, () => move(-1)), down = b("Move down", P.arrowDown, () => move(1));
+    up.disabled = !el2?.previousElementSibling; down.disabled = !el2?.nextElementSibling;
+    fb.append(up, down, b("Copy", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), h("button", { class: "ib tipleft", "data-tip": "Ask Tia about this", "aria-label": "Ask Tia about this", html: SPARK(15), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
+    const f = $("frame").getBoundingClientRect(), room = $("canvas").getBoundingClientRect().left + $("canvas").clientWidth - f.left;
     const w = fb.offsetWidth || FBAR_GUESS;
-    fb.style.left = `${Math.max(0, Math.min(box.left, $("frame").clientWidth - w))}px`;
-    fb.style.top = `${box.top > FBAR_ROOM ? box.top - FBAR_ROOM + FBAR_GAP : box.top + box.height + FBAR_GAP}px`;
+    fb.style.left = `${Math.min(box.left + box.width + FBAR_GAP, room - w - FBAR_EDGE)}px`;
+    fb.style.top = `${Math.max(0, box.top - FBAR_EDGE)}px`;
     gapsUi();
   }
   /**
@@ -1580,7 +1568,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       // Just under the question, or halfway to the next one when they sit close (never over the next one's words).
       const room = nr ? nr.top - r.bottom : Infinity;
       const y = room < GAP_BELOW * 2 ? r.bottom + Math.max(0, room) / 2 : r.bottom + GAP_BELOW;
-      const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add a question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, e.currentTarget, { after: endOf(q) }); } });
+      const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add a question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, { after: endOf(q) }); } });
       const line = h("div", { class: "gapline" }, btn);
       Object.assign(line.style, { left: `${r.left - f.left}px`, width: `${r.width}px`, top: `${y - f.top}px` });
       box.append(line);
@@ -1588,22 +1576,22 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function select(k) {
     S.sel = k;
-    if (k) S.design = false;
-    // Picked in Layers inside another step: show that step.
+    if (k) { S.design = false; S.adding = false; S.addAt = null; did("q"); }
+    // Picked in the list on another page: show that page.
     const el = byK(k);
     if (S.mode === "edit" && el && S.view !== "all") {
       const steps = stepsIn(src), st = steps.findIndex((x) => x.contains(el));
       const v = el.closest("[data-cl-cover]") ? "cover" : el.closest("[data-cl-thanks]") ? "thanks" : st >= 0 ? st : S.view;
       if (v !== S.view && (st >= 0 || v === "thanks" || v === "cover")) { S.view = v; draw(); }
     }
-    if (S.mode === "edit") { panel(); tree(); overlay(); }
+    if (S.mode === "edit") { panel(); overlay(); }
     $("hov").hidden = true;
   }
   function move(dir) { const el = byK(S.sel); if (!el) return; const sib = dir < 0 ? el.previousElementSibling : el.nextElementSibling; if (!sib) return toast(dir < 0 ? "Already first" : "Already last"); snap(); dir < 0 ? sib.before(el) : sib.after(el); commit(); }
   function dup() { const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-k]")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); if (c.id) c.id = `${c.id}-2`; c.querySelectorAll("[id]").forEach((x) => (x.id = `${x.id}-2`)); el.after(c); S.sel = c.getAttribute("data-k"); commit(); }
   function del() {
-    const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const p = el.parentElement; el.remove(); S.sel = p && p !== src ? p.getAttribute("data-k") : null; commit(); toast("Deleted. Undo with Cmd+Z."); }
-  function parent() { const el = byK(S.sel); const p = el?.parentElement; if (p && p !== src) select(p.getAttribute("data-k")); }
+    const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const p = el.parentElement; el.remove(); S.sel = p && p !== src ? p.getAttribute("data-k") : null; commit(); toast("Deleted. Undo puts it back."); }
+  function parent() { const el = byK(S.sel); const p = el?.parentElement; if (p && p !== src) select(p.getAttribute("data-k")); else toList(); }
   function askAbout() {
     const el = byK(S.sel); if (!el) return;
     if (!el.id) { el.id = `el${S.sel}`; body().html = sourceHtml(); }
@@ -1617,14 +1605,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); del(); }
     else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); dup(); }
-    else if (e.key === "Escape") { if (menuEl || $("brandDlg")) return; parent(); }
+    else if (e.key === "Escape") { if (menuEl || S.adding || $("brandDlg")) return; parent(); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const el = byK(S.sel); const n = e.key === "ArrowDown" ? el?.nextElementSibling : el?.previousElementSibling; if (n) select(n.getAttribute("data-k")); }
     else if (e.key === "Enter" && leaf(byK(S.sel))) { e.preventDefault(); typeIn(live(S.sel)); }
   });
   listen(document, "keydown", (e) => { const mod = e.metaKey || e.ctrlKey; if (!alive || !mod || e.key.toLowerCase() !== "z") return; const t = e.composedPath()[0]; if (t?.closest?.("input,textarea,[contenteditable]")) return; if (!shell.host.isConnected) return; e.preventDefault(); e.shiftKey ? redo() : undo(); });
   $("canvas").addEventListener("scroll", () => { overlay(); $("hov").hidden = true; });
   // A click beside the form picks nothing: the panel shows the whole form's settings.
-  $("canvas").addEventListener("click", (e) => { if (S.mode !== "edit" || !S.sel || e.target.closest?.("#host,#fbar,#sel")) return; S.sel = null; panel(); tree(); overlay(); });
+  $("canvas").addEventListener("click", (e) => { if (S.mode !== "edit" || !S.sel || e.target.closest?.("#host,#fbar,#sel")) return; S.sel = null; panel(); overlay(); });
   listen(window, "resize", () => overlay());
 
   // ── Steps (multi-page forms): pills to see one step at a time, the thank-you and all of them; tools to add,
@@ -1661,21 +1649,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("stepDock").hidden = !cur || S.mode === "code";
     $("stepDock").hidden = $("stepDock").hidden || S.mode === "preview";
     chromeUi();
-    $("designBtn").setAttribute("aria-pressed", String(!!S.design && S.mode === "edit"));
+    pvUi();
     if (bar.hidden) { $("pageTools").innerHTML = ""; return; }
     const editing = S.mode === "edit";
     const cover = src.querySelector("[data-cl-cover]");
     if (editing && ((typeof S.view === "number" && S.view >= Math.max(1, steps.length)) || (S.view === "cover" && !cover))) S.view = 0;
     bar.innerHTML = "";
-    // Pages in the sidebar (Youform's blocks list): the welcome screen, each page, then the Ending. While editing, a
-    // page drags to a new place, and its ⋯ renames, duplicates, copies, times or deletes it.
+    // The questions, page by page: the Welcome screen, each page, then the Thank-you page. A page drags to a new place,
+    // and its more menu renames, moves, copies, times or deletes it.
     const go = (v) => {
-      if (editing && S.logic) { S.lsel = v; S.view = v; logicUi(); endUi(); stepUi(); }
-      else if (editing) { S.view = v; S.sel = null; S.design = false; draw(); panel(); tree(); endUi(); }
+      if (editing && S.logic) { S.view = v; logicUi(); endUi(); stepUi(); }
+      else if (editing) { S.view = v; S.sel = null; S.adding = false; S.addAt = null; if (v === "thanks") { S.design = false; did("end"); } draw(); panel(); endUi(); }
       else { if (v === "thanks") done = true; else if (v === "cover") { done = false; coverOn = true; } else { done = false; coverOn = false; stepAt = oneMap.length ? Math.max(0, oneMap.indexOf(v)) : v; } draw(); }
     };
     const at = editing ? S.view : done ? "thanks" : coverOn && cover ? "cover" : oneMap.length ? (oneMap[stepAt] ?? 0) : stepAt;
-    const count = (v) => { const sc = v === "cover" ? cover : v === "thanks" ? null : steps[v] || (steps.length ? null : src.querySelector("form")); return sc ? questionsIn(sc).length : 0; };
     const tab = (mark, text, v, menu, drag, cls = "") => {
       const on = at === v;
       const wrap = h("div", { class: `pg${on ? " on" : ""}${cls ? ` ${cls}` : ""}`, role: "listitem" });
@@ -1688,9 +1675,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         requestAnimationFrame(() => { i.focus(); i.select(); });
         return wrap;
       }
-      const n = count(v);
-      wrap.append(h("button", { class: "sp", "aria-pressed": String(on), onclick: () => go(v), ondblclick: () => { if (editing && typeof v === "number") { renaming = v; stepUi(); } } }, h("span", { class: "n", ...(mark.startsWith("<") ? { html: mark } : { text: mark }) }), h("span", { class: "pw", text }), ...(n ? [h("span", { class: "cnt", "aria-label": `${n} ${n === 1 ? "question" : "questions"}`, text: String(n) })] : [])));
-      if (editing && menu) wrap.append(h("button", { class: "ib pm", "aria-label": `${text} options`, "data-tip": "Options", "aria-haspopup": "menu", html: SVG(P.more, 14), onclick: (e) => openMenu(e.currentTarget, menu(), 200) }));
+      wrap.append(h("button", { type: "button", class: "sp", onclick: () => go(v), ondblclick: () => { if (editing && typeof v === "number") { renaming = v; stepUi(); } }, html: `${SVG(mark, 15)}<span class="pw"></span>` }));
+      wrap.querySelector(".pw").textContent = text;
+      if (editing && menu) wrap.append(h("button", { class: "ib pm tipleft", "aria-label": `${text} options`, "data-tip": "Page options", "aria-haspopup": "menu", html: SVG(P.more, 14), onclick: (e) => openMenu(e.currentTarget, menu(), 220) }));
       if (editing && drag !== undefined) {
         wrap.setAttribute("draggable", "true");
         wrap.addEventListener("dragstart", (e) => { dragPage = drag; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", `page:${drag}`); } catch {} });
@@ -1704,64 +1691,92 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const item = (ic, text, fn, off, danger) => { const b = h("button", { class: `mi small${danger ? " danger" : ""}`, role: "menuitem", disabled: off || null, html: `${SVG(ic, 15)}<span class="nm"></span>`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = text; return b; };
     const pageMenu = (i) => () => [
       item(P.pen, "Rename", () => { renaming = i; stepUi(); }),
+      ...(i > 0 ? [item(P.arrowUp, "Move up", () => moveStep(i, -1))] : []),
+      ...(i < steps.length - 1 ? [item(P.arrowDown, "Move down", () => moveStep(i, 1))] : []),
       item(P.dup, "Duplicate", () => dupStep(i)),
-      item(P.clip2, "Copy", () => copyPage(i)),
+      item(P.clip2, "Copy to another form", () => copyPage(i)),
       item(P.time, "Timer", () => requestAnimationFrame(() => { const b = bar.querySelectorAll(".pg .pm")[i + (cover ? 1 : 0)]; if (b) timerMenu(b, i); })),
+      item(P.branch, "Show only to some people", () => select(steps[i].getAttribute("data-k"))),
       h("div", { class: "msep" }),
-      item(P.del, "Delete", () => delStep(i), steps.length < 2, true),
+      item(P.del, "Delete page", () => delStep(i), steps.length < 2, true),
     ];
-    // Every row numbered in order, the Welcome screen and the Ending included; the page in view lists its questions.
-    let n = 0;
-    if (cover) bar.append(tab(String(++n), "Welcome", "cover", editing ? () => [item(P.del, "Delete", () => delCover(), false, true)] : null));
-    if (cover && at === "cover") fieldRows(bar, cover, editing);
-    if (steps.length) steps.forEach((st, i) => { bar.append(tab(String(++n), stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)); if (at === i) fieldRows(bar, st, editing); });
-    else { bar.append(tab(String(++n), "Page 1", 0, null)); if (at === 0) fieldRows(bar, null, editing); }
-    if (thanks) bar.append(tab(SVG(P.check, 12), endKindName(), "thanks", null, undefined, "end"));
-    if (thanks && at === "thanks") fieldRows(bar, thanks, editing);
+    if (cover) { bar.append(tab(P.play, "Welcome screen", "cover", editing ? () => [item(P.del, "Delete", () => delCover(), false, true)] : null)); fieldRows(bar, cover, "cover"); }
+    if (steps.length) steps.forEach((st, i) => { bar.append(tab(P.page, stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)); fieldRows(bar, st, i); });
+    else { bar.append(tab(P.page, "Page 1", 0, null)); fieldRows(bar, null, 0); }
+    if (thanks) bar.append(tab(P.party, endKindName(), "thanks", null, undefined, "end"));
     topSteps(cover, steps, thanks, at, go);
-    subFootUi(go);
     pageTools();
+    guideUi();
+    asksUi();
     logicUi();
   }
-  /**
-   * The pages as steps above the form (docs/forms-redesign-plan.md B3): the ones before the page in view ticked, the
-   * one in view black, the Ending last. A click opens that page, in Edit or in Preview.
-   */
+  /** The pages as chips above the form, the Thank-you page last: a click opens that page. */
   function topSteps(cover, steps, thanks, at, go) {
     const box = $("topSteps");
-    const all = [...(cover ? [["cover", "Welcome"]] : []), ...(steps.length ? steps.map((st, i) => [i, stepName(st, i)]) : [[0, "Page 1"]]), ...(thanks ? [["thanks", endKindName()]] : [])];
-    const here = all.findIndex(([v]) => v === at);
-    box.replaceChildren(...all.map(([v, name], i) => {
-      const end = v === "thanks";
-      const state = i === here ? "on" : i < here ? "done" : "next";
-      const mark = state === "done" || end ? SVG(P.check, 11) : String(i + 1);
-      const b = h("button", { type: "button", class: `ts ${state}${end ? " end" : ""}`, role: "listitem", "aria-current": state === "on" ? "step" : null, onclick: () => go(v) }, h("span", { class: "tn", ...(mark.startsWith("<") ? { html: mark } : { text: mark }) }), h("span", { class: "tw", text: name }));
+    const all = [...(cover ? [["cover", "Welcome screen", P.play]] : []), ...(steps.length ? steps.map((st, i) => [i, stepName(st, i), P.page]) : [[0, "Page 1", P.page]]), ...(thanks ? [["thanks", endKindName(), P.party]] : [])];
+    box.replaceChildren(...all.map(([v, name, ic]) => {
+      const on = v === at;
+      const b = h("button", { type: "button", class: `ts${on ? " on" : ""}`, role: "listitem", "aria-current": on ? "step" : null, onclick: () => go(v), html: `<i class="tk s"${on ? ' data-h="sage"' : ""}>${SVG(ic, 14)}</i><span class="tw"></span>` });
+      b.querySelector(".tw").textContent = name;
       return b;
     }));
-    box.hidden = all.length < 2;
-    const on = box.children[here];
-    if (on && !box.hidden) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+    const on = box.querySelector(".on");
+    if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
   }
-  /** On submission at the foot of the pages: what the send does, with its rule count. It opens the Ending. */
-  function subFootUi(go) {
-    const f = $("subFoot");
-    f.hidden = S.mode !== "edit" || !built();
-    if (f.hidden) return;
-    f.innerHTML = `${SVG(P.bolt, 14)}<span class="sfw">On submission</span><span class="cnt"></span>`;
-    f.querySelector(".cnt").textContent = endKindName();
-    f.setAttribute("aria-pressed", String(S.view === "thanks"));
-    f.onclick = () => go("thanks");
+  // ── The guide, and the ideas for Tia (docs/forms-guided.md) ─────────────────────────────────────────────
+  const guideKey = () => `clr-studio-guide:${cur?.id || ""}`;
+  const guideNow = () => { const g = store.get(guideKey(), {}); return { done: Array.isArray(g.done) ? g.done : [], off: !!g.off }; };
+  const isDone = (g, k) => (k === "pub" ? cur?.state === "live" || cur?.state === "changed" : g.done.includes(k));
+  /** A step of the guide that the person has just done, kept on this device for this form. */
+  function did(k) {
+    if (!cur || PK) return;
+    const g = guideNow();
+    if (g.done.includes(k)) return;
+    store.set(guideKey(), { ...g, done: [...g.done, k] });
+    guideUi();
+  }
+  const guideGo = {
+    q: () => { const q = src.querySelector(CONTROLS); const k = q && (qOf(q) || q).getAttribute("data-k"); if (k) select(k); },
+    look: () => { S.design = true; S.sel = null; did("look"); panel(); },
+    end: () => goTo("after"),
+    pv: () => setMode("preview"),
+    pub: () => api.publishOrShare?.(),
+  };
+  function guideUi() {
+    const box = $("guide"), g = guideNow();
+    const n = GUIDE.filter(([k]) => isDone(g, k)).length;
+    box.hidden = g.off || n === GUIDE.length || S.mode !== "edit" || !built();
+    if (box.hidden) return;
+    box.replaceChildren(
+      h("div", { class: "ghead" }, h("div", {}, h("h3", { text: "Get your form ready" }), h("small", { text: `${n} of ${GUIDE.length} done` })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide the guide", "aria-label": "Hide the guide", html: SVG(P.x, 14), onclick: () => { store.set(guideKey(), { ...guideNow(), off: true }); guideUi(); } })),
+      ...GUIDE.map(([k, name, line]) => h("button", { type: "button", class: `gst${isDone(g, k) ? " done" : ""}`, "data-guide": k, onclick: guideGo[k], html: `<span class="ck">${SVG(P.check, 12)}</span><span class="tx"><b>${name}</b><small>${line}</small></span>${SVG(P.arrow, 14)}` })),
+    );
+  }
+  /** Two ideas the form doesn't have yet; a click asks Tia for it, and her change can be undone. */
+  function asksUi() {
+    const box = $("asks");
+    const show = S.mode === "edit" && built() && !S.busy && S.side === "build" && !S.logic && !!brandOf(cur);
+    const words = show ? `${src.textContent} ${[...allNames()].join(" ")}` : "";
+    box.replaceChildren(...(show ? ASKS.filter(([, , has]) => !has || !has.test(words)).slice(0, ASKS_SHOWN) : []).map(([text, ask]) => h("button", { type: "button", class: "pill", html: `<span class="spark" aria-hidden="true">${SPARK(14)}</span><span>${text}</span>`, onclick: () => { setSide("ai"); void send(ask); } })));
+  }
+  /** Over the preview: that nothing is sent, and when a rule left a page out. */
+  function pvUi() {
+    const on = S.mode === "preview" && !PK;
+    $("pvBar").hidden = !on;
+    if (!on) return;
+    const t = $("pvText");
+    t.textContent = "You're filling this in as a visitor. Nothing is sent.";
+    if (S.skipped) t.append(" ", h("b", { text: S.skipped }));
   }
   /**
-   * What shows around the canvas. The pages, Add field, Design, Logic, the panel and the devices wait for a form: the
+   * What shows around the canvas. The pages, Logic, the panel and the devices wait for a form: the
    * templates get the whole width, with Start blank as their one way to begin without a template, and no bar over
    * them. Undo and redo are in the page's header (the state's canUndo and canRedo), so undoing back to the templates
    * can be redone.
    */
   function chromeUi() {
     const has = built();
-    $("chat").hidden = !has;
-    $("tools").hidden = S.mode !== "edit" || !has;
+    $("tools").hidden = !has || (S.mode !== "edit" && !PK);
     $("panel").hidden = S.mode !== "edit" || !!S.logic || !has || S.side === "ai";
     $("devGrp").hidden = !has;
     $("bar").hidden = !has && !PK;
@@ -1769,28 +1784,24 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // Logic or Design left on when the form went empty never comes back over the templates or a new form.
     S.logic = false; S.design = false;
     $("logicView").hidden = true;
-    $("logicBtn").setAttribute("aria-pressed", "false");
     if (S.mode !== "code") $("canvas").hidden = false;
   }
-  /**
-   * The questions on the page in view, as rows under its own row: a click picks the question on the form (its
-   * settings open on the right), and Add field opens the fields list. Only while editing, outside Logic.
-   */
-  function fieldRows(bar, st, editing) {
-    if (!editing || S.logic) return;
+  /** A page's questions as rows, each with its kind's icon: a click picks it on the form. Then Add a question. */
+  function fieldRows(bar, st, view) {
     const scope = st || src.querySelector("form") || src.firstElementChild || src;
-    const picked = S.sel ? byK(S.sel) : null;
     for (const q of questionsIn(scope)) {
       const k = q.getAttribute("data-k");
       if (!k) continue;
       const words = fieldWords(q) || questionKind(q) || nameIn(controlOf(q) || q) || "Question";
-      const on = !!picked && (picked === q || q.contains(picked));
-      const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, "aria-current": String(on), html: `<i class="qi">${SVG(TI(iconOf(q)), 13)}</i><span class="qw"></span>`, onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } });
+      const type = iconOf(q);
+      const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, html: `<i class="tk s" data-h="${typeHue(type)}">${SVG(TI(type), 14)}</i><span class="qw"></span><span class="meta"></span>`, onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } });
       b.querySelector(".qw").textContent = words;
-      if (isRequired(q)) b.append(h("span", { class: "req", "aria-label": "Required", text: "*" }));
+      const meta = b.querySelector(".meta");
+      if (q.hasAttribute("data-cl-show-if")) meta.append(h("span", { class: "tipleft", role: "img", "aria-label": "Asked of some people", title: "Asked of some people", html: SVG(P.branch, 14) }));
+      if (isRequired(q)) meta.append(h("span", { class: "req", role: "img", "aria-label": "Must be answered", title: "Must be answered", html: SVG(P.star, 14) }));
       bar.append(b);
     }
-    bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": "", "aria-haspopup": "true", html: `${SVG(P.plus, 14)}<span>Add question</span>`, onclick: (e) => addsOpen($("adds").hidden, e.currentTarget) }));
+    bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": String(view), html: `<i class="tk s">${SVG(P.plus, 14)}</i><span class="qw">Add a question</span>`, onclick: () => { S.sel = null; if (S.view !== view) { S.view = view; draw(); } addsOpen(true); } }));
   }
   /** A question's answer box (or block), and the questions of a page, once each. */
   const controlOf = (q) => (q.matches(CONTROLS) ? q : q.querySelector(CONTROLS));
@@ -1816,7 +1827,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (c.type === "checkbox") return many ? "checks" : "agree";
     return INPUT_ICON[c.type] || (c.getAttribute("data-cl-save") === "name" ? "name" : "short");
   }
-  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Redirect" : "Thank-you page"; };
+  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Your page" : "Thank-you page"; };
   let dragPage = null, renaming = null;
   /**
    * Add page: the Welcome screen (until there is one), a plain page, a payment page, or a page copied before.
@@ -1825,14 +1836,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("pageTools");
     box.innerHTML = "";
     if (S.mode !== "edit") return;
-    const item = (ic, text, fn) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(ic, 15)}<span class="nm"></span>`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = text; return b; };
-    const b = h("button", { class: "ib tipleft", "data-add-page": "", "aria-label": "Add page", "data-tip": "Add page", "aria-haspopup": "menu", html: SVG(P.plus, 15) });
+    const b = h("button", { class: "ib tipleft", "data-add-page": "", "aria-label": "Add a page", "data-tip": "Add a page", "aria-haspopup": "menu", html: SVG(P.plus, 16) });
+    // A new page is empty: Add a question opens on it.
+    const thenAdd = (fn) => () => { fn(); addsOpen(true); };
     b.onclick = () => { const copied = store.get("clr-studio-page", ""); openMenu(b, [
-      ...(src.querySelector("[data-cl-cover]") ? [] : [item(P.rating, "Welcome screen", addCover)]),
-      item(P.section, "Page", addPage),
-      item(P.payment, "Payment page", addPaymentPage),
-      ...(copied ? [h("div", { class: "msep" }), item(P.dup, "Paste the copied page", () => pastePage(copied))] : []),
-    ], 220); };
+      noteItem(P.page, "Page", "A few more questions, on a page of their own", thenAdd(addPage)),
+      ...(src.querySelector("[data-cl-cover]") ? [] : [noteItem(P.play, "Welcome screen", "A title and a start button before the first question", addCover)]),
+      noteItem(P.payment, "Payment page", "They pay by card before they send", addPaymentPage),
+      ...(copied ? [h("div", { class: "msep" }), noteItem(P.dup, "Paste the copied page", "The one you copied from a form", () => pastePage(copied))] : []),
+    ], 280); };
     box.append(b);
   }
   /** A page's name: the one given (data-cl-page), else Page N. */
@@ -1852,7 +1864,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const c = st.cloneNode(true);
     [c, ...c.querySelectorAll("[data-k]")].forEach((x) => x.removeAttribute("data-k"));
     store.set("clr-studio-page", c.outerHTML);
-    toast("Page copied. Paste it from Add page.");
+    toast("Page copied. Paste it with Add a page.");
     pageTools();
   }
   function pastePage(html) {
@@ -1954,15 +1966,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function dupStep(i) { const st = stepsIn(src)[i]; if (!st) return; snap(); st.after(copyStep(st)); normalizeSteps(); ensureIds(); S.view = i + 1; commit(); }
   function moveStep(i, dir) { const steps = stepsIn(src), st = steps[i], other = steps[i + dir]; if (!st || !other) return; snap(); dir < 0 ? other.before(st) : other.after(st); normalizeSteps(); S.view = i + dir; commit(); }
-  function delStep(i) { const steps = stepsIn(src); if (steps.length < 2) return; snap(); steps[i].remove(); normalizeSteps(); S.view = Math.max(0, i - 1); commit(); toast("Step deleted. Undo with Cmd+Z."); }
-
-  // ── Layers ────────────────────────────────────────────────────────────────────────────────────────────
-  // No Layers: the form is edited on the canvas itself. The pages list marks the picked question.
-  function tree() {
-    const sel = S.sel ? byK(S.sel) : null;
-    $("stepBar").querySelectorAll(".fq[data-q]").forEach((b) => { const q = byK(b.getAttribute("data-q")); b.setAttribute("aria-current", String(!!sel && !!q && (q === sel || q.contains(sel)))); });
-  }
-
+  function delStep(i) { const steps = stepsIn(src); if (steps.length < 2) return; snap(); steps[i].remove(); normalizeSteps(); S.view = Math.max(0, i - 1); commit(); toast("Page deleted. Undo puts it back."); }
 
   // ── Styles: one rule per class or element, in the form CSS's editor block ──────────────────────────────
   const EDIT = "/* editor */";
@@ -1976,34 +1980,52 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const short = (v) => (v || "").replace(/rgba?\((\d+), (\d+), (\d+)(?:, [\d.]+)?\)/g, (_m, r, g, b) => `#${[r, g, b].map((x) => Number(x).toString(16).padStart(2, "0")).join("")}`).slice(0, 26);
   const unit = (v) => { v = String(v).trim(); return /^-?\d*\.?\d+$/.test(v) ? `${v}px` : v; };
 
-  // ── The panel: Style and Settings ─────────────────────────────────────────────────────────────────────
-  // The panel is drawn again after every change: it keeps its place while the same thing is picked on the same tab,
-  // so a setting low in a long panel doesn't send it back to the top.
+  // ── The panel (docs/forms-guided.md): the questions or the look, or what's picked with a way back ────────
+  /** What the panel shows: Add a question, the look, what's picked, the Thank-you page, or the questions. */
+  const panelView = () => (S.adding ? "add" : S.design ? "look" : S.sel ? "edit" : S.view === "thanks" ? "end" : "list");
+  // The panel is drawn again after every change: it keeps its place while the same thing is picked, so a setting low in
+  // a long panel doesn't send it back to the top.
   let panelKey = "";
   function panel() {
+    if (!cur) return;
+    // What was picked can be gone after an Undo or a delete: the panel goes back to the questions.
+    if (S.sel && !byK(S.sel)) S.sel = null;
+    const v = panelView(), el = S.sel ? byK(S.sel) : null;
+    $("plist").hidden = v !== "list"; $("adds").hidden = v !== "add"; $("pscroll").hidden = v !== "look" && v !== "edit" && v !== "end";
+    const tabs = v === "list" || v === "look";
+    $("pseg").hidden = !tabs; $("phead").hidden = tabs;
+    $("questionTab").setAttribute("aria-selected", String(v === "list"));
+    $("designBtn").setAttribute("aria-selected", String(v === "look"));
+    $("selName").textContent = v === "add" ? "Add a question" : v === "end" ? "Thank-you page" : el ? `Edit ${pickedField(el) ? "question" : nameOf(el).toLowerCase()}` : "";
+    if (v === "list") { guideUi(); const box = $("plinks"); box.innerHTML = ""; formSettings(box); return; }
+    if (v === "add") return whereUi();
     const p = $("pscroll");
-    const key = `${S.sel}|${S.ptab}|${S.mode}|${S.design ? 1 : 0}|${S.view}`;
+    const key = `${v}|${S.sel}|${S.mode}|${S.view}`;
     const keep = key === panelKey ? p.scrollTop : 0;
     panelKey = key;
-    panelDraw(p);
-    if (keep) p.scrollTop = keep;
-  }
-  function panelDraw(p) {
     p.innerHTML = "";
-    const el = S.sel ? byK(S.sel) : null;
-    const ending = !el && S.mode === "edit" && S.view === "thanks";
-    // Two tabs (docs/forms-redesign-plan.md B6): the first names what's picked (Question, Heading, Ending, Form), the
-    // second is the form's Design; Chat sits at the right.
-    $("selName").textContent = el ? (pickedField(el) ? "Question" : nameOf(el)) : ending ? "Ending" : "Form";
-    $("questionTab").setAttribute("aria-selected", String(!S.design));
-    $("designBtn").setAttribute("aria-selected", String(!!S.design));
-    $("designBtn").setAttribute("aria-pressed", String(!!S.design));
-    if (S.design) return designPanel(p);
-    if (ending) return renderAfter(p);
-    if (!el) return formSettings(p);
-    // A question keeps its style in a folded row of its own; words, buttons and boxes show Style as before.
-    if (settings(p, el) !== "question") quickStyle(p, el);
+    if (v === "look") designPanel(p);
+    else if (v === "end") renderAfter(p);
+    // A question keeps its style in a folded row of its own; words, buttons and boxes show Style open.
+    else if (settings(p, el) !== "question") quickStyle(p, el);
+    p.scrollTop = keep;
   }
+  /** Back to the questions: nothing picked, and from the Thank-you page to the first page. */
+  function toList() {
+    const v = panelView();
+    S.adding = false; S.addAt = null; S.sel = null; S.design = false;
+    if (v === "end") { S.view = 0; draw(); }
+    panel(); overlay();
+  }
+  $("panelBack").onclick = () => (S.adding ? addsOpen(false) : toList());
+  $("panelBack").addEventListener("keydown", (e) => { if (e.key === "Escape") e.stopPropagation(); });
+  /** A plain line under a feature's name; the more menu's Hide explanations puts them away. */
+  const why = (text) => h("p", { class: "why", text });
+  /** A setting with its icon, its name, its line and a switch or a button at the end. */
+  const lineRow = (ic, hue, name, line, ctl) => h("div", { class: `lrow${ic ? "" : " plain"}` }, ...(ic ? [h("i", { class: "tk", "data-h": hue, html: SVG(ic, 15) })] : []), h("div", {}, h("b", { text: name }), line ? why(line) : ""), ctl || "");
+  const swLine = (ic, hue, name, line, on, flip) => lineRow(ic, hue, name, line, h("button", { type: "button", class: "sw", role: "switch", "aria-checked": String(on), "aria-label": name, onclick: () => { snap(); flip(!on); commit(); } }));
+  /** A menu row with a line under its name. */
+  const noteItem = (ic, name, line, fn, on) => { const b = h("button", { class: "mi two", role: on === undefined ? "menuitem" : "menuitemradio", ...(on === undefined ? {} : { "aria-checked": String(on) }), html: `${SVG(ic, 15)}<span class="tx"><span class="nm"></span><small></small></span>${on ? SVG(P.check, 14) : ""}`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line || ""; return b; };
   /**
    * Style, kept to what people change: the text (size, weight, align, color), the fill, the corners and the width.
    * A change reaches this one, or every one like it when there are several.
@@ -2172,7 +2194,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const qs = [...questions(), ...[...src.querySelectorAll('[data-cl-field="birth"][data-cl-name],[data-cl-field="date"][data-cl-name]')].map((x) => ({ name: x.getAttribute("data-cl-name"), options: [] }))]
       .filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"],[data-cl-name="${CSS.escape(q.name)}"]`)));
     if (!raw) {
-      C.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add display condition`, disabled: !qs.length || null, onclick: () => { const q = qs[0]; snap(); el.setAttribute(IF, q.options[0] ? `${q.name} == '${q.options[0].value}'` : `${q.name} filled`); commit(); } })));
+      C.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Pick the answer it follows`, disabled: !qs.length || null, onclick: () => { const q = qs[0]; snap(); el.setAttribute(IF, q.options[0] ? `${q.name} == '${q.options[0].value}'` : `${q.name} filled`); commit(); } })));
     } else {
       const m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*'([^']*)'$/.exec(raw) || /^([\w-]+)\s+(filled)$/.exec(raw) || /^([\w-]+)\s+(within)\s+(\d+)\s+days$/.exec(raw) || /^([\w-]+)\s+(age (?:<|>=))\s+(\d+)$/.exec(raw);
       if (!m) C.append(h("p", { class: "hint0", text: raw }));
@@ -2329,48 +2351,53 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // A group of choices on a page whose style never mentions one: no browser frame around it.
     if (node.matches("fieldset") && !/fieldset/i.test(`${body().css}\n${brandOf(cur)?.css || ""}`)) { const r = rules(); r.fieldset = { border: "0", margin: "0", padding: "0", "min-width": "0" }; r.legend = { padding: "0" }; writeRules(r); }
     S.sel = node.getAttribute("data-k");
-    S.ptab = "settings"; S.design = false;
-    addsOpen(false);
+    S.design = false; S.adding = false; S.addAt = null;
     commit();
     toast(`${QNAME[type]} added`);
     requestAnimationFrame(() => live(S.sel)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }
+  /** Where the new question goes, in words: after the one it was asked for beside, or on the page in view. */
+  function whereUi() {
+    const at = S.addAt || spot();
+    const q = at.after && qOf(at.after.matches?.("[data-cl-error-for]") ? src.querySelector(`[name="${CSS.escape(at.after.getAttribute("data-cl-error-for"))}"]`) : at.after);
+    const words = q && namesIn(q).size === 1 ? fieldWords(q) : "";
+    const steps = stepsIn(src);
+    const page = S.view === "cover" ? "the Welcome screen" : typeof S.view === "number" && steps[S.view] ? stepName(steps[S.view], S.view) : "";
+    $("addWhere").textContent = words ? `It goes after \u201c${words}\u201d.` : page ? `It goes on ${page}.` : "It goes at the end of the form.";
+  }
   /**
-   * Add a question (docs/forms-redesign-plan.md B5): one menu with a search, Describe it (Tia writes the question and
-   * its choices), then the common types as tiles in five groups. A search, or the count at the bottom, reaches every
-   * type. Arrow keys move, Enter adds; a type still drags onto the form.
+   * Add a question (docs/forms-guided.md): the common types, each with when to use it. A search, or the button under
+   * them, reaches every type, and the last row has Tia write the question. Arrow keys move, Enter adds; a type still
+   * drags onto the form.
    */
   function addsUi() {
     const list = $("addList"); list.innerHTML = "";
-    const f = $("addQ").value.trim().toLowerCase();
-    const groups = f || S.addAll ? QGROUPS.map(([g, xs]) => [g, xs.filter(([, n]) => !f || n.toLowerCase().includes(f))]) : FEATURED.map(([g, ts]) => [g, ts.map((t) => [t, QNAME[t]])]);
+    const f = $("addQ").value.trim();
+    const groups = f || S.addAll ? QGROUPS.map(([g, xs]) => [g, xs.filter(([t, n]) => !f || typeMatches(t, n, f))]) : FEATURED.map(([g, ts]) => [g, ts.map((t) => [t, QNAME[t]])]);
+    const rowOf = (icon, hue, name, line, attrs) => { const b = h("button", { type: "button", class: "addt", role: "option", html: `<i class="tk" data-h="${hue}">${icon}</i><span class="tx"><span class="nm"></span><small></small></span>`, ...attrs }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; b.addEventListener("mousemove", () => addsAct(b)); return b; };
     for (const [g, shown] of groups) {
       if (!shown.length) continue;
       list.append(h("div", { class: "ag", text: g }));
       for (const [t, n] of shown) {
         const lk = LOCKED[t];
-        const b = h("button", { type: "button", role: "option", draggable: lk ? "false" : "true", "data-add": t, title: lk ? lk.line : null, html: `<i>${SVG(TI(t), 14)}</i><span class="nm"></span>${lk ? '<span class="lk"></span>' : ""}`, onclick: () => addQuestion(t, S.addAt || undefined) });
-        b.querySelector(".nm").textContent = n;
-        if (lk) b.querySelector(".lk").textContent = lk.plan;
-        // While a field is dragged, the list steps out of the way (still there, so the drag carries on).
-        b.addEventListener("dragstart", (e) => { dragType = t; e.dataTransfer.effectAllowed = "copy"; try { e.dataTransfer.setData("text/plain", t); } catch {} setTimeout(() => $("adds").classList.add("dragging"), 0); });
-        b.addEventListener("dragend", () => { dragType = null; $("dropl").hidden = true; $("adds").classList.remove("dragging"); addsOpen(false); });
-        b.addEventListener("mousemove", () => addsAct(b));
+        const b = rowOf(SVG(TI(t), 15), typeHue(t), n, lk ? lk.line : QHELP[t], { draggable: lk ? "false" : "true", "data-add": t, onclick: () => addQuestion(t, S.addAt || undefined) });
+        if (lk) b.append(h("span", { class: "lk", text: lk.plan }));
+        b.addEventListener("dragstart", (e) => { dragType = t; e.dataTransfer.effectAllowed = "copy"; try { e.dataTransfer.setData("text/plain", t); } catch {} });
+        b.addEventListener("dragend", () => { dragType = null; $("dropl").hidden = true; });
         list.append(b);
       }
     }
-    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No question type matches" }));
-    $("addAll").textContent = S.addAll || f ? "Common types" : `${ALL_TYPES} question types`;
-    $("addAll").hidden = !!f;
-    addsAct(list.querySelector("[data-add]"));
+    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No question type matches. Tia can write it for you." }));
+    if (!f) list.append(h("button", { type: "button", class: "pill addmore", id: "addAll", text: S.addAll ? "Show the common types" : `Show all ${ALL_TYPES} types`, onclick: () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); } }));
+    list.append(h("div", { class: "ag", text: "Or describe it" }), rowOf(SPARK(15), "sage", "Have Tia write it", f ? `A question about ${f}, with its choices` : "Say what you want to know. Tia writes the question and its choices", { id: "addDescribe", onclick: describeIt }));
+    addsAct(list.querySelector("[data-add]") || $("addDescribe"));
   }
   /** The tile the arrow keys are on, and Enter adds. */
   function addsAct(b) { $("addList").querySelectorAll(".act").forEach((x) => x.classList.remove("act")); if (b) { b.classList.add("act"); $("addQ").setAttribute("aria-activedescendant", ""); } }
-  $("addAll").onclick = () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); };
   $("addQ").addEventListener("keydown", (e) => {
-    const tiles = [...$("addList").querySelectorAll("[data-add]")];
+    const tiles = [...$("addList").querySelectorAll(".addt")];
     const at = tiles.findIndex((x) => x.classList.contains("act"));
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ADD_COLS, ArrowUp: -ADD_COLS }[e.key];
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && tiles.length) {
       e.preventDefault();
       const next = tiles[Math.min(tiles.length - 1, Math.max(0, at + step))];
@@ -2380,7 +2407,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (e.key === "Enter") { e.preventDefault(); (tiles[at] || tiles[0])?.click(); }
   });
   // Describe it: Tia writes the question (and its choices) where the menu was opened, from the words typed or asked.
-  $("addDescribe").onclick = () => {
+  function describeIt() {
     const words = $("addQ").value.trim();
     const at = S.addAt?.after || (S.sel ? byK(S.sel) : null);
     const near = at ? qOf(at) : null;
@@ -2389,16 +2416,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const ask = `Add a question${nearWords ? ` after "${nearWords}"` : ""}: `;
     if (words) return void send(`${ask}${words}. Write its choices if it has any.`);
     $("askIn").value = ask; $("askIn").focus();
-  };
+  }
   $("addQ").addEventListener("input", addsUi);
-  addsUi();
   listen(document, "keydown", (e) => {
     if (!alive || S.mode !== "edit" || e.key !== "/" || editingK || e.metaKey || e.ctrlKey) return;
     const t = e.composedPath()[0];
     // A box on the form in Edit only holds focus from the click that picked it: "/" still opens the list there.
     if ((t?.closest?.("input,textarea,[contenteditable]") && !(root.contains(t) && !t.isContentEditable)) || menuEl) return;
     e.preventDefault();
-    addsOpen(true, S.sel && live(S.sel) && !$("fbar").hidden ? live(S.sel) : null);
+    addsOpen(true);
   });
   // Drag a type from Add onto the form: a line shows where it lands.
   let dragType = null, dropAt = null;
@@ -2441,7 +2467,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function typeChangeMenu(anchor) {
     const k = kindsOf(byK(S.sel)); if (!k) return;
-    openMenu(anchor, k.list.map(([v, t]) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(v === k.now), text: t, onclick: () => { closeMenu(); if (v !== k.now) changeType(k, v); } })), 200);
+    openMenu(anchor, k.list.map(([v, t]) => noteItem(TI(KIND_ICON[v] || "short"), t, QHELP[KIND_ICON[v]] || "", () => { if (v !== k.now) changeType(k, v); }, v === k.now)), 300);
   }
   function changeType(k, to) {
     snap();
@@ -2481,6 +2507,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // Jumps: kept on the question as data-cl-jump (value=>page id); written as show-ifs on the pages they skip.
   const stepId = (st, i) => { if (!st.id) { let id = `page-${i + 1}`; for (let n = 2; src.querySelector(`#${CSS.escape(id)}`); n++) id = `page-${i + 1}-${n}`; st.id = id; } return st.id; };
+  /** Where a rule can send people besides a page: straight to the Thank-you page. It reads as the page after the last. */
+  const TO_END = "end";
+  const pageAt = (steps, id) => (id === TO_END ? steps.length : steps.findIndex((st) => st.id === id));
   function compileJumps() {
     const steps = stepsIn(src);
     if (!steps.length && !src.querySelector("[data-cl-own]")) return;
@@ -2490,7 +2519,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const from = steps.findIndex((st) => st.contains(q));
       const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
       if (from < 0 || !c) return;
-      for (const j of readJumps(q.getAttribute("data-cl-jump"))) { const to = steps.findIndex((st) => st.id === j.to); if (to > from + 1) jumps.push({ name: nameIn(c), value: j.value, from, to }); }
+      for (const j of readJumps(q.getAttribute("data-cl-jump"))) { const to = pageAt(steps, j.to); if (to > from + 1) jumps.push({ name: nameIn(c), value: j.value, from, to }); }
     });
     const own = steps.map((st) => ({ own: st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if") || "" }));
     stepShowIfs(own, jumps).forEach((v, i) => {
@@ -2511,11 +2540,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function jumpsSec(p, q, c, title) {
     const steps = stepsIn(src), from = steps.findIndex((st) => st.contains(q));
-    if (from < 0 || from >= steps.length - 2) return;
+    if (from < 0 || from >= steps.length - 1) return;
     steps.forEach(stepId);
     const vals = c.tagName === "SELECT" ? [...c.options].filter((o) => o.value).map((o) => [o.value, o.textContent.trim()]) : [...q.querySelectorAll(`input[name="${CSS.escape(nameIn(c))}"]`)].map((i) => [i.value, (i.closest("label")?.textContent || i.value).trim()]);
     if (!vals.length) return;
-    const later = steps.map((st, i) => [st.id, `${i + 1}. ${stepName(st, i)}`, i]).filter(([, , i]) => i > from + 1);
+    const later = [...steps.map((st, i) => [st.id, stepName(st, i), i]).filter(([, , i]) => i > from + 1), [TO_END, endKindName(), steps.length]];
     const js = readJumps(q.getAttribute("data-cl-jump"));
     const write = (next) => { snap(); next.length ? q.setAttribute("data-cl-jump", writeJumps(next)) : q.removeAttribute("data-cl-jump"); commit(); };
     const J = h("div", { class: "sec" }, h("h4", { text: title || "Page skip rules" }));
@@ -2524,7 +2553,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const to = later.find(([id]) => id === j.to)?.[1] || "Pick";
       J.append(h("div", { class: "jrow" }, pick(lbl, vals.map(([v, t]) => [t, () => write(js.map((x, k) => (k === i ? { ...x, value: v } : x))), v === j.value])), h("span", { text: "skips to" }), pick(to, later.map(([id, t]) => [t, () => write(js.map((x, k) => (k === i ? { ...x, to: id } : x))), id === j.to])), h("button", { class: "ib", "aria-label": "Remove the rule", html: SVG(P.x, 13), onclick: () => write(js.filter((_, k) => k !== i)) })));
     });
-    if (later.length) J.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add skip rule`, onclick: () => write([...js, { value: vals[0][0], to: later.at(-1)[0] }]) })));
+    if (later.length) J.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add skip rule`, onclick: () => write([...js, { value: vals[0][0], to: (later.at(-2) ?? later[0])[0] }]) })));
     J.append(h("p", { class: "hint0", text: "Other answers continue to the next page." }));
     p.append(J);
   }
@@ -2625,7 +2654,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       openMenu(pasteBtn, [h("div", { style: "padding:8px;display:flex;flex-direction:column;gap:8px" }, box, h("div", {}, go))], 260);
       setTimeout(() => box.focus(), 0);
     };
-    O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
+    O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add a choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
     p.append(O);
   }
   /** One option at the end of a question's list, with its words; the saved value is the words (made unique). */
@@ -2648,7 +2677,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const opts = optionsOf(input);
     if (kind === "select") {
       const empty = [...input.options].find((o) => o.value === "");
-      O.append(textRow("Placeholder", empty?.textContent.trim() || "", (t) => { if (empty) empty.textContent = t || "Choose one"; else { const o = document.createElement("option"); o.value = ""; o.textContent = t || "Choose one"; o.setAttribute("data-k", String(++kSeq)); input.prepend(o); } }, "Choose one"));
+      O.append(textRow("Example text", empty?.textContent.trim() || "", (t) => { if (empty) empty.textContent = t || "Choose one"; else { const o = document.createElement("option"); o.value = ""; o.textContent = t || "Choose one"; o.setAttribute("data-k", String(++kSeq)); input.prepend(o); } }, "Choose one"));
     }
     if (kind === "radio" || kind === "checkbox") {
       const other = src.querySelector(`[name="${CSS.escape(`${name}_other`)}"]`);
@@ -2682,8 +2711,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (kind === "checkbox") O.append(textRow("Max selections", q.getAttribute("data-cl-limit"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? q.setAttribute("data-cl-limit", v) : q.removeAttribute("data-cl-limit")), "Any"));
   }
   /**
-   * The Question tab for a question (docs/forms-redesign-plan.md B6): its words, Type and Required, then its choices,
-   * then rows that show their value and open in place: Saves to, Show only if, More settings, Style.
+   * Edit question (docs/forms-guided.md): its words, its kind of answer and Must be answered, then its choices, then
+   * the features that open in place, each with the line that says what it's for.
    */
   function questionSettings(p, input, pickEl) {
     const name = input.name;
@@ -2698,25 +2727,39 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const kinds = kindsOf(q);
     const kindName = kinds ? [...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === kinds.now)?.[1] : questionKind(q) || nameOf(q);
     const typeBox = kinds
-      ? h("button", { type: "button", class: "dd tdd", "aria-label": "Type", "aria-haspopup": "menu", html: `<span class="ddl">${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}<span></span></span>${SVG(P.chev, 12)}`, onclick: (e) => typeChangeMenu(e.currentTarget) })
-      : h("div", { class: "tstatic", html: `${SVG(TI(iconOf(q)), 14)}<span></span>` });
+      ? h("button", { type: "button", class: "dd tdd", "aria-label": "Kind of answer", "aria-haspopup": "menu", html: `<span class="ddl"><i class="tk s" data-h="${typeHue(KIND_ICON[kinds.now] || "short")}">${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}</i><span></span></span>${SVG(P.chev, 12)}`, onclick: (e) => typeChangeMenu(e.currentTarget) })
+      : h("div", { class: "tstatic", html: `<i class="tk s" data-h="${typeHue(iconOf(q))}">${SVG(TI(iconOf(q)), 14)}</i><span></span>` });
     typeBox.querySelector("span span, span:last-child").textContent = kindName || "Question";
-    Q.append(stackRow("Type", typeBox));
+    Q.append(stackRow("Kind of answer", typeBox));
     const req = group.some((g) => g.hasAttribute("required"));
-    Q.append(swRow("Required", req, (on) => { group.forEach((g) => g.removeAttribute("required")); if (on) group[0].setAttribute("required", ""); }));
+    Q.append(swLine(P.star, "rose", "Must be answered", "People can't go on until they fill it in. Keep these few, since each one costs you some answers.", req, (on) => { group.forEach((g) => g.removeAttribute("required")); if (on) group[0].setAttribute("required", ""); }));
     p.append(Q);
     if (!lone && ["radio", "checkbox", "select"].includes(kind)) optionsSec(p, input, q);
+    // Show only if: the pick's display condition, in words.
+    const own = pickTarget.getAttribute(pickTarget.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if") || "";
+    // The condition's words without their start: "Shown if Mood is Tender" reads "Mood is Tender"; "Hidden" stays.
+    // Try it at https://regex101.com/
+    const helpEl = q.querySelector(".help");
+    const helpNow = helpEl?.textContent.trim() || "";
+    const setHelp = (v) => {
+      let e = q.querySelector(".help");
+      if (!v) return e?.remove();
+      if (!e) { e = document.createElement("p"); e.className = `${classMap().text || "text"} help`.trim(); e.setAttribute("data-k", String(++kSeq)); const anchor = q.querySelector("legend,label") || q; anchor === q ? q.before(e) : anchor.after(e); }
+      e.textContent = v;
+    };
+    fold(p, "help", [P.bulb, "amber"], "Help text", "A small line under the question, for anything people might wonder about.", helpNow || "None", (b) => b.append(textBox("Help text", helpNow, setHelp)));
+    fold(p, "showif", [P.branch, "lilac"], "Ask only some people", "Shows this question only when an earlier answer matches. Everyone else never sees it.", own ? `Only when ${ifWords(own).replace(/^Shown if /, "")}` : "Asked of everyone", (b) => b.append(condSec(pickTarget, "")));
     // Saves to: the contact field, and the answer's own key in the submissions, the CRM and the rules that read it.
     const sv = input.getAttribute("data-cl-save") || "";
-    const SAVE_TO = [["", "None"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
-    const saveRow = () => row("Contact field", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
-    fold(p, "saves", P.layers, "Saves to", (sv && SAVE_TO.find((x) => x[0] === sv)?.[1]) || name, (b) => {
+    const SAVE_TO = [["", "Only with the answers"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
+    const saveRow = () => row("Save on the contact", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
+    fold(p, "saves", [P.layers, "teal"], "Name in your answers", "The column title in Results and in tools you connect. It stays the same when you reword the question.", (sv && SAVE_TO.find((x) => x[0] === sv)?.[1]) || name, (b) => {
       if (!lone) b.append(saveRow());
-    const nm = h("input", { class: "in", "aria-label": "Field key" }); nm.value = name;
+    const nm = h("input", { class: "in", "aria-label": "Name in your answers" }); nm.value = name;
     nm.addEventListener("change", () => {
       const v = nm.value.trim().replace(/[^\w-]/g, "_");
       if (!v || v === name) return (nm.value = name);
-      if (allNames().has(v)) { nm.value = name; return toast("Another field already uses that key"); }
+      if (allNames().has(v)) { nm.value = name; return toast("Another question already uses that name"); }
       snap();
       group.forEach((g) => g.setAttribute("name", v));
       src.querySelectorAll(`[name="${CSS.escape(`${name}_other`)}"]`).forEach((g) => g.setAttribute("name", `${v}_other`));
@@ -2727,26 +2770,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; }
       commit();
     });
-      b.append(row("Field key", nm));
+      b.append(row("Name", nm));
     });
-    // Show only if: the pick's display condition, in words.
-    const own = pickTarget.getAttribute(pickTarget.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if") || "";
-    // The condition's words without their start: "Shown if Mood is Tender" reads "Mood is Tender"; "Hidden" stays.
-    // Try it at https://regex101.com/
-    fold(p, "showif", P.branch, "Show only if", own ? ifWords(own).replace(/^Shown if /, "") : "Always", (b) => b.append(condSec(pickTarget, "")));
     // More settings: help words, limits, formats, the choice extras, skips and the width.
-    fold(p, "more", P.set, "More settings", "", (b) => {
+    fold(p, "more", [P.set, "gray"], "More settings", kind === "radio" || kind === "checkbox" || kind === "select" ? "An Other choice, the order of the choices, page skips and the question's width." : "Example text inside the box, limits on the answer and the question's width.", "", (b) => {
       const p = b;
       const Q2 = h("div", { class: "sec" });
       const Q = Q2;
-    const helpEl = q.querySelector(".help");
-      Q.append(textRow("Description", helpEl?.textContent.trim(), (v) => {
-        let e = q.querySelector(".help");
-        if (!v) return e?.remove();
-        if (!e) { e = document.createElement("p"); e.className = `${classMap().text || "text"} help`.trim(); e.setAttribute("data-k", String(++kSeq)); const anchor = q.querySelector("legend,label") || q; anchor === q ? q.before(e) : anchor.after(e); }
-        e.textContent = v;
-      }));
-    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Placeholder", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
+    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Example text", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
     if (kind === "email") Q.append(swRow("Verify with a code", input.hasAttribute("data-cl-verify"), (on) => (on ? input.setAttribute("data-cl-verify", "") : input.removeAttribute("data-cl-verify"))));
       // Formatted text: a format to match, with its own words for a miss.
       if (kind === "text" && input.hasAttribute("pattern")) {
@@ -2779,24 +2810,24 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     });
     // The whole question keeps its style in a row of its own; a part of it (a choice, its label) shows Style open.
     if (pickTarget !== q) return "";
-    fold(p, "style", P.style, "Style", "", (b) => quickStyle(b, pickTarget));
+    fold(p, "style", [P.style, "pink"], "Style", "Colors and sizes for this question alone. Look changes the whole form.", "", (b) => quickStyle(b, pickTarget));
     return "question";
   }
   /**
-   * A row that shows its value and opens in place (docs/forms-redesign-plan.md B6). Open rows stay open as the panel
-   * draws again after each change.
+   * A feature that opens in place (docs/forms-guided.md): its icon, its name, the line that says what it's for and
+   * its value now. Open ones stay open as the panel draws again after each change.
    */
-  function fold(p, id, icon, label, value, build) {
+  function fold(p, id, [icon, hue], label, line, value, build) {
     const open = S.folds.has(id);
-    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "fl", text: label }), h("span", { class: "fv", text: value || "" }), h("span", { class: "fchev", html: SVG(P.chev, 12) }));
+    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { class: "tk", "data-h": hue, html: SVG(icon, 15) }), h("span", { class: "tx" }, h("span", { class: "fl", text: label }), h("span", { class: "why", text: line }), value ? h("span", { class: "fv", text: value }) : ""), h("span", { class: "fchev", html: SVG(P.chev, 12) }));
     const box = h("div", { class: `fx${open ? " open" : ""}` }, head);
     if (open) { const b = h("div", { class: "fbody" }); build(b); box.append(b); }
     p.append(box);
   }
   /** A setting with its name over it, full width (the question's words, its type). */
   /** The icon beside each stacked heading. */
-  const STACK_ICON = { Question: P.qtext, Text: P.qtext, Type: P.grid };
-  const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ctl);
+  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Words on the last button": P.send, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link };
+  const stackRow = (label, ctl, line) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ...(line ? [why(line)] : []), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
   function listSec(p, bl, attr, title) {
@@ -3028,7 +3059,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const row = (label, ctl) => h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), ctl);
     const segOf = choice;
     const sw = (label, on, fn) => h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: fn }));
-    const head = (t) => h("span", { class: "slbl", text: t });
     // Button and accent: the brand's own colors first, then a few that read on white.
     const now = ruleGet(":root", "--brand-primary");
     const shownNow = hexOf(shown(".btn", "backgroundColor"));
@@ -3037,7 +3067,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // Reads "#1e6bf0" and "#fff" (as "#ffffff") for their brightness; rejects "blue". Try it at https://regex101.com/
     const lum = (raw) => { const hex = /^#[0-9a-f]{3}$/i.test(raw) ? `#${[...raw.slice(1)].map((c) => c + c).join("")}` : raw; const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex); return m ? (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255 : 0; };
     const setAccent = (hex) => ruleSet(":root", [["--brand-primary", hex], ["--brand-on-primary", hex ? (lum(hex) > 0.6 ? "#111111" : "#ffffff") : ""]]);
-    offered.forEach(([hex, nm]) => sws.append(h("button", { type: "button", class: "swc", "aria-label": nm, "data-tip": nm, "aria-pressed": String((now || shownNow).toLowerCase() === hex.toLowerCase()), style: `background:${hex}`, onclick: () => setAccent(hex) })));
+    offered.forEach(([hex, nm]) => sws.append(h("button", { type: "button", class: "swc", "aria-label": nm, "data-tip": nm, "aria-pressed": String((now || shownNow).toLowerCase() === hex.toLowerCase()), style: `background:${hex};color:${lum(hex) > 0.6 ? "#111111" : "#ffffff"}`, html: SVG(P.check, 14), onclick: () => setAccent(hex) })));
     const more = h("button", { type: "button", class: "swc add", "aria-label": "Another color", "data-tip": "Another color", html: SVG(P.plus, 13) });
     more.onclick = () => {
       const hx = h("input", { class: "in", placeholder: "#hex", value: now, "aria-label": "Button and accent value" });
@@ -3046,17 +3076,19 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       setTimeout(() => hx.focus(), 0);
     };
     sws.append(more);
-    D.append(h("div", { class: "stack" }, head("Button and accent"), sws));
+    D.append(stackRow("Button color", sws, "Use the color of the main button on your website, so the form feels like part of it."));
     const font = (/^"([^"]+)"/.exec(ruleGet(":root", "--brand-font")) || [])[1] || "";
-    D.append(row("Font", pick(FONTS.find(([v]) => v === font)?.[1] || font, FONTS.map(([v, t]) => [t, () => setFont(v), v === font]), "Font")));
+    D.append(stackRow("Font", pick(FONTS.find(([v]) => v === font)?.[1] || font, FONTS.map(([v, t]) => [t, () => setFont(v), v === font]), "Font")));
     const r0 = ruleGet(":root", "--brand-radius");
     const corner = (CORNERS.find(([, , vals]) => vals[0][1] === r0) || CORNERS[1])[0];
-    D.append(row("Corners", h("div", { class: "seg", role: "group", "aria-label": "Corners" }, ...CORNERS.map(([v, t, vals]) => h("button", { "aria-pressed": String(v === corner), text: t, onclick: () => ruleSet(":root", vals) })))));
+    D.append(stackRow("Corners", h("div", { class: "seg", role: "group", "aria-label": "Corners" }, ...CORNERS.map(([v, t, vals]) => h("button", { "aria-pressed": String(v === corner), text: t, onclick: () => ruleSet(":root", vals) })))));
+    const last = [...src.querySelectorAll("[type=submit]")].find((x) => !x.closest("[data-cl-thanks]"));
+    if (last) { const w = wordsOf(last); D.append(stackRow("Words on the last button", textBox("Words on the last button", w.get(), (v) => v && w.set(v)), "Say what people get, like Send inquiry or Get my quote. It works better than Submit.")); }
     const steps = stepsIn(src);
     if (steps.length > 1) {
       const bar = src.querySelector("[data-cl-progress]");
       const on = !!bar && !bar.hasAttribute("hidden");
-      D.append(row("Progress bar", sw("Progress bar", on, () => {
+      D.append(lineRow(P.progress, "teal", "Progress line", "Shows how far along people are. Helpful from three pages up.", sw("Progress line", on, () => {
         snap();
         if (bar) on ? bar.setAttribute("hidden", "") : bar.removeAttribute("hidden");
         else { const b2 = clean('<div class="bar" data-cl-progress><i></i></div>').firstElementChild; [b2, ...b2.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); steps[0].before(b2); }
@@ -3064,18 +3096,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       })));
     }
     const logoOff = ruleGet(".page .logo", "display") === "none";
-    D.append(row("Logo", sw("Logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
+    D.append(lineRow(P.image, "sky", "Your logo", "At the top of the form, so people know it's you.", sw("Your logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
     p.append(D);
     const bgNow = ruleGet(":root", "--brand-bg");
-    fold(p, "dbg", P.image, "Background", bgNow || "Theme", (b) => {
+    fold(p, "dbg", [P.style, "orange"], "Background", "The color behind the form.", bgNow || "From the look", (b) => {
       b.append(row("Color", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")));
     });
-    fold(p, "dcss", P.code, "Custom CSS", "", (b) => {
+    fold(p, "dcss", [P.code, "gray"], "Custom CSS", "For someone who writes CSS. It's added on top of the look.", "", (b) => {
       const box = h("textarea", { class: "in code", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
       box.value = body().css || "";
       b.append(box, h("div", {}, h("button", { class: "pill", text: "Apply", onclick: () => { if (box.value === body().css) return; snap(); body().css = box.value; changed(); draw(); refresh(); } })));
     });
-    fold(p, "dmore", P.style, "More styling", "", (b) => {
+    fold(p, "dmore", [P.set, "gray"], "More styling", "Text colors, sizes, spacing, and how boxes and buttons are drawn.", "", (b) => {
       const M = h("div", { class: "sec" });
       M.append(
         row("Questions", varColor("Questions", ":root", "--brand-text", ".label|.heading", "color")),
@@ -3150,7 +3182,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     };
     const pic = (v, label, aria, parts) => h("button", { type: "button", class: "lay", "aria-pressed": String(v === nowIs), "aria-label": aria, onclick: () => set(v) }, h("span", { class: `lp ${v}`, "aria-hidden": "true", html: parts }), h("span", { class: "lt", text: label }));
     const bars = (n) => Array.from({ length: n }, () => "<i></i>").join("");
-    p.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Layout" }), h("div", { class: "lays" },
+    p.append(h("div", { class: "sec" }, h("span", { class: "slbl", html: SVG(P.layers, 14) }, "Layout"), why("One at a time feels like a chat and suits phones. All at once is quicker for a short form."), h("div", { class: "lays" },
       pic("all", "All at once", "All questions at once", bars(3)),
       pic("one", "One at a time", "One question at a time", "<i></i><u></u>"))));
   }
@@ -3187,7 +3219,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const five = THEMES.slice(0, LOOKS_SHOWN);
     if (using && !five.includes(using)) five[LOOKS_SHOWN - 1] = using;
     five.forEach((th) => grid.append(tile(th.name, body().style === th.id, formPic(th.id), () => useStyle(th.id))));
-    const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", text: "Look" }), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
+    const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", html: SVG(P.grid, 14) }, "Ready looks"), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
     if (b?.profile) {
       const pb = h("button", { class: "profile", id: "themeProfile", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" }));
       pb.onclick = () => profileMenu(pb);
@@ -3243,20 +3275,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     (dlg.querySelector(".tcard[aria-pressed='true']") || (brands.length ? dlg.querySelector(".tcard") : dlg.querySelector("#ownSite")))?.focus();
   }
-  /** Settings with nothing picked: the whole form's settings, starting with hidden values from the link. */
-  /** Design: the brand or theme, Basic or Advanced, the background and one question at a time. */
+  /** Look: a ready look, then its parts, each with when it helps. */
   function designPanel(p) {
+    p.append(h("div", { class: "sec" }, why("Start from a ready look, then change the parts you like. The form updates as you go.")));
     themeCard(p);
     layoutSec(p);
     designSec(p);
   }
   function formSettings(p) {
     // Hidden values from the link: ?utm_source=… or ?ref=… kept with each fill.
-    const Hd = h("div", { class: "sec" }, h("h4", { text: "Hidden fields" }));
+    const Hd = h("div", {});
     const hidden = [...src.querySelectorAll('[data-cl-field="hidden"][data-cl-from="param"]')];
     const chips = h("div", { class: "hchips" });
     for (const el of hidden) { const n = el.getAttribute("data-cl-param") || el.getAttribute("data-cl-name"); chips.append(h("span", { class: "hchip" }, h("span", { text: n }), h("button", { class: "ib", style: "width:20px;height:20px", "aria-label": `Remove ${n}`, html: SVG(P.x, 11), onclick: () => { snap(); el.remove(); commit(); } }))); }
-    const add = h("input", { class: "in", placeholder: "Add a URL parameter, e.g. ref", "aria-label": "Add a hidden field" });
+    const add = h("input", { class: "in", placeholder: "Add a name, like ref or utm_source", "aria-label": "Add a hidden field" });
     add.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
       const v = add.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 40);
@@ -3269,8 +3301,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       ensureIds();
       commit();
     });
-    Hd.append(hidden.length ? chips : h("p", { class: "hint0", text: "None" }), add);
-    p.append(Hd);
+    if (hidden.length) Hd.append(chips);
+    Hd.append(add);
+    fold(p, "hidden", [P.link, "indigo"], "Values from the link", "Keeps part of the link with each answer, like which ad or email people came from. Visitors don't see it.", hidden.length ? hidden.map((x) => x.getAttribute("data-cl-param") || x.getAttribute("data-cl-name")).join(", ") : "None", (b) => b.append(Hd));
   }
   // Start blank: an email question and a send button in the brand's look, with no AI, and the Add list open on it.
   // With no brand or style picked yet, it starts in the first style, so it can publish and Tia can change it.
@@ -3285,7 +3318,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     body().html = sourceHtml();
     changed();
     setSide("build");
-    S.sub = "add"; sideUi();
+    sideUi();
     setMode("edit");
     renderLog();
     if (!quiet) addsOpen(true);
@@ -3378,7 +3411,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("peekName").textContent = PK ? PK.t.name : "";
     $("peekUse").disabled = !!TG.making;
     $("peekUse").textContent = TG.making ? "Creating form" : "Use this template";
-    if (PK) $("restartBtn").hidden = true;
+    $("restartBtn").hidden = !!PK;
     $("bar").hidden = !PK && !built();
   }
   $("peekBack").onclick = () => setMode("edit");
@@ -3465,7 +3498,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const f = names.length ? names.map((n) => `{${n}}`).join(" + ") : "0";
     scores.forEach((c) => c.getAttribute("data-cl-formula") !== f && c.setAttribute("data-cl-formula", f));
   }
-  function refresh() { if (S.mode === "edit") { panel(); tree(); } if (S.mode === "code") showCode(); endUi(); }
+  function refresh() { if (S.mode === "edit") { panel(); } if (S.mode === "code") showCode(); endUi(); }
 
   // ── Views and devices ─────────────────────────────────────────────────────────────────────────────────
   // The views: Edit (always, with the editor sidebar and the panel), Preview (the whole screen, from the page's
@@ -3482,23 +3515,23 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("codeView").hidden = m !== "code";
 
     $("panel").hidden = m !== "edit" || !!S.logic || S.side === "ai" || !built();
-    $("chat").classList.toggle("prev", m === "preview");
-    $("restartBtn").hidden = m !== "preview" || !!PK;
+    S.skipped = "";
+    if (m === "preview") { S.adding = false; did("pv"); }
     if (m !== "edit") { S.sel = null; $("hov").hidden = true; }
     if (m === "edit" && was === "preview") S.view = done ? (src.querySelector("[data-cl-thanks]") ? "thanks" : 0) : coverOn && src.querySelector("[data-cl-cover]") ? "cover" : oneMap.length ? (oneMap[stepAt] ?? 0) : stepAt;
-    if (m === "preview" && was !== "preview") { stepAt = typeof S.view === "number" ? S.view : 0; previewFrom = typeof S.view === "number" ? S.view : null; done = S.view === "thanks"; coverOn = S.view === "cover"; }
+    if (m === "preview" && was !== "preview") { stepAt = typeof S.view === "number" ? S.view : 0; previewFrom = typeof S.view === "number" ? S.view : null; done = false; coverOn = S.view === "cover" || S.view === "thanks"; }
     if ((m === "edit" || m === "code") && S.lang) { S.lang = ""; langUi(); toast(`${m === "edit" ? "Edit" : "Code"} works on the form's own language`); }
     sideUi();
+    if (cur) langUi();
     draw();
     refresh();
     emit();
   }
   // Preview's Restart: the form from its first screen again, with nothing typed (Back to editor is in the page's header).
-  $("restartBtn").onclick = () => { stepAt = 0; done = false; coverOn = true; draw(); };
+  $("restartBtn").onclick = () => { stepAt = 0; done = false; coverOn = true; S.skipped = ""; draw(); };
   // Tia's chat ("ai") is a column beside the form, in the panel's place; closed ("build"), the panel is back. While
   // it's closed, Tia's last reply shows as one line above the bar, with Open chat.
   S.side = "build";
-  S.sub = "add";
   S.last = "";
   function sideUi() {
     const build = S.side === "build";
@@ -3506,8 +3539,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!build) { $("aiDot").hidden = true; S.last = ""; } else S.thList = false;
     listUi();
     lastUi();
-    S.nav = false;
     chromeUi();
+    asksUi();
     if (build) endUi();
   }
   function lastUi() { $("lastLine").hidden = !S.last || S.side === "ai"; $("lastText").textContent = S.last; }
@@ -3515,136 +3548,107 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   $("thFold").onclick = () => setSide("build");
   $("chatTab").onclick = () => setSide("ai");
   $("lastOpen").onclick = () => setSide("ai");
-  // Add field: the fields list opens over the form, and closes once one is added or dragged out.
-  // Add a question opens where it was asked for (a + on the form, Add question in the pages, "/" on a pick), and closes
-  // once one is added or dragged out. `where` is the spot the question goes.
-  function addsOpen(on, anchor, where) {
-    const box = $("adds");
-    box.hidden = !on;
-    $("addFieldBtn").setAttribute("aria-expanded", String(on));
-    if (!on) { S.addAt = null; return; }
-    S.addAt = where || null;
-    $("addQ").value = "";
-    S.addAll = false;
-    addsUi();
-    const mid = $("mid").getBoundingClientRect();
-    const a = anchor?.getBoundingClientRect?.();
-    const inside = a && a.left >= mid.left && a.right <= mid.right;
-    const w = Math.min(ADD_WIDTH, mid.width - ADD_EDGE * 2);
-    const left = inside ? Math.min(Math.max(ADD_EDGE, a.left + a.width / 2 - mid.left - w / 2), mid.width - w - ADD_EDGE) : ADD_EDGE;
-    const below = inside ? a.bottom - mid.top + ADD_EDGE / 2 : $("bar").offsetHeight + ADD_EDGE / 2;
-    const roomBelow = mid.height - below - ADD_EDGE;
-    const roomAbove = inside ? a.top - mid.top - ADD_EDGE * 2 : 0;
-    box.style.width = `${w}px`;
-    box.style.left = `${left}px`;
-    box.style.maxHeight = "";
-    // Under the spot when it fits (or has the more room), else above it, never over the spot, always inside the column.
-    const tall = Math.min(box.scrollHeight, mid.height - ADD_EDGE * 2);
-    if (!inside) box.style.top = `${Math.max(ADD_EDGE, Math.min(below, mid.height - tall - ADD_EDGE))}px`;
-    else if (roomBelow >= tall || roomBelow >= roomAbove) { box.style.top = `${below}px`; box.style.maxHeight = `${Math.max(ADD_MIN, roomBelow)}px`; }
-    else { const h2 = Math.min(tall, roomAbove); box.style.top = `${Math.max(ADD_EDGE, a.top - mid.top - h2 - ADD_EDGE / 2)}px`; box.style.maxHeight = `${Math.max(ADD_MIN, h2)}px`; }
-    requestAnimationFrame(() => $("addQ").focus());
-  }
-  $("addFieldBtn").onclick = () => addsOpen($("adds").hidden);
-  listen(document, "pointerdown", (e) => { if ($("adds").hidden) return; const path = e.composedPath(); if (!path.includes($("adds")) && !path.includes($("addFieldBtn")) && !path.some((x) => x?.hasAttribute?.("data-adds"))) addsOpen(false); });
-  listen(document, "keydown", (e) => { if (e.key === "Escape" && !$("adds").hidden) addsOpen(false); });
-  // Design: the right panel shows the form's look (theme, Basic, Advanced) until something is picked.
-  // Design is the panel's second tab: the form's look, with the pick kept on the form. The first tab goes back to it.
-  $("designBtn").onclick = () => { S.design = true; panel(); stepUi(); };
-  $("questionTab").onclick = () => { S.design = false; panel(); stepUi(); };
-  // Logic: the form's flow in place of the form, and the step picked on the right (its jumps).
-  $("logicBtn").onclick = () => { S.logic = !S.logic; S.design = false; if (S.logic && S.lsel === undefined) S.lsel = S.view === "all" ? 0 : S.view; S.sel = null; overlay(); setMode("edit"); };
-  function leaveLogic() { S.logic = false; S.sel = null; overlay(); setMode("edit"); }
-  $("logicBack").onclick = leaveLogic;
-  listen(document, "keydown", (e) => { if (e.key === "Escape" && S.logic && S.mode === "edit" && !menuEl && $("adds").hidden) leaveLogic(); });
-  /** Room around the Logic map's wires: how far a skip bends out beside the pages, and the curve of a wire. */
-  const WIRE_OUT = 36;
-  const WIRE_BEND = 0.5;
   /**
-   * Logic as a map (docs/forms-redesign-plan.md B8): pages as cards with their rules inside, wires to the next page,
-   * to the page a rule skips to and to the Ending; a page no path reaches says so. The side reads the picked rule as a sentence, and Test it shows where an answer ends up.
+   * Add a question opens in the panel, where it was asked for: a + on the form (`where` is the spot), Add a question
+   * under a page, or "/". It closes once one is added, with Back, or when a question on the form is picked.
+   */
+  function addsOpen(on, where) {
+    if (on && S.side === "ai") setSide("build");
+    S.adding = on;
+    S.addAt = (on && where) || null;
+    if (!on) return panel();
+    S.design = false; S.addAll = false;
+    $("addQ").value = "";
+    addsUi(); panel();
+    $("addList").scrollTop = 0;
+    // On a phone the panel is under the form: it comes into view, and the keyboard waits for a tap.
+    if ($("work").clientWidth < NARROW) $("panel").scrollIntoView({ block: "start" });
+    if (window.matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $("addQ").focus({ preventScroll: true }));
+  }
+  listen(document, "keydown", (e) => { if (e.key === "Escape" && S.adding && !menuEl) addsOpen(false); });
+  $("designBtn").onclick = () => guideGo.look();
+  $("questionTab").onclick = () => toList();
+  // Logic: the form's flow in place of the form, and the step picked on the right (its jumps).
+  function leaveLogic() { S.logic = false; S.sel = null; overlay(); setMode("edit"); }
+  listen(document, "keydown", (e) => { if (e.key === "Escape" && S.logic && S.mode === "edit" && !menuEl) leaveLogic(); });
+  /** The Logic map: how far the first skip bends out beside the pages, how much further each next one goes, and a corner. */
+  const SKIP_OUT = 34;
+  const SKIP_STEP = 26;
+  const SKIP_ROUND = 10;
+  /**
+   * Logic as a map (docs/forms-guided.md): the pages in order down the left, each with its questions' icons, an arrow
+   * to the next one, and a line out on the right for every rule, with its words on it. Try it lights the path one
+   * answer takes. A page opens in Build; the rules are on the right, as sentences.
    */
   function logicUi() {
     const on = !!S.logic && S.mode === "edit" && built();
     $("logicView").hidden = !on;
     $("mid").classList.toggle("inlogic", on);
-    $("logicBtn").setAttribute("aria-pressed", String(on));
-    $("addFieldBtn").hidden = on;
-    // In Logic, one way back: Back to form in Logic's place (Esc does the same).
-    $("logicBtn").hidden = on; $("logicBack").hidden = !on;
     if (S.mode === "edit") { $("canvas").hidden = on; $("panel").hidden = on || S.side === "ai" || !built(); }
     if (!on) return;
-    const steps = stepsIn(src), cover = src.querySelector("[data-cl-cover]"), thanks = src.querySelector("[data-cl-thanks]");
-    if (S.lsel === "cover" && !cover) S.lsel = 0;
-    if (typeof S.lsel === "number" && S.lsel >= Math.max(1, steps.length)) S.lsel = 0;
+    const steps = stepsIn(src), cover = src.querySelector("[data-cl-cover]");
+    steps.forEach(stepId);
     const flowMap = logicMap(steps);
-    const g = $("lgraph"); g.innerHTML = "";
-    const a = body().after;
-    const pageCount = Math.max(1, steps.length);
-    g.append(h("div", { class: "lhead" }, h("b", { text: "Paths" }), h("span", { class: "lmeta", text: `${pageCount} ${pageCount === 1 ? "page" : "pages"}` }), h("span", { class: "spacer" }),
-      h("button", { type: "button", class: "pill", id: "logicAddRule", html: `${SVG(P.plus, 14)}<span>Add rule</span>`, onclick: () => addRule(typeof S.lsel === "number" ? S.lsel : 0) }),
-      h("button", { type: "button", class: "pill ghost", id: "logicAsk", html: `${SPARK(14)}<span>Ask Tia</span>`, onclick: () => { leaveLogic(); setSide("ai"); $("askIn").value = "Add a rule: "; $("askIn").focus(); } })));
-    const canvas = h("div", { class: "lcanvas", id: "lcanvas" });
-    const pagesCol = h("div", { class: "lcolm pages" }), endCol = h("div", { class: "lcolm ends" });
-    const wires = [];
-    const card = (v, icon, name, sub, extra) => {
-      const c = h("div", { class: `lcard${S.lsel === v ? " on" : ""}`, "data-node": String(v) }, h("button", { type: "button", class: `lnode${v === "thanks" ? " end" : ""}`, "aria-pressed": String(S.lsel === v), onclick: () => { S.lsel = v; S.lrule = null; S.view = v; endUi(); stepUi(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "lnm" }, h("b", { text: name }), sub ? h("small", { text: sub }) : null)));
-      extra?.(c);
-      return c;
+    const lit = tryPath(steps, flowMap);
+    const map = h("div", { class: "lmap", id: "lmap" }), wires = [];
+    const open = (v) => { S.logic = false; S.view = v; S.sel = null; S.design = false; setMode("edit"); };
+    const card = (v, icon, name, inside, note) => {
+      const n = typeof v === "number" ? v : v === "thanks" ? steps.length : -1;
+      const b = h("button", { type: "button", class: `lcard${lit ? (lit.includes(n) || v === "cover" ? " lit" : " dim") : ""}`, "data-node": String(v), "aria-label": `Open ${name} in Build`, onclick: () => open(v), html: `<i class="tk" data-h="${v === "thanks" ? "sage" : ""}">${SVG(icon, 15)}</i><span class="lnm"><b></b><span class="ltys"></span></span>` });
+      b.querySelector("b").textContent = name;
+      const box = b.querySelector(".ltys");
+      if (typeof inside === "string") box.textContent = inside; else inside.forEach((t) => box.append(h("span", { html: SVG(TI(t), 15) })));
+      if (note) b.querySelector(".lnm").append(h("small", { class: note[0], html: `${SVG(note[0] === "ldead" ? P.warn : P.branch, 13)}<span></span>` })), (b.querySelector("small span").textContent = note[1]);
+      map.append(b);
     };
-    const dead = (c) => c.append(h("p", { class: "ldead", html: `${SVG(P.warn, 13)}<span>No path leads here</span>` }));
-    if (cover) pagesCol.append(card("cover", P.play, "Welcome", "Everyone starts here"));
-    const pageList = steps.length ? steps : [null];
-    pageList.forEach((st, i) => {
-      const n = st ? questionsIn(st).length : questionsIn(src).length;
+    const gap = (words, isLit) => map.append(h("div", { class: `lgap${isLit ? " lit" : lit ? " dim" : ""}` }, h("i", { html: SVG(P.arrowDown, 14) }), h("span", { text: words })));
+    if (cover) { card("cover", P.play, "Welcome screen", "Everyone starts here"); gap("Everyone", !!lit); }
+    const pages = steps.length ? steps : [null];
+    pages.forEach((st, i) => {
+      const types = questionsIn(st || src).map(iconOf);
+      const own = st && ownIf(st);
+      card(i, P.page, st ? stepName(st, i) : "Page 1", types.length ? types : "No questions yet", steps.length && !flowMap.reach.has(i) ? ["ldead", "Nobody gets here"] : own ? ["lown", ifWords(own)] : null);
       const rs = flowMap.rules[i] || [];
-      pagesCol.append(card(i, P.qtext, st ? stepName(st, i) : "Page 1", `${n} ${n === 1 ? "question" : "questions"}`, (c) => {
-        rs.forEach((r) => {
-          const row = h("button", { type: "button", class: `lrule${S.lrule?.key === r.key && S.lsel === i ? " on" : ""}`, "data-rule": r.key, onclick: () => { S.lsel = i; S.lrule = { key: r.key }; S.view = i; endUi(); stepUi(); } }, h("span", { class: "lw", text: `${r.label} is ${r.words.join(", ")}` }), h("span", { class: "lto", html: `${SVG(P.arrow, 11)}<span></span>` }));
-          row.querySelector(".lto span").textContent = r.toName;
-          c.append(row);
-          wires.push({ from: row, to: () => pagesCol.querySelector(`[data-node="${r.to}"]`), skip: true, on: S.lrule?.key === r.key });
-        });
-        if (rs.length && !flowMap.blocks.has(i)) c.append(h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "Ending" })));
-        if (!flowMap.reach.has(i)) dead(c);
-      }));
-      if (i < pageList.length - 1 && !flowMap.blocks.has(i)) wires.push({ from: () => pagesCol.querySelector(`[data-node="${i}"]`), to: () => pagesCol.querySelector(`[data-node="${i + 1}"]`), down: true });
+      const next = lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === i + 1;
+      gap(flowMap.blocks.has(i) ? "Nobody goes this way" : rs.length ? "Everyone else" : "Everyone", next);
+      rs.forEach((x) => wires.push({ from: i, to: x.to, words: `${x.label} ${sayRule(x)}`, lit: !!lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === x.to && x.name === S.ltest?.name && x.values.includes(S.ltest.value) }));
     });
-    // The Ending.
-    const endSub = { thanks: "Thank-you page", page: "Redirect" }[a?.kind] || "";
-    endCol.append(card("thanks", P.check, thanks ? endKindName() : "Ending", endSub === endKindName() ? "" : endSub));
-    wires.push({ from: () => pagesCol.querySelector(`[data-node="${pageList.length - 1}"]`), to: () => endCol.querySelector('[data-node="thanks"]') });
-    canvas.append(pagesCol, endCol);
+    card("thanks", P.party, endKindName(), "What people see last");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "lwires"); svg.setAttribute("aria-hidden", "true");
-    canvas.append(svg);
-    g.append(canvas);
-    S.wires = { svg, canvas, list: wires };
+    map.append(svg);
+    $("lgraph").replaceChildren(map);
+    S.wires = { svg, map, list: wires, end: steps.length };
     requestAnimationFrame(drawWires);
     logicSide(steps, flowMap);
   }
-  /** The map's wires, drawn once its cards are laid out (and again when the window changes size). */
+  /** The rules' lines beside the pages, drawn once the cards are laid out and again when the window changes size. */
   function drawWires() {
     const w = S.wires;
-    if (!w || !w.canvas.isConnected) return;
-    const base = w.canvas.getBoundingClientRect();
-    w.svg.setAttribute("width", String(w.canvas.scrollWidth)); w.svg.setAttribute("height", String(w.canvas.scrollHeight));
-    const get = (x) => (typeof x === "function" ? x() : x);
-    w.svg.innerHTML = w.list.map((e) => {
-      const f = get(e.from)?.getBoundingClientRect(), t = get(e.to)?.getBoundingClientRect();
+    if (!w || !w.map.isConnected) return;
+    w.map.querySelectorAll(".lpill").forEach((x) => x.remove());
+    const at = (i) => w.map.querySelector(`[data-node="${i === w.end ? "thanks" : i}"]`);
+    let floor = 0;
+    const side = w.map.querySelector(".lcard").offsetWidth + SKIP_OUT + (w.list.length - 1) * SKIP_STEP + 10;
+    w.svg.innerHTML = w.list.map((e, n) => {
+      const f = at(e.from), t = at(e.to);
       if (!f || !t) return "";
-      const fx = f.left - base.left, fy = f.top - base.top, tx = t.left - base.left, ty = t.top - base.top;
-      let d;
-      if (e.down) d = `M${fx + f.width / 2} ${fy + f.height}L${tx + t.width / 2} ${ty}`;
-      else if (e.skip) { const x1 = fx + f.width, y1 = fy + f.height / 2, x2 = tx + t.width, y2 = ty + t.height / 2, out = Math.max(x1, x2) + WIRE_OUT; d = `M${x1} ${y1}C${out} ${y1} ${out} ${y2} ${x2} ${y2}`; }
-      else { const x1 = fx + f.width, y1 = fy + f.height / 2, x2 = tx, y2 = ty + Math.min(t.height / 2, 24), mid = x1 + (x2 - x1) * WIRE_BEND; d = `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`; }
-      return `<path d="${d}" class="${e.on ? "on" : ""}${e.dashed ? " dash" : ""}"/>`;
+      const x = f.offsetLeft + f.offsetWidth, y1 = f.offsetTop + f.offsetHeight / 2, y2 = t.offsetTop + t.offsetHeight / 2, out = x + SKIP_OUT + n * SKIP_STEP, q = SKIP_ROUND;
+      const pill = h("span", { class: `lpill${e.lit ? " lit" : ""}`, text: e.words });
+      w.map.append(pill);
+      pill.style.left = `${side}px`;
+      const top = Math.max(floor, (y1 + y2) / 2 - pill.offsetHeight / 2);
+      pill.style.top = `${top}px`;
+      floor = top + pill.offsetHeight + 8;
+      return `<path class="${e.lit ? "lit" : ""}" d="M${x} ${y1}H${out - q}Q${out} ${y1} ${out} ${y1 + q}V${y2 - q}Q${out} ${y2} ${out - q} ${y2}H${x + 4}m6 -5l-6 5l6 5"/>`;
     }).join("");
   }
   listen(window, "resize", () => { if (S.logic) drawWires(); });
+  /** A page's own condition, apart from the skips that rules write on it. */
+  const ownIf = (st) => (st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if")) || "";
   /**
-   * The skip rules of every page, grouped as the map and the side read them (one rule per question and page it goes
-   * to, with all its answers), which pages a path reaches, and which pages never go on to the next one.
+   * The rules of every page (one per question and place it goes to, with all its answers), which pages a path reaches,
+   * and which pages never go on to the next one. A rule to the next page is kept: the side says it changes nothing.
    */
   function logicMap(steps) {
     const rules = steps.map((st, i) => {
@@ -3654,12 +3658,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         if (!c) return;
         const name = nameIn(c), vals = answersOf(q, c);
         for (const j of readJumps(q.getAttribute("data-cl-jump"))) {
-          const to = steps.findIndex((x) => x.id === j.to);
+          const to = pageAt(steps, j.to);
           if (to <= i) continue;
           const key = `${name}|${j.to}`;
-          if (!out.has(key)) out.set(key, { key, name, q, c, to, toId: j.to, toName: stepName(steps[to], to), label: questionText(q, c), values: [], words: [] });
-          const r = out.get(key);
-          r.values.push(j.value); r.words.push(vals.find(([v]) => v === j.value)?.[1] || j.value);
+          if (!out.has(key)) out.set(key, { key, name, q, c, from: i, to, toId: j.to, toName: placeName(steps, to), label: questionText(q, c), values: [], all: vals });
+          out.get(key).values.push(j.value);
         }
       });
       return [...out.values()];
@@ -3670,7 +3673,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
         if (!c) return false;
         const required = [...q.querySelectorAll(`[name="${CSS.escape(nameIn(c))}"]`), c].some((x) => x.hasAttribute("required"));
-        const jumped = new Set(readJumps(q.getAttribute("data-cl-jump")).filter((j) => steps.findIndex((x) => x.id === j.to) > i).map((j) => j.value));
+        const jumped = new Set(readJumps(q.getAttribute("data-cl-jump")).filter((j) => pageAt(steps, j.to) > i + 1).map((j) => j.value));
         return required && answersOf(q, c).every(([v]) => jumped.has(v));
       });
       return all ? i : -1;
@@ -3682,6 +3685,27 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (!blocks.has(i)) reach.add(i + 1);
     });
     return { rules, blocks, reach };
+  }
+  const placeName = (steps, i) => (i >= steps.length ? endKindName() : stepName(steps[i], i));
+  /**
+   * How a rule's answers read: "is not Wedding" when they're every answer but one, else "is Wedding or Birthday". The
+   * answers are what's kept, so the two ways of saying it do the same.
+   */
+  const saysNot = (x) => { const kept = S.lnot?.[x.key]; return x.all.length > 1 && x.values.length === x.all.length - 1 && (kept === undefined ? x.all.length > 2 : kept); };
+  const wordOf = (x, v) => x.all.find(([a]) => a === v)?.[1] || v;
+  const leftOut = (x) => x.all.find(([a]) => !x.values.includes(a))?.[0] || "";
+  const sayRule = (x) => (saysNot(x) ? `is not ${wordOf(x, leftOut(x))}` : `is ${x.values.map((v) => wordOf(x, v)).join(" or ")}`);
+  /** The pages one tried answer goes through, by number, ending at the Thank-you page; null until one is picked. */
+  function tryPath(steps, flowMap) {
+    const t = S.ltest;
+    if (!t || !steps.length) return null;
+    const skips = flowMap.rules.flat().filter((x) => x.name === t.name && x.values.includes(t.value));
+    const shown = steps.map((st, i) => i).filter((i) => {
+      if (skips.some((x) => x.from < i && i < x.to)) return false;
+      const own = ownIf(steps[i]);
+      return !own || !new RegExp(`\\b${t.name}\\b`).test(own) || holds(own, { [t.name]: t.value });
+    });
+    return [...shown, steps.length];
   }
   /** A choice question's answers, as [value, words]. */
   const answersOf = (q, c) => (c.tagName === "SELECT" ? [...c.options].filter((o) => o.value).map((o) => [o.value, o.textContent.trim()]) : [...q.querySelectorAll(`input[name="${CSS.escape(nameIn(c))}"]`)].map((x) => [x.value, (x.closest("label")?.textContent || x.value).trim()]));
@@ -3698,90 +3722,99 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (next && next.values.length) {
       const js = readJumps(next.q.getAttribute("data-cl-jump")).filter((j) => !next.values.includes(j.value));
       next.q.setAttribute("data-cl-jump", writeJumps([...js, ...next.values.map((value) => ({ value, to: next.toId }))]));
-      S.lrule = { key: `${nameIn(next.c)}|${next.toId}` };
-    } else S.lrule = null;
+    }
     commit();
   }
-  /** A new rule on a page: its first choice question's first answer with no rule yet skips to the last page. */
-  function addRule(i) {
-    const steps = stepsIn(src);
-    const st = steps[i];
-    const q0 = st && i < steps.length - 2 ? choiceQs(st)[0] : null;
-    if (!q0) return toast(steps.length < 3 ? "Rules need three pages or more" : "Add a choice question to this page first");
-    steps.forEach(stepId);
-    const used = new Set(readJumps(q0.q.getAttribute("data-cl-jump")).map((j) => j.value));
-    const free = answersOf(q0.q, q0.c).find(([v]) => !used.has(v));
-    if (!free) return toast("Every answer already has a rule");
-    S.lsel = i;
-    writeRule(null, { q: q0.q, c: q0.c, values: [free[0]], toId: steps.at(-1).id });
+  /** Every choice question with a page or more after its next one, so an answer to it can skip something. */
+  const ruleQs = (steps) => steps.flatMap((st, i) => (i < steps.length - 1 ? choiceQs(st).map(({ q, c }) => ({ q, c, i })) : []));
+  /** The first answer with no rule yet, from the last question that could skip to `to` (a page's number). */
+  function freeAnswer(steps, far) {
+    for (const x of ruleQs(steps)) {
+      if (far && x.i > steps.length - 3) continue;
+      const used = new Set(readJumps(x.q.getAttribute("data-cl-jump")).map((j) => j.value));
+      const v = answersOf(x.q, x.c).filter(([a]) => !used.has(a));
+      if (v.length) return { ...x, value: v.at(-1)[0], words: v.at(-1)[1] };
+    }
+    return null;
   }
-  /** The side of the map: the picked page's rules as sentences, the rule picked, and Test it. */
+  /** The side of the map: every rule as a sentence, Try it, and the ready-made starts. */
   function logicSide(steps, flowMap) {
-    const box = $("lbody"); box.innerHTML = "";
-    if (S.lsel === "thanks") {
-      $("ltitle").textContent = endKindName();
-      box.append(h("p", { class: "hint0", text: "Everyone sees the Ending." }), h("div", {}, h("button", { class: "pill", text: "Open the Ending", onclick: () => { S.logic = false; S.view = "thanks"; setMode("edit"); } })));
-      return;
-    }
-    if (S.lsel === "cover") { $("ltitle").textContent = "Welcome"; box.append(h("p", { class: "hint0", text: "Everyone starts here." })); return; }
-    const i = typeof S.lsel === "number" ? S.lsel : 0, st = steps[i];
-    $("ltitle").textContent = `After ${st ? stepName(st, i) : "Page 1"}`;
-    // One page: nothing to skip yet, so one line and the way to a second page (Logic stays open on the new flow).
-    if (!st) return void box.append(h("p", { class: "hint0", text: "Skip rules need two pages or more." }), h("div", {}, h("button", { class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 13)}<span>Add page</span>`, onclick: () => addPage() })));
-    steps.forEach(stepId);
-    const rs = flowMap.rules[i] || [];
-    const later = steps.map((x, k) => [x.id, stepName(x, k), k]).filter(([, , k]) => k > i + 1);
-    const nextName = i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "the Ending";
-    const picked = rs.find((r) => r.key === S.lrule?.key);
-    const qsHere = choiceQs(st);
-    if (picked) {
-      // The rule as a sentence: If [question] is [answers] go to [page]; Otherwise go to the next page.
-      const vals = answersOf(picked.q, picked.c);
-      const qBtn = pick(picked.label, qsHere.map(({ q, c }) => [questionText(q, c), () => { if (c === picked.c) return; const v0 = answersOf(q, c)[0]; writeRule(picked, { q, c, values: v0 ? [v0[0]] : [], toId: picked.toId }); }, c === picked.c]), "Question");
-      const ansBtn = h("button", { type: "button", class: "dd", "aria-label": "Answers", "aria-haspopup": "menu" }, h("span", { text: picked.words.join(", ") }), h("span", { html: SVG(P.chev, 12) }));
-      ansBtn.onclick = () => openMenu(ansBtn, vals.map(([v, t]) => {
-        const has = picked.values.includes(v);
-        return h("button", { class: "mi small", role: "menuitemcheckbox", "aria-checked": String(has), text: t, onclick: () => { closeMenu(); writeRule(picked, { q: picked.q, c: picked.c, values: has ? picked.values.filter((x) => x !== v) : [...picked.values, v], toId: picked.toId }); } });
-      }));
-      const toBtn = pick(picked.toName, later.map(([id, t]) => [t, () => writeRule(picked, { q: picked.q, c: picked.c, values: picked.values, toId: id }), id === picked.toId]), "Go to");
-      box.append(h("div", { class: "sec sent" },
-        h("div", { class: "shead" }, h("span", { class: "slbl", text: "Rule" }), h("button", { type: "button", class: "ib", "aria-label": "Delete rule", "data-tip": "Delete rule", html: SVG(P.del, 14), onclick: () => writeRule(picked, null) })),
-        h("div", { class: "srow" }, h("span", { class: "sw0", text: "If" }), qBtn, h("span", { class: "sw0", text: "is" })),
-        h("div", { class: "srow" }, ansBtn),
-        h("div", { class: "srow" }, h("span", { class: "sw0", text: "go to" }), toBtn)),
-        h("div", { class: "sec sent" }, h("span", { class: "slbl", text: "Otherwise" }), h("div", { class: "srow" }, h("span", { class: "sw0", text: "go to" }), h("span", { class: "sfix", text: nextName }))),
-        h("div", {}, h("button", { type: "button", class: "lnk", text: "All rules on this page", onclick: () => { S.lrule = null; logicUi(); } })));
-    } else {
-      const R = h("div", { class: "sec" }, h("span", { class: "slbl", text: "Rules" }));
-      rs.forEach((r) => R.append(h("button", { type: "button", class: "lsent", "data-rule": r.key, onclick: () => { S.lrule = { key: r.key }; logicUi(); } }, h("span", { text: `If ${r.label} is ${r.words.join(", ")}, go to ${r.toName}` }), h("span", { html: SVG(P.chev, 12) }))));
-      if (!rs.length) R.append(h("p", { class: "hint0", text: i >= steps.length - 2 ? "This page goes on to the next one." : qsHere.length ? "Everyone goes on to the next page." : "Add a choice question to this page to skip pages by answer." }));
-      if (i < steps.length - 2 && qsHere.length) R.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}<span>Add rule</span>`, onclick: () => addRule(i) })));
-      R.append(h("p", { class: "hint0", text: `Otherwise go to ${nextName}` }));
-      box.append(R);
-    }
-    // Test it: an answer, and the path it takes from here to the Ending.
-    if (qsHere.length) {
-      const T = h("div", { class: "sec ltest" }, h("span", { class: "slbl", text: "Test it" }));
-      const t0 = S.ltest && qsHere.find(({ c }) => nameIn(c) === S.ltest.name) ? S.ltest : { name: nameIn((picked || qsHere[0]).c), value: picked?.values[0] ?? answersOf(qsHere[0].q, qsHere[0].c)[0]?.[0] ?? "" };
-      const tq = qsHere.find(({ c }) => nameIn(c) === t0.name) || qsHere[0];
-      const tv = answersOf(tq.q, tq.c);
-      const words = tv.find(([v]) => v === t0.value)?.[1] || tv[0]?.[1] || "";
-      T.append(h("div", { class: "srow" }, pick(questionText(tq.q, tq.c), qsHere.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === tq.c]), "Test question"), pick(words, tv.map(([v, t]) => [t, () => { S.ltest = { name: t0.name, value: v }; logicUi(); }, v === t0.value]), "Test answer")));
-      T.append(h("p", { class: "lpath", id: "ltest", html: `${SVG(P.arrow, 12)}<span></span>` }));
-      T.querySelector("#ltest span").textContent = pathWords(steps, flowMap, i, t0);
-      box.append(T);
-    }
-    const own = st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if");
-    box.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Display condition" }), h("p", { class: "hint0", text: own ? ifWords(own) : "Always shown" }), h("div", {}, h("button", { class: "pill", text: "Edit display condition", onclick: () => { S.logic = false; S.view = i; setMode("edit"); select(st.getAttribute("data-k")); } }))));
+    const box = $("lbody"), side = box.parentElement, keep = side.scrollTop;
+    const all = flowMap.rules.flat();
+    const out = [];
+    const head = h("div", { class: "sec" }, h("h3", { text: "Rules" }), why(all.length ? "A rule sends people to a different page based on an answer. When two rules fit the same person, the one that goes furthest wins." : "A rule sends people to a different page based on an answer. With no rules, everyone sees every page in order."));
+    // Few pages: nothing to skip yet, so one line and the way to another page (Logic stays open on the new flow).
+    if (steps.length < 2) head.append(why("This form has one page, so there's nothing to skip yet. Add a page to get started."), h("div", {}, h("button", { type: "button", class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 14)}<span>Add a page</span>`, onclick: () => addPage() })));
+    all.forEach((x) => head.append(ruleCard(steps, x)));
+    out.push(head);
+    const asked = steps.flatMap((st) => choiceQs(st));
+    if (steps.length > 1 && asked.length) out.push(tryCard(steps, flowMap, asked, all));
+    if (steps.length > 1) out.push(starts(steps, all));
+    const some = [...steps.map((st, i) => [st, stepName(st, i), P.page, "gray", ownIf(st)]), ...questionsIn(src).map((q) => [q, fieldWords(q), TI(iconOf(q)), typeHue(iconOf(q)), q.getAttribute("data-cl-show-if")])].filter((x) => x[4]);
+    if (some.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Shown to some people" }), why("These have a condition of their own. Everyone else never sees them."), ...some.map(([el, name, ic, hue, cond]) => {
+      const b = h("button", { type: "button", class: "addt", html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small></span>${SVG(P.arrow, 14)}`, onclick: () => openCond(el) });
+      b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = ifWords(cond);
+      return b;
+    })));
+    box.replaceChildren(...out);
+    side.scrollTop = keep;
   }
-  /** Where an answer on a page ends up: the pages it goes through, then the Ending. */
-  function pathWords(steps, flowMap, from, ans) {
-    const seen = [];
-    let at = from;
-    const jumped = (flowMap.rules[from] || []).find((r) => r.name === ans.name && r.values.includes(ans.value));
-    at = jumped ? jumped.to : from + 1;
-    while (at < steps.length) { seen.push(stepName(steps[at], at)); at += 1; }
-    return [...seen, endKindName()].join(", then ");
+  /** A question or a page picked in Build with its condition open. */
+  function openCond(el) { S.logic = false; S.folds.add("showif"); setMode("edit"); select(el.getAttribute("data-k")); }
+  /** One rule: When [question] [is or is not] [answers] go to [page], then what everyone else gets. */
+  function ruleCard(steps, x) {
+    const put = (o) => writeRule(x, { q: x.q, c: x.c, values: x.values, toId: x.toId, ...o });
+    const not = saysNot(x);
+    const mark = (toId, c, v) => { const key = `${nameIn(c)}|${toId}`; S.lnot = { ...S.lnot, [key]: v }; };
+    const qs = ruleQs(steps);
+    const qBtn = pick(x.label, qs.map(({ q, c, i }) => [questionText(q, c), () => {
+      if (c === x.c) return;
+      const v0 = answersOf(q, c)[0], to = pageAt(steps, x.toId) > i ? x.toId : TO_END;
+      mark(to, c, false); put({ q, c, values: v0 ? [v0[0]] : [], toId: to });
+    }, c === x.c]), "Question");
+    const opBtn = pick(not ? "is not" : "is", [["is", () => { if (!not) return; const v = leftOut(x); mark(x.toId, x.c, false); put({ values: v ? [v] : x.values }); }, !not], ["is not", () => { if (not) return; const v = x.values[0]; mark(x.toId, x.c, true); put({ values: x.all.map(([a]) => a).filter((a) => a !== v) }); }, not]], "Is or is not");
+    const ansBtn = h("button", { type: "button", class: "dd", "aria-label": "Answers", "aria-haspopup": "menu" }, h("span", { text: not ? wordOf(x, leftOut(x)) : x.values.map((v) => wordOf(x, v)).join(" or ") }), h("span", { html: SVG(P.chev, 12) }));
+    ansBtn.onclick = () => openMenu(ansBtn, x.all.map(([v, t]) => {
+      const has = not ? leftOut(x) === v : x.values.includes(v);
+      return h("button", { class: "mi small", role: not ? "menuitemradio" : "menuitemcheckbox", "aria-checked": String(has), text: t, onclick: () => {
+        closeMenu();
+        if (not) return put({ values: x.all.map(([a]) => a).filter((a) => a !== v) });
+        const values = has ? x.values.filter((a) => a !== v) : [...x.values, v];
+        // The last answer stays: a rule with none would be gone. Delete does that.
+        if (values.length) { mark(x.toId, x.c, false); put({ values }); }
+      } });
+    }));
+    const later = [...steps.map((st, k) => [st.id, stepName(st, k), k]).filter(([, , k]) => k > x.from), [TO_END, endKindName(), steps.length]];
+    const toBtn = pick(x.toName, later.map(([id, t]) => [t, () => { mark(id, x.c, not); put({ toId: id }); }, id === x.toId]), "Go to");
+    const next = placeName(steps, x.from + 1);
+    const whole = x.values.length === x.all.length;
+    const then = x.to === x.from + 1 ? `This changes nothing yet, since ${x.toName} is already next.` : whole ? `Every answer goes to ${x.toName}, so nobody sees ${next}.` : `Everyone else goes on to ${next}.`;
+    return h("div", { class: "rule", "data-rule": x.key }, h("div", { class: "rsay" }, h("span", { text: "When" }), qBtn, opBtn, ansBtn, h("span", { text: "go to" }), toBtn),
+      h("div", { class: "rfoot" }, h("p", { class: "rthen", text: then }), h("button", { type: "button", class: "ib tipleft", "aria-label": "Delete rule", "data-tip": "Delete rule", html: SVG(P.del, 15), onclick: () => writeRule(x, null) })));
+  }
+  /** Try it: one question's answers as buttons, and the pages the picked one goes through. */
+  function tryCard(steps, flowMap, asked, all) {
+    const now = asked.find(({ c }) => nameIn(c) === S.ltest?.name) || asked.find(({ c }) => nameIn(c) === all[0]?.name) || asked[0];
+    if (S.ltest && nameIn(now.c) !== S.ltest.name) S.ltest = null;
+    const name = nameIn(now.c), text = questionText(now.q, now.c);
+    const T = h("div", { class: "sec ltest" }, lineRow(P.route, "sage", "Try it", `Pick an answer to ${text} and watch the path light up.`));
+    if (asked.length > 1) T.append(pick(text, asked.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === now.c]), "Question to try"));
+    T.append(h("div", { class: "chipsr", role: "group", "aria-label": text }, ...answersOf(now.q, now.c).map(([v, t]) => { const on = S.ltest?.value === v; return h("button", { type: "button", class: `ch${on ? " on" : ""}`, "aria-pressed": String(on), text: t, onclick: () => { S.ltest = on ? null : { name, value: v }; logicUi(); } }); })));
+    const path = tryPath(steps, flowMap);
+    if (path) T.append(h("p", { class: "trail", id: "ltest" }, ...path.flatMap((i, n) => [...(n ? [h("i", { "aria-hidden": "true", html: SVG(P.chev, 11) })] : []), h("span", { text: placeName(steps, i) })])));
+    return T;
+  }
+  /** The three rules people want most: a click makes one with real answers, ready to change. */
+  function starts(steps, all) {
+    const far = freeAnswer(steps, true), near = freeAnswer(steps, false);
+    const rowOf = (id, ic, hue, name, line, eg, fn) => { const b = h("button", { type: "button", class: "addt top", id, disabled: fn ? null : true, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small><small class="eg"></small></span>`, onclick: fn }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; b.querySelector(".eg").textContent = eg; return b; };
+    const add = (x, toId) => () => { S.ltest = { name: nameIn(x.c), value: x.value }; writeRule(null, { q: x.q, c: x.c, values: [x.value], toId }); toast("Rule added. Change any part of it."); };
+    const conds = questionsIn(src).filter((q) => { const st = stepsIn(src).findIndex((x) => x.contains(q)); return st >= 0 && choiceQs(src).some(({ q: other }) => other !== q && other.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    const ask = rowOf("startAsk", P.branch, "lilac", "Ask only some people a question", "Hide one question and keep the rest of the page.", conds.length ? `Example: ask ${fieldWords(conds.at(-1))} only when an earlier answer fits.` : "Add a question with choices before it first.", conds.length ? () => openMenu(ask, conds.map((q) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(iconOf(q)), 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); openCond(q); } }); b.querySelector(".nm").textContent = fieldWords(q); return b; }), 300) : null);
+    return h("div", { class: "sec" }, h("h3", { text: all.length ? "Add another rule" : "Start with one of these" }), h("div", { class: "lstarts" },
+      rowOf("startSkip", P.skip, "sky", "Skip a page", "Leave out pages that don't fit someone's answer.", far ? `Example: when ${questionText(far.q, far.c)} is ${far.words}, leave out ${stepName(steps[far.i + 1], far.i + 1)}.` : steps.length < 3 ? "Add a third page first, so there's one to skip." : "Add a question with choices to an earlier page first.", far && add(far, steps[far.i + 2].id)),
+      rowOf("startEnd", P.flag, "amber", "Finish early", "Send people straight to the thank-you page when the rest isn't for them.", near ? `Example: when ${questionText(near.q, near.c)} is ${near.words}, thank them and follow up yourself.` : "Add a question with choices to an earlier page first.", near && add(near, TO_END)),
+      ask));
   }
 
   // Ask Tia: the chat opens with the question sent; while Tia works the button stops it. With no brand or style yet,
@@ -3817,29 +3850,38 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // and its settings sit in the panel, like Add fields.
   const onEnding = () => S.mode === "edit" && S.view === "thanks" && !!cur && built();
   function endUi() {
-    // The Ending's settings are the right panel while nothing on it is picked.
-    if (onEnding() && !S.sel && !S.design && !S.logic) panel();
+    // The Thank-you page's settings are the panel while nothing on it is picked.
+    if (onEnding() && panelView() === "end" && !S.logic) panel();
   }
   function renderAfter(box) {
     box = box || $("pscroll");
     const a = body().after;
     const set = (p) => { snap(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
     const seg = choice;
-    const c1 = h("div", { class: "sec" }, h("h4", { text: "Ending type" }), seg("Ending type", [["thanks", "Thank-you page"], ["page", "Redirect"]], a.kind, (k) => set({ kind: k })));
-    if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page address", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(i); }
+    const kindRow = (k, ic, hue, name, line) => { const b = h("button", { type: "button", class: "addt top", role: "radio", "aria-checked": String(a.kind === k), "aria-pressed": String(a.kind === k), onclick: () => { if (a.kind !== k) set({ kind: k }); }, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small></span>${a.kind === k ? SVG(P.check, 15) : ""}` }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; return b; };
+    box.append(h("div", { class: "sec" }, why("People see this right after they send. It's the best moment to say what happens next, so they don't wonder if it worked."), h("div", { class: "ekinds", role: "radiogroup", "aria-label": "After they send" }, kindRow("thanks", P.msg, "sage", "Show a message", "Best for most forms"), kindRow("page", P.link, "sky", "Open a page on your site", "A price list, a video or a booking page"))));
+    const c1 = h("div", { class: "sec" });
+    if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page address", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(stackRow("Page address", i)); }
     // Confetti over the thank-you once it's sent (data-cl-confetti on the thank-you, run by the form script).
     const tk = src.querySelector("[data-cl-thanks]");
     if (a.kind !== "page" && tk) {
+      const said = (sel) => [...tk.querySelectorAll(sel)].find((x) => !x.closest("button,a") && leaf(x));
+      // A page of its own CSS may write its heading as a plain line: with two lines or more, the first is the heading.
+      const says = [...tk.querySelectorAll("p")].filter((x) => !x.closest("button,a") && leaf(x) && x.textContent.trim());
+      const head = said("h1,h2,h3,h4") || (says.length > 1 ? says[0] : null), msg = says.find((x) => x !== head);
+      if (head) c1.append(stackRow("Heading", textBox("Heading", head.textContent.trim(), (v) => v && (head.textContent = v))));
+      if (msg) { const m = h("textarea", { class: "in area", rows: "3", "aria-label": "Message" }); m.value = msg.textContent.trim(); m.addEventListener("change", () => { const v = m.value.replace(/\s+/g, " ").trim(); if (!v) return; snap(); msg.textContent = v; commit(); }); c1.append(stackRow("Message", m)); }
       const on = tk.hasAttribute("data-cl-confetti");
-      c1.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Confetti" }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "Show confetti", onclick: () => {
+      c1.append(lineRow(P.party, "pink", "Confetti", "Falls over the message once it's sent.", h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "Show confetti", onclick: () => {
         snap();
         if (on) tk.removeAttribute("data-cl-confetti"); else tk.setAttribute("data-cl-confetti", "");
         commit(); endUi();
         if (!on) requestAnimationFrame(() => { const w = root.querySelector(".cl-root"); if (w) confetti(pageBox(w)); });
-      } }))));
+      } })));
     }
     box.append(c1);
-    box.append(alwaysCard(a, set));
+    if (api.openSettings) box.append(h("div", { class: "sec" }, lineRow(P.email || P.msg, "sky", "Send an email too", "A copy in their inbox with your name on it. You write it once in Settings.", h("button", { type: "button", class: "pill", text: "Thank-you email", onclick: () => api.openSettings("after") }))));
+    fold(box, "always", [P.route, "lilac"], "What else happens", "Tell your team, post to Slack, send the answers to a tool, start a follow-up or add people to a list.", "", (b) => b.append(alwaysCard(a, set)));
   }
   // A pill that opens a menu. Items: [label, run, checked?] or "sep".
   const menuPill = (text, items, label) => {
@@ -3895,7 +3937,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       ...(extra.crm?.source_id ? [{ v: "crm", t: "Salesforce Campaign", icon: logoImg("salesforce.com"), st: extra.crm.link ? "On" : "" }] : []),
     ];
     const now = kinds.some((k) => k.v === S.notif) ? S.notif : "email";
-    const card = h("div", { class: "sec" }, h("h4", { text: "Notification" }), logoPick("Notification", kinds, now, (v) => { S.notif = v; endUi(); }));
+    const card = h("div", { class: "sec" }, h("h4", { text: "What happens" }), logoPick("Notification", kinds, now, (v) => { S.notif = v; endUi(); }));
     const body0 = h("div", { class: "nset" });
     const sw = (label, on, flip) => h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: flip })));
     if (now === "email") {
@@ -3978,7 +4020,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   /** One tune of the form's CSS, as its own undo step. */
   function tuneTo(css) {
     if (css === body().css) return false;
-    snap(); body().css = css; changed(); draw(); refresh();
+    snap(); body().css = css; changed();
+    // In Preview only the styles change: a redraw would empty what someone is typing in.
+    const st = S.mode === "preview" ? root.querySelector("style") : null;
+    if (st) { st.textContent = pageCss(brandOf(cur)?.css || S.hold, css); runCheck(); } else draw();
+    refresh();
     return true;
   }
   /** The brand's fonts, and colors that read on their own backgrounds, in the form's CSS. */
@@ -4023,7 +4069,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function goTo(where) {
     if (!cur || PK) return;
     const w = String(where || "");
-    if (w === "after") { S.view = "thanks"; setMode("edit"); return; }
+    if (w === "after") { S.view = "thanks"; S.sel = null; S.design = false; S.adding = false; did("end"); setMode("edit"); return; }
     if (!built()) return;
     if (w === "langs") { if (S.mode !== "preview") setMode("preview"); langUi(); if (!(menuEl && menuFor === $("langBtn"))) langMenu(); return; }
     if (S.mode !== "edit") setMode("edit");
@@ -4034,9 +4080,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     let el = null;
     if (m[1] === "q") el = [...src.querySelectorAll("[name],[data-cl-name]")].find((x) => (x.getAttribute("name") || x.getAttribute("data-cl-name")) === m[2]) || null;
     const at = m[1] === "page" ? (m[2] === "cover" || m[2] === "thanks" ? m[2] : Math.min(Math.max(0, Number(m[2]) || 0), Math.max(0, steps.length - 1))) : el?.closest("[data-cl-thanks]") ? "thanks" : el?.closest("[data-cl-cover]") ? "cover" : Math.max(0, steps.findIndex((st) => st.contains(el)));
-    S.view = at; S.design = false;
+    S.view = at; S.design = false; S.adding = false;
     S.sel = el?.closest("[data-k]")?.getAttribute("data-k") || null;
-    draw(); panel(); tree(); endUi(); overlay();
+    draw(); panel(); endUi(); overlay();
   }
   function checkUi() {
     const errs = issues.filter((i) => i.level === "error").length;
@@ -4074,7 +4120,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function staleLangs() { const now = sig(sourceHtml()); return Object.keys(body().langs || {}).filter((c) => body().langFrom?.[c] && body().langFrom[c] !== now).map((c) => ({ level: "warning", code: "lang-old", text: `The ${languageName(c)} version is older than the form. Update it in Languages.`, go: "langs" })); }
   function langUi() {
     const b = $("langBtn");
-    b.hidden = !cur || !built();
+    b.hidden = !cur || !built() || S.mode !== "preview";
     b.classList.toggle("on", !!S.lang);
     // Languages is an icon (docs/forms-redesign-plan.md B3): the language in view is in its name and tooltip.
     b.innerHTML = S.translating ? tiaSvg(14, true) : SVG(P.globe, 15);
@@ -4589,7 +4635,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const input = $("askIn");
     // The bar stays open to a click with no brand yet: it opens the chat, where the look is picked.
     input.disabled = false;
-    input.placeholder = !b ? (loaded ? "Pick your brand or a style to start" : "Loading brands") : !ready && b.lookErr ? "Try reading the brand again" : !ready ? `Reading ${b.name}'s look` : built() ? "Ask Tia to change anything" : "Describe the form";
+    input.placeholder = !b ? (loaded ? "Pick your brand or a style to start" : "Loading brands") : !ready && b.lookErr ? "Try reading the brand again" : !ready ? `Reading ${b.name}'s look` : built() ? "Tell Tia what to change, in your own words" : "Describe the form";
     if (!S.busy) $("send").disabled = !ready;
   }
   function aboutUi() { $("about").hidden = !S.about; $("aboutText").textContent = S.about ? `About: ${S.about.label}` : ""; }
@@ -4783,6 +4829,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       for (const f of off) f();
     },
     publish: publishNow,
+    draft() { return cur && built() ? { html: sourceHtml(), css: body().css, brand: brandOf(cur)?.css || "", after: body().after, prevIds: body().ids, lang: mainLang(), langs: body().langs || {} } : null; },
     go: goTo,
     preview() { if (PK) return; setMode(S.mode === "preview" ? "edit" : "preview"); },
     undo() { if (S.mode !== "preview") undo(); },
@@ -4796,8 +4843,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (PK || !cur || !built()) return;
       if (on === (!!S.logic && S.mode === "edit")) return;
       if (!on) return leaveLogic();
-      S.logic = true; S.design = false; addsOpen(false);
-      if (S.lsel === undefined) S.lsel = S.view === "all" ? 0 : S.view;
+      S.logic = true; S.design = false; S.adding = false;
       S.sel = null; overlay(); setMode("edit");
     },
   };

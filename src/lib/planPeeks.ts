@@ -25,7 +25,7 @@ export const PEEKS: Peek[] = [
   { feature: "no_badge", title: "Forms without our badge", line: "Your forms show your brand, with no Claritia badge under them.", short: "no badge", drawing: "forms", hue: "sage" },
   { feature: "tracking_domain", title: "Your own tracking domain", line: "Links in your emails open on your address, so readers see a name they know.", short: "Tracking domain", drawing: "patch", hue: "amber" },
   { feature: "inbox_health", title: "Inbox health", line: "Bounces and spam complaints for each inbox, so you can spot a problem early.", short: "inbox health", drawing: "dashboards", hue: "amber" },
-  { feature: "partial", title: "Left early", line: "See the question where each person stopped, so you know what to fix.", short: "Left early", drawing: "stops", hue: "sage" },
+  { feature: "partial", title: "Left partway", line: "See the question where each person stopped, so you know what to fix.", short: "Left partway", drawing: "stops", hue: "sage" },
   { feature: "link_domain", title: "Your own domain", line: "Your forms and pages live on your address.", short: "your own domain", drawing: "domains", hue: "sage" },
   { feature: "salesforce", title: "Salesforce", line: "People go in and out of Salesforce on their own, and stay up to date on both sides.", short: "Salesforce", drawing: "settle", hue: "indigo" },
 ];

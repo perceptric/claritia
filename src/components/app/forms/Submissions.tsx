@@ -1,14 +1,14 @@
 "use client";
 
-// Submissions (docs/forms-plan.md 1.1), a form's Results tab: the numbers and the two cards on top for the range picked
-// (ResultsTop, docs/forms-redesign-plan.md Part A 3), then
-// Leads, Left early and Spam. Leads and Spam are fills in pages of 50 with search, a date range, the columns the team
-// picked, check boxes and a black bulk bar; a row opens its 400 px panel with the answers, the lead, where it synced
-// (with Try again), where it came from, and Mark as spam or Delete. Left early is visits that started the form and
-// didn't send it, with the field they were in, never their answers.
+// Results (docs/forms-guided.md): how the form is doing in a sentence, where people leave and where answers come from
+// (ResultsTop), then the answers: Sent, Left partway and Spam. Sent and Spam are pages of 50 with search, a date range,
+// the columns the team picked, check boxes and a black bulk bar; a row opens its 400 px panel with the answers, the
+// lead, where it synced (with Try again), where it came from, and Mark as spam or Delete. Left partway is visits that
+// started the form and didn't send it, with the question they were on, never their answers. Before the first answer it
+// shows the ways to get one.
 
 import { useEffect, useMemo, useState } from "react";
-import { CHANNELS, channelLabel, type Channel } from "@/lib/share/channels";
+import { channelLabel, type Channel } from "@/lib/share/channels";
 import { answerText, cleanFilters, csvHead, csvRow, fillColumns, fromFor, RANGES, type Column } from "@/lib/forms/results";
 import { allFields, type Form } from "@/lib/forms/schema";
 import { entryOf } from "@/lib/sources/catalog";
@@ -16,7 +16,6 @@ import { Popover } from "../FilterBar";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { usePeople } from "../people";
-import { Select } from "../Select";
 import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, Td as Cell, Th, useLoad, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
 import { Lock } from "../../Icons";
@@ -26,8 +25,12 @@ import { Eyebrow, PanelFooter, PanelSection } from "../panel";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
 import { NONE } from "./Numbers";
-import { copyText, GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
-import { ResultsTop } from "./ResultsTop";
+import { CARD, copyText, GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
+import { HueTile } from "../Hue";
+import { ResultsTop, sourceLook } from "./ResultsTop";
+import { Tip } from "./tips";
+import type { Summary } from "@/lib/forms/overviewWords";
+import type { Hue } from "@/lib/nav";
 import type { Destination, SourceRow } from "./shared";
 import { UserError } from "@/lib/errors";
 
@@ -48,6 +51,8 @@ type Fill = {
 };
 type Left = { started_at: string; left_field: string | null; step: number };
 type View = "leads" | "partial" | "spam";
+/** The first answer's three ways, as Share names them. */
+export type ShareWay = "link" | "site" | "qr";
 
 const SELECT = "id, created_at, values, hidden, spam, spam_reason, form_version, contact_id, over_cap, contacts(email, first_name, last_name, owner_user_id, score), deliveries(id, status, error, external_url, destination_id, updated_at)";
 const PAGE = 50;
@@ -67,7 +72,7 @@ const SPAM_WHY: Record<string, string> = {
   marked: "Someone on the team marked it.",
   turnstile: "It didn't pass the bot check.",
   site: "It came from a site that isn't on the form's list.",
-  rate: "The form took more fills than its hourly limit.",
+  rate: "The form took more answers than its hourly limit.",
   throwaway: "The email is a throwaway inbox.",
   routing: "It failed the spam check before routing.",
 };
@@ -76,10 +81,10 @@ const SPAM_WHY: Record<string, string> = {
 const YEAR_DAYS = 365;
 const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days || YEAR_DAYS;
 
-export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Published, so its link can be copied. */ live?: boolean }) {
+export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Every answer it ever took. */ total?: number; /** Published, so its link can be copied. */ live?: boolean; /** To Share, on one of its ways. */ onShare?: (way: ShareWay) => void; /** To Settings, Keep junk out. */ onJunk?: () => void; /** Open a page in Build. */ onOpenPage?: (page: number) => void }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
   const plan = usePlan(sb, ws.id);
-  // Left early (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
+  // Left partway (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
   const partial = planHas(plan.data, "partial");
   const [view, setView] = useState<View>(props.start ?? "leads");
   const [text, setText] = useState("");
@@ -116,12 +121,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     ]);
     return { leads: Number(must(leads) ?? 0), spam: Number(must(spam) ?? 0), left: (left.data ?? { count: 0, rows: [] }) as { count: number; rows: Left[] } };
   }, `${formId}:${from}:${tick}`);
-  // Where fills came from (124): fills for each channel, for the filters other than the channel.
-  const channels = useLoad(async () => {
-    const r = await sb.rpc("form_fill_channels", { p_form: formId, p_filters: cleanFilters({ kind: "leads", q, from }) });
-    if (r.error) return null;
-    return (r.data ?? {}) as Record<string, { fills: number }>;
-  }, `${formId}:${from}:${q}:${tick}`);
+  const summary = useLoad(async () => must(await sb.rpc("form_results_summary", { p_form: formId, p_days: rangeDays(range) })) as Summary, `${formId}:${range}:${tick}:summary`);
   const meta = useLoad(async () => {
     // The columns come from the last 50 versions' questions (not every body ever published).
     const [vers, f] = await Promise.all([sb.from("form_versions").select("version, body").eq("form_id", formId).order("version", { ascending: false }).limit(50), sb.from("forms").select("results_columns").eq("id", formId).maybeSingle()]);
@@ -245,20 +245,20 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     );
   const remove = async (list: Fill[]) => {
     const n = list.length;
-    if (!(await askConfirm(`Delete ${n === 1 ? "this submission" : `${n} submissions`}`, { body: "The answers go. The contacts stay. HubSpot keeps what it already has.", ok: "Delete", danger: true }))) return;
-    await run(() => drop(list.map((r) => r.id), async () => void must(await sb.rpc("submissions_delete", { p_ids: list.map((r) => r.id) }))), n === 1 ? "Submission deleted" : `${n} submissions deleted`);
+    if (!(await askConfirm(`Delete ${n === 1 ? "this answer" : `${n} answers`}`, { body: "The answers go. The contacts stay. HubSpot keeps what it already has.", ok: "Delete", danger: true }))) return;
+    await run(() => drop(list.map((r) => r.id), async () => void must(await sb.rpc("submissions_delete", { p_ids: list.map((r) => r.id) }))), n === 1 ? "Answer deleted" : `${n} answers deleted`);
   };
   const exportAll = () =>
     run(async () => {
       const res = await fetch(`/api/forms/${formId}/export?filters=${encodeURIComponent(fkey)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The export didn't finish.");
+      if (!res.ok) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The download didn't finish. Try again.");
       download(await res.blob(), /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "answers.csv");
-    }, "Export started. It downloads in a moment.");
+    }, "Your spreadsheet downloads in a moment.");
   const exportPicked = () => {
     const cols = allCols;
     const lines = [...csvHead(cols), ...picked.map((s) => csvRow(cols, s))].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","));
     download(new Blob([lines.join("\n")], { type: "text/csv" }), "answers.csv");
-    note.show("Exported");
+    note.show("Downloaded");
   };
   // The columns change at once; they go back if the save fails.
   const saveCols = (keys: string[]) =>
@@ -275,30 +275,54 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
 
   const openRow = rows?.find((r) => r.id === open) ?? null;
   const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? "Any time";
-  const ways = CHANNELS.filter((c) => channels.data?.[c]);
-  // Nothing sent, started or caught in this range: one line and the link in place of tabs, a search and an empty table.
+  // Nothing sent, started or caught in this range: the ways to get an answer in place of tabs, a search and an empty table.
   const unused = view === "leads" && !!counts.data && !counts.data.leads && !counts.data.spam && !counts.data.left.count && !text && !channel;
   const all = rows ?? [];
-  const head = view === "spam" ? ["Sent", "Name", "Why", "From"] : ["Sent", "Name", ...(hasCompany ? ["Company"] : []), ...shownCols.map((c) => c.label), "Owner", "Sync"];
+  const head: [string, string][] =
+    view === "spam"
+      ? [["user", "Person"], ["shield", "Why"], ["globe", "Page"], ["clock", "Sent"]]
+      : [["user", "Person"], ...(hasCompany ? [["bldg", "Company"] as [string, string]] : []), ...shownCols.map((c): [string, string] => [FIELD_ICONS[c.field?.type ?? ""] ?? "para", c.label]), ["pin", "Came from"], ["branch", "Owner"], ["sync", "Your tools"], ["clock", "Sent"]];
   const leftLabel = (id: string | null) => (id ? (fields.find((x) => x.id === id)?.label || "A question that's gone") : "Before the first question");
+
+  const rangePick = (
+    <button type="button" className={GHOST} aria-label={`Dates, ${rangeLabel}`} aria-haspopup="listbox" onClick={(e) => setRangeAt(e.currentTarget)}>
+      <Ic n="cal" />
+      {rangeLabel}
+      <Ic n="chev" s={12} />
+    </button>
+  );
 
   return (
     <>
       <div className={`relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${openRow ? "grid-cols-[minmax(0,1fr)_400px] max-[860px]:grid-cols-1" : "grid-cols-[minmax(0,1fr)]"}`}>
         <div data-results-scroll="" className="flex min-h-0 min-w-0 flex-col overflow-auto">
-          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} html={props.form.page?.html ?? ""}
-            range={
-              <button type="button" className={GHOST} aria-label={`Range, ${rangeLabel}`} onClick={(e) => setRangeAt(e.currentTarget)}>
-                <Ic n="cal" />
-                {rangeLabel}
-              </button>
-            }
-          />
+          {summary.error ? (
+            <div className="px-4 pt-3">
+              <ErrorNote message={summary.error} onRetry={summary.reload} />
+            </div>
+          ) : null}
+          {summary.data && (summary.data.views || !unused) ? (
+            <ResultsTop
+              sum={summary.data}
+              name={props.name ?? "this"}
+              html={props.form.page?.html ?? ""}
+              channel={channel}
+              onChannel={(c) => {
+                setChannel(c);
+                setView("leads");
+                setOpen(null);
+                setRows(null);
+                setSel(new Set());
+              }}
+              onOpenPage={props.onOpenPage}
+              range={rangePick}
+            />
+          ) : null}
           {sel.size && view !== "partial" ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
               <b className="font-semibold">{`${sel.size} selected`}</b>
               <span className="flex-1" />
-              <BulkBtn onClick={exportPicked}>Export</BulkBtn>
+              <BulkBtn onClick={exportPicked}>Download</BulkBtn>
               {view === "spam" ? <BulkBtn onClick={() => void markSpam(picked, false)}>Not spam</BulkBtn> : <BulkBtn onClick={() => void replay(picked)}>{`Send to ${dests.find((d) => d.kind === "source")?.name ?? "CRM"} again`}</BulkBtn>}
               <BulkBtn onClick={() => void remove(picked)}>Delete</BulkBtn>
               <BulkBtn onClick={() => setSel(new Set())} label="Clear">
@@ -306,42 +330,41 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
               </BulkBtn>
             </div>
           ) : unused ? null : (
-            <div className="flex shrink-0 flex-wrap items-center gap-[8px] border-b border-line px-[16px] py-[10px]">
+            <div className="flex shrink-0 flex-wrap items-center gap-[8px] border-b border-line px-4 py-[10px] sm:px-6">
               <Seg
-                label="Submissions"
+                label="Answers"
                 value={view}
                 onChange={(v) => (setView(v), setOpen(null), setSel(new Set()), setRows(null))}
                 options={[
-                  { value: "leads", label: <>Leads <SegN n={counts.data?.leads ?? "–"} /></> },
-                  { value: "partial", label: partial ? <>Left early <SegN n={counts.data?.left.count ?? "–"} /></> : <span className="inline-flex items-center gap-[6px]">Left early <Lock size={12} /></span> },
-                  { value: "spam", label: <>Spam <SegN n={counts.data?.spam ?? "–"} /></> },
+                  { value: "leads", label: <><Ic n="inbox" />Sent <SegN n={counts.data?.leads ?? "–"} /></> },
+                  { value: "partial", label: partial ? <><Ic n="exit" />Left partway <SegN n={counts.data?.left.count ?? "–"} /></> : <span className="inline-flex items-center gap-[6px]"><Ic n="exit" />Left partway <Lock size={12} /></span> },
+                  { value: "spam", label: <><Ic n="shield" />Spam <SegN n={counts.data?.spam ?? "–"} /></> },
                 ]}
               />
               {view !== "partial" ? (
                 <label className={`flex h-[32px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted ${openRow ? "w-[170px]" : "w-[240px]"}`}>
                   <Ic n="search" />
-                  <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search" aria-label="Search submissions" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
+                  <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search answers" aria-label="Search answers" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
                 </label>
               ) : null}
-              {view === "leads" && (ways.length > 1 || channel) ? (
-                <Select<Channel | "">
-                  ariaLabel="Came from"
-                  className="h-[30px] rounded-sm bg-card px-[12px] text-[13px] text-body shadow-outline hover:bg-paper"
-                  value={channel ?? ""}
-                  options={[{ value: "", label: "From anywhere" }, ...ways.map((c) => ({ value: c, label: channelLabel(c), hint: `${channels.data![c]!.fills.toLocaleString("en-US")} fills` }))]}
-                  onChange={(c) => (setChannel(c || null), setRows(null), setSel(new Set()))}
-                />
+              {view === "leads" && channel ? (
+                <button type="button" data-source-chip="" aria-label={`Clear the filter ${channelLabel(channel)}`} className={GHOST} onClick={() => (setChannel(null), setRows(null), setSel(new Set()))}>
+                  <Ic n={sourceLook(channel)[0]} />
+                  {channelLabel(channel)}
+                  <Ic n="x" s={12} />
+                </button>
               ) : null}
               <span className="flex-1" />
               {openRow || view === "partial" || !answerCols.length ? null : (
-                <button type="button" className={GHOST} onClick={(e) => setColsAt(e.currentTarget)}>
+                <button type="button" className={GHOST} aria-haspopup="menu" onClick={(e) => setColsAt(e.currentTarget)}>
+                  <Ic n="columns" />
                   Columns
                 </button>
               )}
               {view !== "partial" ? (
-                <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Export CSV" aria-label="Export CSV">
+                <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Download as a spreadsheet" aria-label="Download as a spreadsheet">
                   <Ic n="down" />
-                  {openRow ? null : "Export CSV"}
+                  {openRow ? null : "Download as a spreadsheet"}
                 </button>
               ) : null}
             </div>
@@ -360,38 +383,52 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 <table className="w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
-                      {["Started", "Where they left", "Page"].map((h) => (
-                        <Th key={h}>{h}</Th>
+                      {LEFT_HEAD.map((h) => (
+                        <Th key={h[1]}>
+                          <Head icon={h[0]}>{h[1]}</Head>
+                        </Th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {counts.data.left.rows.map((r, i) => (
                       <tr key={`${r.started_at}${i}`}>
-                        <Td>{ago(r.started_at)}</Td>
                         <Td>{leftLabel(r.left_field)}</Td>
-                        <Td>{form.steps.length > 1 ? `Page ${r.step + 1}` : "One page"}</Td>
+                        <Td>{(summary.data?.steps.length ?? form.steps.length) > 1 ? `Page ${r.step + 1}` : "One page"}</Td>
+                        <Td>{ago(r.started_at)}</Td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <EmptyLine title="Nobody left early" />
+                <EmptyLine icon="exit" title="Nobody left partway" tip="Everyone who started the form sent it." />
               )
             ) : unused ? (
-              <div className="flex flex-col items-center gap-[12px] px-[16px] py-[72px] text-center">
-                <b className="text-[16px] font-bold tracking-[-0.018em] text-ink">{!from ? "No fills yet" : `No fills in the ${rangeLabel.toLowerCase()}`}</b>
-                {props.live ? (
-                  <button type="button" className={GHOST} onClick={() => void copyText(`${window.location.origin}/f/${formId}`).then((ok) => note.show(ok ? "Link copied" : "Couldn't copy the link"))}>
-                    <Ic n="copy" />
-                    Copy link
-                  </button>
-                ) : null}
-              </div>
+              <FirstAnswer
+                live={!!props.live}
+                ever={!!from && !!props.total}
+                rangeLabel={rangeLabel}
+                range={summary.data?.views || !props.total ? null : rangePick}
+                onCopy={() => void copyText(`${window.location.origin}/f/${formId}`).then((ok) => note.show(ok ? "Link copied" : "Couldn't copy the link"))}
+                onShare={props.onShare}
+              />
             ) : !rows ? (
               <Loading />
             ) : !rows.length ? (
-              <EmptyLine title={q ? "No matches" : view === "spam" ? "No spam" : "Nothing here yet"} />
+              q || channel ? (
+                <EmptyLine icon="search" title="No answers match" tip="Try fewer words, or clear the filter." />
+              ) : view === "spam" ? (
+                <EmptyLine icon="shield" title="No spam caught" tip="Answers that look fake land here, away from your real ones. You choose how strict to be under Keep junk out.">
+                  {props.onJunk ? (
+                    <button type="button" className={GHOST} onClick={props.onJunk}>
+                      <Ic n="shield" />
+                      Keep junk out
+                    </button>
+                  ) : null}
+                </EmptyLine>
+              ) : (
+                <EmptyLine icon="inbox" title="No answers in these days" tip="Pick a longer stretch of days to see older ones." />
+              )
             ) : (
               <table className="w-full border-collapse text-[13px]">
                 <thead>
@@ -399,8 +436,10 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                     <Th className="w-[36px]">
                       <Check on={sel.size > 0 && sel.size === all.length} label="Select all" onClick={() => setSel(sel.size === all.length ? new Set() : new Set(all.map((r) => r.id)))} />
                     </Th>
-                    {head.map((h) => (
-                      <Th key={h}>{h}</Th>
+                    {head.map(([icon, label]) => (
+                      <Th key={label}>
+                        <Head icon={icon}>{label}</Head>
+                      </Th>
                     ))}
                   </tr>
                 </thead>
@@ -410,20 +449,21 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                       <Badge tone="violet">Upgrade to see</Badge>
                     ) : (
                       <div className="flex flex-col leading-[1.3]">
-                        <b className="font-medium text-ink">{nameOf(s) || emailOf(s)}</b>
-                        {nameOf(s) ? <span className="text-[12px] text-muted">{emailOf(s)}</span> : null}
+                        <b className="font-medium whitespace-normal text-ink [overflow-wrap:anywhere]">{nameOf(s) || emailOf(s)}</b>
+                        {nameOf(s) ? <span className="text-[12px] whitespace-normal text-muted [overflow-wrap:anywhere]">{emailOf(s)}</span> : null}
                       </div>
                     );
                     const cells: React.ReactNode[] =
                       view === "spam"
-                        ? [ago(s.created_at), who, <Badge key="w" tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge>, (s.hidden.page ?? "").replace(/^https?:\/\//, "") || "Hosted page"]
+                        ? [who, <Badge key="w" tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge>, (s.hidden.page ?? "").replace(/^https?:\/\//, "") || "Its own link", ago(s.created_at)]
                         : [
-                            ago(s.created_at),
                             who,
                             ...(hasCompany ? [String(s.values.company ?? "") || NONE] : []),
                             ...shownCols.map((c) => answerText(c, s.values[c.key]) || NONE),
+                            channelLabel(s.hidden.channel) || NONE,
                             rep(s) || NONE,
                             syncCell(s),
+                            ago(s.created_at),
                           ];
                     return (
                       <tr key={s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className={`group cursor-pointer ${open === s.id ? "[&>td]:bg-paper-deep" : "hover:[&>td]:bg-paper"}`}>
@@ -557,11 +597,85 @@ function download(blob: Blob, name: string) {
 
 /** The app's table cells, cut short at 220px: answers can be long. */
 const Td = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <Cell className={`max-w-[220px] truncate ${className}`}>{children}</Cell>;
-const EmptyLine = ({ title }: { title: string }) => (
-  <div className="flex flex-col items-center px-[16px] py-[56px] text-center">
-    <b className="font-medium text-ink">{title}</b>
+/** A column's heading: its icon and its words. */
+const Head = ({ icon, children }: { icon: string; children: React.ReactNode }) => (
+  <span className="inline-flex items-center gap-[7px]">
+    <Ic n={icon} />
+    {children}
+  </span>
+);
+const LEFT_HEAD: [string, string][] = [["msg", "The question they were on"], ["form", "Page"], ["clock", "Started"]];
+/** A question type's icon over its column; the rest wear lines of text. */
+const FIELD_ICONS: Record<string, string> = { choice: "radio", dropdown: "drop", checkboxes: "box", checkbox: "box", date: "cal", number: "hash", phone: "call", email: "mail", url: "link", file: "folder", rating: "chart" };
+
+/** Nothing to list: what this place is for, and where to go. */
+const EmptyLine = ({ icon, title, tip, children }: { icon: string; title: string; tip: string; children?: React.ReactNode }) => (
+  <div className="flex flex-col items-center gap-[6px] px-[16px] py-[56px] text-center">
+    <HueTile hue="gray" size={36}>
+      <Ic n={icon} />
+    </HueTile>
+    <b className="mt-[4px] text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</b>
+    <Tip className="max-w-[420px]">{tip}</Tip>
+    {children ? <span className="mt-[8px]">{children}</span> : null}
   </div>
 );
+
+const WAYS: { way: ShareWay; icon: string; hue: Hue; title: string; tip: string; act: string }[] = [
+  { way: "link", icon: "link", hue: "lilac", title: "Send the link", tip: "Quickest. Paste it in an email, a chat or your Instagram bio.", act: "Copy link" },
+  { way: "site", icon: "globe", hue: "sky", title: "Put it on your website", tip: "People fill it in without leaving your page.", act: "Show me how" },
+  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code", tip: "For a front desk, a flyer or a table card.", act: "Get the code" },
+];
+const WILL_SEE: { icon: string; title: string; tip: string }[] = [
+  { icon: "user", title: "Every answer", tip: "One row per person, with a search and a spreadsheet to download" },
+  { icon: "chart", title: "Where people leave", tip: "The page that loses the most people, so you know what to fix" },
+  { icon: "pin", title: "Where answers come from", tip: "Your website, a link or a QR code" },
+];
+
+/** Before the first answer: three ways to get one, and what this page will show. */
+function FirstAnswer({ live, ever, rangeLabel, range, onCopy, onShare }: { live: boolean; /** The range leaves older answers out. */ ever: boolean; rangeLabel: string; range: React.ReactNode; onCopy: () => void; onShare?: (way: ShareWay) => void }) {
+  return (
+    <div data-results-empty="" className="mx-auto flex max-w-[680px] flex-col gap-[20px] px-4 py-[40px] sm:px-6">
+      <div className="flex flex-wrap items-start gap-[12px]">
+        <div className="min-w-0 flex-[1_1_300px]">
+          <h2 className="m-0 text-[22px] leading-[1.25] font-bold tracking-[-0.025em] text-ink">{ever ? `No answers in the ${rangeLabel.toLowerCase()}` : "No answers yet"}</h2>
+          <Tip className="mt-[4px]">{live ? `Your form is ready, and people need a way to find it. Pick one of these to get your ${ever ? "next" : "first"} answer.` : "Publish the form first. Then pick one of these to get your first answer."}</Tip>
+        </div>
+        {range}
+      </div>
+      <div className={CARD}>
+        {WAYS.map((w) => (
+          <div key={w.way} className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px] border-t border-line px-[16px] py-[14px] first:border-t-0">
+            <HueTile hue={w.hue} size={36}>
+              <Ic n={w.icon} />
+            </HueTile>
+            <span className="min-w-0 flex-[1_1_200px]">
+              <b className="block font-medium text-ink">{w.title}</b>
+              <Tip>{w.tip}</Tip>
+            </span>
+            <button type="button" className={GHOST} disabled={!live && w.way === "link"} onClick={() => (w.way === "link" ? onCopy() : onShare?.(w.way))}>
+              <Ic n={w.way === "link" ? "copy" : w.icon} />
+              {w.act}
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className={`${CARD} px-[16px] py-[14px]`}>
+        <h3 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">What you&apos;ll see here</h3>
+        {WILL_SEE.map((x) => (
+          <div key={x.title} className="mt-[12px] flex items-start gap-[12px]">
+            <HueTile hue="gray" size={24}>
+              <Ic n={x.icon} />
+            </HueTile>
+            <span className="min-w-0">
+              <span className="block font-medium text-ink">{x.title}</span>
+              <Tip>{x.tip}</Tip>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
@@ -631,7 +745,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
   const crmName = dests.find((d) => d.kind === "source")?.name ?? "the CRM";
   const page = (s.hidden.page ?? "").replace(/^https?:\/\//, "");
   return (
-    <aside aria-label="Submission" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:rounded-t-2xl max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-[0_-12px_32px_rgb(0_0_0/0.12)]">
+    <aside aria-label="One answer" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:rounded-t-2xl max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-[0_-12px_32px_rgb(0_0_0/0.12)]">
       <div className="flex items-start gap-[4px] border-b border-line pt-[14px] pr-[10px] pb-[12px] pl-[20px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <Eyebrow>{ago(s.created_at)}</Eyebrow>
@@ -750,10 +864,12 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
       <PanelFooter>
         {s.spam ? (
           <button type="button" className={GHOST_SM} onClick={() => onSpam(false)}>
+            <Ic n="check" />
             Not spam
           </button>
         ) : (
           <button type="button" className={GHOST_SM} onClick={() => onSpam(true)}>
+            <Ic n="shield" />
             Mark as spam
           </button>
         )}

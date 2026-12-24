@@ -1,11 +1,9 @@
 "use client";
 
-// Share, a page of the form under its own header (docs/forms-tidy.md): one line with the ways to share it and its
-// link, then what to do on the left and how it looks on the right, which stays put from one way to the next. Embed:
-// the code for the picked site builder, its steps, Fit the page width, Clear background and Height, and the pages the
-// form was filled on lately. Popup: the same for a form over the page. Link: the link in an email, beside the card it
-// shows in chats and its QR code. Landing page: the pages that hold the form, and New page. HTML: the form's own code.
-// One black button on each: Copy code, Send or New page. While the header holds Publish, that one is the black one.
+// Share, a page of the form under its own header (docs/forms-guided.md): on the left, where people will see the form
+// (Send a link, Put it in a page on your website, Open it as a popup, Print a QR code), then the steps for the one
+// picked; on the right, how it looks there. More ways holds the rest: email it from here, a landing page, and the
+// form's own HTML and CSS. One black button on each; while the header holds Publish, that one is the black one.
 
 import { useState } from "react";
 import type { Op } from "@/lib/forms/ops";
@@ -14,20 +12,24 @@ import { blankDoc } from "@/lib/pages/blocks";
 import { embedSteps, formEmbedCode, overPage, PLATS, type FormEmbed, type FormMode, type Opens, type Plat } from "@/lib/share/embed";
 import { viaLink } from "@/lib/share/channels";
 import { FieldName } from "../fieldIcons";
-import { QrCode } from "../QrCode";
+import { useQr } from "../QrCode";
+import { HueTile } from "../Hue";
+import type { Hue } from "@/lib/nav";
 import { savePage } from "../pages/data";
 import { Select } from "../Select";
-import { BuilderPick, CodeBox, EmbedSteps, SitePreview, useCopied } from "../SharePieces";
+import { BuilderPick, CodeBox, SitePreview, useCopied } from "../SharePieces";
 import { useLinkBase } from "../views/LinkDomainSettings";
 import { Badge, Button, ErrorNote, errorText, invalidate, must, Toggle, useQuery, type ViewProps } from "../ui";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
-import { CARD, CROW, RowText, Seg, useNote } from "./parts";
+import { Menu } from "./Menu";
+import { CARD, CROW, Seg, useNote } from "./parts";
+import { Tip } from "./tips";
 import { EmailPane, HtmlPane, PreviewCard } from "./Share";
 import type { FormRow, Kit } from "./shared";
 
-type Tab = "link" | "embed" | "popup" | "page" | "code";
-type Props = ViewProps & { form: Form; row: FormRow & { kind?: "built" | "captured" }; apply: (ops: Op | Op[], words?: string) => boolean; kit: Kit | null; site: string; /** The header holds the black button (Publish), so nothing here is black. */ quiet?: boolean };
+export type Way = "link" | "site" | "popup" | "qr" | "email" | "page" | "code";
+type Props = ViewProps & { form: Form; row: FormRow & { kind?: "built" | "captured" }; apply: (ops: Op | Op[], words?: string) => boolean; kit: Kit | null; site: string; /** The way picked, kept by the form so Results can open one. */ way: Way; onWay: (way: Way) => void; /** Changes wait for Publish. */ changed?: boolean; /** The header holds the black button (Publish), so nothing here is black. */ quiet?: boolean };
 type LinkParts = { ws: string; slug: string | null };
 type Places = { pages: { id: string; name: string; slug: string; status: "draft" | "live"; signups: number }[]; live_on: { page: string; url: string; way: string; at: string; fills: number }[] };
 type Over = Exclude<FormMode, "inline" | "full">;
@@ -50,11 +52,11 @@ const OVER_MODES: { value: Over; label: string }[] = [
   { value: "sidetab", label: "Side tab" },
   { value: "sticky", label: "Sticky bar" },
 ];
-const OPENS: { value: Opens; label: string }[] = [
-  { value: "click", label: "On click" },
-  { value: "10", label: "After 10 seconds" },
-  { value: "30", label: "After 30 seconds" },
-  { value: "exit", label: "When leaving" },
+const OPENS: { value: Opens; label: string; hint: string }[] = [
+  { value: "click", label: "When they press a button", hint: "Kindest to visitors. They ask for it." },
+  { value: "10", label: "After 10 seconds", hint: "Gives people time to read first." },
+  { value: "30", label: "After 30 seconds", hint: "For a long page, once someone has read a while." },
+  { value: "exit", label: "When they're leaving", hint: "A last chance, as they go to close the page." },
 ];
 const SIZES: { value: "s" | "m" | "l"; label: string }[] = [
   { value: "s", label: "Small" },
@@ -79,9 +81,22 @@ const MISSING = ["schema cache", "could not find the function", "does not exist"
 const missing = (e: unknown) => MISSING.some((w) => errorText(e).toLowerCase().includes(w.toLowerCase()));
 const SELECT = "h-8 rounded-sm px-2.5 text-[13px] text-ink shadow-outline hover:bg-paper";
 
+type WayRow = { way: Way; icon: string; hue: Hue; title: string; tip: string };
+const WAYS: WayRow[] = [
+  { way: "link", icon: "link", hue: "lilac", title: "Send a link", tip: "For emails, chats and social posts. No website needed." },
+  { way: "site", icon: "globe", hue: "sky", title: "Put it in a page on your website", tip: "People fill it in where they already are." },
+  { way: "popup", icon: "popup", hue: "amber", title: "Open it as a popup", tip: "Your page stays the same. The form opens from a button." },
+  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code", tip: "For a front desk, a flyer or a table card." },
+];
+const MORE: WayRow[] = [
+  { way: "email", icon: "mail", hue: "pink", title: "Email it from here", tip: "Send the link, or put the first question in your own email." },
+  { way: "page", icon: "layout", hue: "teal", title: "Landing page", tip: "A page for the form, made in Claritia." },
+  { way: "code", icon: "code", hue: "gray", title: "HTML and CSS", tip: "For developers who want to style it themselves." },
+];
+
 export function SharePage(props: Props) {
-  const { sb, row } = props;
-  const [tab, setTab] = useState<Tab>("embed");
+  const { sb, row, way, onWay } = props;
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const places = useQuery(`form:${row.id}:places`, async () => {
     try {
       return must(await sb.rpc("form_share_places", { p_form: row.id })) as Places;
@@ -90,42 +105,80 @@ export function SharePage(props: Props) {
       throw e;
     }
   });
-  return (
-    <section aria-label={`Share ${row.name}`} data-share-page="" className="@container flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
-        <Seg<Tab>
-          label="Share as"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "embed", label: <><Ic n="layout" />Embed</> },
-            { value: "popup", label: <><Ic n="popup" />Popup</> },
-            { value: "link", label: <><Ic n="link" />Link</> },
-            { value: "page", label: <><Ic n="globe" />Landing page</> },
-            ...(props.form.page ? [{ value: "code" as const, label: <><Ic n="code" />HTML</> }] : []),
-          ]}
-        />
-        <span className="flex-1" />
-        <LinkLine {...props} />
+  const more = MORE.filter((x) => x.way !== "code" || props.form.page);
+  const shown = [...WAYS, ...more.filter((x) => x.way === way)];
+  const pick = (
+    <>
+      {!row.version ? <Note text="Publish the form first. The link and the code work once it's live." /> : props.changed ? <Note text="Visitors still see the version from before your changes. Press Publish changes when you're ready." /> : null}
+      <div>
+        <h2 className="m-0 text-[18px] font-bold tracking-[-0.018em] text-ink">Where people will see it</h2>
+        <Tip className="mt-[2px]">Pick one. You can use more than one at a time, and Results shows which brings the most answers.</Tip>
       </div>
-      {!row.version ? (
-        <div className="shrink-0 px-4 pt-3">
-          <ErrorNote message="Publish the form first. The link and code work once it's live." />
-        </div>
+      <div role="radiogroup" aria-label="Where people will see it" className={`${CARD} shrink-0 overflow-hidden`}>
+        {shown.map((x) => (
+          <button key={x.way} type="button" role="radio" aria-checked={way === x.way} data-way={x.way} onClick={() => onWay(x.way)} className={`flex w-full items-center gap-[14px] border-t border-line px-[16px] py-[13px] text-left transition-colors duration-[120ms] first:border-t-0 ${way === x.way ? "bg-paper-deep" : "hover:bg-paper"}`}>
+            <HueTile hue={x.hue} size={36}>
+              <Ic n={x.icon} />
+            </HueTile>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[14px] font-medium text-ink">{x.title}</b>
+              <Tip>{x.tip}</Tip>
+            </span>
+            {way === x.way ? <Ic n="check" s={16} className="text-ink" /> : null}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const moreWays = (
+    <Button variant="plain" size="sm" className="self-start" aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => setMenu(menu ? null : e.currentTarget)}>
+      <Ic n="more" />
+      More ways
+    </Button>
+  );
+  const parts = { ...props, pick, moreWays, places: places.data ?? null };
+  return (
+    <section aria-label={`Share ${row.name}`} data-share-page={way} className="@container flex min-h-0 min-w-0 flex-1 flex-col">
+      {way === "link" ? <LinkWay {...parts} /> : null}
+      {way === "site" || way === "popup" ? <CodeWay key={way} {...parts} over={way === "popup"} /> : null}
+      {way === "qr" ? <QrWay {...parts} /> : null}
+      {way === "email" ? (
+        <Split {...parts} side={<ChatCard {...props} />}>
+          <EmailPane {...props} />
+        </Split>
       ) : null}
-      {tab === "embed" || tab === "popup" ? <CodeTab key={tab} {...props} over={tab === "popup"} places={places.data ?? null} /> : null}
-      {tab === "link" ? <LinkTab {...props} /> : null}
-      {tab === "page" ? <PageTab {...props} places={places.data ?? null} error={places.error ?? ""} /> : null}
-      {tab === "code" ? <Split side={<Preview row={row} o={INLINE} />}><HtmlPane form={props.form} /></Split> : null}
+      {way === "page" ? <PageWay {...parts} error={places.error ?? ""} /> : null}
+      {way === "code" ? (
+        <Split {...parts} side={<Preview row={row} o={INLINE} />}>
+          <HtmlPane form={props.form} />
+        </Split>
+      ) : null}
+      {menu ? <Menu anchor={menu} width={300} align="left" onClose={() => setMenu(null)} items={more.map((x) => ({ icon: x.icon, label: x.title, note: x.tip, run: () => onWay(x.way) }))} /> : null}
     </section>
   );
 }
 
+type Parts = Props & { /** The ways to pick from, over the steps. */ pick: React.ReactNode; moreWays: React.ReactNode; places: Places | null };
+
+/** Something to know before sharing. */
+function Note({ text }: { text: string }) {
+  return (
+    <p data-share-note="" className="m-0 flex items-start gap-[10px] rounded-md bg-paper px-[12px] py-[10px] text-[13px] leading-[1.5] text-body">
+      <Ic n="warn" s={16} className="mt-[2px]" />
+      <span className="min-w-0">{text}</span>
+    </p>
+  );
+}
+
 /** What to do on the left, how it looks on the right; one under the other where there's no room for both. */
-function Split({ side, children }: { side: React.ReactNode; children: React.ReactNode }) {
+function Split({ side, pick, moreWays, children }: { side: React.ReactNode; pick: React.ReactNode; moreWays: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,440px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @max-[860px]:grid-cols-1 @max-[860px]:grid-rows-none @max-[860px]:overflow-y-auto">
-      <div className="flex min-w-0 flex-col gap-4 overflow-y-auto p-4 @max-[860px]:overflow-visible">{children}</div>
+      <div className="flex min-w-0 flex-col gap-4 overflow-y-auto px-5 py-5 @max-[860px]:overflow-visible">
+        {pick}
+        {children}
+        {moreWays}
+      </div>
       <div data-share-stage="" className="flex min-w-0 flex-col overflow-y-auto border-l border-line bg-paper p-4 @max-[860px]:min-h-[480px] @max-[860px]:border-t @max-[860px]:border-l-0">
         {side}
       </div>
@@ -162,8 +215,8 @@ function Preview({ row, o }: { row: Props["row"]; o: FormEmbed }) {
   );
 }
 
-/** The link on top: the address with its ending typed in place, and Copy link. */
-function LinkLine({ sb, session, ws, row }: Props) {
+/** The link: the address with its ending typed in place, Copy link and Open. */
+function LinkLine({ sb, session, ws, row, quiet, onWay }: Props) {
   const note = useNote();
   const host = noScheme(origin());
   const idLink = `${origin()}/f/${row.id}`;
@@ -198,9 +251,9 @@ function LinkLine({ sb, session, ws, row }: Props) {
     }
   };
   return (
-    <div className="flex min-w-0 flex-[0_1_460px] flex-col gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <div data-share-link={link} className="flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-card shadow-input">
+    <div className="flex min-w-0 flex-col gap-2">
+        <FieldName>Your link</FieldName>
+        <div data-share-link={link} className="flex h-9 min-w-0 items-center overflow-hidden rounded-md bg-card shadow-input">
           {parts.data ? (
             <>
               <span title={prefix} className="max-w-[60%] shrink-0 truncate pl-2.5 text-[13px] text-muted">
@@ -223,110 +276,183 @@ function LinkLine({ sb, session, ws, row }: Props) {
             </span>
           )}
         </div>
-        <Button variant="ghost" disabled={!row.version} onClick={() => void copy("link", link)}>
-          <Ic n={done === "link" ? "check" : "copy"} />
-          {done === "link" ? "Copied" : "Copy link"}
-        </Button>
-      </div>
+        <Tip>You can change the last part to words people will know.</Tip>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <Button variant={quiet ? "ghost" : "primary"} disabled={!row.version} onClick={() => void copy("link", link)}>
+            <Ic n={done === "link" ? "check" : "copy"} />
+            {done === "link" ? "Copied" : "Copy link"}
+          </Button>
+          <Button variant="ghost" disabled={!row.version} onClick={() => window.open(link, "_blank", "noopener")}>
+            <Ic n="ext" />
+            Open it
+          </Button>
+          <Button variant="ghost" onClick={() => onWay("email")}>
+            <Ic n="mail" />
+            Email it from here
+          </Button>
+        </div>
       <ErrorNote message={err || (parts.error ?? "")} onClose={err ? () => setErr("") : undefined} />
       {note.node}
     </div>
   );
 }
 
-/** Link: the link in an email, beside the card it shows in chats and its QR code. */
-function LinkTab(props: Props) {
-  const { session, ws, form, row, apply } = props;
+/** The card the link shows in chats and social posts, edited in place. */
+function ChatCard({ session, ws, form, row, apply }: Props) {
   const host = noScheme(origin()).split("/")[0] ?? "";
   return (
+    <div className="m-auto flex w-full max-w-[460px] min-w-0 flex-col gap-2">
+      <FieldName>Link preview</FieldName>
+      <Tip className="mb-1">The card people see when the link is pasted in a chat or a post. Click the picture or the words to change them.</Tip>
+      <PreviewCard session={session} ws={ws} form={form} row={row} apply={apply} host={host.toLowerCase()} />
+    </div>
+  );
+}
+
+/** Send a link: the link, beside the card it shows in chats. */
+function LinkWay(props: Parts) {
+  return (
+    <Split {...props} side={<ChatCard {...props} />}>
+      <LinkLine {...props} />
+    </Split>
+  );
+}
+
+const QR_STEPS = ["Download the code. PNG suits a document, and SVG stays sharp on a big print.", "Print it at least 3 cm wide, so phones can read it from arm's length.", "Scan it with your own phone before you print the lot."];
+
+/** Print a QR code: the steps with its downloads, beside the code on a card. Always the id link, so a printed code keeps working when the ending changes. */
+function QrWay(props: Parts) {
+  const { row, form, quiet } = props;
+  const qr = useQr(viaLink(`${origin()}/f/${row.id}`, "qr"), row.name);
+  return (
     <Split
+      {...props}
       side={
-        <div className="m-auto flex w-full max-w-[460px] min-w-0 flex-col gap-4">
-          <FieldName>Link preview</FieldName>
-          <PreviewCard session={session} ws={ws} form={form} row={row} apply={apply} host={host.toLowerCase()} />
-          <FieldName>QR code</FieldName>
-          <div className={`${CARD} flex min-w-0 justify-center p-4`}>
-            <QrCode url={viaLink(`${origin()}/f/${row.id}`, "qr")} name={row.name} center />
-          </div>
+        <div className="m-auto flex w-full max-w-[340px] flex-col items-center gap-5 rounded-lg bg-white px-8 py-10 text-center shadow-rest">
+          <b className="text-[22px] leading-[1.25] font-bold tracking-[-0.025em] break-words text-black">{form.title || row.name}</b>
+          {/* The SVG is made here from the link, never from outside text. */}
+          <div role="img" aria-label={`QR code for ${row.name}`} className="size-48 bg-white [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+          <span className="text-[13px] text-black">Scan to open the form</span>
         </div>
       }
     >
-      <EmailPane {...props} />
+      <ErrorNote message={qr.error} />
+      <Steps items={QR_STEPS} />
+      <div className="flex flex-wrap gap-2">
+        <Button variant={quiet ? "ghost" : "primary"} disabled={!qr.svg || !row.version} onClick={() => void qr.png().catch((e) => qr.setError(errorText(e)))}>
+          <Ic n="down" />
+          Download PNG
+        </Button>
+        <Button variant="ghost" disabled={!qr.svg || !row.version} onClick={qr.saveSvg}>
+          <Ic n="down" />
+          Download SVG
+        </Button>
+      </div>
     </Split>
+  );
+}
+
+/** Numbered steps. A step can hold what it needs under its words. */
+function Steps({ items, under }: { items: string[]; under?: { at: number; node: React.ReactNode } }) {
+  return (
+    <ol data-embed-steps="" className="m-0 flex list-none flex-col gap-3 p-0">
+      {items.map((s, i) => (
+        <li key={s} className="flex min-w-0 items-start gap-3 text-[13px] leading-[1.5] text-body">
+          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-paper-deep text-[12px] font-semibold text-ink tabular-nums">{i + 1}</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="wrap-break-word">{s}</span>
+            {under?.at === i ? under.node : null}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 /** The heights as Select options: "Grows with the form", then fixed pixels. */
 const heightOptions = HEIGHTS.map((h) => ({ value: h, label: h ? `${h} px` : "Grows with the form" }));
 
-/** Embed and Popup: the code for the site builder, its steps, the settings, and where it's live. */
-function CodeTab({ row, form, over, places, quiet }: Props & { over: boolean; places: Places | null }) {
+// The step that pastes the code. Matches "Paste the code." and "Click Enter Code, paste the code and click Update.",
+// rejects "Publish the site.".
+// https://regex101.com/?regex=paste%20the%20code&flags=i&testString=Click%20Enter%20Code%2C%20paste%20the%20code%20and%20click%20Update.
+const PASTES = /paste the code/i;
+const TEST_IT = "Open your page and send one test answer. It shows up in Results.";
+
+// Send-button words that say nothing on a button that opens the form.
+// Matches "", "Submit", "send", rejects "Book my demo".
+// https://regex101.com/?regex=%5E%28submit%7Csend%29%3F%24&flags=i&testString=Submit
+const GENERIC = /^(submit|send)?$/i;
+
+/** In a page or as a popup: the website tool, when it opens, the steps with the code in the one that pastes it, and the settings. */
+function CodeWay({ over, ...props }: Parts & { over: boolean }) {
+  const { row, form, places, quiet } = props;
   const [plat, setPlat] = useState<Plat>("webflow");
-  const [o, setO] = useState<FormEmbed>(() => (over ? { mode: "popup", opens: "click", size: "m", text: form.submit?.label || "Open the form", once: true, phoneFull: true } : INLINE));
+  const [o, setO] = useState<FormEmbed>(() => (over ? { mode: "popup", opens: "click", size: "m", text: GENERIC.test(form.submit?.label ?? "") ? "Open the form" : form.submit.label, once: true, phoneFull: true } : INLINE));
   const set = (p: Partial<FormEmbed>) => setO((x) => ({ ...x, ...p }));
-  const [steps, setSteps] = useState(false);
   const code = formEmbedCode(origin(), row.id, o);
   const builder = PLATS.find((p) => p.v === plat)?.l ?? "your site";
+  const steps = [...embedSteps(plat, overPage(o.mode)), TEST_IT];
   const mail = `mailto:?subject=${encodeURIComponent(`Add the ${row.name} form to our site`)}&body=${encodeURIComponent(
-    [`Could you add our ${row.name} form to the site? In ${builder}:`, ...embedSteps(plat, overPage(o.mode)).map((s, i) => `${i + 1}. ${s}`), "", "The code:", code].join("\n"),
+    [`Could you add our ${row.name} form to the site? In ${builder}:`, ...steps.map((s, i) => `${i + 1}. ${s}`), "", "The code:", code].join("\n"),
   )}`;
   const opensOn = o.mode === "popup" || o.mode === "slider";
   const clickOpens = opensOn && (o.opens ?? "click") === "click";
   const textLabel = o.mode === "sidetab" ? "Tab text" : "Button text";
+  const opens = OPENS.find((x) => x.value === (o.opens ?? "click"))!;
   return (
-    <Split side={<Preview row={row} o={o} />}>
-      <div className="flex min-w-0 flex-col gap-2">
-        <CodeBox code={code} embed wrap primary={!quiet} disabled={!row.version} bar={<BuilderPick value={plat} onChange={setPlat} />} />
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <Button variant="plain" size="sm" aria-expanded={steps} onClick={() => setSteps(!steps)}>
-            <Ic n="steps" />
-            {steps ? "Hide the steps" : `Steps for ${builder}`}
-          </Button>
-          <a href={mail} className="press inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-body hover:bg-hover hover:text-ink">
-            <Ic n="mail" />
-            Send to a teammate
-          </a>
-        </div>
-        {steps ? <EmbedSteps plat={plat} over={overPage(o.mode)} /> : null}
+    <Split {...props} side={<Preview row={row} o={o} />}>
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <FieldName>What you built your website with</FieldName>
+        <BuilderPick value={plat} onChange={setPlat} />
       </div>
-      <div className={CARD}>
-        {over ? (
-          <>
-            <Row label="Shows as">
-              <Select<Over> value={o.mode as Over} ariaLabel="Shows as" down align="right" className={SELECT} options={OVER_MODES} onChange={(mode) => set({ mode })} />
-            </Row>
-            {opensOn ? (
-              <Row label="Opens">
-                <Select<Opens> value={o.opens ?? "click"} ariaLabel="Opens" down align="right" className={SELECT} options={OPENS} onChange={(opens) => set({ opens })} />
+      {opensOn ? (
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <FieldName>When it opens</FieldName>
+          <Select<Opens> value={opens.value} ariaLabel="When it opens" down className={SELECT} options={OPENS} onChange={(v) => set({ opens: v })} />
+          <Tip>{opens.hint}</Tip>
+        </div>
+      ) : null}
+      <Steps items={steps} under={{ at: Math.max(0, steps.findIndex((s) => PASTES.test(s))), node: <CodeBox code={code} embed wrap primary={!quiet} disabled={!row.version} /> }} />
+      <a href={mail} className="press inline-flex h-7 items-center gap-1.5 self-start rounded-sm px-2.5 text-[13px] font-medium text-body hover:bg-hover hover:text-ink">
+        <Ic n="mail" />
+        Send these steps to a teammate
+      </a>
+      <div className="flex min-w-0 flex-col gap-2">
+        <FieldName>How it looks</FieldName>
+        <div className={CARD}>
+          {over ? (
+            <>
+              <Row label="Shows as" tip="A popup covers the page. A slider or a bar leaves more of it in view.">
+                <Select<Over> value={o.mode as Over} ariaLabel="Shows as" down align="right" className={SELECT} options={OVER_MODES} onChange={(mode) => set({ mode })} />
               </Row>
-            ) : null}
-            {o.mode === "popup" ? (
-              <Row label="Size">
-                <Select<"s" | "m" | "l"> value={o.size ?? "m"} ariaLabel="Size" down align="right" className={SELECT} options={SIZES} onChange={(size) => set({ size })} />
+              {o.mode === "popup" ? (
+                <Row label="Size" tip="How wide it is on a computer.">
+                  <Select<"s" | "m" | "l"> value={o.size ?? "m"} ariaLabel="Size" down align="right" className={SELECT} options={SIZES} onChange={(size) => set({ size })} />
+                </Row>
+              ) : null}
+              {clickOpens || o.mode === "sidetab" ? (
+                <Row label={textLabel} tip="Say what they get, like Plan your event.">
+                  <input value={o.text ?? ""} maxLength={40} aria-label={textLabel} onChange={(e) => set({ text: e.target.value })} className="h-8 w-[180px] min-w-0 rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input outline-none" />
+                </Row>
+              ) : null}
+              <Row label="Full screen on phones" tip="Easier to type in on a small screen.">
+                <Toggle label="Full screen on phones" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
               </Row>
-            ) : null}
-            {clickOpens || o.mode === "sidetab" ? (
-              <Row label={textLabel}>
-                <input value={o.text ?? ""} maxLength={40} aria-label={textLabel} onChange={(e) => set({ text: e.target.value })} className="h-8 w-[180px] min-w-0 rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input outline-none" />
+            </>
+          ) : (
+            <>
+              <Row label="Fit the page width" tip="The form is as wide as the space you put it in.">
+                <Toggle label="Fit the page width" on={!o.width} onChange={(fit) => set({ width: fit ? null : FIXED_WIDTH })} />
               </Row>
-            ) : null}
-            <Row label="Full screen on phones">
-              <Toggle label="Full screen on phones" on={o.phoneFull !== false} onChange={(phoneFull) => set({ phoneFull })} />
-            </Row>
-          </>
-        ) : (
-          <>
-            <Row label="Fit the page width">
-              <Toggle label="Fit the page width" on={!o.width} onChange={(fit) => set({ width: fit ? null : FIXED_WIDTH })} />
-            </Row>
-            <Row label="Clear background">
-              <Toggle label="Clear background" on={!!o.clear} onChange={(clear) => set({ clear })} />
-            </Row>
-            <Row label="Height">
-              <Select<number> value={o.height ?? 0} ariaLabel="Height" down align="right" className={SELECT} options={heightOptions} onChange={(h) => set({ height: h || null })} />
-            </Row>
-          </>
-        )}
+              <Row label="Clear background" tip="Your page's own color shows behind the form.">
+                <Toggle label="Clear background" on={!!o.clear} onChange={(clear) => set({ clear })} />
+              </Row>
+              <Row label="Height" tip="Growing with the form suits most pages.">
+                <Select<number> value={o.height ?? 0} ariaLabel="Height" down align="right" className={SELECT} options={heightOptions} onChange={(h) => set({ height: h || null })} />
+              </Row>
+            </>
+          )}
+        </div>
       </div>
       <LiveOn places={places} />
     </Split>
@@ -334,10 +460,13 @@ function CodeTab({ row, form, over, places, quiet }: Props & { over: boolean; pl
 }
 
 /** A setting's row: its label on the left, the control on the right. */
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, tip, children }: { label: string; tip: string; children: React.ReactNode }) {
   return (
-    <div className={CROW}>
-      <RowText title={label} />
+    <div className={`${CROW} flex-wrap`}>
+      <span className="min-w-0 flex-[1_1_160px]">
+        <span className="text-[13px] font-medium text-ink">{label}</span>
+        <Tip>{tip}</Tip>
+      </span>
       {children}
     </div>
   );
@@ -364,7 +493,8 @@ function LiveOn({ places }: { places: Places | null }) {
 }
 
 /** Landing page: the pages that hold the form, and New page (a page with this form on it). */
-function PageTab({ session, ws, row, navigate, places, error, quiet }: Props & { places: Places | null; error: string }) {
+function PageWay({ error, ...props }: Parts & { error: string }) {
+  const { session, ws, row, navigate, places, quiet } = props;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const pages = places?.pages ?? [];
@@ -387,7 +517,7 @@ function PageTab({ session, ws, row, navigate, places, error, quiet }: Props & {
     }
   };
   return (
-    <Split side={<Preview row={row} o={INLINE} />}>
+    <Split {...props} side={<Preview row={row} o={INLINE} />}>
       <ErrorNote message={err || error} />
       {pages.length ? (
         <div className={CARD}>

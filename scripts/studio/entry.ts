@@ -163,7 +163,7 @@ shell.innerHTML = `<style>${STUDIO_CSS}</style>${STUDIO_HTML}`;
 // Studio's state and control.
 const hdr = document.createElement("div");
 hdr.id = "hdr";
-hdr.innerHTML = `<button id="undo">Undo</button><button id="redo">Redo</button><button id="hdrPreview">Preview</button><button id="hdrAction"></button><span id="hdrMsg"></span><div id="hdrCheck" hidden></div>`;
+hdr.innerHTML = `<button id="undo">Undo</button><button id="redo">Redo</button><button id="hdrPreview">Preview</button><button id="hdrLogic">Logic</button><button id="hdrAction"></button><span id="hdrMsg"></span><div id="hdrCheck" hidden></div>`;
 el.before(hdr);
 function drawHeader() {
   const st = w.studioState;
@@ -224,6 +224,7 @@ let ctl = mountStudio(shell, api);
   ctl = mountStudio(shell, api);
 };
 document.getElementById("hdrPreview")!.onclick = () => ctl.preview();
+document.getElementById("hdrLogic")!.onclick = () => ctl.logic(!(window as unknown as { studioState?: { logic?: boolean } }).studioState?.logic);
 document.getElementById("undo")!.onclick = () => ctl.undo();
 document.getElementById("redo")!.onclick = () => ctl.redo();
 document.getElementById("hdrAction")!.onclick = async () => {

@@ -2,10 +2,11 @@
 
 // Forms (docs/forms.md): the list, and one form's screen. A form's screen is a header (Forms › the name to type in,
 // its state, the tabs, Saved, Share, the more menu and Go live) over Form Studio's three columns (docs/redesign-plan.md
-// R2). The tabs are kept in the address as ?tab=: Build (Form Studio, docs/forms-chat-plan.md), Logic (the Studio's
-// flow), Results (submissions), Sync and Settings; Share opens from its button. A form made before the Studio moves
-// into it the first time it opens. A form that reads the site's own form has no page, so it has no Build or Logic and
-// opens on Share. Drafts save as you go; Go live checks the form first and makes the draft live.
+// R2, docs/forms-guided.md). The tabs are kept in the address as ?tab=: Build (Form Studio, docs/forms-chat-plan.md),
+// Logic (the Studio's flow), Results (submissions) and Settings, which has sending answers to your tools (the old
+// ?tab=sync opens it there); Share opens from its button. A form made before the Studio moves into it the first time it
+// opens. A form that reads the site's own form has no page, so it has no Build or Logic, opens on Share and keeps Sync
+// as a tab. Drafts save as you go; Go live checks the form, lists what goes out, and makes the draft live.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyOp, type Op } from "@/lib/forms/ops";
@@ -24,14 +25,18 @@ import { Menu } from "./Menu";
 import { GHOST_SM, useNote } from "./parts";
 import { Setup, type SetupSub } from "./Setup";
 import { Share } from "./Share";
-import { SharePage } from "./SharePage";
+import { SharePage, type Way } from "./SharePage";
 import type { Destination, FormRow, Kit, SourceRow } from "./shared";
 import { Submissions } from "./Submissions";
-import { Sync } from "./Sync";
+import { Sync, SyncGroup } from "./Sync";
 import { useCrm } from "./useCrm";
 import { Studio } from "./studio/Studio";
 import type { StudioControl, StudioState } from "./studio/studio";
-import { FormCheck, FormHeader, type FormTab, type HeaderAction, type HeaderState } from "./FormHeader";
+import { FormCheck, FormHeader, PublishList, type FormTab, type HeaderAction, type HeaderState } from "./FormHeader";
+import { changesOf } from "@/lib/forms/changes";
+import { pageForm, teamAlert } from "@/lib/studio/page";
+import { useTips } from "./tips";
+import { setTips } from "./tipsStore";
 import { sameJson } from "@/lib/sameJson";
 import { UserError } from "@/lib/errors";
 
@@ -62,6 +67,28 @@ export type FormData = {
 
 const chatParam = () => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("chat") ?? ""));
 
+/** The form as it goes live: the Studio's page as it is now, with the settings kept beside it (as api/studio saves it). */
+function toPublish(control: StudioControl | null, base: Form): Form {
+  const page = control?.draft();
+  if (!page) return base;
+  const made = pageForm(page).form as unknown as Form;
+  const notify = teamAlert(base.notify, made.notify, page.after.always, base.page?.after?.always) as Form["notify"];
+  const next = { ...base, steps: made.steps, page: made.page, ...(notify ? { notify } : {}) };
+  const r = checkForm(next);
+  return "form" in r ? r.form : next;
+}
+
+/** The sidebar folds to its icons while a form is open, so the form has the room (Sidebar.tsx's useRail). */
+function useFoldedSidebar() {
+  useEffect(() => {
+    const say = (on: boolean) => window.dispatchEvent(new CustomEvent("claritia:studio", { detail: on }));
+    say(true);
+    return () => {
+      say(false);
+    };
+  }, []);
+}
+
 /**
  * Form Studio before its form exists (New form, or a chat picked from the Studio): the same header, with the tabs
  * once the chat has a form. Its tabs open the form's own page.
@@ -72,6 +99,8 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
   const control = useRef<StudioControl | null>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   const [checkAt, setCheckAt] = useState<HTMLElement | null>(null);
+  const [going, setGoing] = useState<{ form: Form; at: HTMLElement | null } | null>(null);
+  useFoldedSidebar();
   const [chatId] = useState(chatParam);
   // ?ask=<words>: the gallery's Describe your form, put in the message box of the new chat.
   const [ask] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("ask") ?? "")));
@@ -84,11 +113,13 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
     const r = await control.current?.publish();
     if (r === "blocked") setCheckAt(actionRef.current);
   };
+  const problems = st?.issues.filter((i) => i.level === "error").length ?? 0;
+  const askPublish = () => (problems ? setCheckAt(actionRef.current) : setGoing({ form: toPublish(control.current, emptyForm()), at: actionRef.current }));
   const action: HeaderAction = st?.publishing
     ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
     : pill === "live"
       ? { label: "Share", onClick: () => go("share") }
-      : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: () => void run(), disabled: !st?.canPublish, problems: st?.issues.filter((i) => i.level === "error").length };
+      : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: askPublish, disabled: !st?.canPublish, problems };
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-card">
       <FormHeader navigate={navigate} name={st?.name || "New form"} onRename={st?.ready ? (n) => control.current?.rename(n) : undefined} state={pill} tab={st?.logic ? "logic" : "build"} onTab={go} tabs={!!st?.formId} logic={!!st?.canLogic} tools={<StudioTools st={st} control={control} />} action={action} actionRef={actionRef} />
@@ -98,9 +129,10 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
         </div>
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <Studio {...props} fresh={props.fresh} chatId={chatId} text={props.fresh ? ask : ""} onState={setSt} controlRef={control} />
+        <Studio {...props} fresh={props.fresh} chatId={chatId} text={props.fresh ? ask : ""} onState={setSt} onPublish={() => (pill === "live" ? go("share") : askPublish())} controlRef={control} />
       </div>
       {checkAt && st ? <FormCheck anchor={checkAt} issues={st.issues} onGo={(w) => control.current?.go(w)} onClose={() => setCheckAt(null)} /> : null}
+      {going && st ? <PublishList anchor={going.at} live={pill === "changed"} changes={changesOf(null, going.form)} notes={st.issues} onGo={(w) => control.current?.go(w)} onPublish={() => void run()} onClose={() => setGoing(null)} /> : null}
     </div>
   );
 }
@@ -204,11 +236,18 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [studio, setStudio] = useState<StudioState | null>(null);
   const control = useRef<StudioControl | null>(null);
   const wantPublish = useRef(false);
+  const wantGo = useRef("");
   // The Studio opened this form's chat once; only after that does picking another chat open another page.
   const matched = useRef(false);
   const openAfter = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("open") === "submission");
   const actionRef = useRef<HTMLButtonElement>(null);
+  // The form check found something that blocks publishing.
+  const stuck = useRef(false);
   const [checkAt, setCheckAt] = useState<HTMLElement | null>(null);
+  // The list of what goes live, open under the button.
+  const [going, setGoing] = useState<{ form: Form; at: HTMLElement | null } | null>(null);
+  const tips = useTips();
+  useFoldedSidebar();
   const start = useMemo(() => {
     const d = row.draft as Partial<Form>;
     return d && Array.isArray(d.steps) ? (d as Form) : emptyForm();
@@ -223,7 +262,9 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [tab, setTabRaw] = useState<Tab>(() => {
     const search = typeof window === "undefined" ? "" : window.location.search;
     const t = new URLSearchParams(search).get("share") === "1" ? "share" : tabOf(search);
-    return own && (t === "build" || t === "logic") ? "share" : t;
+    if (own) return t === "build" || t === "logic" ? "share" : t;
+    // Sending to your tools moved into Settings.
+    return t === "sync" ? "settings" : t;
   });
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -239,10 +280,11 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   useEffect(() => {
     tabNow.current = tab;
   }, [tab]);
-  const [sub, setSub] = useState<SetupSub>("access");
+  const [sub, setSub] = useState<SetupSub>(() => (typeof window !== "undefined" && !own && tabOf(window.location.search) === "sync" ? "tools" : "open"));
   const [dialog, setDialog] = useState<"publish" | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [subsView, setSubsView] = useState<"leads" | "spam">("leads");
+  const [shareWay, setShareWay] = useState<Way>("link");
   const note = useNote();
   const rev = useRef(row.draft_rev);
   const dirty = useRef(false);
@@ -419,7 +461,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     }
   };
   const remove = async () => {
-    const body = row.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${data.subs.toLocaleString("en-US")} submissions stay on your contacts.`;
+    const body = row.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${data.subs.toLocaleString("en-US")} answers stay on your contacts.`;
     if (!(await askConfirm(`Delete ${name}`, { body, ok: "Delete", danger: true }))) return;
     try {
       must(await sb.rpc("form_delete", { p_id: row.id }));
@@ -467,6 +509,11 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       invalidate("app_counts");
     } else if (r === "blocked") setCheckAt(actionRef.current);
   }, [save, reload, ws.id, takeServerDraft]);
+  /** The form check when something blocks it, else the list of what goes live. */
+  const askPublish = useCallback(() => {
+    if (control.current && stuck.current) return setCheckAt(actionRef.current);
+    setGoing({ form: toPublish(control.current, latest.current), at: actionRef.current });
+  }, []);
   const onPublish = () => {
     if (!isStudio) return setDialog("publish");
     // The page itself changed (or was never live): the Studio publishes it, from Build.
@@ -477,11 +524,11 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         setTab("build");
         return;
       }
-      return void studioPublish();
     }
-    // Only the form's settings changed (Share, Settings): the draft goes live as it is.
-    void publish();
+    askPublish();
   };
+  // Only the form's settings changed (Share, Settings): the draft goes live as it is.
+  const publishNow = () => void (studioUnpublished || !row.version ? studioPublish() : publish());
   const onStudio = useCallback(
     (s: StudioState) => {
       // Only this form's chat, once loaded, speaks for the header (no flash of "Changes not live" while it loads).
@@ -508,13 +555,23 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         openAfter.current = false;
         control.current?.go("after");
       }
+      if (wantGo.current) {
+        const where = wantGo.current;
+        wantGo.current = "";
+        control.current?.go(where);
+      }
       if (wantPublish.current) {
         wantPublish.current = false;
-        if (s.canPublish) void studioPublish();
+        stuck.current = s.issues.some((i) => i.level === "error");
+        if (s.canPublish) askPublish();
       }
     },
-    [row.id, navigate, studioPublish, setTab],
+    [row.id, navigate, askPublish, setTab],
   );
+  const stuckNow = !!studio?.issues.some((i) => i.level === "error");
+  useEffect(() => {
+    stuck.current = stuckNow;
+  }, [stuckNow]);
   const problems = isStudio ? (studio?.issues.filter((i) => i.level === "error").length ?? 0) : checks.filter((c) => c.blocks).length;
   const action: HeaderAction | undefined =
     isStudio && studio?.publishing
@@ -522,8 +579,22 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       : pill === "live"
         ? tab === "share" ? undefined : { label: "Share", onClick: () => pickTab("share") }
         : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: onPublish, problems };
+  // A form with only its brand kit changed has nothing else to name.
+  const goingChanges = useMemo(() => {
+    if (!going) return [];
+    const list = changesOf(data.published, going.form);
+    return list.length ? list : [{ icon: "palette", text: "The brand your form wears" }];
+  }, [going, data.published]);
+  /** To the spot in the Studio where something is fixed, from whichever tab is open. */
+  const goFix = (where: string) => {
+    if (control.current) return control.current.go(where);
+    wantGo.current = where;
+    wantLogic.current = false;
+    setTab("build");
+  };
   const studioMsg = isStudio && studio?.msg && !/first$/.test(studio.msg) ? studio.msg : "";
 
+  const syncProps = { ...props, form, formId: row.id, dests: data.dests, sources: data.sources, crm, failed: data.failed, reload, patchDests, onFix: goto, issueCtx };
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-card">
       <FormHeader
@@ -550,15 +621,18 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       {menu ? (
         <Menu
           anchor={menu}
+          width={280}
           onClose={() => setMenu(null)}
           items={[
-            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Form check (${studio.issues.length})` : "Form check", disabled: !studio, run: () => setCheckAt(actionRef.current) }] : []),
+            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Check the form (${studio.issues.length})` : "Check the form", note: "Finds anything missing before people see it", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
             // The form's one menu (the Studio has none of its own): the live form opens in a new tab once it's published.
-            ...(row.version ? [{ icon: "ext", label: "Open the live form", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
-            { icon: "dup", label: "Duplicate", run: () => void duplicate() },
-            row.status === "paused" ? { icon: "eye", label: "Resume the form", run: () => void setStatus("live") } : { icon: "eye", label: "Pause the form", disabled: !isLive, run: () => void setStatus("paused") },
+            ...(row.version ? [{ icon: "ext", label: "Open the live form", note: "What visitors see now, in a new tab", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
+            ...(isStudio && (tab === "build" || tab === "logic") ? [{ icon: "globe", label: "Languages", note: "Tia writes the form in other languages", disabled: !studio, run: () => control.current?.go("langs") }] : []),
+            { icon: "dup", label: "Make a copy", note: "A new draft with the same questions and settings", run: () => void duplicate() },
+            row.status === "paused" ? { icon: "eye", label: "Resume the form", note: "People can send it again", run: () => void setStatus("live") } : { icon: "clock", label: "Pause the form", note: "Nobody can send it until you resume it", disabled: !isLive, run: () => void setStatus("paused") },
+            { icon: tips ? "hide" : "eye", label: tips ? "Hide explanations" : "Show explanations", note: tips ? "Once you know your way around" : "A plain line under each part", run: () => setTips(!tips) },
             "hr",
-            { icon: "trash", label: "Delete form", danger: true, run: () => void remove() },
+            { icon: "trash", label: "Delete the form", note: "Takes it off every page it's on", danger: true, run: () => void remove() },
           ]}
         />
       ) : null}
@@ -580,23 +654,24 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {(tab === "build" || tab === "logic") && isStudio ? (
-          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} controlRef={control} />
+          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onSettings={(part) => (setSub(part as SetupSub), pickTab("settings"))} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} controlRef={control} />
         ) : tab === "submissions" ? (
-          <Submissions key={subsView} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} />
+          <Submissions key={subsView} total={data.subs} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} onShare={(way) => (setShareWay(way), pickTab("share"))} onJunk={() => (setSub("junk"), pickTab("settings"))} onOpenPage={isStudio ? (page) => goFix(`page:${page}`) : undefined} />
         ) : tab === "share" ? (
           isStudio ? (
-            <SharePage {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} quiet={pill !== "live"} />
+            <SharePage way={shareWay} onWay={setShareWay} {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} quiet={pill !== "live"} changed={pill === "changed"} />
           ) : (
             <Share {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} />
           )
         ) : tab === "sync" ? (
-          <Sync {...props} form={form} formId={row.id} dests={data.dests} sources={data.sources} crm={crm} failed={data.failed} reload={reload} patchDests={patchDests} onFix={goto} issueCtx={issueCtx} />
+          <Sync {...syncProps} />
         ) : (
-          <Setup {...props} form={form} apply={apply} sub={sub} setSub={setSub} formId={row.id} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
+          <Setup {...props} form={form} apply={apply} sub={sub} tools={isStudio ? <SyncGroup {...syncProps} /> : undefined} formId={row.id} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
         )}
       </div>
       {dialog === "publish" ? <PublishDialog name={row.name} checks={checks} live={!!row.version} onClose={() => setDialog(null)} onPublish={publish} onGo={goto} error={error} /> : null}
-      {checkAt && isStudio && studio ? <FormCheck anchor={checkAt} issues={studio.issues} onGo={(w) => control.current?.go(w)} onClose={() => setCheckAt(null)} /> : null}
+      {checkAt && isStudio && studio ? <FormCheck anchor={checkAt} issues={studio.issues} onGo={goFix} onClose={() => setCheckAt(null)} /> : null}
+      {going ? <PublishList anchor={going.at} live={!!row.version} changes={goingChanges} notes={studio?.issues ?? []} onGo={goFix} onPublish={publishNow} onClose={() => setGoing(null)} /> : null}
       {note.node}
     </div>
   );
@@ -673,9 +748,9 @@ function StudioTools({ st, control }: { st: StudioState | null; control: React.R
           <Ic n="redo" />
         </IconButton>
       </span>
-      <Button variant="ghost" data-form-preview="" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
+      <Button variant="ghost" data-form-preview="" aria-label="Preview" title="Fill it in as a visitor would" className="max-[1400px]:w-[36px] max-[1400px]:px-0" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
         <Ic n="eye" />
-        Preview
+        <span className="max-[1400px]:hidden">Preview</span>
       </Button>
     </>
   );
