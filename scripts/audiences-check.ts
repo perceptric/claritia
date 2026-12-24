@@ -1,10 +1,11 @@
-// Audiences as one table (215, docs/audiences-table-plan.md), in a real browser against the whole app: the local stack
-// and `next dev`, signed in as one test user. With no people yet (a list made, nobody in it) the start screen shows its
-// four cards and no toolbar. With people: the table shows Everyone, a folder's line with its list, Static and Live, and
-// the ready-made views; a click opens a list on its own page (Add people, Overview and Ads audiences, Export CSV), a
-// segment shows its rules with Change with Tia, Everyone shows the numbers strip and stars, a ready-made view lists only
-// its people, and a click on a person opens their panel. No page errors and nothing spilling out of its box, at 1440px
-// and 1024px, in light and dark.
+// Audiences (215, docs/audiences-calm-ui.md), in a real browser against the whole app: the local stack and `next dev`,
+// signed in as one test user. With no people yet (a list made, nobody in it) the start screen shows its four cards and
+// no toolbar. With people: the table shows Everyone, a folder's line with its list, what each row is, the ready-made
+// views and Ads only once a list goes to one; its headers sort it and picking a row moves nothing. A click opens a list
+// on its own page (its forms, its check, Add contacts, Export CSV), a segment shows its rules with Edit with Tia,
+// Everyone shows its numbers and how active people are, a ready-made view lists only its people, and a click on a person
+// opens their panel. No page errors, nothing spilling out of its box and no name over the next column, at 1440px, 1024px
+// and on a phone, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/audiences-check.ts   (SHOTS=dir saves screenshots)
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -26,6 +27,7 @@ const PAGE_WAIT_MS = 60_000;
 const SETTLE_MS = 3000;
 const OPEN_WIDTH = 1440;
 const FOLDED_WIDTH = 1024;
+const PHONE_WIDTH = 390;
 const HEIGHT = 900;
 const PEOPLE = 14;
 const SNIPPET = 40;
@@ -105,15 +107,22 @@ const db = new pg.Client({ connectionString: st.pg });
 await db.connect();
 const q = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows;
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const page = await browser.newPage({ viewport: { width: OPEN_WIDTH, height: HEIGHT } });
-const errors: string[] = [];
-page.on("pageerror", (e) => errors.push(e.message));
-await page.goto(base);
-await page.evaluate(([k, v]) => localStorage.setItem(k, v), [st.storageKey, JSON.stringify(st.session)]);
-const shot = async (name: string) => (SHOTS ? void (await page.screenshot({ path: join(SHOTS, `${name}.png`) })) : undefined);
+type Page = Awaited<ReturnType<typeof browser.newPage>>;
+type View = { theme: string; width: number };
+/** A signed-in page of its own, with the errors it met. */
+const newPage = async ({ theme, width }: View): Promise<{ page: Page; errors: string[] }> => {
+  const context = await browser.newContext({ viewport: { width, height: HEIGHT } });
+  await context.addInitScript(([k, v, t]) => (localStorage.setItem(k!, v!), localStorage.setItem("claritia:theme", t!)), [st.storageKey, JSON.stringify(st.session), theme]);
+  const own = await context.newPage();
+  const met: string[] = [];
+  own.on("pageerror", (e) => met.push(e.message));
+  return { page: own, errors: met };
+};
+const { page, errors } = await newPage({ theme: "light", width: OPEN_WIDTH });
+const shot = async (name: string, on: Page = page) => (SHOTS ? void (await on.screenshot({ path: join(SHOTS, `${name}.png`) })) : undefined);
 /** No button or text runs past the right edge of its card. A box that scrolls sideways on its own is fine. */
-const spills = () =>
-  page.evaluate(() =>
+const spills = (on: Page) =>
+  on.evaluate(() =>
     [...document.querySelectorAll("main button, main a, main h1, main h2, main h3, main span, main label, aside button, aside span")]
       .filter((el) => {
         if (el.closest(".overflow-x-auto")) return false;
@@ -123,26 +132,52 @@ const spills = () =>
       })
       .map((el) => (el.textContent ?? "").slice(0, SNIPPET)),
   );
-const open = async (waitFor: string, path = "audiences") => {
-  errors.length = 0;
-  await page.goto(`${base}/emails/${path}`);
-  await page.getByText(waitFor).first().waitFor({ timeout: PAGE_WAIT_MS });
-  await page.waitForTimeout(SETTLE_MS);
+/** Names or statuses in the people table that lie over each other. */
+const overlaps = (on: Page) =>
+  on.evaluate(() =>
+    [...document.querySelectorAll("tr[data-person]")]
+      .filter((tr) => {
+        const name = tr.querySelector("td button:not([role=checkbox])")?.getBoundingClientRect();
+        const next = tr.querySelector("td:nth-child(2)")?.getBoundingClientRect();
+        return name && next && name.right > next.left + 1;
+      })
+      .map((tr) => tr.getAttribute("data-person") ?? ""),
+  );
+const open = async (waitFor: string, path = "audiences", on: Page = page) => {
+  await on.goto(`${base}/emails/${path}`);
+  await on.getByText(waitFor).first().waitFor({ timeout: PAGE_WAIT_MS });
+  await on.waitForTimeout(SETTLE_MS);
 };
-const views = ["light", "dark"].flatMap((theme) => [OPEN_WIDTH, FOLDED_WIDTH].map((width) => ({ theme, width })));
-/** Opens Audiences at every width and theme, checks it, and saves a picture named `name`. */
-const everyView = (name: string, waitFor: string, also: () => Promise<void> = async () => {}, path = "audiences") =>
-  inOrder(views, async ({ theme, width }) => {
-    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
-    await page.setViewportSize({ width, height: HEIGHT });
-    const where = `${name} (${theme}, ${width}px)`;
-    if (!(await tried(() => open(waitFor, path), `${where} opens`))) return;
-    await also();
-    check(errors.length === 0, `${where} has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
-    const spilled = await spills();
-    check(spilled.length === 0, `${where} has nothing spilling${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
-    await shot(`${name}-${theme}-${width}`);
-  });
+const VIEWS: View[] = [...["light", "dark"].flatMap((theme) => [OPEN_WIDTH, FOLDED_WIDTH].map((width) => ({ theme, width }))), { theme: "light", width: PHONE_WIDTH }];
+/** Opens a page at every width and theme side by side, checks it, and saves a picture named `name`. */
+const everyView = (name: string, waitFor: string, also: (on: Page, where: string) => Promise<void> = async () => {}, path = "audiences") =>
+  Promise.all(
+    VIEWS.map(async (view) => {
+      const own = await newPage(view);
+      const where = `${name} (${view.theme}, ${view.width}px)`;
+      if (await tried(() => open(waitFor, path, own.page), `${where} opens`)) {
+        await tried(() => also(own.page, where), where);
+        check(own.errors.length === 0, `${where} has no page errors${own.errors.length ? `: ${own.errors[0]}` : ""}`);
+        const spilled = await spills(own.page);
+        check(spilled.length === 0, `${where} has nothing spilling${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
+        const over = await overlaps(own.page);
+        check(over.length === 0, `${where} has no name over the next column${over.length ? `: ${over[0]}` : ""}`);
+        await shot(`${name}-${view.theme}-${view.width}`, own.page);
+      }
+      await own.page.context().close();
+    }),
+  );
+/** Picks a row and checks the table stayed where it was. */
+const pickStays = async (on: Page, row: string, pick: string, where: string) => {
+  const top = async () => (await on.locator("thead").first().boundingBox())?.y ?? 0;
+  const before = await top();
+  await on.locator(row).first().hover();
+  await on.locator(row).first().getByRole("checkbox", { name: pick }).click();
+  await on.getByText("1 selected").waitFor({ timeout: PAGE_WAIT_MS });
+  const after = await top();
+  check(Math.abs(after - before) < 1, `${where} stays put when a row is picked (${before} to ${after})`);
+  await on.getByRole("button", { name: "Clear" }).click();
+};
 
 try {
   await page.goto(`${base}/`);
@@ -152,9 +187,11 @@ try {
   const customers = (await q(`insert into lists (workspace_id, name) values ($1, 'Customers') returning id`, [ws]))[0].id as string;
 
   // No people yet, one empty list: the start screen, with no toolbar.
-  await everyView("start", "Add your first contacts");
-  check((await page.getByText("Import a file").count()) > 0 && (await page.getByText("Connect a form").count()) > 0 && (await page.getByText("Connect an app").count()) > 0 && (await page.getByText("Add manually").count()) > 0, "the start screen shows its four cards");
-  check((await page.locator("main input[type=search], main input[placeholder^='Search']").count()) === 0, "the start screen has no search box");
+  await everyView("start", "Add your first contacts", async (on, where) => {
+    const ways = await Promise.all(["Import a file", "Connect a form", "Connect an app", "Add manually"].map((way) => on.getByText(way).count()));
+    check(ways.every((shown) => shown > 0), `${where}: shows its four cards`);
+    check((await on.locator("main input[type=search], main input[placeholder^='Search']").count()) === 0, `${where}: has no search box`);
+  });
 
   // People with emails, opens and a form.
   await q(
@@ -166,6 +203,7 @@ try {
   await q(`insert into consents (workspace_id, contact_id, channel, basis, status, source) select $1, id, 'email', 'opt_in', 'granted', 'form' from contacts where workspace_id = $1 and email <> 'person3@acme.io'`, [ws]);
   await q(`insert into suppressions (workspace_id, email_clean, reason, source, at) values ($1, 'person3@acme.io', 'unsubscribed', 'email', now() - interval '2 days')`, [ws]);
   await q(`insert into list_members (list_id, contact_id, workspace_id) select $1, id, $2 from contacts where workspace_id = $2 and email in ('person0@acme.io', 'person1@acme.io')`, [customers, ws]);
+  await q(`update contacts set first_name = 'Bartholomew', last_name = 'Fitzgerald-Montgomery' where workspace_id = $1 and email = 'person1@acme.io'`, [ws]);
   const mails = await q(`insert into emails (workspace_id, name, kind, subject, html, text, status) select $1, n, 'broadcast', n, '', '', 'sent' from unnest(array['Spring update','Summer update','Fall update']) n returning id`, [ws]);
   await inOrder(mails, async (m) => {
     await q(
@@ -188,67 +226,88 @@ try {
   await q(`insert into contact_tags (workspace_id, contact_id, tag_id) select $1, id, $2 from contacts where workspace_id = $1 and email = 'person0@acme.io'`, [ws, vip]);
   const rule = { groups: [{ match: "all", exclude: false, conds: [{ kind: "tag", op: "is", tag: vip }] }] };
   const segment = (await q(`insert into segments (workspace_id, name, rule) values ($1, 'Tagged vip', $2) returning id`, [ws, rule]))[0].id as string;
+  await q(`insert into lists (workspace_id, name) values ($1, 'Webinar')`, [ws]);
   await q(`insert into workspace_billing (workspace_id, plan) values ($1, 'pro') on conflict (workspace_id) do update set plan = 'pro'`, [ws]);
   const source = (await q(`insert into sources (workspace_id, kind, name) values ($1, 'meta_ads', 'Meta') returning id`, [ws]))[0].id as string;
   await q(`insert into ad_accounts (workspace_id, source_id, platform, account_id, name) values ($1, $2, 'meta_ads', '123', 'Acme ads')`, [ws, source]);
   await q(`insert into ad_audiences (workspace_id, list_id, source_id, platform, account_id, status, sent, synced_at) values ($1, $2, $3, 'meta_ads', '123', 'ready', 2, now())`, [ws, customers, source]);
 
-  // The table: Everyone, the folder's line with its list, Static and Live, and the ready-made views.
-  await everyView("table", "Prebuilt", async () => {
-    check((await page.locator("[data-audience='Everyone']").count()) === 1, "Everyone is the first row");
-    check((await page.getByText("Clients").count()) > 0, "the folder's line shows");
-    check((await page.getByText("Static").count()) > 0 && (await page.getByText("Live").count()) > 0, "Static and Live show");
-    check((await page.getByText("Opened in 30 days").count()) > 0 && (await page.getByText("Never opened").count()) > 0, "the ready-made views show");
+  // The table: Everyone, the folder's line with its list, what each row is, the ready-made views, and Ads.
+  await everyView("table", "Prebuilt", async (on, where) => {
+    check((await on.locator("tr[data-audience]").first().getAttribute("data-audience")) === "Everyone", `${where}: Everyone is the first row`);
+    check((await on.getByText("Clients").count()) > 0, `${where}: the folder's line shows`);
+    check((await on.getByText("Opened in 30 days").count()) > 0 && (await on.getByText("Never opened").count()) > 0, `${where}: the ready-made views show`);
+    if (where.includes(`${PHONE_WIDTH}px`)) return;
+    check((await on.locator("[data-audience='Customers']").innerText()).includes("List") && (await on.locator("[data-audience='Tagged vip']").innerText()).includes("Segment"), `${where}: a row says what it is`);
+    check((await on.locator("thead").getByText("Ads").count()) === 1, `${where}: Ads shows, since a list goes to one`);
+    await pickStays(on, "[data-audience='Customers']", "Select Customers", where);
   });
 
-  // Everyone: the numbers strip and stars.
+  // Everyone: its numbers, and how active people are.
   await everyView(
     "everyone",
     "person0@acme.io",
-    async () => {
-      check((await page.getByText("Subscribed").count()) > 0, "the numbers strip shows Subscribed");
-      check((await page.locator("[aria-label$='of 5']").count()) > 0, "stars show in the table");
-      check((await page.getByText("+0 in 30 days").count()) === 0, "no +0 in 30 days");
+    async (on, where) => {
+      check((await on.getByRole("region", { name: "Metrics" }).getByText("Subscribed", { exact: true }).count()) === 1, `${where}: the numbers show Subscribed`);
+      check((await on.locator("tr[data-person]").getByText("Very active").count()) > 0, `${where}: how active people are shows in words`);
+      check((await on.getByRole("button", { name: "Export CSV" }).count()) === 1, `${where}: has Export CSV`);
+      await pickStays(on, "tr[data-person='person2@acme.io']", "Select Cy Moss", where);
     },
     "audiences/everyone",
   );
 
-  // A list on its own page, with its Ads audiences tab.
+  // A list and a segment, each on its own page.
   await everyView(
     "list",
     "person0@acme.io",
-    async () => {
-      check((await page.getByRole("button", { name: "Add contacts" }).count()) === 1, "a list has one Add people");
-      check((await page.getByRole("button", { name: "Export CSV" }).count()) === 1, "a list has Export CSV");
-      check((await page.getByText("person4@acme.io").count()) === 0, "a list shows only its people");
+    async (on, where) => {
+      check((await on.getByRole("button", { name: "Add contacts" }).count()) === 1, `${where}: has one Add contacts`);
+      check((await on.getByRole("button", { name: "Export CSV" }).count()) === 1, `${where}: has Export CSV`);
+      check((await on.getByText("Submissions from").count()) === 1 && (await on.getByRole("button", { name: "Verify list" }).count()) === 1, `${where}: shows its forms and its check`);
+      check((await on.getByText("person4@acme.io").count()) === 0, `${where}: shows only its people`);
     },
     `audiences/list/${customers}`,
   );
   await everyView(
     "segment",
     "person0@acme.io",
-    async () => {
-      check((await page.getByRole("button", { name: "Edit with Tia" }).count()) === 1, "a segment has Change with Tia");
-      check((await page.getByText("vip").count()) > 0, "a segment shows its rule in words");
+    async (on, where) => {
+      check((await on.getByRole("button", { name: "Edit with Tia" }).count()) === 1, `${where}: has Edit with Tia`);
+      check((await on.getByRole("region", { name: "Rules" }).getByText("vip").count()) > 0, `${where}: shows its rule in words`);
     },
     `audiences/segment/${segment}`,
   );
 
-  await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
-  await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
-
-  // A click in the table opens the list; its Ads audiences tab shows the Meta account.
+  // The headers sort the table, both ways, and the … menu holds Imports and Blocked addresses.
   await open("Prebuilt");
+  const rows = () => page.locator("tr[data-audience]").evaluateAll((all) => all.map((el) => el.getAttribute("data-audience") ?? "").filter((name) => name.startsWith("Tagged") || name === "Webinar"));
+  await page.locator("thead").getByRole("button", { name: /Name/ }).click();
+  check((await rows()).join() === "Tagged vip,Webinar", "Name sorts A to Z");
+  await page.locator("thead").getByRole("button", { name: /Name/ }).click();
+  check((await rows()).join() === "Webinar,Tagged vip", "a second click turns it around");
+  await page.getByRole("button", { name: "More for Audiences" }).click();
+  check((await page.getByRole("menuitem", { name: "Imports" }).count()) === 1, "the … menu has Imports");
+  await page.getByRole("menuitem", { name: "Blocked addresses" }).click();
+  await page.getByRole("button", { name: "Block addresses" }).waitFor({ timeout: PAGE_WAIT_MS });
+  check(page.url().includes("/audiences/blocked"), "the … menu opens Blocked addresses");
+
+  // A row's … shows when it's pointed at, and by keyboard.
+  await open("Prebuilt");
+  const menu = page.getByRole("button", { name: "Customers options" });
+  const seen = () => menu.evaluate((el) => getComputedStyle(el.parentElement!).opacity);
+  check((await seen()) === "0", "a row's menu is out of sight");
+  await page.locator("[data-audience='Customers']").hover();
+  check((await seen()) === "1", "pointing at the row shows its menu");
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await menu.focus();
+  check((await seen()) === "1", "reaching it by keyboard shows it too");
+
+  // A click in the table opens the list.
   await page.locator("[data-audience='Customers'] a").first().click();
   await page.getByRole("button", { name: "Add contacts" }).waitFor({ timeout: PAGE_WAIT_MS });
   check(page.url().includes(`/audiences/list/${customers}`), "a click on a row opens its page");
   check((await page.getByRole("button", { name: "Clients" }).count()) === 1, "the path names the folder");
-  await page.getByRole("tab", { name: /Ads audiences/ }).click();
-  await page.waitForTimeout(SETTLE_MS);
-  check((await page.getByText("Acme ads").count()) > 0, "the Ads audiences tab shows the ad account");
-  check((await page.getByText("Not connected").count()) > 0, "a platform not connected says so");
-  check(errors.length === 0, `the Ads audiences tab has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
-  await shot("list-ads-light-1440");
 
   // A ready-made view lists only its people.
   await open("person5@acme.io", "audiences/ready/never_opened");
@@ -256,20 +315,22 @@ try {
   await shot("ready-never-light-1440");
 
   // One person's panel.
-  await inOrder(views, async ({ theme, width }) => {
-    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
-    await page.setViewportSize({ width, height: HEIGHT });
-    const where = `person panel (${theme}, ${width}px)`;
-    if (!(await tried(() => open("person0@acme.io", "audiences/everyone"), `${where} opens`))) return;
-    await page.getByText("person0@acme.io").first().click();
-    const shown = await tried(() => page.getByRole("button", { name: "Edit" }).first().waitFor({ timeout: PAGE_WAIT_MS }), `${where} shows Edit`);
-    if (!shown) return;
-    await page.waitForTimeout(SETTLE_MS);
-    check((await page.getByText("Very active").count()) + (await page.getByText("Active").count()) > 0, `${where} shows how active they are`);
-    check((await page.getByText("Customers").count()) > 0, `${where} shows their list`);
-    check(errors.length === 0, `${where} has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
-    await shot(`person-${theme}-${width}`);
-  });
+  await everyView(
+    "person",
+    "person0@acme.io",
+    async (on, where) => {
+      await on.locator("tr[data-person='person0@acme.io']").getByRole("button", { name: "Ana Moss" }).click();
+      const panel = on.getByRole("dialog", { name: "Ana Moss" });
+      await panel.getByText("Opened", { exact: false }).first().waitFor({ timeout: PAGE_WAIT_MS });
+      check((await panel.getByText(/^(Very active|Active)$/).count()) === 1, `${where}: shows how active they are`);
+      check((await panel.getByText("Customers", { exact: true }).count()) === 1, `${where}: shows their list`);
+    },
+    "audiences/everyone",
+  );
+  await open("person0@acme.io", "audiences/everyone");
+  await page.getByText("person0@acme.io").first().click();
+  await page.getByRole("button", { name: "Edit" }).first().waitFor({ timeout: PAGE_WAIT_MS });
+  check(errors.length === 0, `no page errors on the way${errors.length ? `: ${errors[0]}` : ""}`);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(SETTLE_MS);
   check((await page.getByRole("button", { name: "Edit" }).count()) === 0, "Escape closes the person panel");

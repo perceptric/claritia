@@ -1,9 +1,9 @@
 "use client";
 
 // One person's panel (docs/audiences-clean-plan.md): a click on a person in Audiences opens it on the right
-// (audience_person). Their name and status, email, stars and a word for them, four numbers (opened of got, clicked,
-// forms), their lists and tags, and what they did, newest first. Edit opens the person's sheet; Escape and
-// the X close it.
+// (audience_person). Their name, then one list of facts (email, status, engagement, emails, forms, lists, tags and their
+// record in Salesforce), then what they did, newest first. A fact they don't have is left out. Edit opens the person's
+// sheet; Escape and the X close it.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activityLine, shortDate, starsWord, type Activity } from "@/lib/emails/audienceWords";
@@ -12,7 +12,7 @@ import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Upload, UserM
 import { BrandLogo } from "../BrandLogo";
 import { Sheet } from "../Sheet";
 import { Avatar, Badge, Button, ErrorNote, Loading, must, useQuery } from "../ui";
-import { Stars, STATUS_LABEL, STATUS_TONE } from "./AudienceStats";
+import { StatusWord } from "./AudienceStats";
 
 /** What audience_person gives (212). */
 export type PersonCard = {
@@ -66,23 +66,6 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
     <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
       <Avatar label={shown} size={AVATAR} />
       <h2 className="min-w-0 text-[14px] font-semibold break-words text-ink">{shown}</h2>
-      {p ? (
-        <Badge tone={STATUS_TONE[p.status] ?? "gray"} dot>
-          {STATUS_LABEL[p.status] ?? p.status}
-        </Badge>
-      ) : null}
-      {(crm.data ?? []).map((l) => (
-        <a
-          key={l.external_id}
-          href={`${SALESFORCE_RECORD}${encodeURIComponent(l.external_id)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[12px] font-medium text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus"
-        >
-          <BrandLogo domain="salesforce.com" name="Salesforce" size={LOGO} />
-          Salesforce
-        </a>
-      ))}
     </div>
   );
   const actions = (
@@ -94,68 +77,68 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
     <Sheet title={shown} head={head} actions={actions} width={WIDTH} onClose={onClose}>
       {card.error ? <ErrorNote message={card.error} onRetry={card.reload} className="m-4" /> : null}
       {!p && !card.error ? <Loading /> : null}
-      {p ? <PersonBody p={p} /> : null}
+      {p ? <PersonBody p={p} crm={crm.data ?? []} /> : null}
     </Sheet>
   );
 }
 
-function PersonBody({ p }: { p: PersonCard }) {
-  const word = starsWord(p.stars);
-  const numbers: [string, string][] = [
-    ["Opened", `${count(p.opened)} of ${count(p.received)}`],
-    ["Clicked", count(p.clicked)],
-    ["Forms", count(p.forms)],
-  ];
+/** One fact: its name on the left, what it is on the right. */
+function Fact({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 flex-1 text-[13px] wrap-anywhere text-muted">{p.email}</span>
-        {word ? (
-          <span className="flex items-center gap-2">
-            <Stars stars={p.stars} />
-            <span className="text-[13px] font-medium text-ink">{word}</span>
-          </span>
+    <div className="grid min-h-[32px] grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+      <dt>
+        <FieldName>{name}</FieldName>
+      </dt>
+      <dd className="min-w-0 text-[13px] wrap-anywhere text-ink">{children}</dd>
+    </div>
+  );
+}
+
+const chips = (items: string[]) => (
+  <span className="flex flex-wrap gap-1.5">
+    {items.map((t) => (
+      <Badge key={t}>{t}</Badge>
+    ))}
+  </span>
+);
+
+function PersonBody({ p, crm }: { p: PersonCard; crm: CrmLink[] }) {
+  const word = starsWord(p.stars);
+  const emails = p.received ? `Opened ${count(p.opened)} of ${count(p.received)}${p.clicked ? `, clicked ${count(p.clicked)}` : ""}` : "";
+  return (
+    <div className="flex flex-col gap-5 p-4">
+      <dl className="flex flex-col">
+        <Fact name="Email">{p.email}</Fact>
+        <Fact name="Status">
+          <StatusWord status={p.status} />
+        </Fact>
+        {word ? <Fact name="Engagement">{word}</Fact> : null}
+        {emails ? <Fact name="Emails">{emails}</Fact> : null}
+        {p.forms ? <Fact name="Forms">{`${count(p.forms)} submitted`}</Fact> : null}
+        {p.lists.length ? <Fact name="Lists">{chips(p.lists)}</Fact> : null}
+        {p.tags.length ? <Fact name="Tags">{chips(p.tags)}</Fact> : null}
+        {crm.length ? (
+          <Fact name="CRM">
+            {crm.map((l) => (
+              <a key={l.external_id} href={`${SALESFORCE_RECORD}${encodeURIComponent(l.external_id)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-sm font-medium text-ink hover:underline focus-visible:shadow-focus">
+                <BrandLogo domain="salesforce.com" name="Salesforce" size={LOGO} />
+                Salesforce
+              </a>
+            ))}
+          </Fact>
         ) : null}
-      </div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] bg-line-light shadow-rest sm:grid-cols-4">
-        {numbers.map(([label, value]) => (
-          <div key={label} className="flex min-w-0 flex-col bg-card px-3 py-2.5">
-            <dt className="text-[12px] text-muted">{label}</dt>
-            <dd className="text-[16px] font-semibold text-ink tabular-nums">{value}</dd>
-          </div>
-        ))}
       </dl>
-      <section aria-label="Lists and tags" className="flex flex-col gap-1.5">
-        <h3>
-          <FieldName>Lists and tags</FieldName>
-        </h3>
-        {p.lists.length || p.tags.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {p.lists.map((l) => (
-              <Badge key={`l:${l}`}>
-                <ListIcon size={12} />
-                {l}
-              </Badge>
-            ))}
-            {p.tags.map((t) => (
-              <Badge key={`t:${t}`}>{t}</Badge>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[13px] text-faint">None</p>
-        )}
-      </section>
       <section aria-label="Activity" className="flex flex-col">
-        <h3 className="mb-0.5">
+        <h3 className="mb-1.5">
           <FieldName>Activity</FieldName>
         </h3>
         {p.activity.length ? (
           <ol className="flex flex-col">
             {p.activity.map((a, i) => (
-              <li key={`${a.kind}:${a.at}:${i}`} className="flex items-start gap-2.5 py-2">
-                <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-paper-deep text-body">{activityIcon(a)}</span>
-                <span className="min-w-0 flex-1 pt-1 text-[13px] break-words text-ink">{activityLine(a)}</span>
-                <time dateTime={a.at} className="shrink-0 pt-1 text-[13px] whitespace-nowrap text-faint tabular-nums">
+              <li key={`${a.kind}:${a.at}:${i}`} className="flex items-start gap-2 py-1.5">
+                <span className="flex h-[20px] shrink-0 items-center text-muted">{activityIcon(a)}</span>
+                <span className="min-w-0 flex-1 text-[13px] break-words text-ink">{activityLine(a)}</span>
+                <time dateTime={a.at} className="shrink-0 text-[13px] whitespace-nowrap text-faint tabular-nums">
                   {shortDate(a.at)}
                 </time>
               </li>

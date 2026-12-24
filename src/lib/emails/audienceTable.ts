@@ -1,12 +1,12 @@
 // Audiences as one table (docs/audiences-table-plan.md): every list and segment as a row, from audiences_overview
-// (215), with the ready-made views as Live rows of their own. The tabs (All, Lists, Segments), the search and the
+// (215), with the ready-made views as rows of their own. The tabs (All, Lists, Segments), the search and the
 // sort pick the rows; the rows then sit at the top (in no folder), under their folder's line, or under Ready-made.
 // Pure, so tests/audienceTable.test.ts can read it.
 
 import { READY_LABEL, READY_VIEWS, type ReadyKey } from "./audienceWords.ts";
 
 export type AudienceKind = "list" | "segment" | "ready";
-/** One row: a list is Static (people are added), a segment or a ready-made view is Live (people fit its rule). */
+/** One row: people are added to a list; a segment or a ready-made view holds whoever fits its rule. */
 export type AudienceItem = { kind: AudienceKind; id: string; name: string; folder_id: string | null; people: number | null; ads: string[]; updated_at: string | null };
 export type Folder = { id: string; name: string };
 export type Overview = {
@@ -21,8 +21,8 @@ export type FolderGroup = { folder: Folder; items: AudienceItem[]; total: number
 export type Groups = { loose: AudienceItem[]; folders: FolderGroup[]; ready: AudienceItem[] };
 
 export const TAB_LABEL: Record<AudienceTab, string> = { all: "All", lists: "Lists", segments: "Segments" };
-export const SORT_LABEL: Record<AudienceSort, string> = { updated: "Recently updated", name: "Name", people: "Most people" };
-export const isLive = (kind: AudienceKind) => kind !== "list";
+/** What a row is, in the words the tabs use. The ready-made views say it once, on their line. */
+export const KIND_LABEL: Record<AudienceKind, string> = { list: "List", segment: "Segment", ready: "" };
 
 /** Every row: the lists, the saved segments, then the ready-made views (no folder, no ads). */
 export function audienceItems(o: Overview, ready: Partial<Record<ReadyKey, number>> | null): AudienceItem[] {
@@ -46,10 +46,11 @@ const COMPARE: Record<AudienceSort, (a: AudienceItem, b: AudienceItem) => number
   updated: (a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "") || byName(a, b),
 };
 
-/** The rows the tab and search keep, in the sort's order. */
-export function shownItems(items: AudienceItem[], tab: AudienceTab, q: string, sort: AudienceSort): AudienceItem[] {
+/** The rows the tab and search keep, in the sort's order, or the other way around when `turned`. */
+export function shownItems(items: AudienceItem[], tab: AudienceTab, q: string, sort: AudienceSort, turned = false): AudienceItem[] {
   const term = q.trim().toLowerCase();
-  return items.filter((i) => inTab(i, tab) && (!term || i.name.toLowerCase().includes(term))).sort(COMPARE[sort]);
+  const kept = items.filter((i) => inTab(i, tab) && (!term || i.name.toLowerCase().includes(term))).sort(COMPARE[sort]);
+  return turned ? kept.reverse() : kept;
 }
 
 /**

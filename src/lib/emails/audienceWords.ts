@@ -18,32 +18,26 @@ export const isReady = (v: string): v is ReadyKey => (READY_VIEWS as readonly st
 
 /** What audience_stats gives for the view on screen. */
 export type AudienceStats = { people: number; subscribed: number; new_30: number; new_before: number; unsubscribed: number; unsubscribed_30: number };
-/** One number over the table: its label, the number, the line under it, and whether that line is good news. */
-export type StatLine = { label: string; value: string; note: string; up: boolean };
+/** One number over the table: its label, the number, and a short note beside it. */
+export type StatLine = { label: string; value: string; note: string };
 
 const PERCENT = 100;
 const count = (x: number) => x.toLocaleString("en-US");
 const share = (part: number, whole: number) => Math.round((part / whole) * PERCENT);
 
-/** The change in new people against the 30 days before, or nothing when there were none then or none now. */
-function newNote(now: number, before: number): { note: string; up: boolean } {
-  if (!before || !now) return { note: "", up: false };
-  const change = share(now - before, before);
-  if (change === 0) return { note: "No change from the previous 30 days", up: false };
-  if (change > 0) return { note: `+${count(change)}% vs. the previous 30 days`, up: true };
-  return { note: `${count(change)}% vs. the previous 30 days`, up: false };
-}
-
-/** People, Subscribed, New in 30 days and Unsubscribed, as the strip over the table shows them. */
+/** People, Subscribed, New in 30 days and Unsubscribed, as the line over the table shows them. */
 export function statLines(s: AudienceStats): StatLine[] {
-  const fresh = newNote(s.new_30, s.new_before);
   return [
-    { label: "Contacts", value: count(s.people), note: s.new_30 ? `+${count(s.new_30)} in 30 days` : "", up: s.new_30 > 0 },
-    { label: "Subscribed", value: count(s.subscribed), note: s.people ? `${share(s.subscribed, s.people)}% of contacts` : "", up: false },
-    { label: "New in 30 days", value: count(s.new_30), note: fresh.note, up: fresh.up },
-    { label: "Unsubscribed", value: count(s.unsubscribed), note: s.unsubscribed_30 ? `${count(s.unsubscribed_30)} in 30 days` : "", up: false },
+    { label: "Contacts", value: count(s.people), note: "" },
+    { label: "Subscribed", value: count(s.subscribed), note: s.people ? `${share(s.subscribed, s.people)}%` : "" },
+    { label: "New in 30 days", value: count(s.new_30), note: "" },
+    { label: "Unsubscribed", value: count(s.unsubscribed), note: "" },
   ];
 }
+
+const plural = (x: number, one: string) => `${count(x)} ${x === 1 ? one : `${one}s`}`;
+/** What a person did, for the Activity column: "3 opens, 1 form", or nothing. */
+export const activityWords = (opened: number, forms: number): string => [opened ? plural(opened, "open") : "", forms ? plural(forms, "form") : ""].filter(Boolean).join(", ");
 
 /** Stars run from 1 to 5 (contact_stars, 212). */
 export const STARS_MAX = 5;
@@ -90,4 +84,21 @@ export function shortDate(iso: string, now = new Date()): string {
   if (Number.isNaN(d.getTime())) return "";
   const sameYear = d.getFullYear() === now.getFullYear();
   return d.toLocaleDateString("en-US", sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+/** How long a time reads as "5d ago" before it turns into its date. */
+const RECENT_DAYS = 7;
+
+/** When something happened, in a table: "5m ago" for a week, then its date. */
+export function whenWords(iso: string, now = new Date()): string {
+  const ms = Math.max(0, now.getTime() - new Date(iso).getTime());
+  if (Number.isNaN(ms)) return "";
+  if (ms < MINUTE_MS) return "Just now";
+  if (ms < HOUR_MS) return `${Math.floor(ms / MINUTE_MS)}m ago`;
+  if (ms < DAY_MS) return `${Math.floor(ms / HOUR_MS)}h ago`;
+  if (ms < RECENT_DAYS * DAY_MS) return `${Math.floor(ms / DAY_MS)}d ago`;
+  return shortDate(iso, now);
 }

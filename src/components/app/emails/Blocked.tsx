@@ -7,9 +7,10 @@
 
 import { useState } from "react";
 import { Plus, Trash, X } from "../../Icons";
-import { SearchBox } from "./AudienceTable";
+import { SearchBox } from "./ListBar";
+import { whenWords } from "@/lib/emails/audienceWords";
 import { askConfirm, askText } from "../Dialogs";
-import { Badge, Button, Empty, ErrorNote, errorText, IconButton, Loading, must, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, IconButton, Loading, must, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 
 type Row = { email_clean: string; reason: string; source: string | null; at: string };
 const REASON: Record<string, { label: string; tone: Tone }> = {
@@ -56,8 +57,8 @@ export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
-        <SearchBox value={q} onChange={setQ} label="Search blocked addresses" />
+      <div className="flex min-h-[48px] flex-wrap items-center gap-2 border-b border-line px-4 py-2 md:px-6">
+        <SearchBox value={q} onChange={setQ} placeholder="Search blocked addresses" />
         <span className="flex-1" />
         <Button size="sm" variant="ghost" onClick={() => void add()}>
           <Plus size={13} />
@@ -89,7 +90,7 @@ export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
                     <Td>
                       <Badge tone={why.tone}>{why.label}</Badge>
                     </Td>
-                    <Td className="text-muted">{timeAgo(r.at)}</Td>
+                    <Td className="text-muted!">{whenWords(r.at)}</Td>
                     <Td className="pr-4">
                       <div className="flex justify-end">
                         {r.reason === "unsubscribed" ? null : (

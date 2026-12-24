@@ -47,6 +47,7 @@ test("tabs, search and sort", () => {
   assert.deepEqual(names("lists", "", "updated"), ["Newsletter", "Paying customers", "Old list"], "newest change first");
   assert.deepEqual(names("lists", "", "people"), ["Newsletter", "Paying customers", "Old list"]);
   assert.deepEqual(names("lists", "", "name"), ["Newsletter", "Old list", "Paying customers"]);
+  assert.deepEqual(shownItems(items, "lists", "", "name", true).map((i) => i.name), ["Paying customers", "Old list", "Newsletter"], "a second click on a header turns the order around");
   assert.deepEqual(names("all", "CUSTOM", "name"), ["Customers who booked", "Paying customers"], "search ignores case");
   const made = new Set(items.filter((i) => i.kind === "ready").map((i) => i.name));
   assert.ok(made.has(names("segments", "", "updated").at(-1) ?? ""), "the ready-made views come last when they never change");

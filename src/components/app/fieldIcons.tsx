@@ -205,6 +205,8 @@ const FIELDS: [string, IconT][] = [
   ["only when", Funnel],
   ["then on", Target],
   ["activity", History],
+  ["engagement", Gauge],
+  ["crm", Plug],
   ["button", Cursor],
   ["preview", Eye],
   ["opens", Clock],

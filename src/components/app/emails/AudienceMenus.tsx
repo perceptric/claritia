@@ -1,11 +1,11 @@
 "use client";
 
-// Audiences' menus: the … beside an open list or segment, + Filter (Tag is), a button that opens a menu (New and Add
+// Audiences' menus: the … beside an open list or segment, Filter (Tag is), a button that opens a menu (New and Add
 // people), and the rows they hold.
 
 import { MenuIcon } from "../actionIcons";
 import { useState } from "react";
-import { ChevronDown, Hash, MoreHorizontal, Plus } from "../../Icons";
+import { ChevronDown, Funnel, Hash, MoreHorizontal } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Button, IconButton } from "../ui";
 import type { TagRow } from "./AudienceSetup";
@@ -75,7 +75,7 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
   );
 }
 
-/** + Filter: pick a tag for "Tag is"; Manage tags opens Settings › Tags. */
+/** Filter: pick a tag for "Tag is"; Manage tags opens Settings › Tags. */
 export function FilterMenu({ tags, onPick, onManage }: { tags: TagRow[]; onPick: (id: string) => void; onManage: () => void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
@@ -85,9 +85,9 @@ export function FilterMenu({ tags, onPick, onManage }: { tags: TagRow[]; onPick:
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-2.5 text-[13px] font-medium text-body transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
+        className="press inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-body hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink"
       >
-        <Plus size={13} /> Filter
+        <Funnel size={14} /> Filter
       </button>
       {anchor ? (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} width={240}>

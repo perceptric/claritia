@@ -2,7 +2,7 @@
 // and the ready-made views' addresses (src/lib/emails/audienceWords.ts, src/lib/nav.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activityLine, isReady, READY_LABEL, READY_VIEWS, shortDate, STARS_MAX, starsWord, statLines } from "../src/lib/emails/audienceWords.ts";
+import { activityLine, activityWords, isReady, READY_LABEL, READY_VIEWS, shortDate, STARS_MAX, starsWord, statLines, whenWords } from "../src/lib/emails/audienceWords.ts";
 import { activeItem, audienceViewId, emailsPage, resolveRoute } from "../src/lib/nav.ts";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -14,34 +14,37 @@ const NEW_BEFORE = 181;
 const UNSUBSCRIBED = 96;
 const UNSUBSCRIBED_30 = 12;
 const STATS = { people: PEOPLE, subscribed: SUBSCRIBED, new_30: NEW_30, new_before: NEW_BEFORE, unsubscribed: UNSUBSCRIBED, unsubscribed_30: UNSUBSCRIBED_30 };
-/** New people this month and the month before, for the change. */
-const HALF = 50;
-const HUNDRED = 100;
 /** 5 stars down to 1. */
 const STARS = Array.from({ length: STARS_MAX }, (_, i) => STARS_MAX - i);
 
-test("the numbers over the table read like the demo", () => {
+test("the numbers over the table: one number each, and the share subscribed", () => {
   assert.deepEqual(statLines(STATS), [
-    { label: "Contacts", value: "2,481", note: "+214 in 30 days", up: true },
-    { label: "Subscribed", value: "2,108", note: "85% of contacts", up: false },
-    { label: "New in 30 days", value: "214", note: "+18% vs. the previous 30 days", up: true },
-    { label: "Unsubscribed", value: "96", note: "12 in 30 days", up: false },
+    { label: "Contacts", value: "2,481", note: "" },
+    { label: "Subscribed", value: "2,108", note: "85%" },
+    { label: "New in 30 days", value: "214", note: "" },
+    { label: "Unsubscribed", value: "96", note: "" },
   ]);
-});
-
-test("no one new, or none the month before, says nothing; fewer say so; no one has no share", () => {
   const none = statLines({ people: 0, subscribed: 0, new_30: 0, new_before: 0, unsubscribed: 0, unsubscribed_30: 0 });
   assert.equal(none[1]!.note, "", "no share of no one");
-  assert.equal(none[2]!.note, "", "nothing to compare with");
-  assert.equal(none[0]!.up, false);
-  assert.equal(none[0]!.note, "", "no +0 in 30 days");
-  assert.equal(none[3]!.note, "", "no 0 in 30 days");
-  const gone = statLines({ ...STATS, new_30: 0, new_before: HUNDRED });
-  assert.equal(gone[2]!.note, "", "no -100% when no one came this month");
-  const fewer = statLines({ ...STATS, new_30: HALF, new_before: HUNDRED });
-  assert.deepEqual([fewer[2]!.note, fewer[2]!.up], ["-50% vs. the previous 30 days", false]);
-  const same = statLines({ ...STATS, new_30: HUNDRED, new_before: HUNDRED });
-  assert.equal(same[2]!.note, "No change from the previous 30 days");
+});
+
+test("what a person did, in words, and nothing when they did nothing", () => {
+  assert.equal(activityWords(3, 1), "3 opens, 1 form");
+  assert.equal(activityWords(1, 0), "1 open");
+  assert.equal(activityWords(0, 2), "2 forms");
+  assert.equal(activityWords(0, 0), "");
+});
+
+test("a time reads as how long ago for a week, then as its date", () => {
+  const now = new Date("2026-12-24T12:00:00");
+  const at = (iso: string) => whenWords(new Date(iso).toISOString(), now);
+  assert.equal(at("2026-12-24T11:59:40"), "Just now");
+  assert.equal(at("2026-12-24T11:51:00"), "9m ago");
+  assert.equal(at("2026-12-24T09:00:00"), "3h ago");
+  assert.equal(at("2026-12-18T12:00:00"), "6d ago");
+  assert.equal(at("2026-12-17T12:00:00"), "Dec 17");
+  assert.equal(at("2025-12-17T12:00:00"), "Dec 17, 2025");
+  assert.equal(whenWords("not a date", now), "");
 });
 
 test("stars as a word, and nothing without stars", () => {

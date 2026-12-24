@@ -1,42 +1,46 @@
 "use client";
 
-// Audiences opens on one table (docs/audiences-table-plan.md, 215), laid out like Conversion's: Everyone as the first
-// row, then the lists and segments in no folder, each folder's line with its rows under it, and the ready-made
-// views under Ready-made. Each row shows its type (Static for a list, Live for a segment), its people, the ad platforms
-// a list goes to and when it last changed; a click opens it on its own page. Tabs (All, Lists, Segments), a search and
-// a sort sit over the table; picked rows move to a folder. The header has Import and one black New (List, Segment,
-// Segment with Tia, Import CSV, Folder). Imports and Blocked addresses are links at the bottom. With no one yet, the
-// start screen shows four ways to add people.
+// Audiences opens on one table (docs/audiences-table-plan.md, docs/audiences-calm-ui.md): Everyone as the first row, then
+// the lists and segments in no folder, each folder's line with its rows set in under it, and the ready-made views under
+// Prebuilt. Each row shows what it is, how many people it holds and when it last changed; Ads shows once a list goes to
+// an ad platform. A click opens a row on its own page. Its icon turns into a checkbox and its … shows when it's pointed
+// at. Tabs (All, Lists, Segments) and a search sit over the table, and the headers sort it; picked rows move to a
+// folder. The header has … (Imports, Blocked addresses), Import and one black New. With no one yet, the start screen
+// shows four ways to add people.
 
 import { useState } from "react";
 import { audienceViewId, type AudienceView } from "@/lib/nav";
-import { audienceItems, groupItems, isLive, shownItems, SORT_LABEL, tabCounts, TAB_LABEL, type AudienceItem, type AudienceSort, type AudienceTab, type Folder, type Overview } from "@/lib/emails/audienceTable";
-import type { ReadyKey } from "@/lib/emails/audienceWords";
+import { audienceItems, groupItems, KIND_LABEL, shownItems, tabCounts, TAB_LABEL, type AudienceItem, type AudienceSort, type AudienceTab, type Folder, type Overview } from "@/lib/emails/audienceTable";
+import { whenWords, type ReadyKey } from "@/lib/emails/audienceWords";
 import { emptyRule, type Rule } from "@/lib/emails/segmentSql";
 import type { AdPlatform } from "@/lib/ads/types";
-import { Ban, ChevronDown, ChevronRight, Folder as FolderIcon, FolderPlus, Funnel, ListIcon, Plus, Upload, Users } from "../../Icons";
+import { Ban, ChevronRight, Folder as FolderIcon, FolderPlus, Funnel, ListIcon, Plus, Upload, Users } from "../../Icons";
 import { AiMark } from "../Ai";
 import { BrandLogo } from "../BrandLogo";
 import { isoDay } from "../DatePick";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
-import { MoreMenu } from "../StatCards";
 import { toast } from "../Toaster";
 import { PLATFORM } from "../ads/AdsView";
-import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
+import { Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
 import { FileRuns } from "./AudienceParts";
-import { ButtonMenu } from "./AudienceMenus";
+import { ButtonMenu, MoreMenu, type MenuItem } from "./AudienceMenus";
+import { PickSlot, ROW, ROW_MENU, SortHead } from "./AudienceRow";
 import { SegmentEditor, segmentsKey } from "./AudienceSetup";
 import { AudienceStart } from "./AudienceStart";
 import { ImportSheet } from "./ImportSheet";
-import { dayWords, ListBar, PickedBar, SearchBox } from "./ListBar";
+import { ListBar, PickedBar, SearchBox } from "./ListBar";
 
 const TABS: AudienceTab[] = ["all", "lists", "segments"];
-const SORTS: AudienceSort[] = ["updated", "name", "people"];
 const ICON = 14;
 /** An ad platform's logo in a row, in px. */
 const LOGO = 16;
-const COLS = 7;
+/** A row's icon box, in px. */
+const SLOT = 24;
+/** A row, a little lower than a contact's two lines. */
+const CELL = "h-[44px]!";
+/** On phones only the name and the count show. */
+const WIDE = "max-sm:hidden";
 const TIA_MAX = 500;
 const n = (x: number) => x.toLocaleString("en-US");
 
@@ -67,7 +71,7 @@ export async function ruleFromTia(session: ViewProps["session"], ws: string, sta
 export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   const [tab, setTab] = useState<AudienceTab>("all");
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<AudienceSort>("updated");
+  const [sort, setSort] = useState<{ key: AudienceSort; turned: boolean }>({ key: "updated", turned: false });
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [shut, setShut] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
@@ -161,7 +165,6 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
         { label: "List", icon: <ListIcon size={ICON} />, run: () => void newList() },
         { label: "Segment", icon: <Funnel size={ICON} />, run: () => setEditing({ id: null, name: "", rule: emptyRule() }) },
         { label: "Segment with Tia", icon: <AiMark size={ICON} />, run: () => void segmentWithTia() },
-        { label: "Import CSV", icon: <Upload size={ICON} />, run: () => void importCsv() },
         { label: "Folder", icon: <FolderPlus size={ICON} />, run: () => void newFolder() },
       ]}
     />
@@ -185,7 +188,9 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     );
 
   const items = audienceItems(o, readyCounts.data);
-  const shown = shownItems(items, tab, q, sort);
+  const shown = shownItems(items, tab, q, sort.key, sort.turned);
+  const hasAds = items.some((i) => i.ads.length);
+  const cols = hasAds ? 6 : 5;
   const narrowed = tab !== "all" || !!q.trim();
   const groups = groupItems(shown, items, o.folders, narrowed);
   const counts = tabCounts(items);
@@ -249,90 +254,81 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
       must(await sb.rpc("audience_folder_move", { p_ws: ws.id, p_id: f.id, p_by: by }));
       changed();
     });
-  const rowMenu = (i: AudienceItem) => [
+  const rowMenu = (i: AudienceItem): MenuItem[] => [
     { label: "Rename", run: () => void rename(i) },
     ...o.folders.filter((f) => f.id !== i.folder_id).map((f) => ({ label: `Move to ${f.name}`, run: () => void moveTo([key(i)], f.id) })),
-    i.folder_id ? { label: "Remove from folder", run: () => void moveTo([key(i)], null) } : null,
+    ...(i.folder_id ? [{ label: "Remove from folder", run: () => void moveTo([key(i)], null) }] : []),
     { label: "Delete", danger: true, run: () => void remove(i) },
   ];
 
-  const ads = (list: string[]) =>
-    list.length ? (
-      <span className="flex flex-wrap items-center gap-1">
-        {list.map((p) => {
-          const pl = PLATFORM[p as AdPlatform];
-          return pl ? <BrandLogo key={p} domain={pl.domain} name={pl.name} size={LOGO} /> : null;
-        })}
-      </span>
-    ) : (
-      <span className="text-faint">None</span>
-    );
-  const nameCell = (icon: React.ReactNode, label: string, href: string, go: () => void) => (
-    <span className="flex min-w-[200px] items-center gap-2.5">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-paper-deep text-muted">{icon}</span>
-      <a
-        href={href}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          go();
-        }}
-        className="min-w-0 rounded-sm font-medium break-words text-ink focus-visible:shadow-focus"
-      >
-        {label}
-      </a>
+  const ads = (list: string[]) => (
+    <span className="flex flex-wrap items-center gap-1">
+      {list.map((p) => {
+        const pl = PLATFORM[p as AdPlatform];
+        return pl ? <BrandLogo key={p} domain={pl.domain} name={pl.name} size={LOGO} /> : null;
+      })}
     </span>
   );
-  const row = (i: AudienceItem) => {
+  const link = (label: string, view: AudienceView) => (
+    <a
+      href={`/emails/${audienceViewId(view)}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        open(view);
+      }}
+      className="min-w-0 rounded-sm font-medium break-words text-ink focus-visible:shadow-focus"
+    >
+      {label}
+    </a>
+  );
+  const row = (i: AudienceItem, inside: boolean) => {
     const k = key(i);
     const ready = i.kind === "ready";
     return (
-      <tr key={k} data-audience={i.name} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => open(viewOf(i))}>
-        <Td>
-          {ready ? null : (
-            <span onClick={(e) => e.stopPropagation()} className="flex">
-              <Checkbox on={picked.has(k)} label={`Select ${i.name}`} onChange={() => toggle(k, setPicked)} />
-            </span>
-          )}
+      <tr key={k} data-audience={i.name} className={`${ROW} cursor-pointer hover:[&>td]:bg-paper ${picked.has(k) ? "[&>td]:bg-paper" : ""}`} onClick={() => open(viewOf(i))}>
+        <Td className={`${CELL} whitespace-normal!`}>
+          <span className={`flex items-center gap-2.5 ${inside ? "pl-[34px]" : ""}`}>
+            {ready ? (
+              <span className="flex size-[24px] shrink-0 items-center justify-center text-muted">{KIND_ICON[i.kind]}</span>
+            ) : (
+              <PickSlot on={picked.has(k)} any={picked.size > 0} label={`Select ${i.name}`} size={SLOT} onChange={() => toggle(k, setPicked)}>
+                <span className="text-muted">{KIND_ICON[i.kind]}</span>
+              </PickSlot>
+            )}
+            {link(i.name, viewOf(i))}
+          </span>
         </Td>
-        <Td className="py-2 whitespace-normal">{nameCell(KIND_ICON[i.kind], i.name, `/emails/${audienceViewId(viewOf(i))}`, () => open(viewOf(i)))}</Td>
-        <Td>
-          {isLive(i.kind) ? (
-            <Badge tone="green" dot>
-              Live
-            </Badge>
-          ) : (
-            <Badge dot>Static</Badge>
-          )}
-        </Td>
-        <Td className="text-right tabular-nums">{i.people == null ? <span className="text-faint">–</span> : n(i.people)}</Td>
-        <Td>{i.kind === "list" ? ads(i.ads) : <span className="text-faint">None</span>}</Td>
-        <Td className="text-muted">{i.updated_at ? dayWords(i.updated_at) : <span className="text-faint">–</span>}</Td>
-        <Td className="pr-3 text-right">
+        <Td className={`${CELL} ${WIDE} text-muted!`}>{KIND_LABEL[i.kind]}</Td>
+        <Td className={`${CELL} text-right tabular-nums ${i.people ? "" : "text-faint!"}`}>{i.people == null ? "" : n(i.people)}</Td>
+        {hasAds ? <Td className={`${CELL} ${WIDE} pl-8`}>{ads(i.ads)}</Td> : null}
+        <Td className={`${CELL} ${WIDE} pl-8 text-muted!`}>{i.updated_at ? whenWords(i.updated_at) : ""}</Td>
+        <Td className={`${CELL} pr-3 text-right`}>
           {ready ? null : (
-            <span onClick={(e) => e.stopPropagation()} className="inline-flex">
-              <MoreMenu small label={`${i.name} options`} items={rowMenu(i)} />
+            <span onClick={(e) => e.stopPropagation()} className={ROW_MENU}>
+              <MoreMenu label={`${i.name} options`} items={rowMenu(i)} />
             </span>
           )}
         </Td>
       </tr>
     );
   };
-  const folderLine = (id: string, label: React.ReactNode, count: number, menu: React.ReactNode) => {
+  /** A folder's line, or Prebuilt's: a click opens and closes it. */
+  const folderLine = (id: string, label: string, count: number, icon: React.ReactNode, menu: React.ReactNode) => {
     const isShut = shut.has(id);
     return (
-      <tr data-folder={id} className="cursor-pointer hover:[&>td]:bg-paper-deep" onClick={() => toggle(id, setShut)}>
-        <td colSpan={COLS} className="h-9 border-b border-line-light bg-paper px-4">
-          <span className="flex min-w-0 items-center gap-2">
-            <button type="button" aria-expanded={!isShut} aria-label={isShut ? "Open folder" : "Close folder"} onClick={(e) => (e.stopPropagation(), toggle(id, setShut))} className="flex shrink-0 rounded-sm text-muted">
-              {isShut ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+      <tr data-folder={id} className={`${ROW} cursor-pointer hover:[&>td]:bg-paper`} onClick={() => toggle(id, setShut)}>
+        <td colSpan={cols} className="h-[44px] border-b border-line-light pr-3 pl-4 md:pl-6">
+          <span className="flex min-w-0 items-center gap-2.5">
+            <button type="button" aria-expanded={!isShut} aria-label={`${isShut ? "Open" : "Close"} ${label}`} onClick={(e) => (e.stopPropagation(), toggle(id, setShut))} className="flex size-[24px] shrink-0 items-center justify-center rounded-sm text-muted">
+              <ChevronRight size={14} className={`transition-transform duration-[150ms] ease-out motion-reduce:transition-none ${isShut ? "" : "rotate-90"}`} />
             </button>
-            <FolderIcon size={14} className="shrink-0 text-muted" />
-            <span className="min-w-0 text-[13px] font-medium break-words text-ink">{label}</span>
-            <span className="text-[12px] text-faint tabular-nums">{count}</span>
+            {icon}
+            <span className="min-w-0 text-[14px] font-semibold break-words text-ink">{label}</span>
+            <span className="text-[13px] text-faint tabular-nums">{count}</span>
             <span className="flex-1" />
             {menu ? (
-              <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+              <span onClick={(e) => e.stopPropagation()} className={ROW_MENU}>
                 {menu}
               </span>
             ) : null}
@@ -343,68 +339,76 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   };
   const everyoneRow = narrowed ? null : (
     <tr data-audience="Everyone" className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => open("everyone")}>
-      <Td>{null}</Td>
-      <Td className="py-2 whitespace-normal">{nameCell(<Users size={ICON} />, "Everyone", "/emails/audiences/everyone", () => open("everyone"))}</Td>
-      <Td className="text-muted">All contacts</Td>
-      <Td className="text-right tabular-nums">{n(o.everyone)}</Td>
-      <Td>
-        <span className="text-faint">None</span>
+      <Td className={`${CELL} whitespace-normal!`}>
+        <span className="flex items-center gap-2.5">
+          <span className="flex size-[24px] shrink-0 items-center justify-center text-muted">
+            <Users size={ICON} />
+          </span>
+          {link("Everyone", "everyone")}
+        </span>
       </Td>
-      <Td>{null}</Td>
-      <Td>{null}</Td>
+      <Td className={`${CELL} ${WIDE}`}>{null}</Td>
+      <Td className={`${CELL} text-right tabular-nums`}>{n(o.everyone)}</Td>
+      {hasAds ? <Td className={`${CELL} ${WIDE}`}>{null}</Td> : null}
+      <Td className={`${CELL} ${WIDE}`}>{null}</Td>
+      <Td className={CELL}>{null}</Td>
     </tr>
+  );
+  /** A header that sorts: a second click turns the order around. Names start at A, dates and counts with the most. */
+  const head = (k: AudienceSort, label: string, right = false) => (
+    <SortHead label={label} right={right} on={sort.key === k} desc={(k !== "name") !== (sort.key === k && sort.turned)} onSort={() => setSort((s) => ({ key: k, turned: s.key === k && !s.turned }))} />
   );
 
   const table = (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] border-collapse">
-        <thead>
-          <tr>
-            <Th className="w-10">
-              <Checkbox on={allPicked} label="Select all audiences" onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map(key)))} />
-            </Th>
-            <Th>Name</Th>
-            <Th>Type</Th>
-            <Th className="text-right">Contacts</Th>
-            <Th>Ads</Th>
-            <Th>Updated</Th>
-            <Th className="w-12">
-              <span className="sr-only">Actions</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody>
-          {everyoneRow}
-          {groups.loose.map(row)}
+    <table className="w-full border-collapse">
+      <thead>
+        <tr>
+          <Th>
+            <span className="flex items-center gap-2.5">
+              <Checkbox on={allPicked} label="Select all audiences" onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map(key)))} className="size-[24px] items-center! justify-center" />
+              {head("name", "Name")}
+            </span>
+          </Th>
+          <Th className={`w-[14%] ${WIDE}`}>Type</Th>
+          <Th className="w-[12%] text-right!">{head("people", "Contacts", true)}</Th>
+          {hasAds ? <Th className={`w-[14%] pl-8 ${WIDE}`}>Ads</Th> : null}
+          <Th className={`w-[18%] pl-8 ${WIDE}`}>{head("updated", "Updated")}</Th>
+          <Th className="w-[56px]">
+            <span className="sr-only">Actions</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {everyoneRow}
+        {groups.loose.map((i) => row(i, false))}
+      </tbody>
+      {groups.folders.map((g, at) => (
+        <tbody key={g.folder.id}>
+          {folderLine(
+            g.folder.id,
+            g.folder.name,
+            g.total,
+            <FolderIcon size={ICON} className="-mr-0.5 shrink-0 text-muted" />,
+            <MoreMenu
+              label={`${g.folder.name} folder`}
+              items={[
+                { label: "Rename", run: () => void renameFolder(g.folder) },
+                ...(at > 0 ? [{ label: "Move up", run: () => void moveFolder(g.folder, -1) }] : []),
+                ...(at < o.folders.length - 1 ? [{ label: "Move down", run: () => void moveFolder(g.folder, 1) }] : []),
+                { label: "Delete", danger: true, run: () => void deleteFolder(g.folder, g.total > 0) },
+              ]}
+            />,
+          )}
+          {shut.has(g.folder.id) ? null : g.items.map((i) => row(i, true))}
         </tbody>
-        {groups.folders.map((g, at) => (
-          <tbody key={g.folder.id}>
-            {folderLine(
-              g.folder.id,
-              g.folder.name,
-              g.total,
-              <MoreMenu
-                small
-                label={`${g.folder.name} folder`}
-                items={[
-                  { label: "Rename", run: () => void renameFolder(g.folder) },
-                  at > 0 ? { label: "Move up", run: () => void moveFolder(g.folder, -1) } : null,
-                  at < o.folders.length - 1 ? { label: "Move down", run: () => void moveFolder(g.folder, 1) } : null,
-                  { label: "Delete", danger: true, run: () => void deleteFolder(g.folder, g.total > 0) },
-                ]}
-              />,
-            )}
-            {shut.has(g.folder.id) ? null : g.items.map(row)}
-          </tbody>
-        ))}
-        {groups.ready.length ? (
-          <tbody>
-            {folderLine("ready", "Prebuilt", groups.ready.length, null)}
-            {shut.has("ready") ? null : groups.ready.map(row)}
-          </tbody>
-        ) : null}
-      </table>
-    </div>
+      ))}
+      {groups.ready.length ? (
+        <tbody>
+          {folderLine("ready", "Prebuilt", groups.ready.length, null, null)}
+          {shut.has("ready") ? null : groups.ready.map((i) => row(i, true))}
+        </tbody>
+      ) : null}
+    </table>
   );
   const nothing = !everyoneRow && !shown.length;
   const noMatch = (
@@ -427,6 +431,13 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
       flush
       actions={
         <>
+          <MoreMenu
+            label="More for Audiences"
+            items={[
+              { label: "Imports", icon: <Upload size={ICON} />, run: () => open("imports") },
+              { label: "Blocked addresses", icon: <Ban size={ICON} />, run: () => open("blocked") },
+            ]}
+          />
           <Button variant="ghost" onClick={() => void importCsv()}>
             <Upload size={ICON} /> Import
           </Button>
@@ -459,27 +470,11 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
             <Tabs<AudienceTab> inline value={tab} onChange={(t) => (setTab(t), setPicked(new Set()))} tabs={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts[t] }))} />
             <span className="flex-1" />
             <SearchBox value={q} onChange={setQ} placeholder="Search audiences" />
-            <Select<AudienceSort>
-              ariaLabel="Sort"
-              value={sort}
-              onChange={setSort}
-              options={SORTS.map((s) => ({ value: s, label: SORT_LABEL[s] }))}
-              menuWidth={200}
-              className="h-8 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
-            />
           </ListBar>
         )}
         {error ? <ErrorNote message={error} onClose={() => setError("")} className="mx-4 mt-3" /> : null}
         <FileRuns sb={sb} ws={ws.id} />
         {nothing ? noMatch : table}
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5">
-          <button type="button" onClick={() => open("imports")} className="inline-flex items-center gap-1.5 rounded-sm text-[13px] text-body hover:text-ink">
-            <Upload size={ICON} /> Imports
-          </button>
-          <button type="button" onClick={() => open("blocked")} className="inline-flex items-center gap-1.5 rounded-sm text-[13px] text-body hover:text-ink">
-            <Ban size={ICON} /> Blocked addresses
-          </button>
-        </div>
       </div>
       {sheets}
     </Page>
