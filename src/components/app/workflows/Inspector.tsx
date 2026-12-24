@@ -27,6 +27,7 @@ import { Select } from "../Select";
 import { Badge, Button, ErrorNote, errorText, IconButton, Input, NumberField, postJson, Segmented, Toggle } from "../ui";
 import { timeOptions, uses12h } from "@/lib/workflows/times";
 import type { Names } from "./model";
+import { ReplyStep, TeamStep } from "./FormSteps";
 import { EmailInPanel } from "./EmailInPanel";
 import type { CanvasKit } from "../emails/canvas/preview";
 import { toast } from "../Toaster";
@@ -598,6 +599,8 @@ export function StepPanel(p: {
   kits?: CanvasKit[];
   /** The whole workflow: an API event's details join Insert data, and a transactional one changes how its emails send. */
   body: Body;
+  /** The form this workflow belongs to (234). */
+  form?: { name: string } | null;
 }) {
   const s = p.step;
   const [error, setError] = useState("");
@@ -653,7 +656,7 @@ export function StepPanel(p: {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
-        <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">{STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
+        <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">{p.form && s.kind === "email" ? "Follow-up email" : STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
         {s.kind === "email" && s.ai ? <AiMark size={14} /> : null}
         {!p.readOnly ? (
           <IconButton label="Delete" onClick={p.onRemove} className="ml-auto">
@@ -661,7 +664,7 @@ export function StepPanel(p: {
           </IconButton>
         ) : null}
       </div>
-      <p className="-mt-3 text-[13px] text-muted">{STEP_LINE[s.kind]}</p>
+      {p.form ? null : <p className="-mt-3 text-[13px] text-muted">{STEP_LINE[s.kind]}</p>}
       {probs.length ? (
         <ul className="flex flex-col gap-1">
           {probs.map((x) => (
@@ -750,6 +753,9 @@ export function StepPanel(p: {
           ) : null}
         </>
       ) : null}
+
+      {s.kind === "reply" ? <ReplyStep step={s} onPatch={p.onPatch} readOnly={p.readOnly} form={p.form?.name ?? ""} /> : null}
+      {s.kind === "team" ? <TeamStep step={s} onPatch={p.onPatch} readOnly={p.readOnly} names={p.names} /> : null}
 
       {s.kind === "wait" ? (
         <>

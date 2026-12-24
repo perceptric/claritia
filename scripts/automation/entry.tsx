@@ -106,7 +106,7 @@ const data = {
   versions: [],
   names: { forms: [{ id: "f1", name: "Contact us" }], types: [], members: [{ id: "u1", name: "Lee", email: "lee@acme.com" }], templates: [] },
   words: { forms: { f1: "Contact us" } },
-  stats: { entered: 0, active: 0, steps: {} },
+  form: null, stats: { entered: 0, active: 0, steps: {} },
 };
 function Home() {
   const [id, setId] = useState("");

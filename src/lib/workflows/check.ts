@@ -27,6 +27,8 @@ const https = (u: string) => {
 const DETAIL_LINK = /^\{\{\s*(event\.)?[a-z_][a-z0-9_]{0,60}\s*\}\}$/i;
 const opens = (u: string, tx: boolean) => https(u) || (tx && DETAIL_LINK.test(u.trim()));
 
+export const LATE_REPLY = "Put this before the delay, or use a follow-up email";
+
 /** The thank-you emails that come after a delay. */
 export function lateReplies(steps: Step[]): string[] {
   const out: string[] = [];
@@ -63,7 +65,7 @@ export function problems(body: Body): Problem[] {
     for (const text of stepProblems(s, tx.has(s.id))) out.push({ step: s.id, text });
   });
   // A thank-you answers what the person just did. After a delay it's a follow-up, and those carry an unsubscribe link.
-  for (const id of lateReplies(body.steps)) out.push({ step: id, text: "Put this before the delay. After one, use Send email" });
+  for (const id of lateReplies(body.steps)) out.push({ step: id, text: LATE_REPLY });
   return out;
 }
 

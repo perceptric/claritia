@@ -12,11 +12,11 @@ import { workspacePeople } from "../shared";
 import { byId, type Names } from "./model";
 import { UserError } from "@/lib/errors";
 
-export type Workflow = { id: string; name: string; status: "draft" | "live" | "paused"; draft: unknown; draft_revision: number; live_version: number | null; updated_at: string; /** A meeting workflow (165): not shown since Scheduling was removed. */ meeting_kind?: string | null };
+export type Workflow = { id: string; name: string; status: "draft" | "live" | "paused"; draft: unknown; draft_revision: number; live_version: number | null; updated_at: string; /** The form it belongs to (234). */ form_id?: string | null; /** A meeting workflow (165): not shown since Scheduling was removed. */ meeting_kind?: string | null };
 export type Version = { version: number; note: string | null; published_at: string; published_by: string | null; body: unknown };
 export type Stats = { entered: number; active: number; steps: Record<string, number> };
 
-export type Loaded = { wf: Workflow; draft: Body; live: Body | null; versions: Version[]; names: Names; words: WordNames; stats: Stats };
+export type Loaded = { wf: Workflow; draft: Body; live: Body | null; versions: Version[]; names: Names; words: WordNames; stats: Stats; /** The form whose own workflow this is (234). */ form: { id: string; name: string; status: string } | null };
 
 /** The names workflows show, shared by the list and every open workflow (`workflow_names:<workspace>`). */
 export const loadNames = (sb: SupabaseClient, ws: string): Promise<Names> => cached(`workflow_names:${ws}`, () => readNames(sb, ws));
@@ -56,6 +56,7 @@ export async function loadWorkflow(sb: SupabaseClient, ws: string, id: string): 
   ]);
   const wf = must(row) as Workflow | null;
   if (!wf) throw new UserError("Workflow not found.");
+  const form = wf.form_id ? (must(await sb.from("forms").select("id, name, status").eq("id", wf.form_id).maybeSingle()) as Loaded["form"]) : null;
   const vs = (must(versions) ?? []) as Version[];
   const liveRow = wf.live_version ? vs.find((v) => v.version === wf.live_version) : null;
   return {
@@ -65,6 +66,7 @@ export async function loadWorkflow(sb: SupabaseClient, ws: string, id: string): 
     versions: vs,
     names,
     words: wordsOf(names),
+    form,
     stats: (stats.data as Stats | null) ?? { entered: 0, active: 0, steps: {} },
   };
 }

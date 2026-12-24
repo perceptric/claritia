@@ -12,12 +12,12 @@ import type { Body } from "@/lib/workflows/types";
 import { Button, ErrorNote, errorText, postJson, Spinner } from "../ui";
 
 type Found = { id: string; label: string; email: string | null };
-type Line = { step: string; path: string | null; note: string | null; at: string | null; email: { subject: string; paragraphs: string[]; cta: string | null; suppressed: boolean; html: string | null } | null };
+type Line = { step: string; path: string | null; note: string | null; at: string | null; email: { to?: string; subject: string; paragraphs: string[]; cta: string | null; suppressed: boolean; html: string | null } | null };
 type Out = { entered: boolean; who?: { name: string; email: string | null; tz: string | null }; lines: Line[] };
 
 const PATH: Record<string, string> = { yes: "the Yes path", no: "the No path", a: "path A", b: "path B" };
 
-export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseClient; session: Session; ws: string; body: Body; sel: string; names: WordNames }) {
+export function StepTest({ sb, session, ws, body, sel, names, form = "" }: { sb: SupabaseClient; session: Session; ws: string; body: Body; sel: string; names: WordNames; /** The form it belongs to. */ form?: string }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[]>([]);
   const [who, setWho] = useState<Found | null>(null);
@@ -45,7 +45,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
     let live = true;
     const t = setTimeout(async () => {
       try {
-        const r = await postJson<Out>(session, "/api/workflows/try", { body: JSON.parse(key), contactId: who.id });
+        const r = await postJson<Out>(session, "/api/workflows/try", { body: JSON.parse(key), contactId: who.id, form });
         if (live) (setOut(r), setError(""));
       } catch (e) {
         if (live) setError(errorText(e));
@@ -55,7 +55,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
       live = false;
       clearTimeout(t);
     };
-  }, [who, key, session, tries]);
+  }, [who, key, session, tries, form]);
 
   const name = who?.label ?? "";
   const line = out?.lines.find((l) => l.step === sel) ?? null;
@@ -108,7 +108,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
             <p className="m-0">{name} doesn&apos;t reach this step.</p>
           ) : line.email ? (
             <>
-              <span className="text-[12px] text-muted wrap-anywhere">To {out.who?.email ?? name}</span>
+              <span className="text-[12px] text-muted wrap-anywhere">To {line.email.to ?? out.who?.email ?? name}</span>
               <span className="font-medium break-words text-ink">{line.email.subject || "No subject yet"}</span>
               {line.email.suppressed ? <p className="m-0 text-butter">{name} unsubscribed, so it wouldn&apos;t go.</p> : null}
               {line.email.html ? (

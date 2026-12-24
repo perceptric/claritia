@@ -8,15 +8,17 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { cleanBody, goneProblems, problems as checkProblems } from "@/lib/workflows/check";
 import { find, walk } from "@/lib/workflows/tree";
 import { newStep, type Body, type Step, type StepKind } from "@/lib/workflows/types";
-import { History, ListIcon, Play, Redo, Trash, Undo } from "../../Icons";
+import { FormIcon, History, ListIcon, Play, Redo, Trash, Undo } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { toast } from "../Toaster";
-import { Badge, Button, ErrorBoundary, ErrorNote, IconButton, invalidate, Page, Segmented, setLeaveGuard, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, ErrorBoundary, ErrorNote, IconButton, invalidate, Page, postJson, Segmented, setLeaveGuard, Toggle, useQuery, type Tone, type ViewProps } from "../ui";
 import type { Loaded, Version } from "./data";
 import { Flow, type Sel } from "./Flow";
 import { StepPanel, TriggerPanel } from "./Inspector";
 import { addStep, byId, duplicateStep, editorReducer, moveStep, nudge, patchStep, removeStep, startEditor } from "./model";
 import { FlowCanvas } from "./FlowCanvas";
+import { FormFlowPanel } from "./FormSteps";
+import { flowOn, flowWord, setFlow } from "./formFlow";
 import { StepTest } from "./StepTest";
 import { previewHtml, type CanvasKit } from "../emails/canvas/preview";
 import { HistoryDrawer, PublishDialog, TryPanel, VersionsDrawer } from "./Panels";
@@ -286,8 +288,44 @@ export function WorkflowEditor({
     toast(`Deleted ${name || "the workflow"}`);
     goHome();
   };
+  // A form's own workflow (234) is on or off, or waits for its form; it has no Draft or Pause.
+  const form = data.form;
+  const formDraft = form?.status === "draft";
+  const [turning, setTurning] = useState(false);
+  const turn = async (on: boolean) => {
+    if (!(await save())) return setError("Not saved. Try again.");
+    setError("");
+    setTurning(true);
+    const was = data.wf.status;
+    if (!on) patch?.((d) => ({ ...d, wf: { ...d.wf, status: "paused" } }));
+    try {
+      const now = await setFlow({ sb, session, id, on, formDraft, stale: changed });
+      patch?.((d) => ({ ...d, wf: { ...d.wf, status: now } }));
+      toast(!on ? "Off. Nothing is sent" : formDraft ? "Starts when you publish the form" : "On");
+      invalidate(`workflows:${ws.id}`);
+      await reload();
+    } catch (e) {
+      patch?.((d) => ({ ...d, wf: { ...d.wf, status: was } }));
+      setError(errorText(e));
+    } finally {
+      setTurning(false);
+    }
+  };
   const openPublish = async () => {
     if (!(await save())) return setError("Not saved. Try again.");
+    if (form) {
+      setTurning(true);
+      try {
+        await postJson(session, "/api/workflows/publish", { workflowId: id });
+        toast("Published");
+        await reload();
+      } catch (e) {
+        setError(errorText(e));
+      } finally {
+        setTurning(false);
+      }
+      return;
+    }
     setPanel("publish");
   };
   /** Open the email on the Emails canvas, once the draft and the copy have both saved. */
@@ -342,12 +380,13 @@ export function WorkflowEditor({
     setTab("test");
   };
 
+  const word = form ? flowWord({ status, formDraft }) : STATUS[status];
   const actions = (
     <>
-      <Badge tone={STATUS[status][1]} dot>
-        {STATUS[status][0]}
+      <Badge tone={word[1]} dot>
+        {word[0]}
       </Badge>
-      {live && changed ? (
+      {live && changed && !(form && status !== "live") ? (
         <Badge tone="amber" dot>
           Unpublished changes
         </Badge>
@@ -369,9 +408,11 @@ export function WorkflowEditor({
           <Redo size={14} />
         </IconButton>
       </span>
-      <IconButton label="Delete workflow" onClick={() => void del()}>
-        <Trash size={14} />
-      </IconButton>
+      {form ? null : (
+        <IconButton label="Delete workflow" onClick={() => void del()}>
+          <Trash size={14} />
+        </IconButton>
+      )}
       <IconButton label="Run history" onClick={() => setPanel("history")}>
         <ListIcon size={14} />
       </IconButton>
@@ -381,7 +422,14 @@ export function WorkflowEditor({
       <Button variant="ghost" aria-pressed={panel === "try"} disabled={!!viewing} onClick={test}>
         <Play size={13} /> Test
       </Button>
-      {status === "live" ? (
+      {form ? (
+        <>
+          <Button variant="ghost" onClick={() => navigate("forms", form.id)}>
+            <FormIcon size={13} /> Open the form
+          </Button>
+          <Toggle label="Workflow on" on={flowOn({ status, formDraft })} onChange={(on) => void turn(on)} disabled={turning || !!viewing} />
+        </>
+      ) : status === "live" ? (
         <Button variant="ghost" onClick={() => void setStatus("paused")}>
           Pause
         </Button>
@@ -390,21 +438,27 @@ export function WorkflowEditor({
           Resume
         </Button>
       ) : null}
-      <span title={probs.length ? `${probs.length} to fix` : undefined}>
-        <Button disabled={!!probs.length || !changed || !!viewing} onClick={() => void openPublish()}>
-          Publish
-        </Button>
-      </span>
+      {form && (status !== "live" || !changed) ? null : (
+        <span title={probs.length ? `${probs.length} to fix` : undefined}>
+          <Button disabled={!!probs.length || !changed || !!viewing || turning} onClick={() => void openPublish()}>
+            Publish
+          </Button>
+        </span>
+      )}
     </>
   );
 
   return (
     <Page
-      title={name || "Untitled workflow"}
-      onRename={(v: string) => {
-        setName(v);
-        setNameN((x) => x + 1);
-      }}
+      title={form?.name || name || "Untitled workflow"}
+      onRename={
+        form
+          ? undefined
+          : (v: string) => {
+              setName(v);
+              setNameN((x) => x + 1);
+            }
+      }
       back={{ label: home?.label ?? "Workflows", onClick: goHome }}
       actions={actions}
       flush
@@ -467,6 +521,7 @@ export function WorkflowEditor({
               entered={data.stats.entered}
               lit={lit}
               readOnly={!!viewing}
+              form={!!form}
               onMove={(sid, at) => edit(moveStep(body, sid, at))}
               thumbs={thumbs}
             />
@@ -492,7 +547,7 @@ export function WorkflowEditor({
             {viewing ? null : tab === "test" && txStep ? (
               <TxTest key={txStep.id} sb={sb} session={session} ws={ws.id} workflowId={id} body={body} step={txStep} kits={kits.data ?? []} navigate={navigate} />
             ) : tab === "test" ? (
-              <StepTest sb={sb} session={session} ws={ws.id} body={body} sel={sel ?? "trigger"} names={data.words} />
+              <StepTest sb={sb} session={session} ws={ws.id} body={body} sel={sel ?? "trigger"} names={data.words} form={form?.name} />
             ) : selStep ? (
               <StepPanel
                 key={selStep.id}
@@ -509,7 +564,10 @@ export function WorkflowEditor({
                 changedSinceLive={changedSinceLive.has(selStep.id)}
                 kits={kits.data ?? undefined}
                 body={body}
+                form={form}
               />
+            ) : form ? (
+              <FormFlowPanel body={body} words={data.words} waiting={formDraft && status === "draft"} onSelect={setSel} />
             ) : (
               <TriggerPanel body={body} names={data.names} problems={[...gone, ...(isTx(body) ? probs.filter((x) => !x.step) : [])].map((x) => x.text)} onApi={() => setPanel("api")} onChange={(b, key) => edit(b, key ? `trigger:${key}` : undefined)} readOnly={false} />
             )}
@@ -517,7 +575,7 @@ export function WorkflowEditor({
           </aside>
         </div>
 
-        {panel === "try" ? <TryPanel sb={sb} session={session} ws={ws.id} body={body} names={data.words} onPath={setLit} onClose={() => setPanel(null)} /> : null}
+        {panel === "try" ? <TryPanel sb={sb} session={session} ws={ws.id} body={body} names={data.words} form={form?.name} onPath={setLit} onClose={() => setPanel(null)} /> : null}
         {panel === "api" ? <CallSheet session={session} ws={ws} role={role} body={body} onClose={() => setPanel(null)} /> : null}
         {panel === "history" ? <HistoryDrawer sb={sb} id={id} versions={data.versions} live={live} names={data.words} onClose={() => setPanel(null)} /> : null}
         {panel === "versions" ? (

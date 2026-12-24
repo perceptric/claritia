@@ -28,7 +28,8 @@ import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
 import { WorkflowEditor } from "./Editor";
-import { inTab, itemsOf, LIST_TABS, loadList, loadStats, numbersOf, startsWords, TAB_LABEL, type FolderRow, type Item, type ListData, type ListTab, type Stats } from "./listData";
+import { inTab, itemsOf, LIST_TABS, loadList, loadStats, numbersOf, startsWords, TAB_LABEL, type FlowRow, type FolderRow, type Item, type ListData, type ListTab, type Stats } from "./listData";
+import { flowOn, flowWord, setFlow } from "./formFlow";
 import { createSend, createTx, NewWorkflowDialog } from "./NewWorkflow";
 import { isUuid } from "@/lib/uuid";
 import { errorText } from "@/lib/attempt";
@@ -38,6 +39,8 @@ type Result = { error: { message: string } | null };
 type IconT = (p: { size?: number; className?: string }) => React.ReactNode;
 
 const NONE = "none";
+/** The forms' own workflows (234): a group of their own, not a folder. */
+const FORMS = "forms";
 const ALL = "";
 const FOLDER_PREFIX = "folder/";
 const PER_MILLE = 1000;
@@ -52,17 +55,20 @@ const rate = (part: number, whole: number) => `${Math.round((part / whole) * PER
 /** A row's state: a workflow's Live, Paused or Draft, a one-time send's Sent, Scheduled and the rest. */
 function statusOf(it: Item): [string, Tone] {
   if (it.kind === "send") return [CAMPAIGN_LABEL[it.status] ?? it.status, CAMPAIGN_TONE[it.status] ?? "gray"];
+  if (it.form) return flowWord({ status: it.status as FlowRow["status"], formDraft: it.form.draft });
   if (it.tx?.sender_state === "no_sender") return ["No sender", "amber"];
   if (it.tx?.sender_state === "no_domain") return ["Domain not ready", "amber"];
   return FLOW_STATUS[it.status] ?? FLOW_STATUS.draft!;
 }
 
-/** The folders in order, then "No folder" when some rows have none, each with its count. */
+/** The forms' own workflows, the folders in order, then "No folder" when some rows have none, each with its count. */
 function railOf(items: Item[], folders: FolderRow[]) {
   const ids = new Set(folders.map((f) => f.id));
   const out = [...folders].sort((a, b) => a.position - b.position).map((f) => ({ id: f.id, name: f.name, folder: f as FolderRow | null, count: items.filter((r) => r.folder === f.id).length }));
-  const loose = items.filter((r) => !r.folder || !ids.has(r.folder)).length;
-  return loose ? [...out, { id: NONE, name: "No folder", folder: null, count: loose }] : out;
+  const loose = items.filter((r) => !r.form && (!r.folder || !ids.has(r.folder))).length;
+  const forms = items.filter((r) => r.form).length;
+  const group = forms ? [{ id: FORMS, name: "Forms", folder: null, count: forms }] : [];
+  return [...group, ...out, ...(loose ? [{ id: NONE, name: "No folder", folder: null, count: loose }] : [])];
 }
 
 export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
@@ -79,7 +85,17 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void,
     const row = data.data?.flows.find((r) => r.id === id);
     const folder = row?.folder_id ? data.data?.folders.find((f) => f.id === row.folder_id) : null;
     const back = () => (data.reload(), navigate("workflows", folder ? `${FOLDER_PREFIX}${folder.id}` : ALL));
-    return <OpenWorkflow key={id} {...props} id={id} back={{ label: folder?.name ?? "Workflows", go: back }} />;
+    // From its form, or the forms list, it goes back there.
+    const cameFrom = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("from") ?? "");
+    const home =
+      cameFrom === "forms"
+        ? { label: "Forms", go: () => navigate("forms") }
+        : cameFrom === "form" && row?.form_id
+          ? { label: row.name, go: () => navigate("forms", row.form_id!) }
+          : row?.form_id
+            ? { label: "Forms", go: () => (data.reload(), navigate("workflows", `${FOLDER_PREFIX}${FORMS}`)) }
+            : { label: folder?.name ?? "Workflows", go: back };
+    return <OpenWorkflow key={id} {...props} id={id} back={home} />;
   }
   if (!data.data)
     return (
@@ -109,7 +125,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const { folders } = data;
   const items = itemsOf(data);
   const known = new Set(folders.map((f) => f.id));
-  const folderOf = (it: Item) => (it.folder && known.has(it.folder) ? it.folder : NONE);
+  const folderOf = (it: Item) => (it.form ? FORMS : it.folder && known.has(it.folder) ? it.folder : NONE);
   const folder = at ? (folders.find((f) => f.id === at) ?? null) : null;
   const folderId = folder?.id ?? null;
 
@@ -143,10 +159,12 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     remove: (it: Item) => (it.kind === "email" ? txUpdate(it, { archive: true }) : it.kind === "send" ? sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_delete", { p_id: it.id })),
   };
   const can = {
-    duplicate: (it: Item) => it.kind !== "email",
-    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.kind === "workflow" && it.status === "live"),
+    // A form's own workflow lives with its form: it's named, copied and deleted there.
+    duplicate: (it: Item) => it.kind !== "email" && !it.form,
+    move: (it: Item) => !it.form,
+    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.kind === "workflow" && (it.status === "live" || (!!it.form?.draft && it.status === "draft"))),
     resume: (it: Item) => it.status === "paused",
-    remove: (it: Item) => it.kind !== "send" || it.status === "draft",
+    remove: (it: Item) => !it.form && (it.kind !== "send" || it.status === "draft"),
   };
 
   const rename = async (it: Item) => {
@@ -187,7 +205,18 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
       setError(errorText(e));
     }
   };
-  const menuOf = (it: Item) => [
+  /** A form's workflow on or off. */
+  const turn = (it: Item, on: boolean) =>
+    act(async () => {
+      await setFlow({ sb, session, id: it.id, on, formDraft: !!it.form?.draft, stale: !it.form?.ran });
+      return { error: null };
+    });
+  const flowMenu = (it: Item, form: NonNullable<Item["form"]>) => [
+    { label: "Open", run: () => openItem(it) },
+    { label: "Open the form", run: () => navigate("forms", form.id) },
+    flowOn({ status: it.status as FlowRow["status"], formDraft: form.draft }) ? { label: "Turn off", run: () => void turn(it, false) } : { label: "Turn on", run: () => void turn(it, true) },
+  ];
+  const itemMenu = (it: Item) => [
     { label: "Open", run: () => openItem(it) },
     { label: "Rename", run: () => void rename(it) },
     it.tx ? { label: "Change ID", run: () => void changeId(it) } : null,
@@ -265,7 +294,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     </>
   );
 
-  if (!items.length)
+  if (!items.length && !at)
     return (
       <Page title="Workflows">
         {dialogs}
@@ -349,7 +378,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <Td className="text-muted">{it.changed ? dayWords(it.changed) : null}</Td>
         <Td className="pr-3 text-right">
           <span onClick={(e) => e.stopPropagation()} className="inline-flex">
-            <MoreMenu small label={`${it.name} options`} items={menuOf(it)} />
+            <MoreMenu small label={`${it.name} options`} items={it.form ? flowMenu(it, it.form) : itemMenu(it)} />
           </span>
         </Td>
       </tr>
@@ -411,7 +440,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 
   return (
     <Page
-      title={at ? (folder?.name ?? "No folder") : "Workflows"}
+      title={at === FORMS ? "Forms" : at ? (folder?.name ?? "No folder") : "Workflows"}
       count={n(scope.length)}
       flush
       actions={
@@ -433,7 +462,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <nav aria-label="Folders" className="hidden w-56 shrink-0 flex-col gap-0.5 border-r border-line px-2 py-3 md:flex">
           {railButton(ALL, "Workflows", items.length, null, <Folder size={14} className="shrink-0 text-faint" />)}
           <span className="h-2" />
-          {rail.map((g) => railButton(g.id, g.name, g.count, g.folder ? <MoreMenu small label={`${g.name} folder`} items={folderMenu(g.folder, folders.findIndex((f) => f.id === g.id))} /> : null, folderIcon))}
+          {rail.map((g) => railButton(g.id, g.name, g.count, g.folder ? <MoreMenu small label={`${g.name} folder`} items={folderMenu(g.folder, folders.findIndex((f) => f.id === g.id))} /> : null, g.id === FORMS ? <FormIcon size={14} className="shrink-0 text-faint" /> : folderIcon))}
           <button type="button" onClick={() => void newFolder()} className="press mt-1 flex min-h-8 items-center gap-2 rounded-sm px-2.5 text-left text-[13px] text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus">
             <FolderPlus size={14} className="shrink-0" /> New folder
           </button>
@@ -441,9 +470,11 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <div className="min-w-0 flex-1">
           {pickedItems.length ? (
             <PickedBar count={pickedItems.length} onClear={() => setPicked(new Set())}>
-              <Button size="sm" variant="ghost" onClick={() => setMoving(pickedItems)}>
-                Move
-              </Button>
+              {pickedItems.some(can.move) ? (
+                <Button size="sm" variant="ghost" onClick={() => setMoving(pickedItems.filter(can.move))}>
+                  Move
+                </Button>
+              ) : null}
               {pickedItems.some(can.duplicate) ? (
                 <Button size="sm" variant="ghost" onClick={() => void act(() => Promise.all(pickedItems.filter(can.duplicate).map(rpcFor.duplicate)))}>
                   Duplicate

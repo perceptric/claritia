@@ -38,7 +38,7 @@ type Found = { id: string; label: string };
 
 const PATH: Record<string, string> = { yes: "if yes", no: "if no", a: "A", b: "B" };
 
-export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb: SupabaseClient; session: Session; ws: string; body: Body; names: WordNames; onPath: (ids: Set<string> | null) => void; onClose: () => void }) {
+export function TryPanel({ sb, session, ws, body, names, form = "", onPath, onClose }: { sb: SupabaseClient; session: Session; ws: string; body: Body; names: WordNames; form?: string; onPath: (ids: Set<string> | null) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[]>([]);
   const [who, setWho] = useState<Found | null>(null);
@@ -68,7 +68,7 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
     let live = true;
     const t = setTimeout(async () => {
       try {
-        const r = await postJson<TryOut>(session, "/api/workflows/try", { body: JSON.parse(key), contactId: who.id });
+        const r = await postJson<TryOut>(session, "/api/workflows/try", { body: JSON.parse(key), contactId: who.id, form });
         if (!live) return;
         setOut(r);
         setError("");
@@ -81,7 +81,7 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
       live = false;
       clearTimeout(t);
     };
-  }, [who, key, session, onPath, tries]);
+  }, [who, key, session, onPath, tries, form]);
 
   const close = () => {
     onPath(null);
@@ -175,7 +175,7 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
 
 // History ---------------------------------------------------------------------------------------------------------
 
-type Run = { id: string; version: number; status: "active" | "waiting" | "done" | "exited" | "failed"; exit_reason: string | null; error: string | null; started_at: string; ended_at: string | null; next_at: string; to_email: string | null; contacts: { email: string | null; first_name: string | null; last_name: string | null } | null };
+type Run = { id: string; version: number; status: "active" | "waiting" | "done" | "exited" | "failed"; exit_reason: string | null; error: string | null; started_at: string; ended_at: string | null; next_at: string; to_email: string | null; submission_id?: string | null; contacts: { email: string | null; first_name: string | null; last_name: string | null } | null };
 type Done = { run_id: string; step_id: string; visit: number; status: string; result: Record<string, unknown> | null; at: string };
 type Filter = "all" | "active" | "done" | "exited" | "failed";
 
@@ -187,7 +187,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
   const runs = useQuery(`workflow_runs:${id}:${filter}:${tick}`, async () => {
-    let q = sb.from("workflow_runs").select("id, version, status, exit_reason, error, started_at, ended_at, next_at, to_email, contacts(email, first_name, last_name)").eq("workflow_id", id).order("started_at", { ascending: false }).limit(100);
+    let q = sb.from("workflow_runs").select("id, version, status, exit_reason, error, started_at, ended_at, next_at, to_email, submission_id, contacts(email, first_name, last_name)").eq("workflow_id", id).order("started_at", { ascending: false }).limit(100);
     if (filter === "active") q = q.in("status", ["active", "waiting"]);
     else if (filter !== "all") q = q.eq("status", filter);
     return (must(await q) ?? []) as unknown as Run[];
@@ -238,7 +238,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
         ) : (
           <ul className="flex flex-col">
             {runs.data.map((r) => {
-              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || r.to_email || "Deleted contact";
+              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || r.to_email || (r.submission_id ? "Someone with no email" : "Deleted contact");
               const body = bodies.get(r.version) ?? live;
               return (
                 <li key={r.id} className="flex flex-col">

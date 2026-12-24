@@ -6,12 +6,12 @@
 // as it needs. A + between cards adds a step there from a menu you can search; dragging a card onto a + moves it.
 
 import { useMemo, useState } from "react";
-import { stepProblems } from "@/lib/workflows/check";
+import { LATE_REPLY, lateReplies, stepProblems } from "@/lib/workflows/check";
 import { isTx, txEmails } from "@/lib/workflows/tx";
 import { STEP_TITLE, stepDetail, triggerDetail, triggerTitle, type Names as WordNames } from "@/lib/workflows/explain";
 import { pathsOf, type At, type PathName } from "@/lib/workflows/tree";
 import { STEP_KINDS, STEP_LINE, type Body, type Step, type StepKind } from "@/lib/workflows/types";
-import { ArrowDown, ArrowUp, Bell, Bolt, Branch, Chat, Clock, Code, Copy, Flag, Mail, Message, Plus, Shuffle, Signpost, Trash, Warn } from "../../Icons";
+import { ArrowDown, ArrowUp, Bell, Bolt, Branch, Chat, Clock, Code, Copy, Flag, Mail, Message, Plus, Shuffle, Signpost, Trash, Users, Warn } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Badge } from "../ui";
 
@@ -19,6 +19,8 @@ export type Sel = "trigger" | string;
 
 const ICON: Record<StepKind, (p: { size?: number }) => React.ReactNode> = {
   email: Mail,
+  reply: Mail,
+  team: Users,
   wait: Clock,
   wait_until: Clock,
   branch: Branch,
@@ -32,6 +34,19 @@ const ICON: Record<StepKind, (p: { size?: number }) => React.ReactNode> = {
   event: Flag,
   exit: Flag,
 };
+
+const TINT = (k: StepKind) =>
+  k === "email" || k === "reply" ? "bg-clay-wash text-clay" : k === "wait" || k === "wait_until" ? "bg-butter-wash text-butter" : k === "branch" || k === "split" ? "bg-lilac-wash text-lilac" : "bg-sky-wash text-sky";
+
+/** A step's icon in its round. */
+export function StepIcon({ kind }: { kind: StepKind }) {
+  const Icon = ICON[kind];
+  return (
+    <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${TINT(kind)}`}>
+      <Icon size={14} />
+    </span>
+  );
+}
 
 const PATH_WORDS: Record<PathName, string> = { yes: "Yes", no: "No", a: "Path A", b: "Path B" };
 /** The card being dragged, so a + can light up and take it. */
@@ -58,6 +73,8 @@ export function Flow(p: {
   entered: number;
   lit: Set<string> | null;
   readOnly: boolean;
+  /** A form's own workflow (234): its two emails can be added, and the menu is just names. */
+  form?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center pb-24">
@@ -83,19 +100,27 @@ export function Flow(p: {
           p.entered ? <span className="mt-1 block text-[12px] text-muted tabular-nums">{p.entered.toLocaleString("en-US")} enrolled this week</span> : null
         )}
       </button>
-      <List {...p} tx={txEmails(p.body)} steps={p.body.steps} parent={null} path={undefined} />
+      <List {...p} tx={txEmails(p.body)} late={new Set(lateReplies(p.body.steps))} waited={false} steps={p.body.steps} parent={null} path={undefined} />
     </div>
   );
 }
 
-type ListProps = Parameters<typeof Flow>[0] & { /** The emails that go as transactional (tx.ts). */ tx: Set<string>; steps: Step[]; parent: string | null; path: PathName | undefined };
+type ListProps = Parameters<typeof Flow>[0] & { /** The emails that go as transactional (tx.ts). */ tx: Set<string>; /** Thank-you emails after a delay. */ late: Set<string>; /** A delay comes before this list. */ waited: boolean; steps: Step[]; parent: string | null; path: PathName | undefined };
+
+const waits = (s: Step) => s.kind === "wait" || s.kind === "wait_until";
 
 function List(p: ListProps) {
+  /** The steps a + at this place offers: in a form's workflow, its emails too. */
+  const kindsAt = (i: number) => {
+    if (!p.form) return STEP_KINDS.filter((k) => !k.form);
+    const late = p.waited || p.steps.slice(0, i).some(waits);
+    return STEP_KINDS.filter((k) => k.kind !== (late ? "reply" : "email")).map((k) => (k.kind === "email" ? { ...k, label: "Follow-up email" } : k));
+  };
   return (
     <div className="flex w-full flex-col items-center">
       {p.steps.map((s, i) => (
         <div key={s.id} className="flex w-full flex-col items-center">
-          <Joint words={null} readOnly={p.readOnly} onAdd={(k) => p.onAdd({ parent: p.parent, path: p.path, index: i }, k)} onDrop={p.onMove ? (id) => p.onMove!(id, { parent: p.parent, path: p.path, index: i }) : undefined} />
+          <Joint words={null} kinds={kindsAt(i)} plain={p.form} readOnly={p.readOnly} onAdd={(k) => p.onAdd({ parent: p.parent, path: p.path, index: i }, k)} onDrop={p.onMove ? (id) => p.onMove!(id, { parent: p.parent, path: p.path, index: i }) : undefined} />
           <Card {...p} step={s} first={i === 0} last={i === p.steps.length - 1} />
           {pathsOf(s).length ? (
             <div className="mt-2 flex items-start gap-6">
@@ -105,26 +130,26 @@ function List(p: ListProps) {
                     {PATH_WORDS[name]}
                     {s.kind === "split" ? `, ${name === "a" ? s.percent : 100 - s.percent}%` : ""}
                   </span>
-                  <List {...p} steps={list} parent={s.id} path={name} />
+                  <List {...p} waited={p.waited || waits(s) || p.steps.slice(0, i).some(waits)} steps={list} parent={s.id} path={name} />
                 </div>
               ))}
             </div>
           ) : null}
         </div>
       ))}
-      <Joint words={null} end readOnly={p.readOnly} onAdd={(k) => p.onAdd({ parent: p.parent, path: p.path, index: p.steps.length }, k)} onDrop={p.onMove ? (id) => p.onMove!(id, { parent: p.parent, path: p.path, index: p.steps.length }) : undefined} />
+      <Joint words={null} end kinds={kindsAt(p.steps.length)} plain={p.form} readOnly={p.readOnly} onAdd={(k) => p.onAdd({ parent: p.parent, path: p.path, index: p.steps.length }, k)} onDrop={p.onMove ? (id) => p.onMove!(id, { parent: p.parent, path: p.path, index: p.steps.length }) : undefined} />
     </div>
   );
 }
 
 function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
   const s = p.step;
-  const Icon = ICON[s.kind];
   const tx = p.tx.has(s.id);
-  const probs = stepProblems(s, tx);
+  const probs = [...stepProblems(s, tx), ...(p.late.has(s.id) ? [LATE_REPLY] : [])];
   const on = p.sel === s.id;
   const lit = p.lit?.has(s.id);
-  const title = STEP_TITLE[s.kind];
+  // In a form's own workflow its first email is the thank-you, and the rest follow up.
+  const title = p.form && s.kind === "email" ? "Follow-up email" : STEP_TITLE[s.kind];
   const detail = stepDetail(s, p.names);
   return (
     <div className={`group relative w-[380px] max-w-full ${p.lit && !lit ? "opacity-45" : ""} transition-opacity duration-[320ms]`}>
@@ -142,9 +167,7 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
         onClick={() => p.onSelect(s.id)}
         className={`anim-rise-sm flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left transition-[transform,box-shadow,border-color] duration-[140ms] ${on ? "border-ink" : lit ? "border-sage" : "border-line hover:-translate-y-px hover:shadow-soft"}`}
       >
-        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${s.kind === "email" ? "bg-clay-wash text-clay" : s.kind === "wait" || s.kind === "wait_until" ? "bg-butter-wash text-butter" : s.kind === "branch" || s.kind === "split" ? "bg-lilac-wash text-lilac" : "bg-sky-wash text-sky"}`}>
-          <Icon size={14} />
-        </span>
+        <StepIcon kind={s.kind} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[14px] font-medium text-ink">{title}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-body tabular-nums">
@@ -195,10 +218,11 @@ function MiniButton({ label, disabled, onClick, children }: { label: string; dis
   );
 }
 
+type Kinds = typeof STEP_KINDS;
 const GROUPS = ["Email", "Time", "Logic", "Lead", "Record", "Outside", "End"] as const;
 
 /** The words between two cards, and the + that adds a step there or takes a dragged card. */
-function Joint({ words, onAdd, onDrop, readOnly, end = false }: { words: string | null; onAdd: (k: StepKind) => void; onDrop?: (id: string) => void; readOnly: boolean; end?: boolean }) {
+function Joint({ words, kinds, plain = false, onAdd, onDrop, readOnly, end = false }: { words: string | null; kinds: Kinds; plain?: boolean; onAdd: (k: StepKind) => void; onDrop?: (id: string) => void; readOnly: boolean; end?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [over, setOver] = useState(false);
   return (
@@ -242,6 +266,8 @@ function Joint({ words, onAdd, onDrop, readOnly, end = false }: { words: string 
       {anchor ? (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} width={300}>
           <AddMenu
+            kinds={kinds}
+            plain={plain}
             onPick={(k) => {
               setAnchor(null);
               onAdd(k);
@@ -253,13 +279,13 @@ function Joint({ words, onAdd, onDrop, readOnly, end = false }: { words: string 
   );
 }
 
-/** The steps you can add, by group, each with one line; typing narrows them, Enter adds the first. */
-function AddMenu({ onPick }: { onPick: (k: StepKind) => void }) {
+/** The steps you can add, by group, each with one line (`plain`: just its name); typing narrows them, Enter adds the first. */
+function AddMenu({ kinds, plain, onPick }: { kinds: Kinds; plain: boolean; onPick: (k: StepKind) => void }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return STEP_KINDS.filter((k) => !t || `${k.label} ${STEP_LINE[k.kind]} ${k.group}`.toLowerCase().includes(t));
-  }, [q]);
+    return kinds.filter((k) => !t || `${k.label} ${STEP_LINE[k.kind]} ${k.group}`.toLowerCase().includes(t));
+  }, [q, kinds]);
   return (
     <div className="flex flex-col p-1.5" role="menu" aria-label="Add a step">
       <input
@@ -285,13 +311,13 @@ function AddMenu({ onPick }: { onPick: (k: StepKind) => void }) {
               .map((k) => {
                 const Icon = ICON[k.kind];
                 return (
-                  <button key={k.kind} type="button" role="menuitem" onClick={() => onPick(k.kind)} className="flex items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover">
-                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-paper-deep text-muted">
+                  <button key={k.kind} type="button" role="menuitem" onClick={() => onPick(k.kind)} className={`flex gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover ${plain ? "items-center" : "items-start"}`}>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-paper-deep text-muted">
                       <Icon size={12} />
                     </span>
                     <span className="flex min-w-0 flex-col">
                       <span className="text-[13px] font-medium text-ink">{k.label}</span>
-                      <span className="text-[12px] text-muted">{STEP_LINE[k.kind]}</span>
+                      {plain ? null : <span className="text-[12px] text-muted">{STEP_LINE[k.kind]}</span>}
                     </span>
                   </button>
                 );

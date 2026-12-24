@@ -6,6 +6,9 @@ import { serviceClient } from "@/lib/serviceClient";
 import { valuesOf, type Facts } from "@/lib/workflows/facts";
 import { isUuid } from "@/lib/uuid";
 import { bad } from "@/lib/http";
+import { merge } from "@/lib/forms/notify";
+
+const NAME_MAX = 120;
 
 // Try a contact (docs/enrich-workflows-reports.md 2.4): POST { body, contactId } answers the path that contact would
 // take through the draft, with each email as they'd read it (its design built in the brand kit, merge fields filled)
@@ -15,7 +18,7 @@ import { bad } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { body?: unknown; contactId?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { body?: unknown; contactId?: unknown; form?: unknown };
   const id = typeof b.contactId === "string" && isUuid(b.contactId) ? b.contactId : "";
   if (!id) return bad("Pick a contact.");
   const { data, error } = await auth.sb.rpc("workflow_preview_facts", { p_contact: id });
@@ -36,6 +39,13 @@ export async function POST(request: Request) {
   let clock = Date.now();
   const ends = new Map<string, number>();
   for (const l of t.lines) if (l.step.kind === "wait") ends.set(l.step.id, (clock = waitUntil(l.step, clock, f.tz)));
+  // A form's own emails (234): the words and names its answers fill in.
+  const lead = { ...vars, name: [vars.first_name, vars.last_name].filter(Boolean).join(" "), email: f.contact.email, form: typeof b.form === "string" ? b.form.slice(0, NAME_MAX) : "" };
+  const ofForm = (s: (typeof t.lines)[number]["step"]) => {
+    if (s.kind === "reply") return { subject: merge(s.subject, lead), paragraphs: merge(s.body, lead).split(/\n{2,}/), cta: null, suppressed: false, html: null };
+    if (s.kind === "team") return { to: s.to.join(", "), subject: merge(s.subject, lead), paragraphs: s.answers ? ["Every answer is listed here."] : [], cta: null, suppressed: false, html: null };
+    return null;
+  };
   const build = (doc: NonNullable<Extract<(typeof t.lines)[number]["step"], { kind: "email" }>["email"]["doc"]>) => {
     try {
       return fillMerge(compileWithKit(doc, kits, "draft").html, htmlVars);
@@ -54,7 +64,7 @@ export async function POST(request: Request) {
       email:
         l.step.kind === "email"
           ? { subject: fillMerge(l.step.email.subject, vars), paragraphs: l.step.email.paragraphs.map((p) => fillMerge(p, vars)), cta: l.step.email.cta_label ? fillMerge(l.step.email.cta_label, vars) : null, suppressed: f.contact.suppressed, html: l.step.email.doc ? build(l.step.email.doc) : null }
-          : null,
+          : ofForm(l.step),
     })),
   });
 }

@@ -14,7 +14,7 @@ import { dayWords } from "../emails/ListBar";
 import type { TxEmail } from "../emails/tx/shared";
 
 export type FlowStatus = "draft" | "live" | "paused";
-export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; draft: unknown; updated_at: string };
+export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; draft: unknown; updated_at: string; live_version?: number | null; /** The form it belongs to (234), and that form's state. */ form_id?: string | null; forms?: { status: string } | null };
 export type SendRow = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; send_at: string | null; sent: number; opened: number; clicked: number };
 export type FolderRow = { id: string; name: string; position: number };
 export type TxRowItem = TxEmail & { folder_id?: string | null };
@@ -38,6 +38,8 @@ export type Item = {
   tx?: TxRowItem;
   /** Sends transactional emails: that email, or a workflow marked Transactional. */
   transactional: boolean;
+  /** A form's own workflow (234): its form, whether that form was never published, and whether this ever ran. */
+  form?: { id: string; draft: boolean; ran: boolean };
 };
 
 export type ListTab = "all" | "live" | "scheduled" | "paused" | "draft";
@@ -53,7 +55,7 @@ const IN_TAB: Record<ListTab, (s: string) => boolean> = {
 };
 export const inTab = (tab: ListTab, status: string) => IN_TAB[tab](status);
 
-const FLOW_COLS = "id, name, status, folder_id, meeting_kind, draft, updated_at";
+const FLOW_COLS = "id, name, status, folder_id, meeting_kind, draft, updated_at, live_version, form_id, forms(status)";
 
 /** Every step, the ones inside branches, splits and waits included. */
 const allSteps = (steps: Step[]): Step[] =>
@@ -106,7 +108,7 @@ export function withoutMeetings(d: ListData): ListData {
 export function itemsOf(d: ListData): Item[] {
   const flows = d.flows.map((f): Item => {
     const body = cleanBody(f.draft);
-    return { key: `w:${f.id}`, kind: "workflow", id: f.id, name: f.name, status: f.status, folder: f.folder_id, trigger: body.trigger, emails: emailCount(f.draft), changed: f.updated_at, send: null, transactional: isTx(body) };
+    return { key: `w:${f.id}`, kind: "workflow", id: f.id, name: f.name, status: f.status, folder: f.folder_id, trigger: body.trigger, emails: emailCount(f.draft), changed: f.updated_at, send: null, transactional: isTx(body), ...(f.form_id ? { form: { id: f.form_id, draft: f.forms?.status === "draft", ran: !!f.live_version } } : {}) };
   });
   const sends = d.sends.map(
     (s): Item => ({ key: `s:${s.id}`, kind: "send", id: s.id, name: s.name, status: s.status, folder: d.sendFolders[s.id] ?? null, trigger: null, emails: 1, changed: s.updated_at, send: s, transactional: false }),

@@ -61,7 +61,7 @@ const data = {
   versions: [],
   names: { forms: [{ id: "f1", name: "Contact us" }], types: [], members: [], templates: [] },
   words: { forms: { f1: "Contact us" } },
-  stats: { entered: 0, active: 0, steps: {} },
+  form: null, stats: { entered: 0, active: 0, steps: {} },
 };
 createRoot(document.getElementById("root")!).render(
   <>
