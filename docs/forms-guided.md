@@ -102,6 +102,15 @@ The first screen's four cards and New form's menu offer the same four, always in
 3. **Import your existing forms**: Typeform, Tally, Google Forms, or pasted questions.
 4. **Choose a template**.
 
+**Design from your own AI is on every Forms page:** Templates (beside Create with Tia), a template's page, a starter
+kit, Form Studio's templates and the ideas over Tia's box, and first in a form's more menu, which is there on Build,
+Logic, Share, Submissions and Settings.
+
+**A form open in the Studio stays in step with the assistant** (`src/lib/forms/studioCopy.ts`). The Studio keeps its own
+copy of a form (`form_chats`), so the MCP server reads that copy and writes both. An open Studio takes the change when its
+window comes back into view, Undo brings back what was there, and a save from a Studio that's behind is refused (409) and
+shows the newer page instead of writing over it. Tests: `tests/ownAiForm.test.ts`, `scripts/studio-check.ts`.
+
 Start blank left this screen; it's still in Form Studio, beside the templates. The list's header has New form alone:
 Import and Templates are in its menu. Tests: `scripts/forms-home-check.ts`, `tests/mcpSignIn.test.ts`.
 

@@ -779,6 +779,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const P = {
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   brush: '<path d="M9.06 11.9 17.6 3.4a2 2 0 0 1 2.9 2.9l-8.5 8.5"/><path d="M7 14a3 3 0 0 0-3 3c0 1.5-1 2-2 2 1 1.5 3 2 4 2a4 4 0 0 0 4-4 3 3 0 0 0-3-3z"/>',
   swap: '<path d="M7 4 3 8l4 4"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8a4 4 0 0 1-4-4"/>',
@@ -875,7 +876,7 @@ export const STUDIO_HTML = `
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
           <div id="host"></div>
-          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form will appear here</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="dd tplfam" id="tplKind" aria-label="Type" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
+          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form will appear here</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="dd tplfam" id="tplKind" aria-label="Type" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="ownAiBtn">${SVG(P.plug, 13)}Design from your own AI</button><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
@@ -917,7 +918,7 @@ export const STUDIO_HTML = `
 <div id="layer"></div>`;
 
 export type StudioBrand = { id: string; name: string; site: string; logo: string | null; logos?: string[]; css: string; profile?: { industry: string; language: string; country: string; languages: string[] } | null };
-export type StudioChat = { id: string; name: string; state: "new" | "draft" | "live" | "changed"; brandId: string; formId: string; updatedAt?: string; brandCss?: string; body?: { html: string; css: string; after: unknown; turns: unknown[]; log: unknown[] } };
+export type StudioChat = { id: string; name: string; state: "new" | "draft" | "live" | "changed"; brandId: string; formId: string; updatedAt?: string; brandCss?: string; body?: { html: string; css: string; after: unknown; turns: unknown[]; log: unknown[]; outside?: string } };
 /** One chat about a form: who started it (by name, or You), when it last changed, its messages. */
 export type StudioThread = { id: string; title: string; mine: boolean; byName: string; updatedAt?: string; messages: unknown[] };
 
@@ -944,7 +945,11 @@ export type StudioApi = {
   chat(id: string): Promise<StudioChat | null>;
   /** A published form that has no chat yet, as a chat (the forms from the Studio's first version). */
   fromForm(formId: string): Promise<StudioChat | null>;
-  saveChat(c: StudioChat): Promise<void>;
+  saveChat(c: StudioChat): Promise<"stale" | void>;
+  /** What the person's own AI assistant wrote to the form since `known`, or null (lib/forms/studioCopy.ts). */
+  outside?(chatId: string, known: string): Promise<{ html: string; css: string; at: string } | null>;
+  /** Opens Design from your own AI (OwnAi.tsx). */
+  ownAi?(): void;
   deleteChat(id: string): Promise<void>;
   /** brand: the chat's brand block (cached on the server); built: a change to a built form; files: attached to this message. */
   tia(turns: { role: "user" | "assistant"; content: string }[], onText: (all: string) => void, signal: AbortSignal, o?: { brand?: string; built?: boolean; files?: { name: string; type: string; data: string }[] }): Promise<{ text: string; cut: boolean }>;
@@ -1084,9 +1089,29 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     cur.updatedAt = new Date().toISOString();
     const c = cur;
     clearTimeout(saveT);
-    const go = () => api.saveChat({ id: c.id, name: c.name, state: c.state, brandId: c.brandId, formId: c.formId, body: c.body }).catch(() => {});
+    const go = () => api.saveChat({ id: c.id, name: c.name, state: c.state, brandId: c.brandId, formId: c.formId, body: c.body }).then((r) => { if (r === "stale") void pull(); }).catch(() => {});
     if (now) return go();
     saveT = setTimeout(go, 1000);
+  }
+
+  /**
+   * The person's own AI assistant changed this form (docs/mcp.md): the canvas takes its page, and Undo brings back what
+   * was here. Looked for when the window comes back into view, and when a save finds the form newer than this one.
+   */
+  let pulling = false;
+  async function pull() {
+    const c = cur;
+    if (!api.outside || !c?.formId || !c.body || PK || S.busy || pulling) return;
+    pulling = true;
+    try {
+      const got = await api.outside(c.id, c.body.outside || "").catch(() => null);
+      if (!got || !alive || cur !== c || PK || S.busy) return;
+      clearTimeout(saveT); clearMarks();
+      snap();
+      c.body.outside = got.at;
+      restore({ ...state(), html: got.html, css: got.css });
+      toast("Updated by your AI assistant");
+    } finally { pulling = false; }
   }
 
   // ── The form's source tree ────────────────────────────────────────────────────────────────────────────
@@ -1725,7 +1750,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("asks");
     const show = S.mode === "edit" && built() && !S.busy && S.side === "build" && !S.logic && !!brandOf(cur);
     const words = show ? `${src.textContent} ${[...allNames()].join(" ")}` : "";
-    box.replaceChildren(...(show ? ASKS.filter(([, , has]) => !has || !has.test(words)).slice(0, ASKS_SHOWN) : []).map(([text, ask]) => h("button", { type: "button", class: "pill", html: `<span class="spark" aria-hidden="true">${tiaSvg(17)}</span><span>${text}</span>`, onclick: () => { setSide("ai"); void send(ask); } })));
+    box.replaceChildren(...(show ? ASKS.filter(([, , has]) => !has || !has.test(words)).slice(0, ASKS_SHOWN) : []).map(([text, ask]) => h("button", { type: "button", class: "pill", html: `<span class="spark" aria-hidden="true">${tiaSvg(17)}</span><span>${text}</span>`, onclick: () => { setSide("ai"); void send(ask); } })), ...(show && api.ownAi ? [h("button", { type: "button", class: "pill", id: "askOwnAi", html: `${SVG(P.plug, 13)}<span>Design from your own AI</span>`, onclick: () => api.ownAi() })] : []));
   }
   /** Over the preview: that nothing is sent, and when a rule left a page out. */
   function pvUi() {
@@ -3240,6 +3265,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     return true;
   }
   $("blankBtn").onclick = () => startBlank();
+  $("ownAiBtn").hidden = !api.ownAi;
+  $("ownAiBtn").onclick = () => api.ownAi?.();
 
   // ── Templates on the empty canvas: the whole gallery, by family and search. Picking one makes the form from it
   // (the same as Forms › Templates) in this chat's brand or style, or the template's own style. ─────────────
@@ -4627,6 +4654,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   dock.addEventListener("dragleave", (e) => { if (!dock.contains(e.relatedTarget)) boxEl.classList.remove("drop"); });
   dock.addEventListener("drop", (e) => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); boxEl.classList.remove("drop"); void addFiles(e.dataTransfer.files); });
   listen(window, "pagehide", () => save(true));
+  listen(window, "focus", () => void pull());
+  listen(document, "visibilitychange", () => { if (document.visibilityState === "visible") void pull(); });
 
   // ── Start ─────────────────────────────────────────────────────────────────────────────────────────────
   setMode("edit");

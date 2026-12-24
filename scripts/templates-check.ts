@@ -30,7 +30,7 @@ const rgb = (hex: string) => {
 };
 
 const root = new URL("..", import.meta.url).pathname;
-const bundle = await build({ entryPoints: [`${root}scripts/templates/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error" });
+const bundle = await build({ entryPoints: [`${root}scripts/templates/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" }, logLevel: "error" });
 const js = bundle.outputFiles[0]!.contents;
 const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
@@ -81,6 +81,31 @@ try {
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   const a = await used();
   check(a?.theme === "poster" && !a.kitId && !a.plain, `Use template asks for Poster (${JSON.stringify(a)})`);
+
+  // ── Design from your own AI, over the template: closing it leaves the template open ──
+  await page.goto(`${base}/templates/forms/${templateSlug(inquiry)}`);
+  await sheet.waitFor();
+  await sheet.getByRole("button", { name: "Design from your own AI" }).click();
+  const own = page.getByRole("dialog", { name: "Design from your own AI" });
+  await own.waitFor();
+  await page.waitForTimeout(300);
+  await shot("1b-own-ai");
+  await page.keyboard.press("Escape");
+  await own.waitFor({ state: "hidden" });
+  check(await sheet.isVisible(), "a template offers Design from your own AI, and closing it leaves the template open");
+  await sheet.getByRole("button", { name: "Design from your own AI" }).click();
+  await own.getByRole("button", { name: "Cursor", exact: true }).click();
+  await page.getByText("Connect Cursor").first().waitFor();
+  await page.waitForTimeout(400);
+  await shot("1c-own-steps");
+  await page.keyboard.press("Escape");
+  await page.getByText("Connect Cursor").first().waitFor({ state: "hidden" });
+  check(await sheet.isVisible(), "an assistant's steps open over the template and close back to it");
+  await page.goto(`${base}/templates/forms`);
+  const heads = page.getByRole("button", { name: /^(Design from your own AI|Create with Tia)$/ });
+  await heads.first().waitFor();
+  check((await heads.allTextContents()).map((x) => x.trim()).join() === "Design from your own AI,Create with Tia", "Templates offers your own AI, then Tia");
+  await shot("1d-gallery");
 
   // ── The style menu: another style ──
   await page.goto(`${base}/templates/forms/${templateSlug(inquiry)}?theme=poster`);
@@ -252,6 +277,7 @@ try {
   check((await kitCards.count()) === KITS.length, `Starter kits shows every kit (${await kitCards.count()})`);
   await kitCards.first().click();
   const kitPage = page.getByRole("dialog", { name: KITS[0]!.name });
+  check(await kitPage.getByRole("button", { name: "Design from your own AI" }).isVisible(), "a kit offers Design from your own AI");
   await kitPage.waitFor();
   check((await kitPage.getByRole("list", { name: "Included forms" }).getByRole("button").count()) === KITS[0]!.templates.length, "a kit lists its forms");
   await shot("9-kit");

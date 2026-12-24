@@ -1,11 +1,12 @@
 "use client";
 
-// Design from your own AI (docs/mcp.md): the first way to make a form. A pop-up with the MCP address to copy into the
+// Design from your own AI (docs/mcp.md): the first way to make a form, offered on every Forms page. A pop-up with the MCP address to copy into the
 // person's own assistant and, one click on, that assistant's steps (views/Assistants.tsx). The address asks for sign-in,
 // so the form the assistant designs lands in this workspace.
 
 import { useState } from "react";
 import { WORKSPACE_MCP_URL } from "@/lib/oauth/meta";
+import { Plug } from "../../Icons";
 import { Mark } from "../../Logo";
 import { BrandLogo } from "../BrandLogo";
 import { Popup } from "../Popup";
@@ -27,6 +28,19 @@ function Part({ label, children }: { label: string; children: React.ReactNode })
       <FieldName>{label}</FieldName>
       {children}
     </div>
+  );
+}
+
+/** Its button, for the pages where a form starts: it opens the pop-up. */
+export function OwnAiButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" icon={<Plug size={14} />} onClick={() => setOpen(true)}>
+        Design from your own AI
+      </Button>
+      {open ? <OwnAi onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

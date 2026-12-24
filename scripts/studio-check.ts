@@ -341,7 +341,7 @@ try {
   check((await lines()) === 0, `Look explains nothing under its names (${await lines()})`);
   await $("#questionTab").click();
   // Ideas for Tia sit over her box: two, for things the form doesn't have yet.
-  check((await $("#asks .pill").count()) === 2, "two ideas for Tia sit over her box");
+  check((await $("#asks .pill:not(#askOwnAi)").count()) === 2, "two ideas for Tia sit over her box");
   await page(0);
   check((await form.locator("#nm").isVisible()) && !(await form.locator('input[name="email"]').isVisible()) && !(await form.locator("#thanks").isVisible()), "Edit shows one page at a time");
   {
@@ -995,6 +995,39 @@ try {
   await $("#tiaKeep").click();
   check((await form.locator("input[name='start']").count()) === 1 && (await $("#tiaBar").isHidden()) && (await $("#marks .mark").count()) === 0, "Keep keeps the change and clears the marks");
   await p.locator("#undo").click();
+  // Someone's own AI assistant changes the form while it's open here: coming back to the window shows it, Undo brings
+  // back what was here, and a save from a screen that's behind takes the new page instead of writing over it.
+  check(await $("#askOwnAi").isVisible(), "the form offers Design from your own AI beside Tia's ideas");
+  await $("#askOwnAi").click();
+  check((await calls()).some((c) => c.mode === "ownAi"), "and it opens the pop-up");
+  if (shots) await p.screenshot({ path: `${shots}/5b-own-ai.png` });
+  const outside = (label: string, at: string) =>
+    p.evaluate(([l, t]) => {
+      const x = window as unknown as { saved: Record<string, { body: { html: string; css: string } }>; studioState: { chatId: string }; outside?: unknown };
+      const b = x.saved[x.studioState.chatId]!.body;
+      const d = document.createElement("div");
+      d.innerHTML = b.html;
+      d.querySelector("label[for='why']")!.textContent = l!;
+      x.outside = { html: d.innerHTML, css: b.css, at: t };
+    }, [label, at]);
+  const whyLabel = async () => ((await form.locator("label[for='why']").textContent()) ?? "").trim();
+  const wasLabel = await whyLabel();
+  await p.waitForTimeout(1200);
+  await outside("Written by an assistant", "2026-12-24T10:00:00Z");
+  await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await p.waitForTimeout(300);
+  check((await whyLabel()) === "Written by an assistant", "coming back to the window shows what an AI assistant changed");
+  await p.locator("#undo").click();
+  check((await whyLabel()) === wasLabel, "Undo brings back the form as it was");
+  await p.waitForTimeout(1200);
+  await outside("Written again", "2026-12-24T11:00:00Z");
+  await p.locator("#redo").click();
+  await p.waitForTimeout(1600);
+  check((await calls()).some((c) => c.mode === "staleSave") && (await whyLabel()) === "Written again", "a save that's behind takes the assistant's page instead of writing over it");
+  await p.locator("#undo").click();
+  await p.locator("#undo").click();
+  await p.evaluate(() => { delete (window as unknown as { outside?: unknown }).outside; });
+  check((await whyLabel()) === wasLabel, "and Undo still goes all the way back");
   // A new form, as the Forms list opens it: it starts empty, with ideas.
   const firstChat = await p.evaluate(() => (window as unknown as { studioState: { chatId: string } | null }).studioState?.chatId ?? "");
   await p.evaluate(() => (window as unknown as { openStudio: (s: unknown) => void }).openStudio({ fresh: true }));

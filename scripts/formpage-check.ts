@@ -42,7 +42,7 @@ const FIX = { studio: row("aaaaaaaa-0000-4000-8000-000000000001", "Daily check-i
 const root = new URL("..", import.meta.url).pathname;
 // Studio.tsx imports "./studio" (studio.ts beside it); esbuild would pick Studio.tsx itself by a case-blind match.
 const exactStudio = { name: "exact-studio", setup(b: { onResolve: (o: { filter: RegExp }, f: (a: { importer: string }) => { path: string } | undefined) => void }) { b.onResolve({ filter: /^\.\/studio$/ }, (a) => (a.importer.endsWith("/studio/Studio.tsx") ? { path: `${root}src/components/app/forms/studio/studio.ts` } : undefined)); } };
-const bundle = await build({ entryPoints: [`${root}scripts/formpage/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error", plugins: [exactStudio] });
+const bundle = await build({ entryPoints: [`${root}scripts/formpage/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" }, logLevel: "error", plugins: [exactStudio] });
 const js = bundle.outputFiles[0]!.contents;
 const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
@@ -239,6 +239,11 @@ try {
   await page.getByRole("button", { name: "Emails", exact: true }).click();
   check(await page.evaluate(() => JSON.stringify((window as unknown as { nav: unknown[][] }).nav.at(-1)) === JSON.stringify(["workflows", "flow-1", "from=form"])), "Emails opens the form's own workflow");
   // The more menu: names only, and a copy brings its workflow.
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Design from your own AI" }).click();
+  check(await page.getByRole("dialog", { name: "Design from your own AI" }).waitFor({ timeout: 3000 }).then(() => true, () => false), "the form's menu offers Design from your own AI");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Design from your own AI" }).waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "More", exact: true }).click();
   const more = (await page.getByRole("menuitem").allTextContents()).map((x) => x.trim());
   check(["Form check", "View live form", "Duplicate", "Pause form", "Delete form"].every((x) => more.some((y) => y.startsWith(x))) && more.every((x) => x.length < 26), `the more menu holds names only (${more.join(", ")})`);

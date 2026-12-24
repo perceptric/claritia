@@ -17,7 +17,9 @@ import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, m
 import { useLiveBody } from "../shared";
 import { Wizard } from "../Wizard";
 import { BrowserPicture } from "../WizardPictures";
+import { Plug } from "../../Icons";
 import { FormHome } from "./FormHome";
+import { OwnAi } from "./OwnAi";
 import { confirmPause } from "./pause";
 import { publishChecks } from "./formModel";
 import { Ic } from "./ic";
@@ -110,6 +112,7 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
   const [going, setGoing] = useState<{ form: Form; at: HTMLElement | null } | null>(null);
   useFoldedSidebar();
   const [chatId] = useState(chatParam);
+  const [ownAi, setOwnAi] = useState(false);
   // ?ask=<words>: the gallery's Describe your form, put in the message box of the new chat.
   const [ask] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("ask") ?? "")));
   const pill: HeaderState = !st || st.state === "new" || st.state === "draft" ? "draft" : st.state === "changed" ? "changed" : "live";
@@ -137,10 +140,11 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
         </div>
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <Studio {...props} fresh={props.fresh} chatId={chatId} text={props.fresh ? ask : ""} onState={setSt} onPublish={() => (pill === "live" ? go("share") : askPublish())} controlRef={control} />
+        <Studio {...props} fresh={props.fresh} chatId={chatId} text={props.fresh ? ask : ""} onState={setSt} onPublish={() => (pill === "live" ? go("share") : askPublish())} onOwnAi={() => setOwnAi(true)} controlRef={control} />
       </div>
       {checkAt && st ? <FormCheck anchor={checkAt} issues={st.issues} onGo={(w) => control.current?.go(w)} onClose={() => setCheckAt(null)} /> : null}
       {going && st ? <PublishList anchor={going.at} live={pill === "changed"} changes={changesOf(null, going.form)} notes={st.issues} onGo={(w) => control.current?.go(w)} onPublish={() => void run()} onClose={() => setGoing(null)} /> : null}
+      {ownAi ? <OwnAi onClose={() => setOwnAi(false)} /> : null}
     </div>
   );
 }
@@ -244,6 +248,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [isStudio] = useState(() => !!row.draft && typeof row.draft === "object" && "page" in (row.draft as object));
   const own = !isStudio;
   const [studio, setStudio] = useState<StudioState | null>(null);
+  const [ownAi, setOwnAi] = useState(false);
   const control = useRef<StudioControl | null>(null);
   const wantPublish = useRef(false);
   const wantGo = useRef("");
@@ -628,12 +633,14 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         action={action}
         actionRef={actionRef}
       />
+      {ownAi ? <OwnAi onClose={() => setOwnAi(false)} /> : null}
       {menu ? (
         <Menu
           anchor={menu}
-          width={220}
+          width={228}
           onClose={() => setMenu(null)}
           items={[
+            ...(isStudio ? [{ icon: <Plug size={14} />, label: "Design from your own AI", run: () => setOwnAi(true) }] : []),
             ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Form check (${studio.issues.length})` : "Form check", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
             // The form's one menu (the Studio has none of its own): the live form opens in a new tab once it's published.
             ...(row.version ? [{ icon: "ext", label: "View live form", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
@@ -663,7 +670,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {(tab === "build" || tab === "logic") && isStudio ? (
-          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} controlRef={control} />
+          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} onOwnAi={() => setOwnAi(true)} controlRef={control} />
         ) : tab === "submissions" ? (
           <Submissions key={subsView} total={data.subs} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} onShare={(way) => (setShareWay(way), pickTab("share"))} onJunk={() => (setSub("junk"), pickTab("settings"))} />
         ) : tab === "share" ? (

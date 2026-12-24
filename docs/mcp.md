@@ -33,7 +33,8 @@ connector, click Connect, and approve on Claritia's page (it shows the app's nam
 How it works (`supabase/migrations/141_mcp_oauth_clients.sql`, `src/lib/oauth/`):
 - `/api/mcp/workspace` is the same server and always asks for sign-in: without a key it answers 401 with
   `WWW-Authenticate: Bearer resource_metadata=...`. Forms › Design from your own AI and Apps give out this address, so a
-  form an app designs lands in the person's workspace. `/api/mcp` without a key is the guest server (below), which only
+  form an app designs lands in the person's workspace. The form tools read and write the form as Form Studio shows it
+  (`docs/forms-guided.md`). `/api/mcp` without a key is the guest server (below), which only
   answers 401 to a signed-in tool.
 - `/.well-known/oauth-protected-resource` (RFC 9728) names the sign-in server; `/.well-known/oauth-authorization-server`
   (RFC 8414, also at `/.well-known/openid-configuration`) lists its addresses.
