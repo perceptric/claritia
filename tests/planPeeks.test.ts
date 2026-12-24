@@ -28,6 +28,6 @@ test("a plan sees only what it doesn't have, nearest plan first", () => {
 
 test("the sidebar's line names what the next plan adds", () => {
   assert.equal(peekWords(lockedPeeks("trial")[0]!.peeks), "Integrations, payments, signatures and no badge");
-  assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain and inbox health");
+  assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain, inbox health and partial answers");
   assert.equal(peekWords([]), "");
 });

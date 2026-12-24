@@ -84,7 +84,7 @@ const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days
 export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Every answer it ever took. */ total?: number; /** Published, so its link can be copied. */ live?: boolean; /** To Share, on one of its ways. */ onShare?: (way: ShareWay) => void; /** To Settings, Keep junk out. */ onJunk?: () => void; /** Open a page in Build. */ onOpenPage?: (page: number) => void }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
   const plan = usePlan(sb, ws.id);
-  // Left partway (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
+  // Left partway (partial fills) is on Pro and up (docs/pricing.md): on a lower plan its tab opens on what it does.
   const partial = planHas(plan.data, "partial");
   const [view, setView] = useState<View>(props.start ?? "leads");
   const [text, setText] = useState("");

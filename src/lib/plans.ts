@@ -76,7 +76,7 @@ export const FEATURES = {
   signatures: "growth",
   form_payments: "growth",
   no_badge: "growth",
-  partial: "scale",
+  partial: "pro",
   link_domain: "scale",
   // Routing: route by any answer and by past answers (a form's conditions, the router's rules)
   routing: "pro",

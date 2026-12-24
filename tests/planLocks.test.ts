@@ -40,6 +40,7 @@ test("each lock sits on the plan docs/pricing.md names", () => {
   const on = (f: Feature) => FEATURES[f];
   assert.deepEqual([on("signatures"), on("form_payments"), on("integrations")], ["growth", "growth", "growth"]);
   assert.equal(on("routing"), "pro");
+  assert.equal(on("partial"), "pro", "seeing where people stop is on Pro and up");
   assert.equal(on("salesforce"), "scale");
   assert.equal(allows("trial", "integrations"), false);
   assert.equal(allows("growth", "integrations"), true);
