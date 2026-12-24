@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 1,000 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
+A gallery of 1,000 ready forms for 38 industries, each one of twelve kinds of form in one of 54 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `perceptric/claritia-site`) and in the app (Templates › Forms). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -77,7 +77,7 @@ A template is one of twelve kinds, which sets how it's laid out. The list and th
 
 ## Styles
 
-36 styles, each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
+54 styles (18 of them drawn from trades' own paper, `docs/trade-styles.md`), each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
 a terminal, a 70s stripe, a cinema ticket. What makes one is in three places:
 
 - `src/lib/forms/gallery/themes.ts`: its name, colors, fonts (all from Google Fonts), corners and line width, and
