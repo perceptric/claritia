@@ -47,7 +47,11 @@ export type Intake = {
 
 export type HookEvent = { dedupe: string; object: "contacts" | "companies"; id: string; deleted?: boolean; record?: RawRecord; intake?: Intake };
 
-export type PushChange = { localId: string; externalId: string | null; values: Record<string, unknown> };
+/**
+ * One person to send. allow: given the record as the tool holds it right now (null when it can't be read), the values
+ * that may go on it, so a value typed there is never replaced by one read earlier. optOut: the person unsubscribed here.
+ */
+export type PushChange = { localId: string; externalId: string | null; values: Record<string, unknown>; allow?: (live: RawRecord | null) => Record<string, unknown>; optOut?: boolean };
 /**
  * How a form destination's sync rules shape one push (docs/form-builder.md 7.4). owner: "set" writes the owner
  * column as usual, "keep" leaves the owner of a record the tool already has, "none" never writes it (the tool
@@ -68,11 +72,23 @@ export type PushOptions = {
   list?: string;
   tags?: string[];
   marketing?: boolean;
+  /** What a form does with a record the tool already has: write over it, fill its blanks, or leave it alone. */
+  exists?: "always" | "if_empty" | "never";
+  /** Hold these emails while their records are made, so two calls never make one each; returns the ones held. */
+  claim?: (emails: string[]) => Promise<string[]>;
+  free?: (emails: string[]) => Promise<void>;
 };
 /** A record in the tool with the same name at the same company domain, found before creating a new one. */
 export type Similar = { id: string; email: string | null; name: string };
-/** `gone`: the tool no longer has the record (deleted there and the news missed); the link goes, nothing is re-created. */
-export type PushResult = { localId: string; externalId?: string; error?: string; gone?: boolean; skipped?: string; reason?: SyncReason };
+/**
+ * `gone`: the tool no longer has the record (deleted there and the news missed); the link goes, nothing is re-created.
+ * `created`: a new record. `unsure`: the tool never answered a create, so it's looked up again before another try.
+ */
+export type PushResult = { localId: string; externalId?: string; error?: string; gone?: boolean; skipped?: string; reason?: SyncReason; created?: boolean; unsure?: boolean };
+
+/** An unsubscribe (`out`) or a new sign-up the CRM hasn't heard about, for one linked record (237). */
+export type ConsentRow = { external_id: string; local_id: string; out: boolean };
+export type ConsentResult = { external_id: string; ok: boolean; changed?: boolean; error?: string };
 
 /** A person to add to a CRM Campaign, or whose member status changes (222). */
 export type MemberRow = { contact_id: string; campaign_id: string; status: string; external_id: string; member_id: string | null; event_id: string };
@@ -109,7 +125,10 @@ export type Settings = {
   query?: import("./sql.ts").WhQuery;
   every_min?: number;
   basis?: "opt_in" | "soft_opt_in" | "legitimate_interest" | "none";
-  push_new?: "all" | "lifecycle" | "none";
+  /** Who goes out as a new record: new people (since push_since), one list (push_list), everyone, by lifecycle, or nobody. */
+  push_new?: "all" | "lifecycle" | "none" | "new" | "list";
+  push_since?: string;
+  push_list?: string;
   follow_deletes?: boolean;
   /** Two-way CRMs: write email and form activity to the CRM (on unless false). */
   activity?: boolean;
@@ -135,8 +154,13 @@ export type ActivityResult = { id: string; status: "sent" | "failed" | "unknown"
 export type Ctx = {
   source: SourceRow;
   creds: Creds;
-  /** JSON from the tool, with retries on 429 and 5xx, and the token refreshed once on a 401. */
-  api<T = unknown>(url: string, init?: RequestInit & { auth?: boolean; timeoutMs?: number }): Promise<T>;
+  /**
+   * JSON from the tool, with retries on 429 and 5xx, and the token refreshed once on a 401. `once`: a create, never sent
+   * twice; no clear answer throws Unclear.
+   */
+  api<T = unknown>(url: string, init?: RequestInit & { auth?: boolean; timeoutMs?: number; once?: boolean }): Promise<T>;
+  /** Wait before asking again. */
+  wait?(ms: number): Promise<void>;
   /** A key the person pasted, or a value saved at connect. */
   secret(name: string): string;
   /** The access token, refreshed when it's about to expire. */
@@ -201,6 +225,8 @@ export type Connector = {
   /** For one webhook URL shared by every account (HubSpot): which account it's for. */
   hookAccount?(body: unknown): string | null;
   push?(ctx: Ctx, changes: PushChange[], o?: PushOptions): Promise<PushResult[]>;
+  /** Tell the CRM about unsubscribes and new sign-ups, one result per row (237). */
+  consents?(ctx: Ctx, rows: ConsentRow[]): Promise<ConsentResult[]>;
   /** Email tools: the lists (audiences, forms, groups) a person can join, for the form's Sync tab. */
   audiences?(ctx: Ctx): Promise<{ id: string; name: string }[]>;
   /** Email tools that keep tags on a person. */
@@ -259,6 +285,8 @@ export type Connector = {
 };
 
 export class AuthError extends UserError {}
+/** The tool never said whether a create landed. */
+export class Unclear extends Error {}
 export class RateLimited extends UserError {
   retryAfterS: number;
   constructor(message: string, retryAfterS: number) {

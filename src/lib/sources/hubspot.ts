@@ -201,7 +201,7 @@ export const hubspot: Connector = {
   async push(ctx, changes, o) {
     const out: PushResult[] = [];
     for (let i = 0; i < changes.length; i += 100) {
-      const part = await shapedAll(ctx, changes.slice(i, i + 100), o);
+      const part = await leaveTheirs(ctx, await shapedAll(ctx, changes.slice(i, i + 100), o), o, out);
       const update = part.filter((c) => c.externalId);
       const create = part.filter((c) => !c.externalId);
       if (update.length) out.push(...(await batch(ctx, "update", update)));
@@ -267,6 +267,27 @@ export const hubspot: Connector = {
     },
   },
 };
+
+/**
+ * A form that skips contacts HubSpot already has, or only fills their blanks: they're read first, and what HubSpot
+ * holds stays (237). One with nothing left to write is done, and goes straight to `out`.
+ */
+async function leaveTheirs(ctx: Ctx, part: PushChange[], o: PushOptions | undefined, out: PushResult[]): Promise<PushChange[]> {
+  if (o?.exists !== "never" && o?.exists !== "if_empty") return part;
+  const properties = [...new Set(["email", ...part.flatMap((c) => Object.keys(c.values))])];
+  const read = async (inputs: string[], idProperty?: string) =>
+    inputs.length ? ((await ctx.api<{ results: Obj[] }>(`${BASE}/crm/v3/objects/contacts/batch/read`, { method: "POST", body: JSON.stringify({ ...(idProperty ? { idProperty } : {}), properties, inputs: inputs.map((id) => ({ id })) }) })).results ?? []) : [];
+  const byId = new Map((await read(part.flatMap((c) => (c.externalId ? [c.externalId] : [])))).map((r) => [String(r.id), r]));
+  const byEmail = new Map((await read(part.flatMap((c) => (!c.externalId && c.values.email ? [String(c.values.email)] : [])), "email")).map((r) => [String(r.properties.email ?? "").toLowerCase(), r]));
+  return part.flatMap((c) => {
+    const live = c.externalId ? byId.get(c.externalId) : byEmail.get(String(c.values.email ?? "").toLowerCase());
+    if (!live) return [c];
+    const values = o.exists === "never" ? {} : Object.fromEntries(Object.entries(c.values).filter(([k]) => k !== "email" && String(live.properties[k] ?? "").trim() === ""));
+    if (Object.keys(values).length) return [{ ...c, values: c.externalId ? values : { email: c.values.email, ...values } }];
+    out.push({ localId: c.localId, externalId: String(live.id) });
+    return [];
+  });
+}
 
 /**
  * The sync rules on one batch (docs/form-builder.md 7.4): the owner left out where the rules say, and the consent

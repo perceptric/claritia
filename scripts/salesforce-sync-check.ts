@@ -171,9 +171,9 @@ try {
   );
   await q(`update sources set last_run_at = now() - interval '5 minutes' where id = $1`, [source]);
 
-  /** Opens Salesforce's sheet from Apps › Connected. */
+  /** Opens Salesforce's sheet from Apps › Connected, where it's the only app. */
   const sheet = async () => {
-    await page.getByRole("button", { name: "About Salesforce" }).first().click();
+    await page.getByRole("region", { name: "Connected" }).getByRole("button", { name: "Manage" }).first().click();
     await page.getByRole("switch", { name: "Sync contacts" }).waitFor({ timeout: PAGE_WAIT_MS });
     await page.waitForTimeout(SETTLE_MS);
   };
@@ -204,7 +204,7 @@ try {
   await page.getByRole("switch", { name: "Sync contacts" }).click();
   await until(async () => (await q(`select settings->>'sync' s from sources where id = $1`, [source]))[0].s === "true", PAGE_WAIT_MS, "Sync saved");
   const saved = (await q(`select settings from sources where id = $1`, [source]))[0].settings as { direction: string; push_new: string; objects: Record<string, string> };
-  check(saved.direction === "both" && saved.push_new === "all" && saved.objects.opportunities === "off" && saved.objects.contacts === "both", "turning Sync on saves both ways, new people out, no deals");
+  check(saved.direction === "both" && saved.push_new === "new" && saved.objects.opportunities === "off" && saved.objects.contacts === "both", "turning Sync on saves both ways, only new people out, no deals");
   await page.getByRole("radio", { name: "To Salesforce", exact: true }).waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByText("Contacts imported").count()) > 0 && (await page.getByText("Activity exported").count()) > 0, "the last runs show");
   check((await page.getByText("1 linked").count()) > 0, "the linked count shows");
@@ -216,6 +216,30 @@ try {
   check(await tried(() => until(async () => (await page.getByText("Activity in Salesforce").count()) === 0, PAGE_WAIT_MS, "activity hidden"), "Into Claritia hides activity"), "Into Claritia hides activity");
   await page.getByText("Two-way").click();
   await until(async () => (await q(`select settings->>'direction' d from sources where id = $1`, [source]))[0].d === "both", PAGE_WAIT_MS, "the direction saved back");
+
+  // New Leads (237): new people alone until the owner picks a list or everyone, with the number first.
+  const list = (await q(`insert into lists (workspace_id, name) values ($1, 'Spring fair visitors') returning id`, [ws]))[0].id as string;
+  const guest = (await q(`insert into contacts (workspace_id, email, email_clean, source, created_at) values ($1, 'guest@acme.io', 'guest@acme.io', 'import', now() - interval '1 day') returning id`, [ws]))[0].id as string;
+  await q(`insert into list_members (list_id, contact_id, workspace_id) values ($1, $2, $3)`, [list, guest, ws]);
+  const newLeads = async () => (await q(`select settings->>'push_new' m, settings->>'push_list' l from sources where id = $1`, [source]))[0] as { m: string; l: string | null };
+  const pickNew = async (box: string, option: string) => {
+    await page.getByRole("button", { name: box, exact: true }).click();
+    await page.getByRole("option", { name: option }).click();
+  };
+  await pickNew("New Leads", "Everyone");
+  await page.getByRole("heading", { name: "Send 1 person to Salesforce" }).first().waitFor({ timeout: PAGE_WAIT_MS });
+  await page.waitForTimeout(SETTLE_MS);
+  await shot("new-leads-confirm");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  check((await newLeads()).m === "new", "Cancel sends nobody");
+  await pickNew("New Leads", "One list");
+  await page.getByRole("button", { name: "List", exact: true }).waitFor({ timeout: PAGE_WAIT_MS });
+  check((await newLeads()).m === "new", "One list waits for the list");
+  await page.waitForTimeout(SETTLE_MS);
+  await pickNew("List", "Spring fair visitors");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await until(async () => (await newLeads()).l === list, PAGE_WAIT_MS, "the list saved");
+  check((await newLeads()).m === "list", "a picked list saves after its confirm");
 
   await everyView("sync-on", "Salesforce", "apps", async () => {
     await sheet();
@@ -303,6 +327,7 @@ try {
   await until(async () => (await q(`select 1 from contacts where id = $1 and merged_into is not null`, [hi])).length > 0, PAGE_WAIT_MS, "Merge done");
   check(true, "Merge keeps one person");
 } catch (e) {
+  await shot("failed").catch(() => null);
   check(false, `the run finished: ${(e as Error).message}`);
 } finally {
   await browser.close();

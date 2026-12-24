@@ -11,15 +11,15 @@ import { prepareImport, type Ctx as CleanCtx, type ContactInput } from "../conta
 import { cleanEmail, isRejected } from "../email/address.ts";
 import { writeContacts } from "../contacts/contacts.ts";
 import { call, type Rpc } from "../jobs.ts";
-import { agreed, cellOf, changedKeys, compared, decide, effectiveMapping, outOnly, OWNER, propOf, pushable, recordsToCompanies, recordsToRows, toRemote, type Col, type SavedMapping } from "./map.ts";
+import { agreed, cellOf, changedKeys, compared, decide, effectiveMapping, ON_LEAD, outOnly, OWNER, propOf, pushable, recordsToCompanies, recordsToRows, same, toRemote, type Col, type SavedMapping } from "./map.ts";
 import { toOpportunityRows } from "./opportunities.ts";
-import type { ActivityItem, ActivityResult, Connector, Ctx, HookEvent, ObjectKind, MemberRow, PushChange, PushOptions, RawRecord, SyncReason } from "./types.ts";
+import type { ActivityItem, ActivityResult, ConsentRow, Connector, Ctx, HookEvent, ObjectKind, MemberRow, PushChange, PushOptions, RawRecord, SyncReason } from "./types.ts";
 import { UserError, dbError } from "../errors.ts";
 import { goesOut, pick, ruleOf, type Mode } from "./fieldRules.ts";
 
 export type Deps = { rpc: Rpc; connector: Connector; ctx: Ctx; clean: CleanCtx; saved: SavedMapping[]; now?: () => number };
 export type Counts = { pulled: number; written: number; skipped: number; errors: number };
-type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; blocked?: boolean; email_clean: string | null };
+type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; blocked?: boolean; opt_in_due?: boolean; email_clean: string | null };
 type LogRow = {
   direction: "in" | "out";
   object: string;
@@ -134,6 +134,7 @@ async function holdBack(d: Deps, live: RawRecord[]): Promise<RawRecord[]> {
   const src = d.ctx.source;
   const converted = live.filter((r) => typeof r.data.ConvertedContactId === "string" && r.data.ConvertedContactId);
   const marked = live.filter((r) => r.data.DoNotSync === true && !converted.includes(r));
+  const unticked = live.filter((r) => r.data.DoNotSync === false && !converted.includes(r));
   const rows: LogRow[] = [];
   await converted.reduce(async (prev, r) => {
     await prev;
@@ -145,13 +146,32 @@ async function holdBack(d: Deps, live: RawRecord[]): Promise<RawRecord[]> {
     if (n) rows.push(...marked.map((r) => ({ direction: "in" as const, object: "contact", external_id: r.id, action: "skip", reason: "do_not_sync" as const })));
   }
   const rest = live.filter((r) => !converted.includes(r) && !marked.includes(r));
-  // A record unticked in Salesforce syncs again.
-  if (rest.length && d.connector.kind === "salesforce") await call(d.rpc, "source_links_block", { p_source: src.id, p_external: rest.map((r) => r.id), p_on: false });
+  // A record unticked in Salesforce syncs again. One whose box couldn't be read stays as it was.
+  if (unticked.length) await call(d.rpc, "source_links_block", { p_source: src.id, p_external: unticked.map((r) => r.id), p_on: false });
   if (rows.length) await log(d, rows);
   return rest;
 }
 
-async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
+/** To Salesforce: people don't come in, and only what protects them does: opt-outs, bounces, deletes, conversions (237). */
+const signalsOnly = (d: Deps) => d.connector.kind === "salesforce" && d.ctx.source.settings.direction === "out";
+
+/**
+ * Opt-outs and bounces on records that lost their email: the record can't name the person any more, so the link does.
+ * Someone who signed up again and isn't unticked there yet is left out.
+ */
+async function linkedOptOuts(d: Deps, live: RawRecord[], emailCol: string): Promise<{ out: { email_clean: string; reason: string }[]; signedUp: Set<string> }> {
+  const reasonOf = (r: RawRecord) => d.connector.consent?.(r) ?? null;
+  const opted = live.filter((r) => ["unsubscribed", "bounced"].includes(reasonOf(r) ?? ""));
+  if (d.connector.kind !== "salesforce" || !opted.length) return { out: [], signedUp: new Set() };
+  const links = await call<Record<string, Link>>(d.rpc, "source_links_get", { p_source: d.ctx.source.id, p_object: "contact", p_external: opted.map((r) => r.id) });
+  const held = opted.flatMap((r) => (links[r.id]?.email_clean && !links[r.id]!.deleted ? [{ r, link: links[r.id]! }] : []));
+  return {
+    out: held.filter((x) => !String(x.r.data[emailCol] ?? "").includes("@") && !x.link.opt_in_due).map((x) => ({ email_clean: x.link.email_clean!, reason: reasonOf(x.r)! })),
+    signedUp: new Set(held.filter((x) => x.link.opt_in_due).map((x) => x.link.email_clean!)),
+  };
+}
+
+async function applyContacts(d: Deps, records: RawRecord[], settled = false): Promise<Counts> {
   const c = zero();
   const src = d.ctx.source;
   const rules = rulesOf(d);
@@ -176,18 +196,21 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   const { targets, rows } = recordsToRows(live, inCols, d.connector.consent);
   const p = prepareImport(rows, { columns: targets, source: "crm_export", basis: src.settings.basis ?? null, list: "contacts" }, d.clean);
   c.skipped += rows.length - p.contacts.length;
+  const emailCol = cols.find((m) => m.target === "email")?.col ?? "";
   // Records with no usable email can't be matched: the log says so.
-  if (rules) {
-    const emailCol = cols.find((m) => m.target === "email")?.col ?? "";
+  if (rules && !signalsOnly(d)) {
     const missing = live.filter((r) => !String(r.data[emailCol] ?? "").includes("@"));
     if (missing.length) await log(d, missing.map((r) => ({ direction: "in", object: "contact", external_id: r.id, action: "skip", reason: "no_email" })));
   }
 
   // Unsubscribes and bounces first, so a contact never lands sendable.
-  if (p.suppress.length) {
-    await call(d.rpc, "suppress", { p_ws: src.workspace_id, p_source: src.kind, p_rows: p.suppress });
-    await log(d, p.suppress.map((s) => ({ direction: "in", object: "contact", external_id: p.contacts.find((x) => x.email_clean === s.email_clean)?.source_id, action: "suppress", fields: [s.reason] })));
+  const byLink = await linkedOptOuts(d, live, emailCol);
+  const suppress = [...p.suppress.filter((s) => !byLink.signedUp.has(s.email_clean)), ...byLink.out];
+  if (suppress.length) {
+    await call(d.rpc, "suppress", { p_ws: src.workspace_id, p_source: src.kind, p_rows: suppress });
+    await log(d, suppress.map((s) => ({ direction: "in", object: "contact", external_id: p.contacts.find((x) => x.email_clean === s.email_clean)?.source_id, action: "suppress", fields: [s.reason] })));
   }
+  if (signalsOnly(d)) return { ...c, pulled: 0, skipped: 0 };
 
   const links = await call<Record<string, Link>>(d.rpc, "source_links_get", { p_source: src.id, p_object: "contact", p_external: p.contacts.map((x) => x.source_id) });
   const write: ContactInput[] = [];
@@ -297,7 +320,7 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   // equal; the contact itself didn't change, so the push cursor would never bring it up.
   if (d.connector.push && (src.settings.objects?.contacts ?? "in") === "both" && src.settings.direction !== "in") {
     const linked = put.map((x) => x.local_id);
-    if (linked.length) await push(d, { ids: linked, options: SYNC_OPTIONS });
+    if (linked.length) await push(d, { ids: linked, options: SYNC_OPTIONS, settled });
   }
 
   // Lists that came with their members.
@@ -448,16 +471,19 @@ async function applyLists(d: Deps, cursor: string | null) {
 export async function pull(d: Deps, budgetMs = 240_000): Promise<{ more: boolean; counts: Record<string, Counts> }> {
   const start = (d.now ?? Date.now)();
   const counts: Record<string, Counts> = {};
-  const order: ObjectKind[] = ["suppressions", "companies", "contacts", "opportunities", "lists", "events", "records"];
+  // A source that only sends keeps its own place in the reading, so turning Two-way on later still reads everyone.
+  const signals = signalsOnly(d);
+  const order: ObjectKind[] = signals ? ["contacts"] : ["suppressions", "companies", "contacts", "opportunities", "lists", "events", "records"];
   const chosen = d.connector.objectsFor?.(d.ctx.source);
   for (const object of order) {
     if (chosen ? !chosen.includes(object) : !d.connector.objects.includes(object) || !enabled(d, object)) continue;
     // Webhook-only tools (forms, Calendly, Cal.com) have nothing to pull; their records arrive by hook.
     if (object === "lists" ? !d.connector.lists : !d.connector.pull) continue;
     const total = (counts[object] = zero());
+    const place = signals ? "signals" : object;
     for (;;) {
       if (d.ctx.signal?.aborted) throw new Error("Stopped");
-      const cursor = d.ctx.source.cursors[object] ?? null;
+      const cursor = d.ctx.source.cursors[place] ?? null;
       let next: string | null;
       let more: boolean;
       if (object === "lists") {
@@ -492,8 +518,8 @@ export async function pull(d: Deps, budgetMs = 240_000): Promise<{ more: boolean
         more = page.more;
       }
       if (next !== cursor) {
-        await call(d.rpc, "source_cursor_save", { p_id: d.ctx.source.id, p_object: object, p_cursor: next == null ? null : JSON.stringify(next) });
-        d.ctx.source.cursors[object] = next as string;
+        await call(d.rpc, "source_cursor_save", { p_id: d.ctx.source.id, p_object: place, p_cursor: next == null ? null : JSON.stringify(next) });
+        d.ctx.source.cursors[place] = next as string;
       }
       if (!more) break;
       if ((d.now ?? Date.now)() - start > budgetMs) return { more: true, counts };
@@ -549,9 +575,82 @@ type Candidate = {
   external_id: string | null;
   last: Record<string, unknown> | null;
   suppressed: boolean;
+  /** Whether someone with no record there may go out as a new one, by push_new (237). */
+  new_ok?: boolean;
+  /** Unsubscribed or marked spam here. */
+  opted_out?: boolean;
 };
 
 const plain = (c: Candidate) => ({ ...c, first_name: c.first_name ?? undefined, last_name: c.last_name ?? undefined, title: c.title ?? undefined, phone: c.phone ?? undefined, country: c.country ?? undefined, region: c.region ?? undefined, timezone: c.timezone ?? undefined, lifecycle: c.lifecycle ?? undefined, lead_status: c.lead_status ?? undefined, company_name: c.company_name ?? undefined, company_domain: c.company_domain ?? undefined });
+
+type Change = PushChange & { ours: Record<string, unknown>; last: Record<string, unknown> | null; sent: Set<string> | null; live?: RawRecord };
+
+/**
+ * What may go on a record Salesforce already has, decided on the record as it is right now (237). Salesforce is the
+ * boss: a blank is filled; a value there stays, but where the owner chose Claritia always, or Two-way and nobody has
+ * changed it there since both sides last agreed. `exists` is a form's own choice, and only narrows this.
+ */
+function onRecord(d: Deps, cols: Col[], rules: Record<string, Mode>, exists: PushOptions["exists"], ch: Change): (live: RawRecord | null) => Record<string, unknown> {
+  const inCols = cols.filter((m) => !outOnly(m.target) && m.target !== OWNER);
+  return (live) => {
+    if (exists === "never" || (exists === "if_empty" && !live)) {
+      ch.sent = new Set();
+      return {};
+    }
+    // Not readable (deleted for good, or hidden from this sign-in): Salesforce answers for it.
+    if (!live) return ch.values;
+    const { targets, rows } = recordsToRows([live], inCols, d.connector.consent);
+    const clean = prepareImport(rows, { columns: targets, source: "crm_export", basis: null, list: "contacts" }, d.clean).contacts[0];
+    const theirs = clean ? agreed(inCols, clean) : null;
+    const sent = new Set<string>();
+    const may = (m: Col) => {
+      if (!(m.col in ch.values)) return false;
+      if (outOnly(m.target)) return true;
+      if (ON_LEAD.has(m.target) && live.data.Type !== "Lead") return false;
+      if (!(m.col in live.data)) return false;
+      if (cellOf(live.data[m.col]) === "") return ruleOf(rules, m.target) !== "sf";
+      if (exists === "if_empty") return false;
+      const mode = ruleOf(rules, m.target);
+      if (mode === "claritia") return true;
+      if ((mode !== "both" && mode !== null) || ON_LEAD.has(m.target) || !theirs || !ch.last) return false;
+      return (m.target === "name" ? ["first_name", "last_name"] : [m.target]).every((t) => same(theirs[t], ch.last![t]));
+    };
+    const values: Record<string, unknown> = {};
+    for (const m of cols)
+      if (may(m)) {
+        values[m.col] = ch.values[m.col];
+        for (const t of compared([m])) sent.add(t);
+      }
+    ch.live = live;
+    // A value both sides already hold counts as agreed.
+    for (const t of Object.keys(ch.ours)) if (theirs && same(theirs[t], ch.ours[t])) sent.add(t);
+    ch.sent = sent;
+    return values;
+  };
+}
+
+/** Unsubscribes and new sign-ups out to linked records, whichever way people move (237). Each goes once. */
+export async function pushConsents(d: Deps): Promise<Counts> {
+  const c = zero();
+  if (!d.connector.consents) return c;
+  const src = d.ctx.source;
+  for (;;) {
+    if (d.ctx.signal?.aborted) throw new Error("Stopped");
+    const rows = await call<ConsentRow[] | null>(d.rpc, "consent_candidates", { p_source: src.id });
+    if (!rows?.length) return c;
+    const res = await d.connector.consents(d.ctx, rows);
+    const localOf = new Map(rows.map((r) => [r.external_id, r]));
+    await call(d.rpc, "consent_done", { p_source: src.id, p_ok: res.filter((r) => r.ok).map((r) => r.external_id), p_failed: res.filter((r) => !r.ok).map((r) => r.external_id) });
+    await log(
+      d,
+      res
+        .filter((r) => r.changed || r.error)
+        .map((r) => ({ direction: "out", object: "contact", local_id: localOf.get(r.external_id)?.local_id, external_id: r.external_id, action: r.ok ? "update" : "error", fields: ["email_opt_out"], error: r.error, after: { email_opt_out: localOf.get(r.external_id)?.out ? "Yes" : "No" } })),
+    );
+    c.written += res.filter((r) => r.changed).length;
+    c.errors += res.filter((r) => r.error).length;
+  }
+}
 
 /** Push contacts that changed here. `ids` pushes just those (a retry from the sync log). */
 /** How one contact's push ended, for callers that send chosen contacts (form deliveries). */
@@ -563,7 +662,7 @@ export type PushOutcome = { externalId?: string; error?: string; gone?: boolean;
  */
 export async function push(
   d: Deps,
-  opts: { ids?: string[]; budgetMs?: number; batch?: number; force?: boolean; outcome?: Map<string, PushOutcome>; options?: PushOptions } = {},
+  opts: { ids?: string[]; budgetMs?: number; batch?: number; force?: boolean; outcome?: Map<string, PushOutcome>; options?: PushOptions; settled?: boolean } = {},
 ): Promise<Counts & { more: boolean }> {
   const c = { ...zero(), more: false };
   const src = d.ctx.source;
@@ -572,25 +671,42 @@ export async function push(
   const start = now();
   const all = effectiveMapping(d.connector, "contact", d.saved, [], d.clean.custom);
   const cols = d.connector.writable ? all.filter((m) => d.connector.writable!.includes(m.col)) : all;
-  const keys = new Set(compared(cols).filter(pushable));
-  const pushPart = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => keys.has(k)));
   const pushNew = src.settings.push_new ?? "lifecycle";
   const rules = rulesOf(d);
+  // A Lead holds its own company and website; a Contact's come from its Account.
+  const sends = (t: string) => pushable(t) || (!!rules && ON_LEAD.has(t));
+  const keys = new Set(compared(cols).filter(sends));
+  const pushPart = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => keys.has(k)));
+  const options: PushOptions | undefined = rules
+    ? {
+        ...opts.options,
+        claim: (emails) => call<string[]>(d.rpc, "crm_create_claim", { p_source: src.id, p_emails: emails }),
+        free: (emails) => call<void>(d.rpc, "crm_create_free", { p_source: src.id, p_emails: emails }),
+      }
+    : opts.options;
+  // A create Salesforce never answered: the saved place stays before that person, so the next round looks again.
+  let unsure = false;
   let cursor = opts.ids ? null : src.push_cursor;
   for (;;) {
     if (d.ctx.signal?.aborted) throw new Error("Stopped");
     const cands = await call<Candidate[]>(d.rpc, "push_candidates", { p_source: src.id, p_after: cursor, p_limit: opts.batch ?? 200, p_ids: opts.ids ?? null });
     if (!cands.length) break;
-    const changes: (PushChange & { values: Record<string, unknown>; ours: Record<string, unknown>; last: Record<string, unknown> | null })[] = [];
+    const changes: Change[] = [];
     for (const k of cands) {
       const x = plain(k);
       // Salesforce's field rules (221): only the fields Claritia may write on this record go out.
-      const sent = rules ? cols.filter((m) => goesOut(ruleOf(rules, m.target), !!k.external_id, k.last?.[m.target === "name" ? "first_name" : m.target])) : cols;
+      const modeOf = (t: string) => {
+        const mode = ruleOf(rules!, t);
+        return mode === "both" && ON_LEAD.has(t) ? "sf_unless_empty" : mode;
+      };
+      const sent = rules
+        ? cols.filter((m) => !(ON_LEAD.has(m.target) && k.external_id && !k.external_id.startsWith("00Q")) && goesOut(modeOf(m.target), !!k.external_id, k.last?.[m.target === "name" ? "first_name" : m.target]))
+        : cols;
       const sentKeys = new Set(compared(sent));
       const part = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(pushPart(v)).filter(([key]) => sentKeys.has(key)));
       const ours = agreed(sent, x);
       if (!k.external_id) {
-        const allowed = opts.force || pushNew === "all" || (pushNew === "lifecycle" && !!k.lifecycle && k.lifecycle !== "subscriber");
+        const allowed = opts.force || pushNew === "all" || (pushNew === "lifecycle" && !!k.lifecycle && k.lifecycle !== "subscriber") || ((pushNew === "new" || pushNew === "list") && k.new_ok === true);
         if (!allowed) continue;
       } else if (!opts.options?.list && changedKeys(part(k.last), part(ours)).length === 0) {
         // Unchanged since the last push: nothing to send. A list add (an email tool's destination) always goes:
@@ -599,20 +715,41 @@ export async function push(
         opts.outcome?.set(k.id, { externalId: k.external_id });
         continue;
       }
-      changes.push({ localId: k.id, externalId: k.external_id, values: toRemote(sent, x), ours: part(ours), last: k.last });
+      const ch: Change = { localId: k.id, externalId: k.external_id, values: toRemote(sent, x, sends), ours: part(ours), last: k.last, sent: null };
+      if (rules) {
+        ch.allow = onRecord(d, sent, rules, opts.options?.exists, ch);
+        ch.optOut = !k.external_id && k.opted_out === true;
+      }
+      changes.push(ch);
     }
     if (changes.length) {
-      const results = await d.connector.push(d.ctx, changes, opts.options);
+      const results = await d.connector.push(d.ctx, changes, options);
       const byId = new Map(results.map((r) => [r.localId, r]));
       const put: { external_id: string; local_id: string; values: Record<string, unknown> }[] = [];
       const rows: LogRow[] = [];
       const gone: string[] = [];
+      const held: string[] = [];
+      const kept: RawRecord[] = [];
       for (const ch of changes) {
         const r = byId.get(ch.localId);
         if (r?.skipped) {
-          // The tool was left alone on purpose (no email consent for a list that only holds subscribers).
+          // The tool was left alone on purpose (no email consent for a list that only holds subscribers, Do not sync).
           opts.outcome?.set(ch.localId, { skipped: r.skipped });
+          if (r.reason === "do_not_sync") {
+            if (ch.externalId) held.push(ch.externalId);
+            rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: ch.externalId, action: "skip", reason: r.reason });
+          }
           c.skipped++;
+          continue;
+        }
+        if (r?.unsure) {
+          unsure = true;
+          opts.outcome?.set(ch.localId, { error: r.error });
+          // A round reads this person again; a retry from the log doesn't, so its row stays there to retry.
+          if (opts.ids && !opts.outcome) {
+            c.errors++;
+            rows.push({ direction: "out", object: "contact", local_id: ch.localId, action: "error", error: r.error });
+          }
           continue;
         }
         if (r?.gone && ch.externalId) {
@@ -628,15 +765,29 @@ export async function push(
           continue;
         }
         // What the tool now holds: what it had, with what we sent.
+        // What it kept over ours isn't agreed, so the next read brings it here.
+        if (ch.sent && !r.created && ch.live && Object.keys(ch.ours).some((t) => !ch.sent!.has(t))) kept.push(ch.live);
+        if (ch.sent && !r.created) ch.ours = Object.fromEntries(Object.entries(ch.ours).filter(([t]) => ch.sent!.has(t)));
+        const onContact = !!rules && !r.externalId.startsWith("00Q");
+        if (onContact) ch.ours = Object.fromEntries(Object.entries(ch.ours).filter(([t]) => !ON_LEAD.has(t)));
         put.push({ external_id: r.externalId, local_id: ch.localId, values: { ...(ch.last ?? {}), ...pushPart(ch.ours) } });
         opts.outcome?.set(ch.localId, { externalId: r.externalId });
-        const fields = changedKeys(pushPart(ch.last), pushPart(ch.ours)).filter((f) => f in ch.ours || f in (ch.last ?? {}));
+        const fields = changedKeys(pushPart(ch.last), pushPart(ch.ours)).filter((f) => f in ch.ours || (!ch.sent && f in (ch.last ?? {})));
+        if (ch.sent && ch.externalId === r.externalId && !fields.length) {
+          c.skipped++;
+          continue;
+        }
         rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: r.externalId, action: ch.externalId ? "update" : "create", fields: fields.filter((f) => f in ch.ours), before: only(pushPart(ch.last), fields), after: only(ch.ours, fields) });
         c.written++;
       }
       if (put.length) await call(d.rpc, "source_links_put", { p_source: src.id, p_object: "contact", p_rows: put });
       if (gone.length) await call(d.rpc, "source_links_delete", { p_source: src.id, p_object: "contact", p_external: gone });
+      if (held.length) await call(d.rpc, "source_links_block", { p_source: src.id, p_external: held, p_on: true });
       await log(d, rows);
+      // Salesforce kept a value over ours: it comes here now, since the next read is past this record.
+      if (kept.length && !opts.force && !opts.settled && (src.settings.direction ?? "both") === "both") {
+        await applyContacts(d, kept, true);
+      }
     }
     if (opts.ids) break;
     // Read on from the last row. The saved cursor stays 30 seconds back: rows written just now may still be
@@ -645,7 +796,7 @@ export async function push(
     cursor = `${lastRow.updated_at}|${lastRow.id}`;
     const safe = new Date(now() - 30_000).toISOString();
     const saved = lastRow.updated_at < safe ? cursor : `${safe}|`;
-    if (saved !== src.push_cursor) {
+    if (!unsure && saved !== src.push_cursor) {
       await call(d.rpc, "source_push_cursor_save", { p_id: src.id, p_cursor: saved });
       src.push_cursor = saved;
     }

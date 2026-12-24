@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { Meter } from "../Chart";
+import { askConfirm } from "../Dialogs";
 import { Select } from "../Select";
 import { Bolt, Gauge, History, ListIcon } from "../../Icons";
 import { Badge, Button, ErrorNote, errorText, must, Segmented, Tabs, Td, Th, timeAgo, Toggle, useQuery, type ViewProps } from "../ui";
@@ -18,7 +19,8 @@ import { SalesforceLog } from "./SalesforceLog";
 
 type Sb = ViewProps["sb"];
 type Direction = "both" | "in" | "out";
-type Settings = Record<string, unknown> & { sync?: boolean; direction?: Direction; activity?: boolean; objects?: Record<string, string>; daily_cap?: number; api?: { used: number; max: number; at?: string } };
+type NewLeads = "new" | "list" | "all";
+type Settings = Record<string, unknown> & { push_new?: string; push_list?: string; sync?: boolean; direction?: Direction; activity?: boolean; objects?: Record<string, string>; daily_cap?: number; api?: { used: number; max: number; at?: string } };
 type Tab = "sync" | "fields" | "log" | "health";
 type Run = { object: string; direction: "in" | "out"; started_at: string; written: number; errors: number; error: string | null };
 type State = { status: string; settings: Settings; last_run_at: string | null; last_error: string | null; allowed: boolean; linked: number; runs: Run[] };
@@ -37,16 +39,22 @@ const DIRECTIONS: { value: Direction; label: string }[] = [
   { value: "in", label: "To Claritia" },
   { value: "out", label: "To Salesforce" },
 ];
+const NEW_LEADS: { value: NewLeads; label: string }[] = [
+  { value: "new", label: "New people" },
+  { value: "list", label: "One list" },
+  { value: "all", label: "Everyone" },
+];
+const newLeadsOf = (s: Settings): NewLeads => NEW_LEADS.find((x) => x.value === s.push_new)?.value ?? "new";
 const WHAT: Record<string, string> = { "contacts:in": "Contacts imported", "contacts:out": "Contacts exported", "companies:in": "Accounts imported", "activity:out": "Activity exported" };
 
-/** Settings for the sync: people both ways unless the direction is Into Claritia, accounts in, no deals. */
+/** Settings for the sync: people both ways unless the direction is Into Claritia, accounts in, no deals. Only new people become Leads until the owner picks a list or everyone (237). */
 function withSync(s: Settings, on: boolean, direction: Direction, activity: boolean): Settings {
   return {
     ...s,
     sync: on,
     direction,
     activity,
-    push_new: "all",
+    push_new: newLeadsOf(s),
     every_min: EVERY_MIN,
     objects: { ...(s.objects ?? {}), contacts: direction === "in" ? "in" : "both", companies: direction === "out" ? "off" : "in", opportunities: "off" },
   };
@@ -77,13 +85,17 @@ function ApiMeter({ used, max, cap }: { used: number; max: number; cap: number }
   );
 }
 
-export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }: { sb: Sb; sourceId: string; name: string; owner: boolean; start?: string | null; onAudience?: (view: string) => void }) {
+export function SalesforceSync({ sb, wsId, sourceId, name, owner, start, onAudience }: { sb: Sb; wsId: string; sourceId: string; name: string; owner: boolean; start?: string | null; onAudience?: (view: string) => void }) {
   const [tab, setTab] = useState<Tab>(isTab(start) ? start : "sync");
   const [logStart, setLogStart] = useState<"all" | "failed">("all");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // One list was chosen and the list itself not yet.
+  const [listing, setListing] = useState(false);
   const q = useQuery(`sf_sync:${sourceId}`, async () => must(await sb.rpc("source_sync_state", { p_id: sourceId })) as State);
   const st = q.data;
+  const showLists = listing || st?.settings.push_new === "list";
+  const lists = useQuery(showLists ? `sf_lists:${sourceId}` : null, async () => must(await sb.from("lists").select("id, name").eq("workspace_id", wsId).order("name")) as { id: string; name: string }[]);
   if (!st) return <ErrorNote message={q.error ?? ""} onRetry={q.error ? q.reload : undefined} />;
   const s = st.settings;
   const on = s.sync === true;
@@ -95,6 +107,8 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
     setBusy(true);
     try {
       must(await sb.rpc("source_settings_save", { p_id: sourceId, p_name: name, p_settings: next }));
+      // On screen before the controls unlock, so a quick second change builds on this one.
+      q.set((prev) => ({ ...prev, settings: next }));
       q.reload();
     } catch (e) {
       setError(errorText(e));
@@ -115,6 +129,22 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
     }
   };
 
+  /** Who becomes a Lead. A list or everyone sends people right away, so the number comes first. */
+  const sendNew = async (mode: NewLeads, list?: string) => {
+    if (mode === "list" && !list) return setListing(true);
+    setError("");
+    if (mode !== "new") {
+      try {
+        const n = must(await sb.rpc("push_new_count", { p_id: sourceId, p_mode: mode, p_list: list ?? null })) as number;
+        if (n && !(await askConfirm(`Send ${n.toLocaleString()} ${n === 1 ? "person" : "people"} to Salesforce`, { body: "They're added as Leads, unless Salesforce already has their email.", ok: "Send" }))) return;
+      } catch (e) {
+        return setError(errorText(e));
+      }
+    }
+    setListing(false);
+    await save({ ...s, push_new: mode, push_list: list });
+  };
+
   const cap = s.daily_cap ?? CAP_DEFAULT;
   const api = s.api && s.api.max > 0 ? s.api : null;
   const syncTab = (
@@ -127,6 +157,23 @@ export function SalesforceSync({ sb, sourceId, name, owner, start, onAudience }:
           <Row label="Direction">
             <Segmented<Direction> label="Direction" size="sm" value={direction} options={DIRECTIONS.map((d) => ({ ...d, disabled: !owner || busy }))} onChange={(v) => void save(withSync(s, true, v, activity))} />
           </Row>
+          {direction !== "in" ? (
+            <Row label="New Leads">
+              <Select<NewLeads> ariaLabel="New Leads" value={listing ? "list" : newLeadsOf(s)} disabled={!owner || busy} options={NEW_LEADS} onChange={(v) => void sendNew(v)} />
+            </Row>
+          ) : null}
+          {direction !== "in" && showLists ? (
+            <Row label="List">
+              <Select<string>
+                ariaLabel="List"
+                placeholder="Select a list"
+                value={listing ? "" : (s.push_list ?? "")}
+                disabled={!owner || busy || !lists.data?.length}
+                options={(lists.data ?? []).map((l) => ({ value: l.id, label: l.name }))}
+                onChange={(v) => void sendNew("list", v)}
+              />
+            </Row>
+          ) : null}
           {direction !== "in" ? (
             <Row label="Activity in Salesforce">
               <Toggle label="Activity in Salesforce" on={activity} disabled={!owner || busy} onChange={(v) => void save(withSync(s, true, direction, v))} />

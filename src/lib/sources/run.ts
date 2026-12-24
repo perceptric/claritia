@@ -8,7 +8,7 @@ import { makeCtx } from "./ctx.ts";
 import { isMoveKind, MOVERS, type Found } from "./moves.ts";
 import type { SavedMapping } from "./map.ts";
 import { connectorFor } from "./registry.ts";
-import { applyHooks, pull, push, pushActivity, SYNC_OPTIONS, type Counts, type Deps } from "./sync.ts";
+import { applyHooks, pull, push, pushActivity, pushConsents, SYNC_OPTIONS, type Counts, type Deps } from "./sync.ts";
 import { AuthError, RateLimited, type Creds, type HookEvent, type SourceRow } from "./types.ts";
 
 export type RunOpts = {
@@ -73,6 +73,8 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
   const d = await deps(o, sourceId);
   if (!d) return null;
   if (d.ctx.source.status === "paused") return { more: false };
+  // Unsubscribes go first, before the day's limit is checked: they take one call and can't wait for tomorrow.
+  await pushConsents(d);
   await needRoom(d);
   const started = new Date();
   try {
@@ -88,6 +90,8 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
     const out = (d.ctx.source.settings.direction ?? "both") !== "in";
     const p = out ? await push(d, { budgetMs: left, options: SYNC_OPTIONS }) : { written: 0, errors: 0, more: false };
     if (p.written || p.errors) await finish(o, d, "contacts", "out", started, p, null);
+    // People linked in this round may have unsubscribed here.
+    await pushConsents(d);
     if (!r.more && !p.more) await call(o.rpc, "source_ran", { p_id: sourceId, p_error: null });
     return { more: r.more || p.more };
   } catch (e) {
@@ -104,10 +108,12 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
 export async function runPush(o: RunOpts, sourceId: string): Promise<{ more: boolean } | null> {
   const d = await deps(o, sourceId);
   if (!d || d.ctx.source.status !== "active") return null;
+  await pushConsents(d);
   await needRoom(d);
   const started = new Date();
   const p = await push(d, { budgetMs: o.budgetMs, options: SYNC_OPTIONS });
   if (p.written || p.errors) await finish(o, d, "contacts", "out", started, p, null);
+  await pushConsents(d);
   return { more: p.more };
 }
 
