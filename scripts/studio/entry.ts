@@ -95,6 +95,7 @@ const api: StudioApi = {
     for (const k of Object.keys(w.threads)) w.threads[k] = w.threads[k]!.filter((x) => x.id !== id);
   },
   confirmDeleteThread: async () => true,
+  confirmSwitch: async (to: string, from: string) => (((window as unknown as { switched: string[] }).switched ??= []).push(`${from} to ${to}`), true),
   translate: async (texts, lang) => {
     calls.push({ mode: "translate", body: { texts, lang } });
     const fr = lang.includes("(fr)");

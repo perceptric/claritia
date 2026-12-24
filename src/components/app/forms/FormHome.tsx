@@ -372,7 +372,7 @@ export function FormHome(props: ViewProps) {
           onClose={() => setMenu(null)}
           items={[
             { icon: "build", label: "Open", run: () => navigate("forms", open.id) },
-            { icon: "chart", label: "Results", run: () => navigate("forms", open.id, "tab=submissions") },
+            { icon: "inbox", label: "Submissions", run: () => navigate("forms", open.id, "tab=submissions") },
             { icon: "dup", label: "Duplicate", run: () => void duplicate(open) },
             { icon: "link", label: "Copy link", disabled: !open.version, run: () => void copyLink(open) },
             open.status === "paused"

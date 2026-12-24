@@ -1,7 +1,7 @@
-// Forms' numbers (docs/forms-guided.md): what the Forms list reads (forms_overview, 214) and one form's Results
+// Forms' numbers (docs/forms-guided.md): what the Forms list reads (forms_overview, 214) and one form's Submissions
 // (form_results_summary), with its funnel. Pure, so tests/formsOverview.test.ts can read them.
 
-/** The days the list and Results count, until another range is picked. */
+/** The days the list and Submissions count, until another range is picked. */
 export const DEFAULT_DAYS = 30;
 
 export type Strip = { views: number; views_before: number; fills: number; fills_before: number; booked: number; booked_before: number; booked_forms: number };

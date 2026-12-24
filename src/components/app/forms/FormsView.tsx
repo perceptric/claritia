@@ -1,12 +1,12 @@
 "use client";
 
 // Forms (docs/forms.md): the list, and one form's screen. A form's screen is a header (Forms › the name to type in,
-// its state, the tabs, Saved, Share, the more menu and Go live) over Form Studio's three columns (docs/redesign-plan.md
-// R2, docs/forms-guided.md). The tabs are kept in the address as ?tab=: Build (Form Studio, docs/forms-chat-plan.md),
-// Logic (the Studio's flow), Results (submissions) and Settings, which has sending answers to your tools (the old
-// ?tab=sync opens it there); Share opens from its button. A form made before the Studio moves into it the first time it
-// opens. A form that reads the site's own form has no page, so it has no Build or Logic, opens on Share and keeps Sync
-// as a tab. Drafts save as you go; Go live checks the form, lists what goes out, and makes the draft live.
+// its state, the tabs, Saved, the more menu and Publish) over the open tab (docs/redesign-plan.md R2,
+// docs/forms-guided.md). The tabs go in the order the work does and are kept in the address as ?tab=: Build (Form
+// Studio, docs/forms-chat-plan.md), Logic (the Studio's flow), Share (SharePage.tsx), Submissions and Settings, which
+// has sending answers to your tools (the old ?tab=sync opens it there). A form made before the Studio moves into it the
+// first time it opens. A form that reads the site's own form has no page, so it has no Build or Logic, opens on Share
+// and keeps Sync as a tab. Drafts save as you go; Publish checks the form, lists what goes out, and makes the draft live.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyOp, type Op } from "@/lib/forms/ops";
@@ -123,10 +123,10 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
   };
   const problems = st?.issues.filter((i) => i.level === "error").length ?? 0;
   const askPublish = () => (problems ? setCheckAt(actionRef.current) : setGoing({ form: toPublish(control.current, emptyForm()), at: actionRef.current }));
-  const action: HeaderAction = st?.publishing
+  const action: HeaderAction | undefined = st?.publishing
     ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
     : pill === "live"
-      ? { label: "Share", onClick: () => go("share") }
+      ? undefined
       : { label: pill === "changed" ? "Publish changes" : "Publish", onClick: askPublish, disabled: !st?.canPublish, problems };
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-card">
@@ -587,7 +587,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     isStudio && studio?.publishing
       ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
       : pill === "live"
-        ? tab === "share" ? undefined : { label: "Share", onClick: () => pickTab("share") }
+        ? undefined
         : { label: pill === "changed" ? "Publish changes" : "Publish", onClick: onPublish, problems };
   // A form with only its brand kit changed has nothing else to name.
   const goingChanges = useMemo(() => {

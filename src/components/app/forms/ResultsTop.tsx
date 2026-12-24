@@ -1,6 +1,6 @@
 "use client";
 
-// The top of a form's Results (docs/forms-guided.md): one funnel, from everyone who opened the form, through each page,
+// The top of a form's Submissions (docs/forms-guided.md): one funnel, from everyone who opened the form, through each page,
 // to the answers sent. One call: form_results_summary (214), made by Submissions.
 
 import { useMemo } from "react";

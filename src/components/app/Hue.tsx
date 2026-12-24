@@ -56,6 +56,9 @@ export function PageLookProvider({ look, children }: { look: PageLook; children:
 }
 export const usePageLook = () => useContext(PageLookCtx);
 
+/** The wash behind a picture: the section's own, gray outside one. */
+export const stageTint = (look: PageLook) => (look && look.hue !== "gray" ? `color-mix(in oklab, var(--color-${look.hue}-wash) var(--stage-tint), var(--color-card))` : "var(--color-paper-deep)");
+
 /** A start screen's 32px icon box in the open page's hue (gray outside a section). */
 export function HueBox({ children }: { children: React.ReactNode }) {
   return <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${HUE_TILE[usePageLook()?.hue ?? "gray"]}`}>{children}</span>;

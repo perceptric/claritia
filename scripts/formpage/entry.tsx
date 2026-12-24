@@ -37,7 +37,7 @@ const AT = { id: "cccccccc-0000-4000-8000-000000000005", kind: "airtable", name:
 const PGS = { id: "cccccccc-0000-4000-8000-000000000006", kind: "postgres", name: "PostgreSQL", status: "active" };
 const XL = { id: "cccccccc-0000-4000-8000-000000000007", kind: "excel", name: "Excel Online", status: "active" };
 
-// Answers, for Results: with ?answers=1 the forms have some, else none yet.
+// Answers, for Submissions: with ?answers=1 the forms have some, else none yet.
 const WITH = new URLSearchParams(location.search).get("answers") === "1";
 const DAY = 86_400_000;
 const PEOPLE = [["Maya", "Chen", "link"], ["Sam", "Rivera", "inline"], ["Priya", "Nair", "inline"], ["Tom", "Becker", "qr"], ["Ana", "Costa", "inline"]] as const;

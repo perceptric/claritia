@@ -12,8 +12,9 @@ export const isTop = (id: string) => open.at(-1)?.id === id;
 /** Of the wizards on the page, only the top one can be used. */
 const settle = () => document.querySelectorAll<HTMLElement>("[data-wizard]").forEach((el) => (el.inert = !isTop(el.dataset.wizard ?? "")));
 
-export function enter(id: string): () => void {
-  open.push({ id, was: document.activeElement });
+/** `was`: what had the cursor, when something in the new one takes it as it opens. */
+export function enter(id: string, was: Element | null = document.activeElement): () => void {
+  open.push({ id, was });
   for (const el of under()) el.inert = true;
   settle();
   return () => {

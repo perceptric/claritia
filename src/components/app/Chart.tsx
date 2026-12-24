@@ -44,7 +44,7 @@ export function Meter({ value, max, label, running = false, tone = "data", size 
 }
 
 /**
- * One funnel (a form's Results): how many got this far at each step, and their share of the first. Columns from the
+ * One funnel (a form's Submissions): how many got this far at each step, and their share of the first. Columns from the
  * left on a computer, rows on a phone; the last step is the solid one.
  */
 export function Funnel({ steps, label }: { steps: { label: string; n: number }[]; label: string }) {

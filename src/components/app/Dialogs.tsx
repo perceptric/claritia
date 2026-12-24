@@ -5,18 +5,20 @@ import { flushSync } from "react-dom";
 import { BoxIcon } from "./fieldIcons";
 import { Button } from "./ui";
 import { BrowserPicture, EventsPicture, MailPicture, NamePicture, PeoplePicture } from "./WizardPictures";
-import { Wizard } from "./Wizard";
+import { Popup, StripIcon, StripPicture } from "./Popup";
+import { actionGlyph } from "./actionIcons";
+import { Bell } from "../Icons";
 import { typedHost } from "@/lib/pages/siteWords";
 import { useBrandLook } from "./BrandLook";
 
-// The app's one-answer questions, each a page of its own in the setup wizard's format (Wizard.tsx), in place of the
-// browser's prompt, confirm and alert boxes. Call askText, askConfirm or tell from anywhere; <DialogHost /> (mounted once) shows them.
+// The app's one-answer questions, each a pop-up (Popup.tsx), in place of the browser's prompt, confirm and alert boxes.
+// Call askText, askConfirm or tell from anywhere; <DialogHost /> (mounted once) shows them.
 
 /** What's being made, drawn beside the question from what's typed. Without one, it's a name. */
 export type AskPicture = "list" | "team" | "people" | "email" | "page" | "form" | "link" | "address" | "name";
 
 type Request =
-  | { kind: "text"; title: string; body?: string; picture: AskPicture; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
+  | { kind: "text"; title: string; body?: string; picture: AskPicture; initial: string; placeholder?: string; ok: string; danger: boolean; resolve: (v: string | null) => void }
   | { kind: "lines"; title: string; picture: AskPicture; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
   | { kind: "confirm"; title: string; body?: string; ok: string; cancel?: string; danger: boolean; resolve: (v: boolean) => void }
   | { kind: "tell"; title: string; body?: string; resolve: () => void };
@@ -25,8 +27,8 @@ let show: ((r: Request) => void) | null = null;
 const queue: Request[] = [];
 const send = (r: Request) => (show ? show(r) : queue.push(r));
 
-export const askText = (title: string, opts: { body?: string; initial?: string; placeholder?: string; ok?: string; picture?: AskPicture } = {}) =>
-  new Promise<string | null>((resolve) => send({ kind: "text", title, body: opts.body, picture: opts.picture ?? "name", initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
+export const askText = (title: string, opts: { body?: string; initial?: string; placeholder?: string; ok?: string; picture?: AskPicture; danger?: boolean } = {}) =>
+  new Promise<string | null>((resolve) => send({ kind: "text", title, body: opts.body, picture: opts.picture ?? "name", initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", danger: opts.danger ?? false, resolve }));
 
 /** Several lines of text, like a list of options. */
 export const askLines = (title: string, opts: { initial?: string; placeholder?: string; ok?: string; picture?: AskPicture } = {}) =>
@@ -102,31 +104,44 @@ export function DialogHost() {
     else if (r.kind === "tell") r.resolve();
     else r.resolve(answer || null);
   };
+  const danger = "danger" in r && r.danger;
+  const red = danger ? "!bg-rose !shadow-none" : "";
+  const cancel = (r.kind === "confirm" && r.cancel) || "Cancel";
   const box = "w-full rounded-md bg-card pr-3.5 pl-10 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover";
   return (
-    <Wizard
+    <Popup
       key={req.n}
-      over
       title={r.title}
-      sub={"body" in r ? r.body : undefined}
-      stage={isText(r) ? <Picture kind={r.picture} text={text} /> : undefined}
+      body={"body" in r ? r.body : undefined}
+      danger={danger}
+      wide={r.kind === "lines"}
+      keep={isText(r) && text !== r.initial}
+      art={
+        isText(r) && !danger ? (
+          <StripPicture>
+            <Picture kind={r.picture} text={text} />
+          </StripPicture>
+        ) : (
+          <StripIcon danger={danger}>{(r.kind === "tell" ? null : actionGlyph(r.ok, 24)) ?? <Bell size={24} />}</StripIcon>
+        )
+      }
       onClose={() => finish(false)}
       footer={
         <>
+          {r.kind === "tell" ? null : (
+            <Button variant="ghost" onClick={() => finish(false)}>
+              {cancel}
+            </Button>
+          )}
           {isText(r) ? (
-            <Button type="submit" form={FORM} disabled={!text.trim()}>
+            <Button type="submit" form={FORM} disabled={!text.trim()} className={red}>
               {r.ok}
             </Button>
           ) : (
-            <Button autoFocus onClick={() => finish(true)} className={r.kind === "confirm" && r.danger ? "!bg-rose" : ""}>
+            <Button autoFocus onClick={() => finish(true)} className={red}>
               {r.kind === "tell" ? "OK" : r.ok}
             </Button>
           )}
-          {r.kind === "confirm" ? (
-            <Button variant="ghost" onClick={() => finish(false)}>
-              {r.cancel ?? "Cancel"}
-            </Button>
-          ) : null}
         </>
       }
     >
@@ -139,10 +154,10 @@ export function DialogHost() {
           }}
         >
           <BoxIcon label={ASKS[r.picture] ?? r.title} tall={r.kind === "lines"}>
-            {r.kind === "lines" ? <textarea autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} rows={5} className={`${box} resize-y py-3 leading-relaxed`} /> : <input autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} maxLength={120} className={`${box} h-12`} />}
+            {r.kind === "lines" ? <textarea autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} rows={5} className={`${box} resize-y py-3 leading-relaxed`} /> : <input autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} maxLength={120} className={`${box} h-11`} />}
           </BoxIcon>
         </form>
       ) : null}
-    </Wizard>
+    </Popup>
   );
 }

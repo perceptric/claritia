@@ -1,7 +1,7 @@
-// No pop-ups (CLAUDE.md, Rule: no pop-ups). A question, a setup or a confirm is a page in the page panel (Wizard.tsx),
-// never a box floating in the middle of the screen. This reads every screen's source and fails on one that dims the
-// page, covers the window or calls itself a modal. The side sheet, the ⌘K search and the full-screen editors are the
-// only places that may.
+// One pop-up (CLAUDE.md, Rule: pop-ups for small asks). A single answer, a confirm or a message is the pop-up in
+// Popup.tsx, through Dialogs.tsx; a setup is a page in the page panel (Wizard.tsx). This reads every screen's source and
+// fails on one that dims the page, covers the window or calls itself a modal by itself. The side sheet, the ⌘K search
+// and the full-screen editors are the only other places that may.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -10,6 +10,7 @@ import { test } from "node:test";
 const APP = "src/components/app";
 /** What may cover the page, and why. */
 const MAY = new Map([
+  ["Popup.tsx", "the one pop-up"],
   ["Wizard.tsx", "the setup page itself"],
   ["Sheet.tsx", "one thing beside its list"],
   ["CommandBar.tsx", "search"],
@@ -37,16 +38,22 @@ export function popups(src: string, file = ""): string[] {
   });
 }
 
-test("no screen opens a pop-up", () => {
+test("no screen draws a pop-up of its own", () => {
   const found = files(APP).flatMap((p) => {
     const file = relative(APP, p);
     return MAY.has(file) ? [] : popups(readFileSync(p, "utf8"), file);
   });
-  assert.deepEqual(found, [], "ask it in a Wizard (Wizard.tsx), or with askText, askConfirm or tell (Dialogs.tsx)");
+  assert.deepEqual(found, [], "ask it with askText, askConfirm or tell (Dialogs.tsx), or set it up in a Wizard (Wizard.tsx)");
+});
+
+test("small asks open the pop-up, and only they do", () => {
+  const uses = files(APP).filter((p) => /from "(\.\/|\.\.\/)+Popup"/.test(readFileSync(p, "utf8"))).map((p) => relative(APP, p));
+  assert.deepEqual(uses, ["Dialogs.tsx"]);
+  assert.doesNotMatch(readFileSync(join(APP, "Dialogs.tsx"), "utf8"), /<Wizard\b/);
 });
 
 // The Form Studio draws its own pages in plain TypeScript: every one goes through its openPage.
-test("the form editor's questions are pages too", () => {
+test("the form editor's setup is a page too", () => {
   const src = readFileSync(join(APP, "forms/studio/studio.ts"), "utf8");
   assert.equal(src.match(/"aria-modal"/g)?.length, 1, "only openPage makes one");
 });
@@ -62,7 +69,7 @@ test("the check catches the pop-ups it replaced", () => {
 // Every setup shows what's being made beside its question, as the customer's own (docs/brand.md, Setup pages).
 test("a setup always has an image beside it", () => {
   const src = readFileSync(join(APP, "Wizard.tsx"), "utf8");
-  assert.match(src, /const picture = stage \?\? \(over \? undefined : <NamePicture \/>\);/, "a page that passes no image gets their logo and name");
+  assert.match(src, /const picture = stage \?\? <NamePicture \/>;/, "a page that passes no image gets their logo and name");
 });
 
 test("every drawn image wears the customer's logo and name", () => {
