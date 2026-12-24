@@ -4,6 +4,7 @@
 
 import type { Cond } from "../router/types.ts";
 import type { EmailDoc } from "../design/email/doc.ts";
+import { DEFAULT_NOTIFY, THANKS, type Reply } from "../forms/notify.ts";
 
 /**
  * What starts a workflow: a form, routing, a click on its email, joining a list, or an App event from a connected
@@ -47,6 +48,12 @@ export type WaitEvent = "email.clicked" | "form.submitted";
 
 export type Step =
   | { id: string; kind: "email"; email: EmailBody; from: "team" | "owner"; approved: boolean; ai?: boolean; notes?: string[]; /** Transactional or not, when it isn't the default (tx.ts). */ tx?: boolean }
+  /**
+   * Only in a form's own workflow (234), sent like the form's emails always were (src/lib/forms/notify.ts): the thank-you
+   * to the person who sent the form, and the answers to the team.
+   */
+  | ({ id: string; kind: "reply" } & Omit<Reply, "on">)
+  | { id: string; kind: "team"; to: string[]; subject: string; answers: boolean }
   | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string }
   | { id: string; kind: "wait_until"; event: WaitEvent; days: number; yes: Step[]; no: Step[] }
   | { id: string; kind: "branch"; match: "all" | "any"; conds: Cond[]; yes: Step[]; no: Step[] }
@@ -76,7 +83,9 @@ export type Entry = { mode: "once" | "repeat"; gapDays: number };
 export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
-export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End" }[] = [
+export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End"; /** Only in a form's own workflow. */ form?: true }[] = [
+  { kind: "reply", label: "Thank-you email", group: "Email", form: true },
+  { kind: "team", label: "Email your team", group: "Email", form: true },
   { kind: "email", label: "Send email", group: "Email" },
   { kind: "wait", label: "Delay", group: "Time" },
   { kind: "wait_until", label: "Wait for event", group: "Time" },
@@ -107,6 +116,8 @@ export const emptyEmail = (): EmailBody => ({ subject: "", preheader: "", paragr
 
 /** One line about each kind: under it in the add menu and under its title in the panel. */
 export const STEP_LINE: Record<StepKind, string> = {
+  reply: "To the person who sent the form",
+  team: "Their answers, to the people you pick",
   email: "Send an email",
   wait: "Wait a set time",
   wait_until: "Wait until they click or fill a form",
@@ -134,6 +145,10 @@ export function newStep(kind: StepKind): Step {
   switch (kind) {
     case "email":
       return { id, kind, email: emptyEmail(), from: "team", approved: false };
+    case "reply":
+      return { id, kind, ...THANKS };
+    case "team":
+      return { id, kind, to: [], subject: DEFAULT_NOTIFY.subject, answers: true };
     case "wait":
       return { id, kind, days: 1, hours: 0 };
     case "wait_until":

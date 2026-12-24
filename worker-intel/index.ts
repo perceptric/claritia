@@ -15,7 +15,7 @@ import { linkBase } from "../src/lib/email/render.ts";
 import { routedMailer, sendersFromEnv, sesMoveOn } from "../src/lib/email/senders.ts";
 import { domainCheck, domainRemove, send } from "./jobs/email.ts";
 import { mailerFromEnv, systemFrom } from "./jobs/mailer.ts";
-import { workflowNow, workflowRun } from "./jobs/workflows.ts";
+import { moveRun, workflowNow, workflowRun } from "./jobs/workflows.ts";
 import { routeJob, routerAlert, routerSla } from "./jobs/router.ts";
 import { formNotify, formResume } from "./jobs/forms.ts";
 import { deliver, deliverHeld } from "./jobs/deliver.ts";
@@ -60,10 +60,12 @@ const { resend, ses, onSes, sender, batcher } = sendersFromEnv();
 // System mail: raw sends over Resend's SMTP, or SES's raw send for the domains on SES, from SYSTEM_FROM (or MEETINGS_FROM, its old
 // name) when a workspace has no verified domain.
 const mail = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
+// What a workflow's steps need. A form's emails go from its workflow the way they always did (234).
+const flow = { secret: process.env.SECRETS_KEY, base: linkBase(), mail: { mailer: mail.mailer, base: mail.base, from: mail.from, batcher } };
 const handlers = {
-  workflow_run: workflowRun(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
+  workflow_run: workflowRun(rpc, flow),
   // What a transactional workflow does after its first emails, one run a job (233).
-  workflow_now: workflowNow(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
+  workflow_now: workflowNow(rpc, flow),
   source_hook: sourceHook(pool, rpc),
   // Ecommerce tools: the first pull of existing customers, and the abandoned checkout check (G3).
   app_backfill: appBackfill(pool, rpc),
@@ -92,7 +94,7 @@ const handlers = {
   domain_remove: domainRemove(pool, resend, { ses }),
   // A domain's records went missing or it was turned off, transactional emails paused or used up (231, 232).
   sending_note: sendingNote(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
-  form_notify: formNotify(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
+  form_notify: formNotify(rpc, { ...flow.mail, move: moveRun(rpc, flow) }),
   form_resume: formResume(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   route: routeJob(rpc),
   router_alert: routerAlert(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),

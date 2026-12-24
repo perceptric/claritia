@@ -64,7 +64,7 @@ const allSteps = (steps: Step[]): Step[] =>
   });
 
 /** How many emails a workflow sends. */
-export const emailCount = (draft: unknown) => allSteps(cleanBody(draft).steps).filter((s) => s.kind === "email").length;
+export const emailCount = (draft: unknown) => allSteps(cleanBody(draft).steps).filter((s) => s.kind === "email" || s.kind === "reply" || s.kind === "team").length;
 
 export async function loadList(sb: SupabaseClient, ws: string): Promise<ListData> {
   // Folders from the old groups the first time (100) and the two starting form drafts (119). Each call that fails

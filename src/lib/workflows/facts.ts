@@ -5,7 +5,8 @@ import { createHmac } from "node:crypto";
 
 export type Facts = {
   contact: {
-    id: string;
+    /** None for an answer with no email. */
+    id: string | null;
     email: string | null;
     email_class: string | null;
     first_name: string | null;
@@ -29,6 +30,8 @@ export type Facts = {
   };
   company: Record<string, unknown> | null;
   answers: Record<string, unknown>;
+  /** The answer that started the run, in a form's own workflow (234). */
+  submission?: string | null;
   booked: boolean;
   tz: string | null;
   owner: { id: string; email: string; name: string } | null;

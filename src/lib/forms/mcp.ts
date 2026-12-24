@@ -11,6 +11,7 @@ import { DEFAULT_BRAND_CSS } from "../studio/brandDefault.ts";
 import { formToPage } from "../studio/fromForm.ts";
 import { pageForm, type PageAfter } from "../studio/page.ts";
 import { isUuid } from "../uuid.ts";
+import { startFormFlow } from "../workflows/publish.ts";
 import { dbError, UserError } from "../errors.ts";
 
 // Forms on the MCP server (docs/form-builder.md 4.3). Every form is a Form Studio page (docs/forms-chat-plan.md):
@@ -162,6 +163,8 @@ export const formTools: Tool<ApiCaller>[] = [
       if (locks.refuse.length) throw new ToolError(locks.refuse[0]!);
       const { data, error } = await ctx.sb.rpc("form_publish", { p_id: f.id, p_user: key!.created_by, p_body: check.form });
       if (error) throw dbError(error);
+      // The form's own workflow (its thank-you and team emails) starts with it.
+      await startFormFlow(ctx.sb, f.id, key!.created_by as string);
       const embed = `<script src="${APP_URL}/forms/v1.js" async></script>\n<claritia-form form-id="${f.id}"></claritia-form>`;
       return { text: `${f.name} is live (version ${data}).\n${embed}\nLink: ${APP_URL}/f/${f.id}`, data: { version: data, embed } };
     },

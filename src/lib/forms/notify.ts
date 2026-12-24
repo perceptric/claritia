@@ -1,7 +1,8 @@
-// What a form sends after a submission (docs/forms-plan.md Part 6): the team alert (email to the people picked, and
-// a Slack post in the Routing channel), and the auto-reply to the person who sent it (from the routed rep or the
-// team). Also how long the form keeps its submissions. Settings are cleaned here; the emails
-// are built here and sent by the form_notify job (worker-intel/jobs/forms.ts). Runs in the browser and on the server.
+// What a form sends after a submission (docs/forms-plan.md Part 6): the email to the team and the thank-you to the
+// person who sent it (from the routed rep or the team), which are steps of the form's own workflow (234,
+// docs/forms-guided.md), and a Slack post in the Routing channel. Also how long the form keeps its submissions. Settings
+// are cleaned here; the emails are built here and sent by the worker (worker-intel/jobs/forms.ts). A form keeps the
+// `notify` and `reply` it had before 234: only its Slack post is still read. Runs in the browser and on the server.
 
 export type Notify = { on: boolean; to: string[]; subject: string; answers: boolean; slack: boolean };
 export type Reply = { on: boolean; from: "owner" | "team"; subject: string; body: string; workOnly: boolean };
@@ -19,33 +20,37 @@ export const DEFAULT_REPLY: Reply = {
   body: "Hi {{first_name|there}},\n\nThanks for reaching out. We'll get back to you within one working day.",
   workOnly: true,
 };
+/** A new thank-you email's words; the ones a new form's workflow starts with are the same (form_flow_body, 234). */
+export const THANKS: Omit<Reply, "on"> = {
+  from: "team",
+  subject: "Thanks for getting in touch",
+  body: "Hi {{first_name|there}},\n\nThank you for writing to us. We read every answer and will get back to you soon.",
+  workOnly: false,
+};
 export const DEFAULT_KEEP: Keep = { days: null };
 
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max) : "");
 
-export function cleanNotify(raw: unknown, errors: string[]): Notify | undefined {
+/** Up to 10 addresses, lower case, each once. */
+export const cleanTo = (raw: unknown): string[] => [...new Set((Array.isArray(raw) ? raw : []).map((x) => str(x, 320).toLowerCase()).filter((x) => EMAIL.test(x)))].slice(0, 10);
+
+export function cleanNotify(raw: unknown): Notify | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
-  const to = [...new Set((Array.isArray(r.to) ? r.to : []).map((x) => str(x, 320).toLowerCase()).filter((x) => EMAIL.test(x)))].slice(0, 10);
-  const n: Notify = { on: r.on === true, to, subject: str(r.subject, 200) || DEFAULT_NOTIFY.subject, answers: r.answers !== false, slack: r.slack === true };
-  if (n.on && !n.to.length && !n.slack) errors.push("Team alerts: add an email or turn on Slack.");
-  return n;
+  return { on: r.on === true, to: cleanTo(r.to), subject: str(r.subject, 200) || DEFAULT_NOTIFY.subject, answers: r.answers !== false, slack: r.slack === true };
 }
 
-export function cleanReply(raw: unknown, errors: string[], hasEmail: boolean): Reply | undefined {
+export function cleanReply(raw: unknown): Reply | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
-  const n: Reply = {
+  return {
     on: r.on === true,
     from: r.from === "team" ? "team" : "owner",
     subject: str(r.subject, 200) || DEFAULT_REPLY.subject,
     body: str(r.body, 5000),
     workOnly: r.workOnly !== false,
   };
-  if (n.on && !n.body) errors.push("Auto-reply: write the message.");
-  if (n.on && !hasEmail) errors.push("Auto-reply: the form needs an email field.");
-  return n;
 }
 
 export function cleanKeep(raw: unknown): Keep | undefined {

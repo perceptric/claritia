@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     else {
       released++;
       // Let through, it alerts the team and replies like any submission.
-      await queueNotify(rpc, ws, body, s.id);
+      await queueNotify(rpc, ws, s.id);
     }
   }
   return Response.json({ released, errors });

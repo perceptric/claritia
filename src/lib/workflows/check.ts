@@ -6,6 +6,7 @@ import { linksWork, placeholdersIn } from "../emails/sendCheck.ts";
 import { isContentSid, TEXT_MAX } from "../texts/words.ts";
 import { emailText } from "../design/email/compile.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
+import { cleanTo, DEFAULT_NOTIFY } from "../forms/notify.ts";
 import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
 import { brokenFields, emailWords, isTx, txEmails } from "./tx.ts";
 import type { Cond } from "../router/types.ts";
@@ -26,6 +27,22 @@ const https = (u: string) => {
 const DETAIL_LINK = /^\{\{\s*(event\.)?[a-z_][a-z0-9_]{0,60}\s*\}\}$/i;
 const opens = (u: string, tx: boolean) => https(u) || (tx && DETAIL_LINK.test(u.trim()));
 
+/** The thank-you emails that come after a delay. */
+export function lateReplies(steps: Step[]): string[] {
+  const out: string[] = [];
+  const visit = (list: Step[], waited: boolean): boolean => {
+    let w = waited;
+    for (const s of list) {
+      if (s.kind === "reply" && w) out.push(s.id);
+      const inside = pathsOf(s).map(([, l]) => visit(l, w || s.kind === "wait_until"));
+      w = w || s.kind === "wait" || s.kind === "wait_until" || inside.some(Boolean);
+    }
+    return w;
+  };
+  visit(steps, false);
+  return out;
+}
+
 export function problems(body: Body): Problem[] {
   const out: Problem[] = [];
   const t = body.trigger;
@@ -45,6 +62,8 @@ export function problems(body: Body): Problem[] {
     ids.add(s.id);
     for (const text of stepProblems(s, tx.has(s.id))) out.push({ step: s.id, text });
   });
+  // A thank-you answers what the person just did. After a delay it's a follow-up, and those carry an unsubscribe link.
+  for (const id of lateReplies(body.steps)) out.push({ step: id, text: "Put this before the delay. After one, use Send email" });
   return out;
 }
 
@@ -99,6 +118,13 @@ export function stepProblems(s: Step, tx = false): string[] {
       // No Approve: Publish shows every email once, and that's the look before anything goes.
       break;
     }
+    case "reply":
+      if (!s.subject.trim()) out.push("Write a subject");
+      if (!s.body.trim()) out.push("Write the message");
+      break;
+    case "team":
+      if (!s.to.length) out.push("Add an address");
+      break;
     case "wait":
       if (s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set how long to wait");
       break;
@@ -205,7 +231,7 @@ function cleanTrigger(t: Record<string, unknown>): Body["trigger"] | null {
 
 // Steps of removed parts (Enrich, Qualify, Update field, Add to list, Create task, Push to CRM, and Scheduling's
 // meeting emails) are dropped.
-const KINDS = new Set(["email", "wait", "wait_until", "branch", "split", "route", "slack", "webhook", "sms", "whatsapp", "chat", "event", "exit"]);
+const KINDS = new Set(["email", "reply", "team", "wait", "wait_until", "branch", "split", "route", "slack", "webhook", "sms", "whatsapp", "chat", "event", "exit"]);
 const WAIT_EVENTS = new Set(["email.clicked", "form.submitted"]);
 /**
  * A saved "Wait for a booked meeting" (Scheduling was removed) keeps its event: no meeting is booked any more, so it
@@ -247,6 +273,11 @@ function cleanStep(x: unknown, depth: number): Step | null {
         ...(typeof s.tx === "boolean" ? { tx: s.tx } : {}),
       };
     }
+    // What someone typed stays as typed while they write; the emails fill an empty subject in.
+    case "reply":
+      return { id, kind: "reply", from: s.from === "owner" ? "owner" : "team", subject: str(s.subject, 200), body: str(s.body, 5000), workOnly: s.workOnly === true };
+    case "team":
+      return { id, kind: "team", to: cleanTo(s.to), subject: str(s.subject, 200) || DEFAULT_NOTIFY.subject, answers: s.answers !== false };
     case "wait":
       // A saved "before the meeting" wait (Scheduling was removed) waits its days and hours from the step before.
       return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}) };

@@ -7,9 +7,12 @@
 //                 key; a webhook or a Slack message is marked unknown instead and the run goes on.
 //   workflow_now  one run, right after the call that started it (233): what a transactional workflow does after its
 //                 first emails. The minute timer takes the run if this job is lost.
+// A form's own workflow (234) runs once for every answer, started and moved by the form_notify job (forms.ts), also for
+// an answer with no contact.
 
 import { signature } from "../../src/lib/delivery/send.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
+import { replyGoes } from "../../src/lib/forms/notify.ts";
 import { hostIsPrivate } from "../../src/lib/privateNet.ts";
 import { route } from "../../src/lib/router/server.ts";
 import { slackDm, tokenOf } from "../../src/lib/slack/app.ts";
@@ -24,6 +27,7 @@ import { eventVars } from "../../src/lib/workflows/merge.ts";
 import { deps as sourceDeps } from "../../src/lib/sources/run.ts";
 import { isRefusal } from "../../src/lib/sources/chat.ts";
 import { AuthError, RateLimited } from "../../src/lib/sources/types.ts";
+import { formMail, mailInfo, type FormJobOpts, type MoveRun } from "./forms.ts";
 
 type Claimed = { id: string; workflow_id: string; workflow_name: string; version: number; contact_id: string | null; at_step: string | null; wait: { step: string; event?: string; since?: string; until?: string } | null; started_at: string; next_at: string; body: unknown };
 
@@ -39,9 +43,15 @@ export type WorkflowDeps = {
   /** Stand-ins for tests. */
   route?: typeof route;
   slack?: typeof slackDm;
+  /** Sends the two emails of a form's own workflow (234): the thank-you and the team's. */
+  mail?: FormJobOpts;
 };
 
-type Outcome = { status: "done" | "skipped" | "failed" | "unknown"; result?: Record<string, unknown>; path?: PathName; end?: string };
+type Outcome = { status: "done" | "skipped" | "failed" | "unknown"; result?: Record<string, unknown>; path?: PathName; end?: string; /** Nothing went, and the same step can go in a while. */ later?: boolean };
+
+/** How long an email the provider won't take now is tried again, and how often. */
+const LATER_FOR_MS = 86_400_000;
+const LATER_MS = 5 * 60_000;
 
 /** Steps that do something with a contact in Audiences. */
 const NEEDS_CONTACT = new Set(["route", "sms", "whatsapp"]);
@@ -76,6 +86,23 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
           })
         : await call<string | null>(rpc, "workflow_email", args);
       return { status: "done", result: id ? { message: id } : { message: null, why: "queued before" } };
+    }
+    case "reply":
+    case "team": {
+      // Each address is claimed before its email goes (form_notify_sent), so a step run again sends only what's left.
+      if (!f.submission) return { status: "skipped", result: { why: "not from a form" } };
+      if (!d.mail?.mailer) return { status: "failed", result: { error: "Email isn't set up on the worker" } };
+      const info = await mailInfo(rpc, f.submission);
+      if (!info) return { status: "skipped", result: { why: "the answer is gone" } };
+      const m = formMail(rpc, d.mail, info);
+      if (step.kind === "reply") {
+        if (!info.contact?.email) return { status: "skipped", result: { why: "no email" } };
+        if (info.sending.paused) return { status: "skipped", result: { why: "sending is paused" } };
+        if (!replyGoes({ ...step, on: true }, info.contact.email, info.contact.email_class)) return { status: "skipped", result: { why: step.workOnly ? "not a work email" : "not an address it can go to" } };
+      }
+      const went = step.kind === "team" ? await m.team(step, step.id) : await m.reply(step, step.id);
+      if (went === "later") return { status: "failed", later: true, result: { error: "The email provider said not now" } };
+      return went === "sent" ? { status: "done" } : { status: "skipped", result: { why: "already sent" } };
     }
     case "sms":
     case "whatsapp": {
@@ -142,7 +169,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
     case "route": {
       // No second routing (docs/scheduling-plan.md Part 13.5): a lead Routing just routed keeps that rep.
       if (await call<boolean>(rpc, "router_recent", { p_ws: ws, p_contact: c.id, p_minutes: 10 })) return { status: "skipped", result: { why: "Already routed" } };
-      const r = await (d.route ?? route)(rpc, { ws, contact: c.id, key: `wf:${run.id}:${step.id}`, reason: "api" });
+      const r = await (d.route ?? route)(rpc, { ws, contact: c.id!, key: `wf:${run.id}:${step.id}`, reason: "api" });
       return { status: "done", result: { routed: r.status, owner: "result" in r && r.result.kind === "owner" ? r.result.user : null } };
     }
     case "slack": {
@@ -306,6 +333,11 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
       if (step.kind === "branch") o.path = branchYes(step, valuesOf(f)) ? "yes" : "no";
       if (step.kind === "split") o.path = splitSide(step, run.id);
     }
+    // The provider said not now: the run waits at this step and tries it again, for a day.
+    if (o.later && now() - Date.parse(run.started_at) < LATER_FOR_MS) {
+      await done(null, "running", null, step.id, now() + LATER_MS, null, "active");
+      return "waiting";
+    }
     // A transactional email that couldn't go stops the run here, so Try again sends it.
     if (o.status === "failed" && step.kind === "email" && txEmails(body).has(step.id)) {
       await done(step.id, "failed", o.result ?? {}, step.id, null, null, "failed", "email not sent");
@@ -363,11 +395,18 @@ export const workflowRun =
     }
   };
 
+/** Claims one run and moves it; one another worker holds, or that isn't due, is left alone. */
+export const moveRun =
+  (rpc: Rpc, d: WorkflowDeps = {}): MoveRun =>
+  async (ws, run) => {
+    const r = await call<Claimed | null>(rpc, "workflow_claim_run", { p_run: run });
+    if (r) await move(rpc, ws, r, d);
+  };
+
 /** One run on its own (233), so a workspace's other runs never hold it up. */
 export const workflowNow =
   (rpc: Rpc, d: WorkflowDeps = {}): Handler =>
   async (job) => {
     if (!job.workspace_id || !job.key) throw new JobError("workflow_now needs a workspace and a run", { retry: false });
-    const r = await call<Claimed | null>(rpc, "workflow_claim_run", { p_run: job.key });
-    if (r) await move(rpc, job.workspace_id, r, d);
+    await moveRun(rpc, d)(job.workspace_id, job.key);
   };

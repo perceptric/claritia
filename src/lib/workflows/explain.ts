@@ -78,13 +78,17 @@ export function triggerDetail(t: Trigger, n: Names = {}): string {
 }
 
 /** A card's name, a noun: Email, Delay, Slack message. */
-export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End" };
+export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", reply: "Thank-you email", team: "Email your team", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End" };
 
 /** A card's detail under its name: "See you tomorrow", from owner; 1 day; To owner. */
 export function stepDetail(s: Step, n: Names = {}): string {
   switch (s.kind) {
     case "email":
       return s.email.subject ? `"${s.email.subject}"${s.from === "owner" ? ", from owner" : ""}` : "No subject yet";
+    case "reply":
+      return s.subject.trim() || "No subject yet";
+    case "team":
+      return s.to.join(", ") || "Add an address";
     case "wait": {
       const parts = [s.days ? plural(s.days, "day") : "", s.hours ? plural(s.hours, "hour") : ""].filter(Boolean);
       // "2 days, then Tue or Thu at 9:00 AM" (docs/email-unify-plan.md, E4).
@@ -132,6 +136,10 @@ export function stepWords(s: Step, n: Names = {}): string {
   switch (s.kind) {
     case "email":
       return s.email.subject ? `Send "${s.email.subject}"${s.from === "owner" ? " from their owner" : ""}` : "Send an email";
+    case "reply":
+      return s.subject.trim() ? `Thank them with "${s.subject.trim()}"` : "Thank them by email";
+    case "team":
+      return s.to.length ? `Email ${s.to.join(", ")}` : "Email your team";
     case "wait":
       return waitWords(s);
     case "wait_until":

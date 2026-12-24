@@ -7,6 +7,7 @@ import { forgetFields } from "@/lib/router/actions";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
+import { startFormFlow } from "@/lib/workflows/publish";
 import { fail } from "@/lib/http";
 
 // Publish a form's draft: POST { workspaceId, id }. The draft is checked against the schema and the workspace's
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
   if (locks.refuse.length) return bad(locks.refuse[0]!, 402, { errors: locks.refuse });
   const { data, error } = await db.rpc("form_publish", { p_id: body.id, p_user: auth.user.id, p_body: r.form });
   if (error) return fail(error, 500);
+  // The form's own workflow (its thank-you and team emails) starts with it.
+  await startFormFlow(db, body.id, auth.user.id);
   // The new version shows at once on this server (others read it again within 10 seconds, or on the first send).
   forgetPublic(body.id);
   // Routing's field list includes the form's questions.

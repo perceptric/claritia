@@ -435,9 +435,9 @@ export async function acceptFill(
   // The database may hold it for the hourly limit ('rate'): then it's spam, with no contact.
   const spam = inOne ? (saved.spam ?? null) : r.args.p_spam;
   const cid = saved.contact_id;
-  // Alerts and the auto-reply (their job waits for routing, so they name the rep). form_submit_all queued them; the
-  // old way queues them here. The key is the submission's, so a repeat can't send twice.
-  if (!inOne && !spam && !o.test && !repeat) await queueNotify(rpc, f.workspace_id, f.body, sid);
+  // The form's emails and Slack post (their job waits for routing, so they name the rep). form_submit_all queued it; the
+  // old way queues it here. The key is the submission's, so a repeat can't send twice.
+  if (!inOne && !spam && !o.test && !repeat) await queueNotify(rpc, f.workspace_id, sid);
   // Settings › Tracking's server events, when the visitor's consent allows them (src/lib/track/server.ts).
   if (!spam && !o.test && !repeat && serverTracked(f.body.track)) {
     const info = trackInfoFor(raw.t, { ip: o.client?.ip, ua: o.client?.ua, page: raw.page, strict: regionOf(o.country ?? "", "") === "strict" });
@@ -519,18 +519,13 @@ async function pastHourly(rpc: Rpc, form: string, perHour: number): Promise<bool
   return data >= perHour;
 }
 
-/** One form_notify job per submission when the form alerts the team or replies (worker-intel/jobs/forms.ts). */
 /**
- * The alerts go now (they wait for routing in the job); the auto-reply goes 5 minutes later.
+ * After an answer: one form_notify job, which starts the form's own workflow (its emails are the workflow's steps, 234)
+ * and posts in Slack when the form says so (worker-intel/jobs/forms.ts).
  */
-export const REPLY_DELAY_S = 300;
-
-export async function queueNotify(rpc: Rpc, ws: string, body: Form, submission: string): Promise<void> {
-  // Both at once: a queue hiccup costs the alert, never the fill.
-  await Promise.all([
-    body.notify?.on ? enqueueJob(rpc, { workspaceId: ws, kind: "form_notify", key: `form_notify:${submission}`, payload: { submission, only: "alerts" } }).catch(() => undefined) : null,
-    body.reply?.on ? enqueueJob(rpc, { workspaceId: ws, kind: "form_notify", key: `form_reply:${submission}`, payload: { submission, only: "reply" }, delayS: REPLY_DELAY_S }).catch(() => undefined) : null,
-  ]);
+export async function queueNotify(rpc: Rpc, ws: string, submission: string): Promise<void> {
+  // A queue hiccup costs the emails, never the fill.
+  await enqueueJob(rpc, { workspaceId: ws, kind: "form_notify", key: `form_notify:${submission}`, payload: { submission } }).catch(() => undefined);
 }
 
 /** A saved fill as releaseFill reads it. */

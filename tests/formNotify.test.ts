@@ -41,7 +41,7 @@ function info(over: Partial<NotifyInfo> = {}, form: Partial<Form> = {}): NotifyI
   };
 }
 
-function harness(start: NotifyInfo | null, failFor: (to: string, n: number) => Error | null = () => null, payload: Record<string, unknown> = {}, fetcher?: typeof fetch, batcher?: { batch: (items: { out: { to: string }; key: string }[]) => Promise<string[]> }) {
+function harness(start: NotifyInfo | null, failFor: (to: string, n: number) => Error | null = () => null, payload: Record<string, unknown> = {}, fetcher?: typeof fetch, batcher?: { batch: (items: { out: { to: string }; key: string }[]) => Promise<string[]> }, flow: { own: boolean; run?: string } = { own: false }) {
   const marked = new Set<string>(start?.sent ?? []);
   const mails: { to: string; raw: string }[] = [];
   const tries = new Map<string, number>();
@@ -55,6 +55,7 @@ function harness(start: NotifyInfo | null, failFor: (to: string, n: number) => E
     }
     if (fn === "form_notify_unclaim") return ((args.p_parts as string[]).forEach((p) => marked.delete(p)), { data: null, error: null });
     if (fn === "enqueue_job") return (queued.push(args), { data: "j2", error: null });
+    if (fn === "form_flow_start") return { data: flow, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
   };
   const mailer = {
@@ -67,9 +68,10 @@ function harness(start: NotifyInfo | null, failFor: (to: string, n: number) => E
       return "id";
     },
   };
-  const run = formNotify(rpc as never, { mailer: mailer as never, base: "https://app.test", from: "meetings@tryclaritia.com", fetcher, batcher: batcher as never });
+  const moved: string[] = [];
+  const run = formNotify(rpc as never, { move: async (_ws, r) => void moved.push(r), mailer: mailer as never, base: "https://app.test", from: "meetings@tryclaritia.com", fetcher, batcher: batcher as never });
   const job = { id: "j", kind: "form_notify", key: `form_notify:${SID}`, workspace_id: WS, payload: { submission: SID, ...payload }, attempts: 1, max_attempts: 5 } as unknown as Job;
-  return { go: () => run(job, new AbortController().signal), mails, marked, queued };
+  return { go: () => run(job, new AbortController().signal), mails, marked, queued, moved };
 }
 
 test("merge tags fill in, fall back, and drop unknown tags", () => {
@@ -77,15 +79,10 @@ test("merge tags fill in, fall back, and drop unknown tags", () => {
   assert.equal(merge("Hi {{ first_name | there }}", { first_name: "  " }), "Hi there");
 });
 
-test("settings clean: bad addresses dropped, an on alert needs somewhere to go, the reply needs words and an email field", () => {
-  const errors: string[] = [];
-  assert.deepEqual(cleanNotify({ on: true, to: ["A@B.co", "a@b.co", "nope", "x@y"] }, errors)?.to, ["a@b.co"]);
-  assert.deepEqual(errors, []);
-  cleanNotify({ on: true, to: [] }, errors);
-  assert.match(errors[0]!, /add an email/);
-  const e2: string[] = [];
-  cleanReply({ on: true, body: " " }, e2, false);
-  assert.deepEqual(e2, ["Auto-reply: write the message.", "Auto-reply: the form needs an email field."]);
+test("settings clean: bad addresses dropped, and nothing a form kept from before its workflow stops a publish", () => {
+  assert.deepEqual(cleanNotify({ on: true, to: ["A@B.co", "a@b.co", "nope", "x@y"] })?.to, ["a@b.co"]);
+  assert.equal(cleanReply({ on: true, body: " " })?.on, true);
+  assert.ok("form" in checkForm({ ...body(), notify: { on: true, to: [] }, reply: { on: true, body: " " } }));
   assert.deepEqual(cleanKeep({ days: 365 }), { days: 365 });
   assert.deepEqual(cleanKeep({ days: 7 }), { days: null });
   assert.deepEqual(cleanSites(["https://www.Acme.com/pricing", "acme.com", "bad site", "app.acme.io:443"]), ["acme.com", "app.acme.io"]);
@@ -187,12 +184,12 @@ test("form_notify sends nothing for spam, tests, gone submissions or a paused wo
 const textOf = (raw: string) => Buffer.from(raw.split("Content-Transfer-Encoding: base64\r\n\r\n")[1]!.split("\r\n--")[0]!.replace(/\r\n/g, ""), "base64").toString("utf8");
 const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
 
-test("alerts go now and the auto-reply 5 minutes later, each its own job", async () => {
-  const { queueNotify, REPLY_DELAY_S } = await import("../src/lib/forms/submit.ts");
+test("an answer queues one job; the two jobs queued before an update still send one part each", async () => {
+  const { queueNotify } = await import("../src/lib/forms/submit.ts");
   const jobs: Record<string, unknown>[] = [];
   const rpc = async (fn: string, args: Record<string, unknown>) => (fn === "enqueue_job" && jobs.push(args), { data: "j", error: null });
-  await queueNotify(rpc as never, WS, info().body!, SID);
-  assert.deepEqual(jobs.map((j) => [j.p_key, (j.p_payload as { only: string }).only, j.p_delay_s]), [[`form_notify:${SID}`, "alerts", 0], [`form_reply:${SID}`, "reply", REPLY_DELAY_S]]);
+  await queueNotify(rpc as never, WS, SID);
+  assert.deepEqual(jobs.map((j) => [j.p_key, j.p_payload]), [[`form_notify:${SID}`, { submission: SID }]]);
   const alerts = harness(info(), undefined, { only: "alerts" });
   await alerts.go();
   assert.ok(!alerts.mails.some((m) => m.to === "maya@linear.app"));
@@ -255,4 +252,13 @@ test("the teammates' alerts go in one Resend batch; a 'not now' gives every clai
   assert.equal(h.mails.length, 0, "no one-by-one sends");
   await h.go();
   assert.equal(batches.length, 2, "sent once");
+});
+
+test("a form with its own workflow: the job starts it and sends no email itself, whether it's on or off", async () => {
+  const on = harness(info(), undefined, {}, undefined, undefined, { own: true, run: "r1" });
+  await on.go();
+  assert.deepEqual([on.moved, on.mails.length], [["r1"], 0]);
+  const off = harness(info(), undefined, {}, undefined, undefined, { own: true });
+  await off.go();
+  assert.deepEqual([off.moved, off.mails.length], [[], 0]);
 });
