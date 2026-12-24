@@ -381,7 +381,7 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
     }
   };
   const clear = async () => {
-    const typed = await askText(`Permanently delete all ${subs.toLocaleString("en-US")}. Enter the form name to confirm.`, { placeholder: name, ok: "Delete all" });
+    const typed = await askText(`Delete all ${subs.toLocaleString("en-US")} ${subs === 1 ? "submission" : "submissions"}`, { body: "This can't be undone. Enter the form name to confirm.", placeholder: name, ok: "Delete all", danger: true });
     if (!typed) return;
     if (typed.trim() !== name.trim()) return setError("The name doesn't match. Nothing was deleted.");
     setError("");

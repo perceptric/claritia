@@ -1,6 +1,6 @@
 "use client";
 
-// Results (docs/forms-guided.md): one funnel (ResultsTop), then the answers: Answers and Spam, in pages of 50 with
+// Submissions (docs/forms-guided.md): one funnel (ResultsTop), then the answers: Answers and Spam, in pages of 50 with
 // search, a date range, the columns the team picked, check boxes and a black bulk bar; a row opens its 400 px panel with
 // the answers, the lead, where it synced (with Try again), where it came from, and Mark as spam or Delete. Before the
 // first answer it shows the ways to get one.

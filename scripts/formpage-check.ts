@@ -1,7 +1,7 @@
 // The form page in a real browser (docs/form-ui-plan.md step 1), with a fake database and server
 // (scripts/formpage/entry.tsx): one header for a Form Studio form and an older form. A Studio form reaches
-// Submissions, Sync and Settings and comes back to the Studio, and opens Share as a dialog; a published form whose
-// saved copy comes back with its keys reordered reads Live with Share; an edit in the Studio turns the button into
+// Share, Submissions and Settings and comes back to the Studio; a published form whose saved copy comes back with its
+// keys reordered reads Live with nothing to publish; small asks open as pop-ups; an edit in the Studio turns the button into
 // Publish changes, which from another tab goes to Build and publishes through the Studio; a change in Share after
 // that saves without "changed in another window".
 //   CHROMIUM_PATH=… node scripts/formpage-check.ts   (SHOTS=dir saves screenshots)
@@ -66,13 +66,9 @@ try {
   const action = page.locator("[data-form-action]");
   const tab = (name: string) => page.locator("header").first().getByRole("tab", { name: new RegExp(`^${name}`) });
   const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("topSteps"), null, { timeout: 15000 });
-  // Share: the header's Share button (in words, docs/forms-redesign-plan.md B1), or the one button when it says Share
-  // (a live form with nothing to publish).
-  const shareIcon = page.locator("header").first().locator("button[data-form-share]");
-  const share = async () => {
-    if (await shareIcon.count()) await shareIcon.click();
-    else await action.click();
-  };
+  const share = () => tab("Share").click();
+  /** Live with nothing to publish: no black button. */
+  const live = (timeout = 15000) => page.waitForFunction(() => !document.querySelector("[data-form-action]") && !!document.querySelector("[data-form-state]")?.textContent?.includes("Live"), null, { timeout });
   // Share is a page of the form under its header: a way is picked on the left (docs/forms-guided.md).
   const way = (name: string) => page.locator(`[data-way="${name}"]`).click();
   const onShare = async () => (await page.locator("[data-share-page]").count()) === 1;
@@ -92,12 +88,12 @@ try {
   await studioReady();
   await page.waitForTimeout(600);
   await shot("1-studio");
-  check((await page.locator("header").first().getByRole("tab").allTextContents()).map((x) => x.replace(/\d+/, "").trim()).join() === "Build,Logic,Results,Settings", "a Studio form has four tabs: sending to tools is in Settings");
-  const said = [(await action.textContent())?.trim(), await page.locator("header").first().getByText("Live", { exact: true }).count()];
-  check(said[0] === "Share" && said[1] === 1, `published and unchanged (its saved copy comes back with the keys reordered): Live, and the button is Share (${said.join(", ")})`);
+  check((await page.locator("header").first().getByRole("tab").allTextContents()).map((x) => x.replace(/\d+/, "").trim()).join() === "Build,Logic,Share,Submissions,Settings", "a Studio form has five tabs in the order the work goes: sending to tools is in Settings");
+  const said = [await action.count(), await page.locator("header").first().getByText("Live", { exact: true }).count()];
+  check(said[0] === 0 && said[1] === 1, `published and unchanged (its saved copy comes back with the keys reordered): Live, with nothing to publish (${said.join(", ")})`);
   check((await $s("#publish").count()) === 0 && (await $s("#backBtn").count()) === 0, "the Studio draws no Publish or back button of its own");
 
-  for (const [t, at] of [["Results", "submissions"], ["Settings", "settings"]]) {
+  for (const [t, at] of [["Share", "share"], ["Submissions", "submissions"], ["Settings", "settings"]]) {
     await tab(t).click();
     await page.waitForTimeout(250);
     check((await tab(t).getAttribute("aria-selected")) === "true" && new URL(page.url()).searchParams.get("tab") === at, `${t} opens from a Studio form, with its address`);
@@ -149,13 +145,13 @@ try {
   check(await page.getByRole("button", { name: "Copy code" }).isVisible(), "each with Copy code");
 
   // Publish changes from another tab goes to Build and publishes through the Studio.
-  await tab("Results").click();
+  await tab("Submissions").click();
   await page.waitForTimeout(250);
   await publish();
-  await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 15000 });
+  await live();
   const calls = await page.evaluate(() => (window as unknown as { calls: { path: string; body: Record<string, unknown> }[] }).calls);
   const save = calls.find((c) => c.path === "/api/studio" && c.body.mode === "save");
-  check(!!save && String(save.body.html).includes("Morning check-in") && calls.some((c) => c.path === "/api/forms/publish"), "Publish changes from Results went to Build and published the Studio's page");
+  check(!!save && String(save.body.html).includes("Morning check-in") && calls.some((c) => c.path === "/api/forms/publish"), "Publish changes from Submissions went to Build and published the Studio's page");
   check((await tab("Build").getAttribute("aria-selected")) === "true", "it publishes from Build");
   await shot("3-published");
 
@@ -173,7 +169,7 @@ try {
   check((await action.textContent())?.trim() === "Publish changes", "a Share change is a change to publish");
   await tab("Settings").click();
   await publish();
-  await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 10000 });
+  await live(10000);
   check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await tab("Build").getAttribute("aria-selected")) !== "true", "a settings-only change publishes where it is, without opening the Studio");
 
   // ── A form made before the Studio: it moves into the Studio when it opens ──
@@ -215,19 +211,19 @@ try {
   await page.waitForTimeout(400);
   await shot("4b-new");
   check((await page.getByLabel("Form name").inputValue()) === "New form" && (await page.getByText("Draft", { exact: true }).isVisible()), "New form: the same header, named New form, Draft");
-  check((await tab("Results").count()) === 0, "its tabs wait until the form exists");
+  check((await tab("Submissions").count()) === 0, "its tabs wait until the form exists");
   check((await action.textContent())?.trim() === "Publish" && (await action.isDisabled()), "Go live waits until there's a form to publish");
   await page.goto(`${base}/?form=old`);
   await tab("Build").waitFor();
 
-  // ── Results: one funnel, then the answers and spam ──
+  // ── Submissions: one funnel, then the answers and spam ──
   await page.goto(`${base}/?form=studio&answers=1`);
-  await tab("Results").click();
+  await tab("Submissions").click();
   await page.locator("tbody tr").first().waitFor();
   const longName = await page.getByText("a-very-long-address").first().evaluate((e) => [e.getBoundingClientRect().right, e.closest("td")!.getBoundingClientRect().right]);
   check(longName[0]! <= longName[1]!, `a long email wraps inside its column (${longName.map(Math.round).join(" of ")})`);
   const funnel = (await page.locator("[data-funnel-step]").allTextContents()).map((x) => x.replace(/\s+/g, " ").trim());
-  check(funnel.length >= 3 && funnel[0]!.startsWith("42") && funnel[0]!.endsWith("Viewed") && funnel.at(-1)!.startsWith("11") && funnel.at(-1)!.endsWith("Submitted"), `Results opens on one funnel, from opened to sent (${funnel.join(" | ")})`);
+  check(funnel.length >= 3 && funnel[0]!.startsWith("42") && funnel[0]!.endsWith("Viewed") && funnel.at(-1)!.startsWith("11") && funnel.at(-1)!.endsWith("Submitted"), `Submissions opens on one funnel, from opened to sent (${funnel.join(" | ")})`);
   check((await page.locator("[data-results-headline], [data-results-card], [data-results-tip]").count()) === 0, "and no other numbers");
   await shot("4-results");
   await page.getByRole("radio", { name: /^Spam/ }).click();
@@ -246,11 +242,28 @@ try {
   await page.getByRole("button", { name: "More", exact: true }).click();
   const more = (await page.getByRole("menuitem").allTextContents()).map((x) => x.trim());
   check(["Form check", "View live form", "Duplicate", "Pause form", "Delete form"].every((x) => more.some((y) => y.startsWith(x))) && more.every((x) => x.length < 26), `the more menu holds names only (${more.join(", ")})`);
+  // Delete asks in a pop-up in the middle of the window. Escape leaves it, with the page as it was.
+  await page.getByRole("menuitem", { name: "Delete form" }).click();
+  const pop = page.locator("[data-popup]").getByRole("dialog");
+  await pop.waitFor();
+  await page.waitForTimeout(350);
+  const at = (await pop.boundingBox())!;
+  const view = page.viewportSize()!;
+  check(at.width === 400 && Math.abs(at.x + at.width / 2 - view.width / 2) < 9 && Math.abs(at.y + at.height / 2 - view.height / 2) < 9, `Delete asks in a pop-up in the middle (${JSON.stringify(at)})`);
+  await shot("4-popup-delete");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+  check(await pop.evaluate((el) => el.contains(document.activeElement)), "Tab stays in the pop-up");
+  await page.keyboard.press("Escape");
+  await pop.waitFor({ state: "detached" });
+  check((await tab("Submissions").count()) === 1 && (await page.locator("main[data-page][inert]").count()) === 0, "Escape leaves it, and the page works again");
+  await page.waitForTimeout(250);
+  check((await page.locator("[data-popup], .popup-card").count()) === 0, "nothing of it stays behind");
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await page.waitForFunction(() => (window as unknown as { rpcs: [string, Record<string, unknown>][] }).rpcs.some(([f, a]) => f === "form_flow_copy" && a.p_to === "new-form"));
   check(true, "Make a copy copies the form's workflow too");
   await page.goto(`${base}/?form=studio`);
-  await tab("Results").click();
+  await tab("Submissions").click();
   await page.locator("[data-results-empty]").waitFor();
   await page.locator("[data-results-empty]").getByRole("button").nth(1).click();
   check((await page.locator("[data-share-page]").getAttribute("data-share-page")) === "site", "before the first answer, a way to get one opens Share on it");
@@ -348,9 +361,11 @@ try {
   await shot("5-phone");
   const nameBox = await page.getByLabel("Form name").boundingBox();
   const tabBox = await tab("Build").boundingBox();
-  const btnBox = await action.boundingBox();
+  const moreBox = await page.getByRole("button", { name: "More", exact: true }).boundingBox();
   check(!!nameBox && !!tabBox && tabBox.y > nameBox.y + nameBox.height - 1, "on a phone the tabs sit under the name");
-  check(!!btnBox && btnBox.x + btnBox.width <= 390, "the button stays on the screen");
+  check(!!moreBox && moreBox.x + moreBox.width <= 390, "the more menu stays on the screen");
+  const all = await page.locator("header").first().getByRole("tab").evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect()).map((r) => [r.left, r.right]));
+  check(all.length === 5 && all.every(([l, r]) => l! >= 0 && r! <= 390), `all five tabs fit on a phone (${all.map((x) => x.map(Math.round).join("-")).join(", ")})`);
 } catch (e) {
   check(false, `ran to the end (${(e as Error).message})`);
   if (process.env.STACK) {

@@ -2,15 +2,17 @@
 
 The Forms section for someone who has never made a form. Each screen has one job, and names do the explaining: no lines
 of help under them. This replaces the layout in `docs/forms-tidy.md`. The first version put a gray line under every
-choice and packed Settings and Results into long pages; the owner asked for separate screens, one funnel, emails in
+choice and packed Settings and Results (Submissions today) into long pages; the owner asked for separate screens, one funnel, emails in
 Workflows, and far fewer words.
 
 ## The frame
 
-- **One header** (`FormHeader.tsx`): Forms, the form's name and its state on the left with four tabs, Build, Logic,
-  Results and Settings; the actions on the right, with ⋯ last. A form that reads a site's own form keeps Sync as a tab.
+- **One header** (`FormHeader.tsx`): Forms, the form's name and its state on the left with five tabs in the order the work
+  goes, Build, Logic, Share, Submissions and Settings; the actions on the right, with ⋯ last. A form that reads a site's
+  own form keeps Sync as a tab.
 - **⋯** holds Rename, Make a copy, Check the form and the rest, each an icon and a name.
-- **Publish** opens a short list of what will change for visitors (`changes.ts`), with the button that publishes.
+- **Publish** opens a short list of what will change for visitors (`changes.ts`), with the button that publishes. A live
+  form with nothing to publish has no black button: Share is the next tab.
 - **Focus ring** shows for the keyboard only (`pointer.ts`, `focus-visible` in `globals.css`). Browsers show it on a
   clicked tab after any key, even Shift, which looked like a black box around the tab.
 
@@ -25,7 +27,7 @@ emails it has (`form_flows`, 234), and opens it.
 - A new form's panel has a small card, This form has its own workflow, which opens it. It can be closed.
 - **Get your form ready** lists five steps with a way to each, and can be closed.
 - Picking a question opens it in the panel: Question, Field type, Required and its choices. **More options** holds
-  the rest: help text, Show only if, the column's name in Results, the contact field and limits.
+  the rest: help text, Show only if, the column's name in Submissions, the contact field and limits.
 - **Add a question** opens on the common types in five groups, by name. Show all lists every type, and a search finds them
   by other words too (`questionHelp.ts`).
 - **Tia** sits under the form, with two ideas that fit it.
@@ -37,7 +39,12 @@ emails it has (`form_flows`, 234), and opens it.
 - **Add a rule**: Skip a page, End the form early (straight to the Thank-you page) and Hide a question. What one still
   needs is said under it.
 
-## Results
+## Share
+
+Picked by where people will see it (`SharePage.tsx`): Share link, Website embed, Popup, QR code. Each has short numbered
+steps with the code inside the step that pastes it. More options holds Send by email, Landing page, and HTML and CSS.
+
+## Submissions
 
 - One funnel (`Funnel` in `Chart.tsx`, `ResultsTop.tsx`): Viewed, each page by its name, Submitted. No other numbers.
 - Under it, Submissions and Spam in one table with a search. Before the first answer, the screen shows three ways to get one.
@@ -53,11 +60,6 @@ Made with the form and named after it (`supabase/migrations/234_form_workflows.s
 sends: a thank-you to the person and an alert to the team, ready to edit, and more steps can follow. See
 `docs/workflows.md`, A form's own workflow. Publishing the form turns it on. The builder has no email settings of its own;
 the Thank-you page's panel links to the workflow.
-
-## Share
-
-Picked by where people will see it (`SharePage.tsx`): Share link, Website embed, Popup, QR code. Each has short numbered
-steps with the code inside the step that pastes it. More options holds Send by email, Landing page, and HTML and CSS.
 
 ## Words
 
@@ -75,7 +77,7 @@ wrong guess would cost something.
 ## Checks
 
 `tests/formsGuided.test.ts`, `tests/formsOverview.test.ts`, `tests/formNotify.test.ts`, `tests/pg/formWorkflows.pg.ts`;
-`scripts/studio-check.ts` (Build and Logic), `scripts/formpage-check.ts` (the frame, Results, Settings, Share),
+`scripts/studio-check.ts` (Build and Logic), `scripts/formpage-check.ts` (the frame, Share, Submissions, Settings),
 `scripts/share-check.ts` and `scripts/forms-list-check.ts` (the whole app, light and dark, at 1440 and 1024px).
 
 ## Running cost

@@ -1,6 +1,6 @@
 "use client";
 
-// Share, a page of the form under its own header (docs/forms-guided.md): on the left, where people will see the form
+// Share, a tab of the form between Logic and Submissions (docs/forms-guided.md): on the left, where people will see the form
 // (Send a link, On your website, As a popup, Print a QR code), then the steps for the one
 // picked; on the right, how it looks there. More options holds the rest: email it from here, a landing page, and the
 // form's own HTML and CSS. One black button on each; while the header holds Publish, that one is the black one.
@@ -28,7 +28,7 @@ import { EmailPane, HtmlPane, PreviewCard } from "./Share";
 import type { FormRow, Kit } from "./shared";
 
 export type Way = "link" | "site" | "popup" | "qr" | "email" | "page" | "code";
-type Props = ViewProps & { form: Form; row: FormRow & { kind?: "built" | "captured" }; apply: (ops: Op | Op[], words?: string) => boolean; kit: Kit | null; site: string; /** The way picked, kept by the form so Results can open one. */ way: Way; onWay: (way: Way) => void; /** Changes wait for Publish. */ changed?: boolean; /** The header holds the black button (Publish), so nothing here is black. */ quiet?: boolean };
+type Props = ViewProps & { form: Form; row: FormRow & { kind?: "built" | "captured" }; apply: (ops: Op | Op[], words?: string) => boolean; kit: Kit | null; site: string; /** The way picked, kept by the form so Submissions can open one. */ way: Way; onWay: (way: Way) => void; /** Changes wait for Publish. */ changed?: boolean; /** The header holds the black button (Publish), so nothing here is black. */ quiet?: boolean };
 type LinkParts = { ws: string; slug: string | null };
 type Places = { pages: { id: string; name: string; slug: string; status: "draft" | "live"; signups: number }[]; live_on: { page: string; url: string; way: string; at: string; fills: number }[] };
 type Over = Exclude<FormMode, "inline" | "full">;
@@ -109,7 +109,7 @@ export function SharePage(props: Props) {
   const pick = (
     <>
       {!row.version ? <Note text="Publish the form before sharing" /> : props.changed ? <Note text="Your latest changes aren't published" /> : null}
-      <h2 className="m-0 text-[18px] font-bold tracking-[-0.018em] text-ink">Share</h2>
+      <h2 className="sr-only">Share</h2>
       <div role="radiogroup" aria-label="Share" className={`${CARD} shrink-0 overflow-hidden`}>
         {shown.map((x) => (
           <button key={x.way} type="button" role="radio" aria-checked={way === x.way} data-way={x.way} onClick={() => onWay(x.way)} className={`flex w-full items-center gap-[12px] border-t border-line px-[14px] py-[10px] text-left transition-colors duration-[120ms] first:border-t-0 ${way === x.way ? "bg-paper-deep" : "hover:bg-paper"}`}>

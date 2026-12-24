@@ -1,6 +1,6 @@
 // Forms (docs/forms-guided.md), in a real browser against the whole app: the local stack and `next dev`, signed in as
 // one test user. With no forms the first screen shows its four ways; with forms the list shows each one's answers and
-// its own workflow, its tabs count, and a workflow opens from its row; Results opens on one funnel; each part of
+// its own workflow, its tabs count, and a workflow opens from its row; Submissions opens on one funnel; each part of
 // Settings is a screen of its own; Share is a page of the form with its places. No page errors and nothing spilling
 // out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/forms-list-check.ts   (SHOTS=dir saves screenshots)
@@ -290,10 +290,10 @@ try {
   await everyView("workflow", `/emails/automations/${flow}?from=form`, "Demo request");
   await everyView("workflows", "/emails/automations", "Demo request");
 
-  // Results: one funnel, then the answers.
+  // Submissions: one funnel, then the answers.
   await everyView("results", `/forms/${demo}?tab=submissions`, "Conversion funnel", async () => {
     const funnel = await page.locator("[data-funnel-step]").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-funnel-step")));
-    check(funnel.length === PAGES + 2 && funnel[0] === "Viewed" && funnel.at(-1) === "Submitted", `Results opens on one funnel with each page (${funnel.join(", ")})`);
+    check(funnel.length === PAGES + 2 && funnel[0] === "Viewed" && funnel.at(-1) === "Submitted", `Submissions opens on one funnel with each page (${funnel.join(", ")})`);
     check((await count("Time to finish")) + (await count("Ask Tia why")) + (await page.locator("[data-results-card]").count()) === 0, "and no other numbers");
   });
   await everyView("settings", `/forms/${demo}?tab=settings`, "Availability", async () => {

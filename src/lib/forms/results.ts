@@ -1,4 +1,4 @@
-// The Results tab's logic, shared by the screen and the export route (docs/forms-plan.md 1.1): the filters a page of
+// The Submissions tab's logic, shared by the screen and the export route (docs/forms-plan.md 1.1): the filters a page of
 // fills is read with, the columns the table and the CSV show across every version of a form, and one fill as a row.
 // Runs in the browser and on the server.
 

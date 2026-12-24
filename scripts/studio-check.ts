@@ -1064,11 +1064,10 @@ try {
   await $("#themeChange").click();
   await $("#ownSite").fill("acme.dev");
   await $("#ownSite").press("Enter");
-  await $("#dlgBody button").filter({ hasText: "Use this brand" }).click();
-  await $("#brandDlg h2").filter({ hasText: "Switch this form to Acme" }).waitFor();
-  check(true, "adding a brand on a built form asks before switching it");
   const tiaN = (await calls()).filter((c) => c.mode === "tia").length;
-  await $("#brandDlg button").filter({ hasText: "Switch" }).click();
+  await $("#dlgBody button").filter({ hasText: "Use this brand" }).click();
+  await p.waitForFunction(() => (window as unknown as { switched?: string[] }).switched?.length === 1);
+  check((await p.evaluate(() => (window as unknown as { switched: string[] }).switched[0])) === "Finch to Acme", "adding a brand on a built form asks before switching it");
   await p.waitForFunction((n) => (window as unknown as { calls: { mode: string }[] }).calls.filter((c) => c.mode === "tia").length > n, tiaN);
   await idle();
   const sw = ((await calls()).filter((c) => c.mode === "tia")[tiaN]!.body as { content: string }[]).at(-1)!.content;

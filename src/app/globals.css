@@ -474,6 +474,16 @@ body {
 .anim-fade {
   animation: fade var(--duration-calm) var(--ease-out) both;
 }
+/* The pop-up (src/components/app/Popup.tsx): the card grows in from nearly its size, its icon just after. */
+.popup-scrim {
+  animation: fade var(--duration-quick) var(--ease-out) both;
+}
+.popup-card {
+  animation: pop-in 220ms var(--ease-out) both;
+}
+.popup-icon {
+  animation: pop-in var(--duration-calm) var(--ease-out) 60ms both;
+}
 .anim-shimmer {
   animation: shimmer 1.6s ease-in-out infinite;
 }

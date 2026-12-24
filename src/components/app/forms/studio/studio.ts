@@ -401,7 +401,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .mdel { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12.5px; }
 .mdel .q { flex: 1; }
 .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 500; z-index: 80; }
-/* A question from the editor: a page over the page panel, laid out like Wizard.tsx (CLAUDE.md, Rule: no pop-ups) */
+/* The editor's own setup: a page over the page panel, laid out like Wizard.tsx (CLAUDE.md, Rule: pop-ups for small asks) */
 .dlg { position: fixed; z-index: 75; background: var(--bg); overflow: hidden auto; padding: 10px 20px 64px; outline: none; animation: dlgin var(--duration-calm) var(--ease); }
 .dlg.inpanel { border-radius: 12px; box-shadow: var(--shadow-rest); }
 @keyframes dlgin { from { opacity: 0; } }
@@ -963,6 +963,8 @@ export type StudioApi = {
   deleteThread?(id: string): Promise<void>;
   /** Asks before a chat is deleted (the form stays). */
   confirmDeleteThread?(title: string): Promise<boolean>;
+  /** Asks before a built form moves to another brand. */
+  confirmSwitch(to: string, from: string): Promise<boolean>;
   /** The header's own next step: Publish, or Share once the form is live. */
   publishOrShare?(): void;
   /** The form's own workflow, where its emails are. */
@@ -4091,10 +4093,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     brandUi(); draw(); renderLog();
     return b.css ? Promise.resolve() : readLook(b);
   }
-  function switchDialog(old, b) {
+  async function switchDialog(old, b) {
     closeDialog();
-    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}` }), h("p", { class: "hint0", text: `Tia updates the styling and replaces ${old.name}'s name in the text.` }),
-      h("div", { class: "acts" }, h("button", { class: "pill primary", text: "Switch", onclick: () => { closeDialog(); void switchBrand(old, b); } }), h("button", { class: "pill", text: `Keep ${old.name}`, onclick: closeDialog }))));
+    if ((await api.confirmSwitch(b.name, old.name)) && alive) void switchBrand(old, b);
   }
   async function switchBrand(old, b) {
     const c = cur;

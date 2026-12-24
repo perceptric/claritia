@@ -139,13 +139,12 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 
 ### Setup pages (`src/components/app/Wizard.tsx`)
 
-Everything the app asks is a page of its own (CLAUDE.md, Rule: no pop-ups), always laid out the same way:
+Every setup is a page of its own (CLAUDE.md, Rule: pop-ups for small asks), always laid out the same way:
 
 - **On top:** Back, the section's icon, what's being set up, then one short bar a step on the right.
 - **On the left:** one title at 34px (28px on phones), bold, -0.035em, up to 480px wide. Inputs and pickers are
   44px (`SELECT`), buttons 40px, the next step first.
-- **The title** is an action or a noun ("Enter your domain", "Choose recipients"), never a question. Confirms too:
-  "Delete Order receipt", with Delete under it.
+- **The title** is an action or a noun ("Enter your domain", "Choose recipients"), never a question.
 - **On the right, the stage:** always there. A panel in the section's own wash (`--stage-tint`: 52% light, 100% dark;
   gray outside a section) holding a picture of what's being made. It shows from 880px of room (1040px beside wide
   work, at 36% of the page) and is hidden from screen readers, unless it holds a live preview (`stageLive`).
@@ -159,11 +158,24 @@ Everything the app asks is a page of its own (CLAUDE.md, Rule: no pop-ups), alwa
   when the logo itself is white. A logo that's a word stands alone, with no name beside it. Without a logo it's the
   first letter of their name. The company goes on a picture once.
 - **Wide work** (a table to match, code to copy, a filter) keeps the stage, narrower. A real preview goes on it.
-- **Confirms** (a delete, a message to read) sit in the middle of the page under the section's icon, with no stage.
 - **First-run setup** (`Welcome.tsx`) and an app asking for access (`OAuthApprove.tsx`) are the same page without the
   sidebar.
 
-This is the one place a wash fills more than an icon tile.
+A setup's stage and a pop-up's strip are the only places a wash fills more than an icon tile.
+
+### Pop-ups (`src/components/app/Popup.tsx`)
+
+One answer, a confirm or a message (`Dialogs.tsx`): a 400px card (480px for several lines) in the middle of the window,
+16px corners, `shadow-modal`, over `scrim`.
+
+- **The strip on top** (132px) wears the section's wash and shows what it's about: a setup page's picture, small, which
+  fills in as the answer is typed, or the action's icon on a white tile. A delete's is the rose wash.
+- **Under it:** the title at 18px bold (an action or a noun: "Delete Order receipt"), one 14px line, the box when there's
+  something to type, then Cancel and the action side by side, the same width. Where they don't fit they
+  stack, the action on top.
+- **It leaves** on Escape, Cancel, the X and a click outside; once something is typed, a click outside does nothing.
+- **Motion:** in over 220ms from 96% of its size on `--ease-out`, its icon just after; out in 140ms. Still under reduced
+  motion.
 
 ## 3. Shell
 

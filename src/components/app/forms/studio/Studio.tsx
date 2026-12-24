@@ -186,6 +186,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const res = await post({ mode: "thread-delete", id });
         if (!res.ok && res.status !== 503) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't delete the chat.");
       },
+      confirmSwitch: (to, from) => askConfirm(`Switch this form to ${to}`, { body: `Tia updates the styling and replaces ${from}'s name in the text.`, ok: "Switch", cancel: `Keep ${from}` }),
       confirmDeleteThread: (title) => askConfirm(`Delete "${title}"`, { body: "The form isn't affected.", ok: "Delete", danger: true }),
       keepProfile: (id, profile) => {
         write(profileKey(id), profile);

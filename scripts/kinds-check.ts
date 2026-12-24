@@ -1,6 +1,6 @@
 // The twelve kinds of form (docs/form-templates.md) sent in a real browser: templates of each kind, on one page and in
 // pages, are filled the way a visitor would and sent. The server's own check has to take every answer, each question
-// that has to be answered has to have one, and Results has to say it in words.
+// that has to be answered has to have one, and Submissions has to say it in words.
 //   node scripts/kinds-check.ts          three templates of each kind
 // Then once more with only what has to be answered, so nothing optional left blank stops a send.
 //   ONLY=saas.feature-vote STEPS=1 node …      one template, with what each page says
@@ -141,7 +141,7 @@ async function send(page: Page, i: number): Promise<string[]> {
   const cols = fillColumns([{ version: 1, body: draft }]);
   for (const [key, v] of Object.entries(r.values)) {
     const words = answerText(cols.find((c) => c.key === key), v);
-    if (!words.trim() || /\[object|undefined|NaN|null/.test(words)) bad.push(`Results says "${words}" for ${key}`);
+    if (!words.trim() || /\[object|undefined|NaN|null/.test(words)) bad.push(`Submissions says "${words}" for ${key}`);
   }
   if (process.env.SAY) console.log(`${t.id} (${kindOf(t)}, ${way}${full ? "" : ", only what it needs"}): ${Object.entries(r.values).map(([k, v]) => `${cols.find((c) => c.key === k)?.label}: ${answerText(cols.find((c) => c.key === k), v)}`).join(" | ")}`);
   // Every kind of question on the form that a visitor sees came back with an answer.

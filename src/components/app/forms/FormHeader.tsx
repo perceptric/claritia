@@ -1,9 +1,9 @@
 "use client";
 
 // The one header every form has (docs/form-ui-plan.md step 1, docs/redesign-plan.md R2): Forms › the name (typed in
-// place) with its state, the tabs beside it, each with its icon (Build, Logic, Results, Settings; Sync too on a form
-// that reads the site's own form), then Saved, the Studio's tools (Undo, Redo, Preview), Share, the one black button
-// that says what to do next (Go live, Publish changes or Share) and, last on the right, the more menu
+// place) with its state, the tabs beside it in the order the work goes, each with its icon (Build, Logic, Share,
+// Submissions, Settings; Sync too on a form that reads the site's own form), then Saved, the Studio's tools (Undo, Redo,
+// Preview), the one black button while there's something to publish and, last on the right, the more menu
 // (docs/forms-guided.md). Form Studio sits under it. The button opens the form check when it found problems, else the
 // list of what goes live.
 
@@ -66,7 +66,7 @@ export function FormHeader({
   onTab: (t: FormTab) => void;
   /** False until the form exists (a new chat in Form Studio): only Build and Logic. */
   tabs?: boolean;
-  /** False for a form that reads the site's own form: it has no page to build, and Share is its first tab. */
+  /** False for a form that reads the site's own form: it has no page to build, so Share is its first tab. */
   build?: boolean;
   /** False while there's no form to show the flow of. */
   logic?: boolean;
@@ -74,7 +74,7 @@ export function FormHeader({
   syncDot?: string;
   tools?: React.ReactNode;
   more?: React.ReactNode;
-  /** Left out on Share once the form is live: that page has its own black button. */
+  /** Left out once the form is live with nothing to publish. */
   action?: HeaderAction;
   actionRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
@@ -83,16 +83,14 @@ export function FormHeader({
     ...(build && logic ? [{ value: "logic" as const, label: "Logic", icon: <Ic n="branch" /> }] : []),
     ...(tabs
       ? [
-          ...(build ? [] : [{ value: "share" as const, label: "Share", icon: <Ic n="share" /> }]),
-          { value: "submissions" as const, label: "Results", count: subs, icon: <Ic n="chart" /> },
+          { value: "share" as const, label: "Share", icon: <Ic n="share" /> },
+          { value: "submissions" as const, label: "Submissions", count: subs, icon: <Ic n="inbox" /> },
           // Sending answers to your tools is a part of Settings; a form that reads the site's own form keeps its page.
           ...(build ? [] : [{ value: "sync" as const, label: "Sync", dot: syncDot, icon: <Ic n="sync" /> }]),
           { value: "settings" as const, label: "Settings", dot: build ? syncDot : undefined, icon: <Ic n="gear" /> },
         ]
       : []),
   ];
-  // Share sits with the actions on a form with a page; the button says Share once the form is live and unchanged.
-  const shareIcon = build && tabs && action?.label !== "Share";
   return (
     <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
       <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
@@ -112,8 +110,9 @@ export function FormHeader({
           <StatePill state={state} />
         </span>
       </nav>
+      {/* On a phone the five tabs fit by their names alone. */}
       {list.length > 1 ? (
-        <nav aria-label="Form" className="ml-2 min-w-0 max-[640px]:order-last max-[640px]:ml-0 max-[640px]:w-full">
+        <nav aria-label="Form" className="ml-2 min-w-0 max-[640px]:order-last max-[640px]:ml-0 max-[640px]:w-full max-[640px]:[&_[role=tab]]:px-2 max-[640px]:[&_[role=tab]>span:first-child]:hidden">
           <Tabs<FormTab> inline value={tab} onChange={onTab} tabs={list} />
         </nav>
       ) : null}
@@ -125,12 +124,6 @@ export function FormHeader({
           </span>
         ) : null}
         {tools}
-        {shareIcon ? (
-          <button ref={action ? undefined : actionRef} type="button" data-form-share="" aria-label="Share" title="Share" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] max-[1400px]:w-[32px] max-[1400px]:justify-center max-[1400px]:px-0 ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
-            <Ic n="share" />
-            <span className="max-[1400px]:hidden">Share</span>
-          </button>
-        ) : null}
         {action ? (
           <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
             {action.busy ? <Spinner size={12} /> : null}
