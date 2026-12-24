@@ -555,7 +555,7 @@ export function emptyForm(): Form {
     submit: { label: "Submit" },
     consent: { mode: "by_region", label: DEFAULT_CONSENT },
     spam: { minSeconds: 2, turnstile: false },
-    after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We'll be in touch soon." } },
+    after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We will contact you soon." } },
   };
 }
 

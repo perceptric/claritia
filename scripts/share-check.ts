@@ -229,7 +229,7 @@ async function run(width: number, tag: string) {
     );
     check(cut.length === 0, `${tag}: the sidebar cuts no words (${cut.join(", ")})`);
     check(await page.getByText("hoanghy2032002@gmail.com's workspace").isVisible(), `${tag}: the workspace name shows in full`);
-    check((await page.getByRole("img", { name: "hoanghy2032002@gmail.com" }).count()) === 1, `${tag}: the account is its avatar, with the email on hover`);
+    check((await page.getByRole("button", { name: "Account" }).getAttribute("title")) === "hoanghy2032002@gmail.com", `${tag}: the account is one button, with the email on hover`);
   }
 
   for (const st of ["none", "pending", "active", "failed"]) {

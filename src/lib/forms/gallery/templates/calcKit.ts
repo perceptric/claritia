@@ -46,9 +46,9 @@ export function calcForm(id: string, industry: Industry, name: string, blurb: st
     intro: c.intro,
     pages: [
       { title: c.title ?? "Your project", fields: c.fields },
-      { title: "Where to send it", fields: c.who ?? [fullName(), email("Email"), phone()] },
+      { title: "Contact information", fields: c.who ?? [fullName(), email("Email"), phone()] },
     ],
-    submit: c.submit ?? "Send my estimate",
-    end: { title: c.end?.[0] ?? "Your estimate is on its way", text: c.end?.[1] ?? "We'll reach out within one business day to go over the details and lock in an exact price." },
+    submit: c.submit ?? "Request estimate",
+    end: { title: c.end?.[0] ?? "Your estimate will be sent to you shortly", text: c.end?.[1] ?? "We will contact you within one business day to review the details and confirm an exact price." },
   });
 }

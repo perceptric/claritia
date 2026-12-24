@@ -7,7 +7,6 @@ import {
   emailsPage,
   GROUPS,
   hueOf,
-  inChats,
   NAV,
   pagesPage,
   resolveRoute,
@@ -34,14 +33,14 @@ test("Templates has two sections, Forms and Emails, and every older address of a
     assert.deepEqual(resolveRoute(route, id), { route: "templates", id: to }, `/${route}/${id}`);
 });
 
-test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Campaigns, Forms, Emails, Identity, Social, Blog, Audiences, Templates; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: New chat and Skills, then Marketing (Campaigns, Forms, Emails, Identity, Social, Blog, Audiences, Templates; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Forms", "Workflows", "Performance", "Domains", "Identity", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Blog", "Audiences", "Templates", "Apps", "Settings"]);
-  assert.deepEqual(by("top"), ["Chat", "Skills"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["New chat", "Skills", "Campaigns", "Forms", "Workflows", "Performance", "Domains", "Identity", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Blog", "Audiences", "Templates", "Apps", "Settings"]);
+  assert.deepEqual(by("top"), ["New chat", "Skills"]);
   // Every page of the emails route is an item but Campaigns and Transactional: both live in Workflows (docs/email-workflows-plan.md, docs/transactional-workflows.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns" && v !== "transactional").sort());
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Workflows", "Performance", "Domains"]);
@@ -139,7 +138,7 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("emails", "campaigns/group/wf:11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a workflow's emails light Workflows");
   assert.equal(activeItem("emails", "campaigns/11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a one-time send lights Workflows");
   assert.equal(activeItem("emails", "campaigns")?.label, "Workflows");
-  assert.equal(activeItem("chat")?.label, "Chat");
+  assert.equal(activeItem("chat")?.label, "New chat");
   assert.equal(activeItem("blog", "11111111-1111-4111-8111-111111111111")?.label, "Blog", "a post lights Blog");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Blog", "Landing pages, until removed, light Blog");
   assert.equal(activeItem("pages", "sites")?.label, "Blog");
@@ -214,17 +213,12 @@ test("Campaigns opens its list, Tia's notes, one campaign and one piece", () => 
   assert.equal(activeItem("campaigns", plan)?.label, "Campaigns");
 });
 
-test("Chat has its own sidebar of chats: New chat, Search, Skills and every chat beside Chat and Skills, not in the main one", async () => {
+test("the sidebar holds New chat, the search, Skills and every chat; the account menu holds the theme and Sign out", async () => {
   const { readFile } = await import("node:fs/promises");
-  assert.ok(inChats("chat") && inChats("skills"));
-  assert.ok(!inChats("forms") && !inChats("campaigns"));
-  const bar = await readFile(new URL("../src/components/app/ChatsBar.tsx", import.meta.url), "utf8");
-  for (const row of ['label="New chat"', 'label="Search"', 'label="Skills"', "Recents"]) assert.ok(bar.includes(row), row);
-  const side = await readFile(new URL("../src/components/app/Sidebar.tsx", import.meta.url), "utf8");
-  for (const gone of ['label="New chat"', 'label="Search"', "p.recents", "onNewChat"]) assert.ok(!side.includes(gone), gone);
-  // The main sidebar keeps Chat alone at the top, lit on Skills too; phones keep Skills in the top row.
-  assert.match(side, /n\.group === "top" && n\.route === "chat"/);
-  assert.match(side, /on=\{inChats\(/);
-  const app = await readFile(new URL("../src/components/app/ClientApp.tsx", import.meta.url), "utf8");
-  assert.match(app, /<PageAside aside=\{chatsBar\}>/);
+  const read = (f: string) => readFile(new URL(`../src/components/app/${f}`, import.meta.url), "utf8");
+  const side = await read("Sidebar.tsx");
+  for (const part of ["<NewChat", "<ChatsTree", "<Account", "<Flyout"]) assert.ok(side.includes(part), part);
+  for (const gone of ["Collapse sidebar", "Pin sidebar", "claritia:nav-rail"]) assert.ok(!side.includes(gone), gone);
+  // One list of chats: the app has no second sidebar for them.
+  assert.ok(!(await read("ClientApp.tsx")).includes("PageAside"));
 });

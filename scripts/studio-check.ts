@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { build } from "esbuild";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
+import { styleCssById } from "../src/lib/studio/styleCss.ts";
 import pw from "playwright-core";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { pageForm, type PageAfter } from "../src/lib/studio/page.ts";
@@ -1176,6 +1177,20 @@ try {
 <fieldset class="q" id="hq"><legend class="label">Had any of these</legend><div class="choices"><label class="choice"><input type="checkbox" name="had" value="Asthma"> Asthma</label><label class="choice"><input type="checkbox" name="had" value="Stroke"> Stroke</label><label class="choice"><input type="checkbox" name="had" value="Diabetes"> Diabetes</label></div></fieldset>
 <div class="q" id="rq"><div data-cl-field="group" data-cl-name="react" data-cl-label="Reactions" data-cl-fields="To::text|How bad::choice::Mild;Severe" id="react"></div></div>
 <button type="submit" class="btn" id="send">Send</button></form><section data-cl-thanks hidden class="thanks" id="thanks"><h2 class="heading" id="thx">Thanks</h2></section></div>`;
+  // A request made on a template's page (firstAsk.ts): the form, in its style, opens with it already sent to Tia, once.
+  const ASK_FORM = "99999999-9999-4999-8999-999999999999";
+  const tiaAsks = async () => (await calls()).filter((c) => c.mode === "tia").length;
+  const asksBefore = await tiaAsks();
+  await p.evaluate(({ id, formId, html, css }) => {
+    const w = window as unknown as { saved: Record<string, unknown>; openStudio: (s: unknown) => void };
+    w.saved[id] = { id, name: "Tax appointment", state: "draft", brandId: "", formId, body: { html, css: "", style: "paper", styleCss: css, after: { kind: "thanks", url: "", routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } };
+    w.openStudio({ formId, ask: "Ask when they want to start" });
+  }, { id: "99999999-9999-4999-8999-999999999998", formId: ASK_FORM, html: CARE, css: styleCssById("paper") });
+  await $(".msg.me").filter({ hasText: "Ask when they want to start" }).waitFor();
+  await idle();
+  check((await tiaAsks()) === asksBefore + 1 && (await calls()).filter((c) => c.mode === "asked").length === 1, "a request made on a template's page is sent to Tia once, as the form opens");
+  check((await $("#askIn").inputValue()) === "", "and her box is empty again");
+
   await p.evaluate(({ id, html }) => {
     const w = window as unknown as { saved: Record<string, unknown>; openStudio: (s: unknown) => void };
     w.saved[id] = { id, name: "Care", state: "draft", brandId: "44444444-4444-4444-8444-444444444444", formId: "", body: { html, css: "", after: { kind: "thanks", url: "", routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } };

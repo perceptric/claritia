@@ -17,6 +17,7 @@ const kits: Awaited<ReturnType<StudioApi["brands"]>> = [];
 let tiaCalls = 0;
 const api: StudioApi = {
   start: {},
+  asked: () => void calls.push({ mode: "asked", body: api.start.formId }),
   // Brands confirmed in this run, as the workspace keeps them (oldest first), so a form opened again finds them.
   brands: async () => {
     await wait(400);

@@ -1,19 +1,19 @@
 "use client";
 
-// The side rail (docs/app-structure.md Part 1, docs/email-canvas-plan.md Part A): Create, Chat, then Forms and each
-// page of Social and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
-// row is one icon), and Settings at the very bottom above
-// the account row. Folded to icons, a thin line stands in for each label. Items can show a count. The
-// open item is a white tile on a ring shadow, raised off the gray shell. Folds to icons between 768 and 1,280 px, and on wider
-// screens when the person folds it (kept on this computer) or while Form Studio is open (docs/studio-v2-plan.md,
-// Part 1: the Studio sends "claritia:studio"; leaving it puts the sidebar back the way it was). Folded, it opens
-// over the page while the pointer is on it and folds again when the pointer leaves.
+// The side rail (docs/app-structure.md Part 1, docs/tia-everywhere.md): Create, New chat with the search over the chats,
+// Skills, then Forms and each part from src/lib/nav.ts, and every chat below them in groups (ChatsNav.tsx). Social and
+// Emails show their pages beside the row while the pointer is on it, and a click opens them under the row and keeps them
+// open. Apps and Settings sit at the very bottom above the account, whose menu holds the theme and Sign out. The open
+// item is a white tile on a ring shadow, raised off the gray shell. It folds to icons between 768 and 1,280 px and while
+// Form Studio is open (docs/studio-v2-plan.md, Part 1: the Studio sends "claritia:studio"); folded, it opens over the
+// page while the pointer is on it and folds again when the pointer leaves.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Session } from "@supabase/supabase-js";
 import {
   activeItem,
   hueOf,
-  inChats,
   MAIN_LABEL,
   NAV,
   SECTION_LABEL,
@@ -52,7 +52,9 @@ import {
 } from "../Icons";
 import { Logo } from "../Logo";
 import { HUE_TEXT, HueTile } from "./Hue";
+import { ChatsTree, NewChat, plainClick } from "./ChatsNav";
 import { Popover } from "./FilterBar";
+import { useSkills } from "./skills/parts";
 import { Avatar, type Route } from "./ui";
 
 /** One icon per sidebar item, by its key. */
@@ -85,35 +87,15 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "emails-domains": <Globe size={14} />,
 };
 
-const RAIL_KEY = "claritia:nav-rail";
-
-/** Icons only, on wide screens too: the person's choice, or folded while Form Studio is open. */
-function useRail(): [boolean, () => void] {
-  const [pref, setPref] = useState(() => {
-    try {
-      return (
-        typeof window !== "undefined" && localStorage.getItem(RAIL_KEY) === "1"
-      );
-    } catch {
-      return false;
-    }
-  });
-  const [studio, setStudio] = useState<boolean | null>(null);
+/** Folded to icons on wide screens too, while Form Studio is open. */
+function useStudioOpen(): boolean {
+  const [studio, setStudio] = useState(false);
   useEffect(() => {
-    const on = (e: Event) =>
-      setStudio((e as CustomEvent<boolean>).detail ? true : null);
+    const on = (e: Event) => setStudio(!!(e as CustomEvent<boolean>).detail);
     window.addEventListener("claritia:studio", on);
     return () => window.removeEventListener("claritia:studio", on);
   }, []);
-  const rail = studio ?? pref;
-  const toggle = () => {
-    if (studio !== null) return setStudio(!studio);
-    setPref(!pref);
-    try {
-      localStorage.setItem(RAIL_KEY, pref ? "0" : "1");
-    } catch {}
-  };
-  return [rail, toggle];
+  return studio;
 }
 
 /** True on screens 1,280 px and wider, where the sidebar can stay open. */
@@ -168,8 +150,7 @@ function usePeek(): [
 
 const SECTIONS_KEY = "claritia:nav-open";
 
-/** Which of Social and Emails are open (kept on this computer). Both start shut and open only when clicked, on the
- * open sidebar and the folded one alike. */
+/** Which of Social and Emails are open under their row (kept on this computer). Both start shut; a click opens them. */
 function useSections(): [
   Partial<Record<NavSection, boolean>>,
   (s: NavSection) => void,
@@ -193,6 +174,76 @@ function useSections(): [
     } catch {}
   };
   return [opened, toggle];
+}
+
+/** How long the pointer rests on a row before its pages show, and how long they stay once it has left (ms). */
+const FLY_IN = 120;
+const FLY_OUT = 220;
+
+/** The pages of Social or Emails beside their row while the pointer is on it: one section at a time. */
+function useFlyout() {
+  const [fly, setFly] = useState<{ sec: NavSection; anchor: HTMLElement } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = () => void (timer.current && clearTimeout(timer.current));
+  const close = useCallback(() => {
+    stop();
+    setFly(null);
+  }, []);
+  const show = (sec: NavSection, anchor: HTMLElement) => {
+    stop();
+    // Already looking at one: the other shows at once.
+    timer.current = setTimeout(() => setFly({ sec, anchor }), fly ? 0 : FLY_IN);
+  };
+  const leave = () => {
+    stop();
+    timer.current = setTimeout(() => setFly(null), FLY_OUT);
+  };
+  useEffect(() => stop, []);
+  return { fly, show, leave, stay: stop, close };
+}
+
+/** The menu itself, to the right of its row, following it while the folded sidebar opens. */
+function Flyout({ anchor, label, onClose, onEnter, onLeave, children }: { anchor: HTMLElement; label: string; onClose: () => void; onEnter: () => void; onLeave: () => void; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const r = anchor.getBoundingClientRect();
+      const h = box.current?.offsetHeight ?? 0;
+      setPos({ left: r.right + 6, top: Math.max(8, Math.min(r.top - 4, window.innerHeight - h - 8)) });
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(anchor);
+    if (box.current) watch.observe(box.current);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return createPortal(
+    <div
+      ref={box}
+      role="group"
+      aria-label={`${label} pages`}
+      onPointerEnter={onEnter}
+      onPointerLeave={onLeave}
+      style={{ position: "fixed", left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden" }}
+      className="anim-rise-sm z-[95] flex w-[196px] flex-col gap-px rounded-lg bg-card p-1 shadow-float"
+    >
+      <p className="px-2 pt-1.5 pb-1 text-[12px] font-medium text-muted">{label}</p>
+      {children}
+    </div>,
+    document.body,
+  );
 }
 
 export type CreateItem = { group: string; label: string; run: () => void };
@@ -219,18 +270,27 @@ export type SidebarProps = {
   onPreload?: (r: Route) => void;
   create: CreateItem[];
   start?: React.ReactNode;
-  /** The alerts bell, beside the theme switch. */
+  /** The alerts bell, beside the account. */
   bell?: React.ReactNode;
+  /** Signed in, the sidebar lists the chats with Tia. */
+  session?: Session;
+  /** New chat: a fresh chat on the Chat page. */
+  onNewChat?: () => void;
 };
 
 export function Sidebar(p: SidebarProps) {
   const active = activeItem(p.route as NavRoute, p.id);
-  const [railPref, toggleRail] = useRail();
+  const studio = useStudioOpen();
   const [opened, toggleSection] = useSections();
   const wideScreen = useWideScreen();
   const [peek, peekOn] = usePeek();
-  // Pinned open: a wide screen and not folded. Folded, it opens over the page while the pointer is on it.
-  const pinned = wideScreen && !railPref;
+  const { fly, show, leave, stay, close } = useFlyout();
+  const [q, setQ] = useState("");
+  const ws = p.wsId ?? "";
+  const skills = useSkills(p.session as Session, ws, !!p.session && !!ws).data?.length;
+  const newChat = p.onNewChat ?? (() => p.navigate("chat"));
+  // Pinned open on a wide screen. Folded, it opens over the page while the pointer is on it.
+  const pinned = wideScreen && !studio;
   const wide = pinned || peek;
   const rail = !wide;
   // On phones the sidebar is a top row with labels; from 768 px it shows labels only when open.
@@ -265,20 +325,19 @@ export function Sidebar(p: SidebarProps) {
           ) : null}
         </div>
         <CreateButton items={p.create} rail={rail} />
-        {/* Chat, at the top like Claude's sidebar. New chat, Search, Skills and the chats live in Chat's own sidebar
-            beside the page (ChatsBar.tsx), so Chat stays lit on Skills too. */}
+        {/* New chat with the search over the chats, then Skills. */}
         <div className="hidden flex-col gap-0.5 md:flex">
-          {NAV.filter((n) => n.group === "top" && n.route === "chat").map((n) => (
+          <NewChat ws={ws} route={p.route} rail={rail} q={q} onQ={setQ} onNew={newChat} />
+          {NAV.filter((n) => n.key === "skills").map((n) => (
             <Utility
               key={n.key}
-              icon={UTILITY_ICONS[n.key] ?? NAV_ICONS[n.key]}
+              icon={<Wand size={15} />}
               label={n.label}
+              count={skills}
               href={`/${n.route}`}
-              on={inChats(p.route as Route)}
+              on={p.route === n.route}
               onClick={() => p.navigate(n.route as Route, n.page)}
-              onPreload={
-                p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined
-              }
+              onPreload={p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined}
               rail={rail}
             />
           ))}
@@ -290,8 +349,9 @@ export function Sidebar(p: SidebarProps) {
           {NAV.filter(
             (n) => !n.section || NAV.find((m) => m.section === n.section) === n,
           ).map((n) => {
-            // Chat, Audiences, Workflows, Forms, Landing pages, Ads and Settings are single items; Social and Emails
-            // open and fold. "Marketing" heads the main items on the open sidebar.
+            // A search over the chats shows them alone.
+            if (q.trim() && wide && n.group === "main") return null;
+            // Social and Emails hold pages: beside the row on hover, under it once clicked. "Marketing" heads the main items on the open sidebar.
             const items = n.section
               ? NAV.filter((m) => m.section === n.section)
               : [n];
@@ -302,7 +362,7 @@ export function Sidebar(p: SidebarProps) {
                 on={active?.key === m.key}
                 count={p.counts[m.key]}
                 dot={!!p.dots?.[m.key]}
-                navigate={p.navigate}
+                navigate={m.key === "chat" ? newChat : p.navigate}
                 preload={p.onPreload}
                 rail={rail}
               />
@@ -346,8 +406,12 @@ export function Sidebar(p: SidebarProps) {
                   type="button"
                   aria-expanded={!shut}
                   aria-label={rail ? SECTION_LABEL[sec] : undefined}
-                  title={rail ? SECTION_LABEL[sec] : undefined}
-                  onClick={() => toggleSection(sec)}
+                  onClick={() => {
+                    close();
+                    toggleSection(sec);
+                  }}
+                  onPointerEnter={(e) => shut && e.pointerType !== "touch" && show(sec, e.currentTarget)}
+                  onPointerLeave={(e) => e.pointerType !== "touch" && leave()}
                   className={`hidden h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
                 >
                   <HueTile
@@ -374,9 +438,32 @@ export function Sidebar(p: SidebarProps) {
                 >
                   {items.map(link)}
                 </span>
+                {fly?.sec === sec && shut ? (
+                  <Flyout anchor={fly.anchor} label={SECTION_LABEL[sec]} onClose={close} onEnter={stay} onLeave={leave}>
+                    {items.map((m) => (
+                      <NavLink
+                        key={m.key}
+                        n={m}
+                        on={active?.key === m.key}
+                        count={p.counts[m.key]}
+                        dot={!!p.dots?.[m.key]}
+                        navigate={(...to) => {
+                          close();
+                          p.navigate(...to);
+                        }}
+                        preload={p.onPreload}
+                      />
+                    ))}
+                  </Flyout>
+                ) : null}
               </span>
             );
           })}
+          {wide && p.session && ws ? (
+            <div className="hidden md:block">
+              <ChatsTree session={p.session} ws={ws} route={p.route} q={q} navigate={p.navigate} name />
+            </div>
+          ) : null}
         </nav>
         {wide ? p.start : null}
         <div className="hidden flex-col gap-0.5 md:flex">
@@ -396,78 +483,63 @@ export function Sidebar(p: SidebarProps) {
         <div
           className={`hidden items-center gap-1 px-1 pt-1 md:flex ${md("md:flex-col")}`}
         >
-          {/* The account as its avatar, the email on hover: nothing cut short. */}
-          <span
-            title={p.email}
-            aria-label={p.email}
-            role="img"
-            className="inline-flex"
-          >
-            <Avatar label={p.email} size={28} />
-          </span>
-          <span className={`flex-1 ${md("md:hidden")}`} />
+          <Account email={p.email} theme={p.theme} onTheme={p.onTheme} onSignOut={p.onSignOut} rail={rail} />
           {p.bell}
-          <button
-            type="button"
-            aria-label={p.theme === "dark" ? "Light mode" : "Dark mode"}
-            title={p.theme === "dark" ? "Light mode" : "Dark mode"}
-            onClick={p.onTheme}
-            className="press rounded-full p-2 text-muted hover:bg-hover hover:text-ink"
-          >
-            {p.theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-          <button
-            type="button"
-            aria-label="Sign out"
-            title="Sign out"
-            onClick={p.onSignOut}
-            className="press rounded-full p-2 text-muted hover:bg-hover hover:text-ink"
-          >
-            <LogOut size={15} />
-          </button>
-          <button
-            type="button"
-            aria-label={
-              pinned ? "Collapse sidebar" : "Pin sidebar"
-            }
-            title={pinned ? "Collapse sidebar" : "Pin sidebar"}
-            aria-expanded={pinned}
-            onClick={toggleRail}
-            className={`press rounded-full p-2 text-muted hover:bg-hover hover:text-ink ${wideScreen && wide ? "block" : "hidden"}`}
-          >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M9 4v16" />
-              <path d={pinned ? "m16 10-2 2 2 2" : "m13 10 2 2-2 2"} />
-            </svg>
-          </button>
         </div>
       </aside>
     </div>
   );
 }
 
-/** The utilities' own icons, a size up from the list's and drawn plain. */
-const UTILITY_ICONS: Record<string, React.ReactNode> = {
-  chat: <Chat size={15} />,
-  skills: <Wand size={15} />,
-};
+/** The account at the foot: a click opens the email, the theme and Sign out. */
+function Account({ email, theme, onTheme, onSignOut, rail }: { email: string; theme: "light" | "dark"; onTheme: () => void; onSignOut: () => void; rail: boolean }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = useCallback(() => setAnchor(null), []);
+  const row = "mx-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none";
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Account"
+        title={email}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+        className={`flex h-10 min-w-0 items-center gap-2.5 rounded-md px-1 text-[14px] font-medium text-body hover:bg-hover hover:text-ink ${rail ? "justify-center" : "flex-1"} ${anchor ? "bg-hover text-ink" : ""}`}
+      >
+        <Avatar label={email} size={28} />
+        {rail ? null : (
+          <>
+            <span className="flex-1 text-left">Account</span>
+            <ChevronDown size={13} className="mr-1 rotate-180 text-muted" />
+          </>
+        )}
+      </button>
+      {anchor ? (
+        <Popover anchor={anchor} onClose={close} width={216}>
+          <div role="menu" aria-label="Account" className="flex flex-col py-1">
+            <p className="mx-1 px-2.5 py-1.5 text-[12px] leading-snug text-muted [overflow-wrap:anywhere]">{email}</p>
+            <hr className="my-1 border-line" />
+            <button type="button" role="menuitem" onClick={onTheme} className={row}>
+              {theme === "dark" ? <Sun size={14} className="text-muted" /> : <Moon size={14} className="text-muted" />}
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </button>
+            <button type="button" role="menuitem" onClick={onSignOut} className={row}>
+              <LogOut size={14} className="text-muted" />
+              Sign out
+            </button>
+          </div>
+        </Popover>
+      ) : null}
+    </>
+  );
+}
 
-/** One utility row: an icon and a name, with its keys on the right; a page lights like any open page. */
+/** One utility row: an icon, a name and a count; it lights like any open page. */
 function Utility({
   icon,
   label,
-  keys,
+  count,
   href,
   on = false,
   onClick,
@@ -476,63 +548,33 @@ function Utility({
 }: {
   icon: React.ReactNode;
   label: string;
-  keys?: string;
-  href?: string;
+  count?: number;
+  href: string;
   on?: boolean;
   onClick: () => void;
   onPreload?: () => void;
   rail: boolean;
 }) {
-  const md = (c: string) => (rail ? c : "");
-  const look = `flex h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`;
-  const inner = (
-    <>
-      <span
-        aria-hidden="true"
-        className="flex size-[20px] shrink-0 items-center justify-center text-ink"
-      >
+  return (
+    <a
+      href={href}
+      onClick={(e) => {
+        if (!plainClick(e)) return;
+        e.preventDefault();
+        onClick();
+      }}
+      onPointerEnter={onPreload}
+      onFocus={onPreload}
+      aria-current={on ? "page" : undefined}
+      title={rail ? label : undefined}
+      className={`flex h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] ${rail ? "md:justify-center" : ""} ${on ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
+    >
+      <span aria-hidden="true" className="flex size-[20px] shrink-0 items-center justify-center text-ink">
         {icon}
       </span>
-      <span className={`flex-1 whitespace-nowrap text-left ${md("md:hidden")}`}>
-        {label}
-      </span>
-      {keys ? (
-        <kbd
-          className={`font-sans text-[12px] text-muted ${md("md:hidden")}`}
-        >
-          {keys}
-        </kbd>
-      ) : null}
-    </>
-  );
-  const tip = keys ? `${label} (${keys})` : label;
-  if (href)
-    return (
-      <a
-        href={href}
-        onClick={(e) => {
-          e.preventDefault();
-          onClick();
-        }}
-        onPointerEnter={onPreload}
-        onFocus={onPreload}
-        aria-current={on ? "page" : undefined}
-        title={rail ? tip : undefined}
-        className={look}
-      >
-        {inner}
-      </a>
-    );
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={rail ? tip : undefined}
-      className={look}
-    >
-      {inner}
-    </button>
+      <span className={rail ? "sr-only" : "flex-1 whitespace-nowrap"}>{label}</span>
+      {count && !rail ? <span className="px-1 text-[12px] font-normal tabular-nums text-muted">{count}</span> : null}
+    </a>
   );
 }
 

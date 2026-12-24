@@ -22,7 +22,7 @@ test("every template is listed once, with a family from the menu", () => {
 
 test("search words hold the name, the line and the industry", () => {
   const t = studioTemplates().list.find((x) => x.id === "general.contact-us")!;
-  assert.ok(t.words.includes("contact us") && t.words.includes("reach your team") && t.words === t.words.toLowerCase());
+  assert.ok(t.words.includes("contact us") && t.words.includes("the right person on your team") && t.words === t.words.toLowerCase());
 });
 
 test("each card shows the form's real title, first questions and button, in its own style", () => {

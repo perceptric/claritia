@@ -1,6 +1,6 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
-// The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
+// The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): New chat and Skills at the top, then Marketing:
 // Campaigns, Forms, Emails (Workflows, Performance, Domains; docs/email-workflows-plan.md, docs/transactional-build.md),
 // Identity, Social, Blog, Audiences and Templates (Forms and Emails; docs/templates-page.md), with Ads hidden, and Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
@@ -9,7 +9,7 @@ import { isUuid } from "./uuid.ts";
 
 export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "identity" | "templates" | "apps" | "settings";
 
-/** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
+/** "top": New chat and Skills, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
 export const GROUPS: { key: GroupKey }[] = [{ key: "top" }, { key: "main" }, { key: "settings" }];
 /** The small label over the main items. */
@@ -41,7 +41,7 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  * to people) was removed: its old addresses open Workflows (resolveRoute).
  */
 export const NAV: NavItem[] = [
-  item("top", "chat", "Chat"),
+  item("top", "chat", "New chat"),
   // Tia's skills (docs/tia-skills-plan.md Part 5): each a page at /skills/<slug>.
   item("top", "skills", "Skills"),
   // The six parts in the order a team uses them: Campaigns, Forms, Emails, Identity, Social, Blog. Then what they share:
@@ -84,13 +84,6 @@ export const START = { route: "chat" as Route, id: "" };
 export const START_PATH = "/chat";
 /** Workflows (Emails › Automations): the new home of removed Scheduling and Newsletters addresses. */
 const WORKFLOWS = { route: "emails" as Route, id: "automations" };
-
-/**
- * Pages that sit beside Chat's own sidebar of chats (ChatsBar.tsx): on wider screens their items live in that
- * sidebar, and the main sidebar lights Chat for them. Phones have no chats sidebar and keep them in the top row.
- */
-export const IN_CHATS: readonly Route[] = ["chat", "skills"];
-export const inChats = (route: Route) => IN_CHATS.includes(route);
 
 /**
  * The sidebar item an address belongs to: the route and its page. A workflow and its emails light Workflows, a

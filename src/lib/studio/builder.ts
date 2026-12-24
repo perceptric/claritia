@@ -36,14 +36,14 @@ export const QGROUPS: [string, [QType, string][]][] = [
 export const QNAME = Object.fromEntries(QGROUPS.flatMap(([, xs]) => xs)) as Record<QType, string>;
 
 const LABEL: Record<QType, string> = {
-  short: "Short answer", long: "Tell us more", email: "Email address", phone: "Phone number", address: "Address", choice: "Select one", checks: "Select all that apply",
-  dropdown: "Select an option", yesno: "Yes or no?", ranking: "Rank in order of importance", rating: "How would you rate your experience?", scale: "How likely are you to recommend us?",
+  short: "Short answer", long: "Additional details", email: "Email address", phone: "Phone number", address: "Address", choice: "Select one", checks: "Select all that apply",
+  dropdown: "Select an option", yesno: "Yes or no question", ranking: "Rank in order of importance", rating: "How would you rate your experience?", scale: "How likely are you to recommend us?",
   number: "Quantity", payment: "Payment", date: "Select a date", time: "Select a time", file: "Upload a file", signature: "Signature",
   name: "Full name", company: "Company", jobtitle: "Job title", website: "Website", country: "Country", birthday: "Date of birth",
   matrix: "Rate each of the following", likert: "How much do you agree with each statement?", agree: "I agree to the terms and conditions", smsconsent: "Text consent",
   nps: "How likely are you to recommend us to a friend?", slider: "How satisfied are you?", currency: "Budget", percent: "Percentage",
   datetime: "Select a date and time", month: "Select a month", daterange: "Select your dates", image: "Upload an image", color: "Select a color", hidden: "Hidden field",
-  language: "Preferred language", timezone: "Time zone", social: "LinkedIn profile", unit: "Weight", pattern: "ZIP code", rich: "Tell us more",
+  language: "Preferred language", timezone: "Time zone", social: "LinkedIn profile", unit: "Weight", pattern: "ZIP code", rich: "Additional details",
   range: "Budget range", amount: "Choose an amount", duration: "Duration", multiselect: "Select all that apply",
   longlist: "Search and select", dependent: "Select an option", toggle: "Send me updates", semantic: "Rate your experience", faces: "Rate your satisfaction",
   thumbs: "Was this helpful?", sum: "Distribute 100 points by importance", availability: "Select your availability", camera: "Take a photo",

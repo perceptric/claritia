@@ -202,12 +202,12 @@ export function Wizard({ title, label, sub, art, stage, stageLive = false, name,
 
   // The page underneath can't be tabbed into; what had the cursor gets it back after.
   useLayoutEffect(() => enter(me), [me]);
-  // Each step starts at its top, with the cursor in it.
+  // Each step starts at its top, with the cursor in it (a box marked data-later waits for a click: it isn't what the step asks).
   useEffect(() => {
     const el = body.current;
     if (!el) return;
     el.parentElement?.scrollTo({ top: 0 });
-    if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("[autofocus], input:not([type=hidden]):not(:disabled), textarea") ?? ref.current)?.focus({ preventScroll: true });
+    if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("[autofocus], input:not([type=hidden]):not(:disabled), textarea:not([data-later])") ?? ref.current)?.focus({ preventScroll: true });
   }, [title, step, box === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

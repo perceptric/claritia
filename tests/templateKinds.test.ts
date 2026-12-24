@@ -71,7 +71,7 @@ test("read and sign: numbered terms first in a box, then a signature", () => {
 });
 
 test("a checklist marks each line one of two or three ways, the good one first", () => {
-  const GOOD = /^(pass|ok|done|safe|yes|good|returned|removed|ready|complete)/i;
+  const GOOD = /^(pass|already arranged|ok|done|safe|yes|good|returned|removed|ready|complete)/i;
   for (const t of of("checklist")) {
     const grids = t.schema.pages.flatMap((p) => p.fields).filter((f) => f.kind === "matrix");
     assert.ok(grids.length, `${t.id} has a list`);

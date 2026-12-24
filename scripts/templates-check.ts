@@ -154,7 +154,20 @@ try {
     const h = root.querySelector<HTMLElement>("[data-cl-step]:not([hidden]) > h2.heading")!;
     return { name: h.textContent, page: getComputedStyle(h).getPropertyValue("--cl-page"), pages: getComputedStyle(root.querySelector("[data-cl-progress]")!).getPropertyValue("--cl-pages") };
   });
-  check(bar.name === "Your details" && bar.page === "1" && bar.pages === "2", `the form names its page and counts them (${JSON.stringify(bar)})`);
+  check(bar.name === "Your message" && bar.page === "1" && bar.pages === "2", `the form names its page and counts them (${JSON.stringify(bar)})`);
+  // Customize with Tia: a suggestion fills her box, and sending makes the form with the request kept for her.
+  const tia = pagesSheet.getByRole("region", { name: "Tia" });
+  check(/Every part of this form can be adjusted by asking Tia/.test(await tia.innerText()), "Tia says every part of the form can be adjusted by asking her");
+  check(await tia.getByRole("button", { name: "Send" }).isDisabled(), "an empty request can't be sent");
+  await tia.getByRole("button", { name: "Translate the form into Spanish" }).click();
+  check((await tia.getByRole("textbox").inputValue()) === "Translate the form into Spanish", "a suggestion fills her box");
+  if (shots) await page.screenshot({ path: `${shots}/tia.png` });
+  await tia.getByRole("textbox").press("Enter");
+  await page.waitForFunction(() => (window as unknown as { nav: string[][] }).nav.some((n) => n[0] === "forms" && n[1] === "f1"));
+  check((await page.evaluate(() => sessionStorage.getItem("clr-first-ask:f1"))) === "Translate the form into Spanish", "sending makes the form and keeps the request for Tia");
+  await page.evaluate(() => { sessionStorage.clear(); (window as unknown as { nav: unknown[]; calls: unknown[] }).nav.length = 0; (window as unknown as { calls: unknown[] }).calls.length = 0; });
+  await page.goto(`${base}/templates/forms/${templateSlug(contact)}?pages=multi`);
+  await pagesSheet.waitFor();
   await pagesSheet.getByRole("button", { name: "Use template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   check((await used())?.pages === "multi", "Use template asks for the pages shown");

@@ -169,6 +169,10 @@ them. Each count is what that pick would show.
   changes it), the workspace's brands, or Plain. A template opened from the website
   (`/templates/forms/<template>?theme=<style>`) starts in the style picked there. **Use template** makes that page and
   opens it in the Studio.
+- **Customize with Tia** sits over Use template: Tia says every part of the form can be adjusted by asking her, with a box
+  and three suggestions that fit the template. Sending makes the form with the look and pages picked and opens it in the
+  Studio with the request already sent to her (`src/lib/studio/firstAsk.ts`, kept in the tab until it's sent, once). With
+  no style to build with, the words wait in her box.
 - **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 36 styles is written by code as the
   same `--brand-*` variables and classes a brand's stylesheet has. Its first line names the style, so the Studio shows
   "Poster style" as the form's look and keeps it until a brand is picked. Half-width questions share a row, as on the
@@ -211,6 +215,10 @@ Languages, real "Most used" counts (sorting uses featured first until Use templa
 website carried into the new workspace.
 
 ## Tests
+
+- `tests/formVoice.test.ts`: every template's words are professional: whole questions, no slang or exclamation marks,
+  standard buttons, and pages named with nouns. `tests/firstAsk.test.ts` and `scripts/studio-check.ts`: a request made on
+  a template's page reaches Tia once.
 
 - `tests/templateKinds.test.ts`: every kind has a real set of templates and reads in every style; an order adds up; a
   sentence holds each of its questions once; a quiz shows its score; the cards and the Kind menu show the kinds.
@@ -257,7 +265,8 @@ website carried into the new workspace.
 | Use template and kits: no AI call; styles are stylesheets written by code | $0 | $0 |
 | Claude Haiku: catalog match when the words hit nothing (about 20,000 and 200,000 a month, about 9,000 tokens in with the catalog cached, 60 out, repeats free) | about $5 | about $50 |
 | Claude Opus: forms built from the Describe box, counted in Form Studio's bill (`docs/studio-v2-plan.md`), about 3 more a team a month at about $0.90 | about $135 | about $1,350 |
-| **Total** | **about $140** | **about $1,400** |
+| Claude Opus: a first request from a template's page, about 1 more change a team a month at about $0.05 ("check") | about $3 | about $25 |
+| **Total** | **about $143** | **about $1,425** |
 
 Haiku 5.5 at $0.10 in and $0.50 out and Opus 5.5 at $4 in and $20 out per million tokens (check: from this repo's
 price table in `src/lib/ai/cache.ts`, not confirmed on Anthropic's page from here).

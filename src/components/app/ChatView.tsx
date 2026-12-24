@@ -1,16 +1,18 @@
 "use client";
 
-// Chat (docs/conversion-layout-plan.md Part 2, docs/tia-everywhere.md): the first item of the sidebar, laid out like
-// Claude's. The page is the open chat, beside Chat's own sidebar of New chat, Search, Skills and every chat (ChatsBar.tsx,
-// docs/tia-everywhere.md); the open one is renamed or deleted from this header too (ChatRecents.tsx). It's the same chat as the panel the box opens
+// Chat (docs/conversion-layout-plan.md Part 2, docs/tia-everywhere.md): New chat at the top of the sidebar opens it. The
+// page is the open chat; every chat is in the main sidebar (ChatsNav.tsx), and in this header's Chats menu on phones. The
+// open one is renamed or deleted from this header too (ChatRecents.tsx). It's the same chat as the panel the box opens
 // (useTiaChat's shared chat in AgentBar.tsx), so a question asked anywhere carries on here, and /chat/<id> opens one.
 // Tia reads the account and does work with the MCP server's tools, with a Confirm card before anything sends,
 // schedules or goes live.
 
-import { useEffect, useRef } from "react";
-import { Pencil, Plus, Trash } from "../Icons";
+import { useEffect, useRef, useState } from "react";
+import { ListIcon, Pencil, Plus, Trash } from "../Icons";
 import { openHref, TiaInput, TiaThread, useTiaChat } from "./AgentBar";
 import { useChatList } from "./ChatRecents";
+import { ChatsTree } from "./ChatsNav";
+import { Popover } from "./FilterBar";
 import { SkillCards } from "./skills/parts";
 import { TiaAvatar } from "./Tia";
 import { IconButton, Page, type ViewProps } from "./ui";
@@ -29,8 +31,9 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
     on: !id,
     page: { route: "chat", id: "", title: "Chat" },
   });
+  const [list, setList] = useState<HTMLElement | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  // The same list as the chats sidebar and Search: renaming here renames there.
+  // The same list as the sidebar and Search: renaming here renames there.
   const { chats, rename, remove } = useChatList(session, ws.id);
   const empty = !t.messages.length;
   const open = t.open;
@@ -41,7 +44,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
       })
     : null;
 
-  // /chat/<id> opens that chat (a row in the chats sidebar or Search, or Open in Chat from a page's panel).
+  // /chat/<id> opens that chat (a row in the sidebar or Search, or Open in Chat from a page's panel).
   useEffect(() => {
     if (id) void open(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,7 +62,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
 
   return (
     <Page
-      title={empty ? "Chat" : t.chat?.title || "New chat"}
+      title={(!empty && saved?.title) || "New chat"}
       flush
       actions={
         <>
@@ -81,8 +84,27 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
               </IconButton>
             </>
           ) : null}
-          {/* Phones have no chats sidebar: New chat stays here for them. */}
-          <span className="md:hidden">
+          {/* Phones have no sidebar of chats: the list and New chat are here for them. */}
+          <span className="flex md:hidden">
+            <IconButton label="Chats" onClick={(e) => setList(list ? null : e.currentTarget)}>
+              <ListIcon size={15} />
+            </IconButton>
+            {list ? (
+              <Popover anchor={list} onClose={() => setList(null)} width={280}>
+                <div className="px-2 pb-1">
+                  <ChatsTree
+                    session={session}
+                    ws={ws.id}
+                    route="chat"
+                    q=""
+                    navigate={(to, chatId) => {
+                      setList(null);
+                      navigate(to, chatId);
+                    }}
+                  />
+                </div>
+              </Popover>
+            ) : null}
             <IconButton label="New chat" onClick={fresh} disabled={!!t.busy}>
               <Plus size={15} />
             </IconButton>

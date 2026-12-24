@@ -3,19 +3,22 @@
 // One form template on a page of its own (docs/form-templates.md): what it's for, its look and its pages on the left,
 // the real form on the right, as Use template makes it. The look is the template's own style as its card shows it,
 // another style, a workspace brand, or Claritia's plain one. Use template makes the form and opens it in Form Studio.
+// Tia's box takes what to change first: the form opens with that request already sent to her (firstAsk.ts).
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { industryLabel, questionCount, templateTheme } from "@/lib/forms/gallery/catalog";
 import { kitWorkflows } from "@/lib/forms/gallery/kit";
 import { withPages, type PagesMode } from "@/lib/forms/gallery/pages";
 import { themeById, THEMES } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
+import { FIRST_ASK, keepFirstAsk } from "@/lib/studio/firstAsk";
 import { styleCssById } from "@/lib/studio/styleCss";
 import { templateDraft } from "@/lib/studio/templatePage";
-import { Plus } from "../../Icons";
+import { ArrowUp, Plus } from "../../Icons";
+import { AiAvatar, AiMark } from "../Ai";
 import { FormPreview } from "../forms/shared";
 import { Select } from "../Select";
-import { Button, ErrorNote, errorText, Field, postJson, Segmented, type ViewProps } from "../ui";
+import { Button, ErrorNote, errorText, Field, IconButton, postJson, Segmented, type ViewProps } from "../ui";
 import { SELECT, Wizard } from "../Wizard";
 import { formsChanged, PagesSwitch, useBrandKits } from "./formParts";
 
@@ -54,6 +57,78 @@ function FormStage({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Requests that fit this template, in the owner's own words. */
+function ideasFor(t: FormTemplate, questions: number): string[] {
+  const kinds = new Set(t.schema.pages.flatMap((p) => p.fields).map((f) => f.kind));
+  return [
+    questions > 8 ? "Shorten the form to the essential questions" : "Add a question about budget",
+    kinds.has("file") ? "Add a question about timing" : "Add a file upload",
+    "Translate the form into Spanish",
+  ];
+}
+
+/** Tia on the template: anything about the form can be changed by asking her, from here on. */
+function TiaAsk({ ideas, text, setText, onSend, busy }: { ideas: string[]; text: string; setText: (v: string) => void; onSend: () => void; busy: boolean }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const ready = !!text.trim() && !busy;
+  return (
+    <section aria-label="Tia" data-tia-template="" className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <AiAvatar size={36} working={busy && !!text.trim()} />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-[14px] font-semibold text-ink">Customize with Tia</h3>
+          <p className="text-[13px] leading-[1.5] text-muted">Every part of this form can be adjusted by asking Tia: questions, wording, design, pages and logic.</p>
+        </div>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) onSend();
+        }}
+        className="flex min-w-0 items-end gap-1 rounded-lg bg-card p-2 pl-3.5 shadow-rest"
+      >
+        <textarea
+          ref={box}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            if (ready) onSend();
+          }}
+          rows={1}
+          data-later=""
+          maxLength={FIRST_ASK}
+          disabled={busy}
+          aria-label="Ask Tia"
+          placeholder="Describe a change"
+          className="max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint"
+        />
+        <IconButton label="Send" type="submit" disabled={!ready} className={`disabled:opacity-100 ${ready ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand" : "bg-chip text-faint hover:bg-chip hover:text-faint"}`}>
+          <ArrowUp size={15} />
+        </IconButton>
+      </form>
+      <div className="flex min-w-0 flex-wrap gap-1.5">
+        {ideas.map((x) => (
+          <button
+            key={x}
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setText(x);
+              box.current?.focus();
+            }}
+            className="press inline-flex min-h-7 min-w-0 items-center gap-1.5 rounded-sm bg-card px-2.5 py-1 text-left text-[13px] text-body shadow-chip hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
+          >
+            <AiMark size={12} />
+            {x}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function FormTemplatePage({
   t,
   pages,
@@ -70,6 +145,7 @@ export function FormTemplatePage({
   const [other, setOther] = useState<Look | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ask, setAsk] = useState("");
   const look: Look = other ?? { kind: "style", id: style ?? templateTheme(t) };
   const kit = look.kind === "kit" ? kits.find((k) => k.id === look.id) : undefined;
   // The page the template becomes, on one page or in pages, in that look's stylesheet, as Use template makes it.
@@ -83,6 +159,7 @@ export function FormTemplatePage({
     try {
       const r = await postJson<{ id: string }>(session, "/api/forms/templates", { workspaceId: ws.id, template: t.id, ...(kit ? { kitId: kit.id } : look.kind === "style" ? { theme: look.id } : { plain: true }), pages });
       formsChanged(ws.id);
+      keepFirstAsk(r.id, ask);
       navigate("forms", r.id);
     } catch (e) {
       setError(errorText(e));
@@ -156,6 +233,7 @@ export function FormTemplatePage({
             </ol>
           ) : null}
         </div>
+        <TiaAsk ideas={ideasFor(t, questions)} text={ask} setText={setAsk} onSend={() => void use()} busy={busy} />
       </div>
       <ErrorNote message={error} className="mt-4" />
     </Wizard>

@@ -239,7 +239,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
       const items = opts.map((o, i) => `<label class="choice"><input type="${t}" name="${n}" value="${esc(o.value)}"${i === 0 ? `${req}${cid} data-cl-label="${esc(f.label)}"` : ""}${score(o)}${o.none && t === "checkbox" ? " data-cl-none" : ""}> ${esc(o.label || o.value)}</label>`);
       const quiz = ctx.shape.kind === "quiz" && opts.some((o) => o.score !== undefined);
       const other = f.other ? `<label class="choice"><input type="${t}" name="${n}" value="Other"${score({})}> Other</label>` : "";
-      const otherBox = f.other ? `<div class="q" data-cl-show-if="${n} == 'Other'"><label class="label" for="${id}_other">Tell us more</label><input class="field" id="${id}_other" name="${n}_other" type="text"></div>` : "";
+      const otherBox = f.other ? `<div class="q" data-cl-show-if="${n} == 'Other'"><label class="label" for="${id}_other">Please specify</label><input class="field" id="${id}_other" name="${n}_other" type="text"></div>` : "";
       if (f.shuffle) ctx.lost.add(`${f.label}: choices are displayed in the same order for every respondent`);
       return `<fieldset class="q${quiz ? " ask" : ""}"${show}><legend class="label"${quiz ? ` data-cl-n="${++ctx.asked.n}"` : ""}>${esc(f.label)}</legend>${help}<div class="choices">${items.join("")}${other}</div>${otherBox}${err}</fieldset>`;
     }

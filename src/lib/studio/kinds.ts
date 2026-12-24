@@ -46,7 +46,7 @@ const SIDE = `
 .who{padding-inline-start:36px;border-inline-start:1px solid var(--brand-line)}
 .beside .who .half{grid-column:1/-1}
 }
-@container (max-width:759px){.who{margin-block-start:22px}}`;
+@container (max-width:759px){.who:not(:first-child),.who+.fields{margin-block-start:22px}}`;
 
 const KIND_CSS: Record<TemplateKind, string> = {
   classic: SIDE,

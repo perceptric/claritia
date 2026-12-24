@@ -57,8 +57,8 @@ test("lead forms reach a contact; anonymous surveys say so; internal forms skip 
 test("show-if logic carries over and runs in the form's own engine", () => {
   const t = templateById("real_estate.rental-application")!;
   const form = checked(templateForm(t));
-  const pets = allFields(form).find((f) => f.label === "Any pets?")!;
-  const about = allFields(form).find((f) => f.label === "Tell us about your pets")!;
+  const pets = allFields(form).find((f) => f.label === "Do you have any pets?")!;
+  const about = allFields(form).find((f) => f.label === "Please describe your pets")!;
   assert.ok(form.rules.some((r) => r.then.field === about.id && r.when.field === pets.id));
   assert.ok(!visibility(form, { [pets.id]: "No" }).shown.has(about.id));
   assert.ok(visibility(form, { [pets.id]: "Yes" }).shown.has(about.id));
@@ -221,7 +221,7 @@ test("an order's total adds up from the first item, before the delivery is picke
 });
 
 test("a card of sliders shows its total from where the sliders sit", () => {
-  assert.match(cardHtml(templateById("nonprofit.donation-pledge")!), /Your pledge in all<\/span><b>\$4,845\.00</);
+  assert.match(cardHtml(templateById("nonprofit.donation-pledge")!), /Total pledge amount<\/span><b>\$4,845\.00</);
   // An optional extra isn't added on, and a claim made only of optional amounts still shows one.
   assert.match(cardHtml(templateById("government.travel-reimbursement")!), /Total costs<\/span><b>\$[1-9]/);
 });
