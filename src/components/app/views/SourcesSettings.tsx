@@ -15,10 +15,12 @@
 // Tools are on Growth and up and Salesforce on Scale (docs/pricing.md): on a lower plan a tool that isn't connected
 // shows its plan and Upgrade in place of Connect; one already connected keeps Disconnect.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
-import { AppGroup, AppListPick, AppTile, CategoryRail, ConnectedList, PlanTag, SiteGuide, type ConnectedRow } from "./AppPieces";
+import { shelfOf, type AppsPick } from "@/lib/sources/shelves";
+import { AppListPick, AppTile, PlanTag, SiteGuide, type ConnectedRow } from "./AppPieces";
+import { AppsDirectory, lineOf, type AppItem } from "./AppsDirectory";
 import { SalesforceSync } from "./SalesforceSync";
 import { ConnectApp, PasteAddress } from "../ConnectApp";
 export { CATS };
@@ -27,9 +29,9 @@ import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { CopyButton } from "../CopyButton";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, Panel, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, errorText, Field, getJson, Input, must, Panel, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
-import { ExternalLink, Search } from "../../Icons";
+import { ExternalLink, Lock, Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
@@ -52,84 +54,6 @@ async function hookUrlOf(session: ViewProps["session"], id: string): Promise<str
   return (await getJson<{ url: string }>(session, `/api/sources/hook-url?id=${id}`)).url;
 }
 
-/** What each tool is, in one line, as an app store shows it. */
-const ABOUT: Record<string, string> = {
-  shopify: "Shopify customers are added to your lists, and orders and checkouts trigger workflows.",
-  stripe: "Stripe customers are added to your lists, and payments trigger workflows.",
-  clerk: "Clerk sign-ups are added to your lists and enter your welcome series.",
-  auth0: "Auth0 sign-ups are added to your lists and enter your welcome series.",
-  supabase_auth: "Supabase Auth sign-ups are added to your lists and enter your welcome series.",
-  framer: "Framer form submissions are added to your lists.",
-  wix: "Wix form submissions are added to your lists.",
-  ghost: "Ghost members are added to your lists.",
-  wordpress: "Add your Claritia forms to WordPress pages.",
-  squarespace: "Add your Claritia forms to Squarespace pages.",
-  hubspot: "HubSpot is an all-in-one platform for marketing, sales and customer service.",
-  salesforce: "Salesforce is a CRM platform for managing leads, opportunities and accounts.",
-  omniscient: "Omniscient is a CRM with deal rooms for closing deals with your buyers.",
-  pipedrive: "Pipedrive is a sales CRM built around a simple deal pipeline.",
-  attio: "Attio is a flexible CRM that adapts to your data and workflows.",
-  close: "Close is a sales CRM with calling, email and texting built in.",
-  zoho: "Zoho CRM helps teams manage leads, contacts and deals in one place.",
-  dynamics: "Microsoft Dynamics 365 is Microsoft's CRM for sales and customer service.",
-  gohighlevel: "GoHighLevel is an all-in-one marketing and CRM platform for agencies.",
-  freshsales: "Freshsales is Freshworks' CRM with built-in phone, email and lead scoring.",
-  copper: "Copper is a CRM that lives inside Google Workspace.",
-  keap: "Keap is a CRM and marketing tool for small businesses.",
-  monday: "monday CRM is monday.com's sales CRM for pipelines and contacts.",
-  mailchimp: "Mailchimp is an email marketing platform for newsletters and campaigns.",
-  klaviyo: "Klaviyo is an email and SMS marketing platform for online stores.",
-  activecampaign: "ActiveCampaign is an email marketing and automation platform.",
-  brevo: "Brevo is an email, SMS and chat marketing platform.",
-  kit: "Kit is an email marketing platform for creators and newsletters.",
-  mailerlite: "MailerLite is an email marketing tool for newsletters and automations.",
-  intercom: "Intercom is a customer messaging platform for support and sales chats.",
-  typeform: "Typeform is a form builder for conversational, one-question-at-a-time forms.",
-  tally: "Tally is a form builder with a document-style editor.",
-  webflow: "Webflow is a website builder with its own forms.",
-  postgres: "PostgreSQL is a popular open-source database.",
-  mysql: "MySQL is a popular open-source database.",
-  meta_ads: "Meta Ads runs ads on Facebook and Instagram.",
-  google_ads: "Google Ads runs ads on Google Search, YouTube and across the web.",
-  twilio: "Twilio sends text messages and makes phone calls.",
-  google_docs: "Google Docs is Google's word processor for writing and sharing documents.",
-  docusign: "DocuSign is the e-signature tool for sending documents to sign.",
-  pandadoc: "PandaDoc creates proposals, quotes and contracts with e-signatures.",
-  google_drive: "Google Drive is Google's cloud storage for files and folders.",
-  onedrive: "OneDrive is Microsoft's cloud storage for files and folders.",
-  dropbox: "Dropbox is cloud storage for sharing files and folders.",
-  box: "Box is cloud storage and file sharing for businesses.",
-  s3: "Amazon S3 is Amazon's storage for files of any size.",
-  teams: "Microsoft Teams is Microsoft's chat and meeting app for work.",
-  discord: "Discord is a chat app for communities and teams.",
-  linear: "Linear is an issue tracker for software teams.",
-  trello: "Trello organizes work on boards, lists and cards.",
-  clickup: "ClickUp is an all-in-one app for tasks, docs and projects.",
-  monday_work: "monday.com is a work platform for projects, tasks and boards.",
-  smartsuite: "SmartSuite is a work platform for projects, processes and data.",
-  zendesk: "Zendesk is a help desk for customer support tickets.",
-  freshdesk: "Freshdesk is Freshworks' help desk for support tickets.",
-  segment: "Segment collects customer data and routes it to other tools.",
-  posthog: "PostHog is a product analytics platform with session replays and feature flags.",
-  mixpanel: "Mixpanel is product analytics for tracking what users do.",
-  amplitude: "Amplitude is product analytics for understanding user behavior.",
-  paypal: "PayPal is an online payments platform used around the world.",
-  square: "Square processes online and in-person payments.",
-  google_sheets: "Google Sheets is Google's spreadsheet app.",
-  airtable: "Airtable is a spreadsheet and database in one.",
-  excel: "Excel Online is Microsoft's spreadsheet app in the browser.",
-  notion: "Notion is a workspace for notes, docs, wikis and databases.",
-  api: "Send records to Claritia from any application using a webhook.",
-  redshift: "Amazon Redshift is Amazon's data warehouse.",
-  clickhouse: "ClickHouse is a fast database for analytics.",
-  bigquery: "BigQuery is Google Cloud's data warehouse.",
-  snowflake: "Snowflake is a cloud data warehouse.",
-  databricks: "Databricks is a data and AI platform built on the lakehouse.",
-  google_forms: "Google Forms is Google's free form builder.",
-  zapier: "Zapier connects your apps with automated workflows called Zaps.",
-  make: "Make connects apps with visual automations.",
-};
-
 /**
  * An account name worth showing: a tool's raw record id (a Salesforce org id) says nothing to people, so it's left out.
  * Matches "00D000000000001" and "00D5g000004abcdEAA"; not "Acme Inc." or "ana@acme.io".
@@ -139,7 +63,7 @@ const readable = (account: string | null | undefined, name: string) => (account 
 
 /** What the tool is: its own line, else its kind of tool. */
 function blurbOf(e: Entry): string {
-  return ABOUT[e.kind] ?? `${e.label} connects to your forms.`;
+  return lineOf(e.kind) ?? "Connects to your forms";
 }
 
 /**
@@ -152,6 +76,9 @@ function backError(raw: string | null): string {
   return t.length <= 200 && /^[A-Z][^{}<>[\]_=:;|\\]*[.!)]$/.test(t) ? t : "Couldn't connect. Try again.";
 }
 
+/** Read, or failed to: either way there's nothing to wait for. */
+const read = (l: { data?: unknown; error?: string | null }) => (l.data !== undefined && l.data !== null) || !!l.error;
+
 const search = () => (typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search));
 
 /**
@@ -160,22 +87,11 @@ const search = () => (typeof window === "undefined" ? new URLSearchParams() : ne
  */
 type Open = { kind: string; form: boolean; key?: boolean; /** Just connected: its webhook address comes next. */ fresh?: boolean };
 
-/** The tools the Apps page shows first, under Recommended (docs/audienceful-gaps-plan.md G2). */
-export const RECOMMENDED = new Set(["hubspot", "attio", "stripe", "shopify", "mailchimp", "kit", "google_sheets", "typeform", "tally", "webflow", "zapier", "make", "clerk", "framer"]);
-
-/** How many apps each category holds, for the Apps page's groups. */
-export function appCounts(): Record<string, number> {
-  const out: Record<string, number> = { recommended: SENDS.filter((e) => RECOMMENDED.has(e.kind)).length + AUTOMATION_APPS.filter((a) => RECOMMENDED.has(a.id)).length + 1 };
-  for (const c of CATS) out[c.id] = SENDS.filter((e) => catOf(e) === c.id).length + (c.id === "automation" ? AUTOMATION_APPS.length : 0) + (c.id === "pay" ? 1 : 0);
-  return out;
-}
-
 /**
- * On the Apps page the search and the group are the page's own, and the page adds Installed apps (with the tools picked
- * in setup that aren't connected yet, under Finish connecting) and the Native apps rows above every app.
+ * On the Apps page: what's picked in its list, its search, the tools picked in setup, the apps the page adds itself (AI
+ * assistants and the API), and Migrate. The layout is AppsDirectory's.
  */
-/** `tail`: the page's own group (AI and API) after the tools, with how many it shows. `onConnected`: how many are connected, for the Connected tab. */
-export type AppsMode = { q: string; cat: string; picked: string[]; tail?: { node: React.ReactNode; count: number }; onConnected?: (n: number) => void; onClear?: () => void };
+export type AppsMode = { pick: AppsPick; onPick: (p: AppsPick) => void; q: string; onSearch: (q: string) => void; onRequest: () => void; picked: string[]; pickedReady: boolean; more: AppItem[]; migrate: React.ReactNode };
 
 export function SourcesSettings({
   sb,
@@ -303,15 +219,14 @@ export function SourcesSettings({
   const connected = new Map((sources.data ?? []).map((s) => [s.kind, s]));
   const [qOwn, setQ] = useState("");
   const [catOwn, setCat] = useState<string>("all");
-  const [group, setGroup] = useState<string>("all");
-  const q = apps ? apps.q : qOwn;
-  const cat = apps ? apps.cat : catOwn;
+  const q = qOwn;
+  const cat = catOwn;
   const words = q.trim().toLowerCase();
-  const fits = (label: string, c: Cat, on: boolean, kind = "") => (cat === "all" || cat === c || (cat === "connected" && on) || (cat === "recommended" && RECOMMENDED.has(kind))) && (!words || label.toLowerCase().includes(words));
+  const fits = (label: string, c: Cat, on: boolean) => (cat === "all" || cat === c || (cat === "connected" && on)) && (!words || label.toLowerCase().includes(words));
   const count = (c: Cat) => SENDS.filter((e) => catOf(e) === c).length + (c === "automation" ? AUTOMATION_APPS.length : 0) + (c === "pay" ? 1 : 0);
-  const shownSends = SENDS.filter((e) => fits(e.label, catOf(e), connected.has(e.kind), e.kind)).sort((a, b) => Number(connected.has(b.kind)) - Number(connected.has(a.kind)));
-  const shownApps = AUTOMATION_APPS.filter((a) => fits(a.name, "automation", (appKeys.data ?? []).some((k) => k.name === a.name), a.id));
-  const showStripe = fits("Stripe", "pay", connected.has("stripe"), "stripe");
+  const shownSends = SENDS.filter((e) => fits(e.label, catOf(e), connected.has(e.kind))).sort((a, b) => Number(connected.has(b.kind)) - Number(connected.has(a.kind)));
+  const shownApps = AUTOMATION_APPS.filter((a) => fits(a.name, "automation", (appKeys.data ?? []).some((k) => k.name === a.name)));
+  const showStripe = fits("Stripe", "pay", connected.has("stripe"));
   const nothing = !shownSends.length && !shownApps.length && !showStripe;
 
   const statusOf = (on: Source | undefined) => (on ? <Badge tone={on.status === "error" ? "red" : "green"} dot>{on.status === "error" ? "Error" : "Connected"}</Badge> : null);
@@ -399,20 +314,15 @@ export function SourcesSettings({
       </ToolCard>
     );
   };
-  // Apps page: what's connected, and the tools picked in setup that aren't yet (docs/audienceful-gaps-plan.md G1, G2).
+  // Apps page (docs/apps-page.md).
   const installed = SENDS.filter((e) => connected.has(e.kind));
-  const finish = apps ? apps.picked.map((k) => SENDS.find((e) => e.kind === k)).filter((e): e is Entry => !!e && !connected.has(e.kind)) : [];
-  const connectedCount = installed.length + AUTOMATION_APPS.filter((a) => appOn(a.name)).length + (pay.a ? 1 : 0);
-  const onConnected = apps?.onConnected;
-  useEffect(() => {
-    if (sources.data && appKeys.data) onConnected?.(connectedCount);
-  }, [connectedCount, onConnected, sources.data, appKeys.data]);
-
   // The Apps page's cards: a logo, the name, and Connect or Connected; the rest of a tool's buttons are in its sheet.
   const openSheet = (kind: string) => {
     setFormNote("");
     setOpen({ kind, form: false });
   };
+  // The plan most apps need is said once, over them; a card is tagged only when it needs another one.
+  const most = lockOf("hubspot");
   const sendTile = (e: Entry) => {
     const on = connected.get(e.kind);
     const lock = on ? null : lockOf(e.kind);
@@ -424,48 +334,43 @@ export function SourcesSettings({
         line={blurbOf(e)}
         account={readable(on?.account, e.label)}
         on={!!on && on.status !== "error"}
-        tag={lock ? <PlanTag plan={planFor(lock).name} /> : on?.status === "error" ? <Badge tone="red">Error</Badge> : null}
+        tag={lock && lock !== most ? <PlanTag plan={planFor(lock).name} /> : on?.status === "error" ? <Badge tone="red">Error</Badge> : null}
         onOpen={() => openSheet(e.kind)}
       >
         {on || lock ? null : buttonsOf(e)}
       </AppTile>
     );
   };
-  const groups = apps
-    ? CATS.map((c) => ({
-        id: c.id as string,
-        label: c.label as string,
-        tiles: [
-          ...(c.id === "pay" && showStripe
-            ? [
-                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={36} />} name="Stripe" line={ABOUT.stripe ?? "Form payments and customers."} account={pay.a?.stripe_account ?? null} on={!!pay.a} onOpen={() => openSheet("stripe")}>
-                  {pay.a ? null : <StripeButtons pay={pay} />}
-                </AppTile>,
-              ]
-            : []),
-          ...shownSends.filter((e) => catOf(e) === c.id).map(sendTile),
-          ...(c.id === "automation"
-            ? shownApps.map((a) => (
-                <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={36} />} name={a.name} line={ABOUT[a.id]} on={appOn(a.name)} onOpen={() => openSheet(a.id)}>
-                  {appOn(a.name) ? null : appButtons(a)}
-                </AppTile>
-              ))
-            : []),
-        ],
-      })).filter((g) => g.tiles.length)
+  const items: AppItem[] = apps
+    ? [
+        ...SENDS.map((e) => ({ key: e.kind, name: e.label, shelf: shelfOf(catOf(e)), on: connected.has(e.kind), card: sendTile(e) })),
+        {
+          key: "stripe_pay",
+          name: "Stripe",
+          shelf: "commerce",
+          on: !!pay.a,
+          card: (
+            <AppTile key="stripe_pay" logo={<BrandLogo domain="stripe.com" name="Stripe" size={36} />} name="Stripe" line={lineOf("stripe_pay")} account={pay.a?.stripe_account ?? null} on={!!pay.a} onOpen={() => openSheet("stripe")}>
+              {pay.a ? null : <StripeButtons pay={pay} />}
+            </AppTile>
+          ),
+        },
+        ...AUTOMATION_APPS.map((a) => ({
+          key: a.id,
+          name: a.name,
+          shelf: "ai" as const,
+          on: appOn(a.name),
+          card: (
+            <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={36} />} name={a.name} line={lineOf(a.id)} on={appOn(a.name)} onOpen={() => openSheet(a.id)}>
+              {appOn(a.name) ? null : appButtons(a)}
+            </AppTile>
+          ),
+        })),
+        ...apps.more,
+      ]
     : [];
-  // The rail's categories: All, each group with how many it shows, then the page's own group (AI and API).
-  const tailCount = apps?.tail?.count ?? 0;
-  const railItems = [
-    { value: "all", label: "All apps", count: groups.reduce((n, g) => n + g.tiles.length, 0) + tailCount },
-    ...groups.map((g) => ({ value: g.id, label: g.label, count: g.tiles.length })),
-    ...(tailCount ? [{ value: "ai", label: "AI and API", count: tailCount }] : []),
-  ];
-  const shownGroup = railItems.some((i) => i.value === group) ? group : "all";
-  const pickedGroups = shownGroup === "all" ? groups : groups.filter((g) => g.id === shownGroup);
-  const showTail = shownGroup === "all" || shownGroup === "ai";
-  // What's connected, on top of All: its status, when it last ran, and Manage (Fix when it needs you).
-  const connectedRows: ConnectedRow[] = apps && cat === "all" && !words
+  // What's connected: its status, when it last ran, and Manage (Fix when it needs you).
+  const connectedRows: ConnectedRow[] = apps
     ? [
         ...installed.map((e) => {
           const s = connected.get(e.kind)!;
@@ -483,8 +388,8 @@ export function SourcesSettings({
             onOpen: () => openSheet(e.kind),
           };
         }),
-        ...(pay.a ? [{ key: "stripe", logo: <BrandLogo domain="stripe.com" name="Stripe" size={28} />, name: "Stripe", line: pay.a.stripe_account ?? "Form payments and customers", status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet("stripe") }] : []),
-        ...AUTOMATION_APPS.filter((a) => appOn(a.name)).map((a) => ({ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={28} />, name: a.name, line: ABOUT[a.id] ?? a.name, status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet(a.id) })),
+        ...(pay.a ? [{ key: "stripe_pay", logo: <BrandLogo domain="stripe.com" name="Stripe" size={28} />, name: "Stripe", line: pay.a.stripe_account ?? "Payments on your forms", status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet("stripe") }] : []),
+        ...AUTOMATION_APPS.filter((a) => appOn(a.name)).map((a) => ({ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={28} />, name: a.name, line: lineOf(a.id) ?? a.name, status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet(a.id) })),
       ]
     : [];
 
@@ -625,21 +530,68 @@ export function SourcesSettings({
     );
   })();
 
+  // A failed read of what's connected would show every tool as not connected: say so instead.
+  const problem = (
+    <ErrorNote
+      message={error || sources.error || appKeys.error}
+      onRetry={
+        !error && (sources.error || appKeys.error)
+          ? () => {
+              sources.reload();
+              appKeys.reload();
+            }
+          : undefined
+      }
+    />
+  );
+
+  // Coming back from Migrate, which connects tools of its own.
+  const pick = apps?.pick;
+  const wasOn = useRef(pick);
+  const reload = sources.reload;
+  useEffect(() => {
+    if (wasOn.current === "migrate" && pick !== "migrate") reload();
+    wasOn.current = pick;
+  }, [pick, reload]);
+
+  if (apps)
+    return (
+      <>
+        <AppsDirectory
+          items={items}
+          connected={connectedRows}
+          finish={apps.picked}
+          pick={apps.pick}
+          onPick={apps.onPick}
+          q={apps.q}
+          onSearch={apps.onSearch}
+          onRequest={apps.onRequest}
+          ready={read(sources) && read(appKeys) && read(plan) && (pay.loaded || !!pay.error) && apps.pickedReady}
+          error={!open && (error || sources.error || appKeys.error) ? problem : null}
+          notice={
+            most ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-paper px-3.5 py-2.5 text-[13px] text-body">
+                <span className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+                  <Lock size={13} className="shrink-0 text-muted" />
+                  Most apps are included in {planFor(most).name}
+                </span>
+                {owner ? (
+                  <Button variant="ghost" size="sm" onClick={toBilling}>
+                    Upgrade
+                  </Button>
+                ) : null}
+              </div>
+            ) : null
+          }
+          migrate={apps.migrate}
+        />
+        {sheet}
+      </>
+    );
+
   return (
     <div className="flex flex-col gap-5">
-      {/* A failed read of what's connected would show every tool as not connected: say so instead. */}
-      <ErrorNote
-        message={error || sources.error || appKeys.error}
-        onRetry={
-          !error && (sources.error || appKeys.error)
-            ? () => {
-                sources.reload();
-                appKeys.reload();
-              }
-            : undefined
-        }
-      />
-      {apps ? null : (
+      {problem}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label className="relative flex min-w-0 flex-1 basis-56 items-center">
           <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
@@ -657,38 +609,6 @@ export function SourcesSettings({
           ]}
         />
       </div>
-      )}
-      {apps ? (
-        <>
-          <ConnectedList rows={connectedRows} />
-          <div className="flex min-w-0 items-start gap-7">
-            <CategoryRail<string> items={railItems} value={shownGroup} onChange={setGroup} />
-            <div className="flex min-w-0 flex-1 flex-col gap-7">
-              {!words && cat === "all" && shownGroup === "all" && finish.length ? <AppGroup label="Finish connecting">{finish.map(sendTile)}</AppGroup> : null}
-              {pickedGroups.map((g) => (
-                <AppGroup key={g.id} label={g.label}>
-                  {g.tiles}
-                </AppGroup>
-              ))}
-              {showTail ? (apps.tail?.node ?? null) : null}
-              {nothing && !apps.tail?.count ? (
-                <Empty
-                  drawing="nomatch"
-                  title="No matches"
-                  action={
-                    apps.onClear && words ? (
-                      <Button variant="ghost" onClick={apps.onClear}>
-                        Clear search
-                      </Button>
-                    ) : null
-                  }
-                />
-              ) : null}
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
           {nothing ? <p className="text-[13px] text-muted">No integrations match.</p> : null}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
             {showStripe ? <StripeCard pay={pay} onOpen={() => setOpen({ kind: "stripe", form: false })} /> : null}
@@ -698,7 +618,7 @@ export function SourcesSettings({
                 key={a.id}
                 logo={<BrandLogo domain={a.domain} name={a.name} size={40} />}
                 name={a.name}
-                blurb={ABOUT[a.id]!}
+                blurb={lineOf(a.id)!}
                 status={appOn(a.name) ? <Badge tone="green" dot>Connected</Badge> : null}
                 onOpen={() => setOpen({ kind: a.id, form: false })}
               >
@@ -706,8 +626,6 @@ export function SourcesSettings({
               </ToolCard>
             ))}
           </div>
-        </>
-      )}
       {sheet}
     </div>
   );

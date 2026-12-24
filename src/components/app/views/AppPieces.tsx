@@ -105,45 +105,43 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
   );
 }
 
-/** A group of app cards on the Apps page: a small heading over a grid that fills the row. */
-export function AppGroup({ label, children }: { label: string; children: React.ReactNode }) {
+/** A part of the Apps page: its name over a grid of cards that fills the row. `bare` when the page's title already says it. */
+export function AppGroup({ label, bare = false, children }: { label: string; bare?: boolean; children: React.ReactNode }) {
   return (
-    <section aria-label={label} className="flex min-w-0 flex-col gap-2.5">
-      <h2 className="text-[12px] font-medium text-muted">{label}</h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-3">{children}</div>
+    <section aria-label={label} className="flex min-w-0 flex-col gap-1.5">
+      {bare ? null : <h3 className="text-[14px] font-semibold text-ink">{label}</h3>}
+      {/* The cards have no edge of their own, so they reach out by their padding: their logos line up with the name. */}
+      <div className="-mx-2.5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-x-2 gap-y-0.5">{children}</div>
     </section>
   );
 }
 
 /**
- * One app on the Apps page: its logo, its name (a green dot when it's connected), one line about it or the account it
- * uses, and a tag (a plan it needs, an error). With `onOpen` the whole card opens the app's sheet (a button laid over
- * the card). `children` are its buttons (Connect, Set up): shown on hover and focus where there's a pointer, always on
- * touch screens.
+ * One app on the Apps page: its logo, its name (a green dot when it's connected), then a few words or the account it
+ * uses, and a tag (a plan of its own, an error). The whole card opens the app; `children` is the quick way past that
+ * (Connect): on hover and focus where there's a pointer. A touch screen opens the app, where the same button is.
  */
-export function AppTile({ logo, name, line, account, on = false, tag, onOpen, children }: { logo: React.ReactNode; name: string; line?: string; account?: string | null; on?: boolean; tag?: React.ReactNode; onOpen?: () => void; children?: React.ReactNode }) {
+export function AppTile({ logo, name, line, account, on = false, tag, onOpen, children }: { logo: React.ReactNode; name: string; line?: string; account?: string | null; on?: boolean; tag?: React.ReactNode; onOpen: () => void; children?: React.ReactNode }) {
   return (
-    <div className={`group relative flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 shadow-rest ${onOpen ? "transition-shadow duration-[150ms] ease-out hover:shadow-hover" : ""}`}>
-      {onOpen ? <button type="button" aria-label={`About ${name}`} onClick={onOpen} className="absolute inset-0 cursor-pointer rounded-xl focus-visible:shadow-focus" /> : null}
+    <div className="group relative flex min-h-14 min-w-0 items-center gap-3 rounded-lg px-2.5 py-2 transition-transform duration-[150ms] ease-out hover:bg-paper motion-safe:has-[>button:active]:scale-[0.98]">
+      <button type="button" aria-label={`About ${name}`} onClick={onOpen} className="absolute inset-0 cursor-pointer rounded-lg focus-visible:shadow-focus" />
       <span className="pointer-events-none relative flex shrink-0 overflow-hidden rounded-lg shadow-chip">{logo}</span>
-      <span className="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-          <span className="text-[13px] font-medium break-words text-ink">{name}</span>
-          {on ? <span className="size-1.5 shrink-0 rounded-full bg-sage" title="Connected" /> : null}
+          <span className="min-w-0 text-[14px] leading-5 font-medium break-words text-ink">{name}</span>
+          {on ? <span role="img" aria-label="Connected" title="Connected" className="size-1.5 shrink-0 rounded-full bg-sage" /> : null}
           {tag}
         </span>
         {account ? (
-          <span className="truncate text-[12px] text-muted" title={account}>
+          <span className="truncate text-[13px] leading-[18px] text-muted" title={account}>
             {account}
           </span>
         ) : line ? (
-          <span className="text-[13px] leading-[17px] text-muted">{line}</span>
+          <span className="text-[13px] leading-[18px] break-words text-muted">{line}</span>
         ) : null}
       </span>
       {children ? (
-        <div className="pointer-events-none relative z-10 flex shrink-0 flex-wrap items-center gap-2 self-center rounded-sm bg-card transition-opacity duration-[150ms] ease-out [&>*]:pointer-events-auto motion-reduce:transition-none [@media(hover:hover)]:absolute [@media(hover:hover)]:top-1/2 [@media(hover:hover)]:right-3.5 [@media(hover:hover)]:-translate-y-1/2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
-          {children}
-        </div>
+        <div className="absolute top-1/2 right-2.5 z-10 hidden -translate-y-1/2 items-center rounded-sm bg-paper opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">{children}</div>
       ) : null}
     </div>
   );
@@ -163,51 +161,36 @@ export function PlanTag({ plan }: { plan: string }) {
 export type ConnectedRow = { key: string; logo: React.ReactNode; name: string; line: string; status: string; tone: "green" | "amber" | "red"; when?: string; action: string; onOpen: () => void };
 
 /** The Apps page's Connected list: one card of rows, each a logo, the name and a line, its status, when it last ran, and Manage. */
-export function ConnectedList({ rows }: { rows: ConnectedRow[] }) {
+export function ConnectedList({ rows, bare = false }: { rows: ConnectedRow[]; bare?: boolean }) {
   if (!rows.length) return null;
   return (
     <section aria-label="Connected" className="flex min-w-0 flex-col gap-2.5">
-      <h2 className="text-[12px] font-medium text-muted">Connected</h2>
+      {bare ? null : <h3 className="text-[14px] font-semibold text-ink">Connected</h3>}
       <div className="overflow-hidden rounded-xl bg-card shadow-rest">
         {rows.map((r) => (
           <div key={r.key} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0 hover:bg-paper">
             <span className="flex shrink-0 overflow-hidden rounded-md shadow-chip">{r.logo}</span>
-            <span className="flex min-w-0 flex-[1_1_200px] flex-col">
-              <span className="text-[13px] font-medium break-words text-ink">{r.name}</span>
+            <span className="flex min-w-0 flex-[1_1_calc(100%-44px)] flex-col sm:flex-[1_1_200px]">
+              <span className="text-[14px] font-medium break-words text-ink">{r.name}</span>
               <span className="truncate text-[13px] text-muted" title={r.line}>
                 {r.line}
               </span>
             </span>
-            <Badge tone={r.tone} dot>
-              {r.status}
-            </Badge>
-            {r.when ? <span className="w-28 shrink-0 text-[13px] text-muted tabular-nums">{r.when}</span> : null}
-            <Button variant="ghost" size="sm" onClick={r.onOpen}>
-              {r.action}
-            </Button>
+            {/* Set widths where there's room, so the rows line up in columns. */}
+            <span className="flex shrink-0 sm:w-24">
+              <Badge tone={r.tone} dot>
+                {r.status}
+              </Badge>
+            </span>
+            <span className={`shrink-0 text-[13px] text-muted tabular-nums sm:w-32 ${r.when ? "" : "hidden sm:block"}`}>{r.when}</span>
+            <span className="ml-auto flex shrink-0 justify-end sm:w-[92px]">
+              <Button variant="ghost" size="sm" onClick={r.onOpen}>
+                {r.action}
+              </Button>
+            </span>
           </div>
         ))}
       </div>
     </section>
-  );
-}
-
-/** The Apps page's categories down the left: each with how many apps it shows now; the picked one on gray. */
-export function CategoryRail<T extends string>({ items, value, onChange }: { items: { value: T; label: string; count: number }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <nav aria-label="Categories" className="hidden w-[196px] shrink-0 flex-col gap-px md:sticky md:top-4 md:flex">
-      {items.map((i) => (
-        <button
-          key={i.value}
-          type="button"
-          aria-current={value === i.value ? "page" : undefined}
-          onClick={() => onChange(i.value)}
-          className={`flex min-w-0 items-center justify-between gap-2 rounded-sm px-2.5 py-[7px] text-left text-[13px] transition-colors duration-[150ms] focus-visible:shadow-focus ${value === i.value ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-paper"}`}
-        >
-          <span className="min-w-0 break-words">{i.label}</span>
-          <span className="shrink-0 text-muted tabular-nums">{i.count}</span>
-        </button>
-      ))}
-    </nav>
   );
 }

@@ -1,59 +1,74 @@
 "use client";
 
-// Apps (docs/audienceful-gaps-plan.md G2, docs/redesign-plan.md R2): every tool Claritia connects to, on its own page
-// in the sidebar. All, Connected, Recommended and Move from another tool tabs with a search; on All the Connected list
-// (status, last sync, Manage), then categories down the left beside groups of app cards, each a logo, the name, one
-// line, a plan tag where one is needed and Connect on hover (Finish connecting first, for the tools picked in setup). The
-// connecting itself is Settings › Integrations' code (SourcesSettings in apps mode). AI assistants and the API are a
-// group of their own: an assistant opens a page with the MCP address and its steps (Assistants.tsx). Move from another tool
-// holds the imports (G7). Request app is in the header.
+// Apps (docs/apps-page.md): every tool Claritia connects to. This holds what's typed, the apps that connect from their
+// own side (AI assistants, the API) and Request app; the connecting is SourcesSettings in apps mode, and the layout is
+// AppsDirectory. /apps/<shelf> opens a shelf, /apps/connected and /apps/migrate their own parts.
 
 import { useState } from "react";
+import { appsId, appsPick, type AppsPick } from "@/lib/sources/shelves";
+import { Code } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
-import { Button, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
-import { Code, Search } from "../../Icons";
-import { AppGroup, AppTile } from "./AppPieces";
+import { Button, must, Page, useLoad, type ViewProps } from "../ui";
+import { AppTile } from "./AppPieces";
+import { lineOf, type AppItem } from "./AppsDirectory";
 import { ASSISTANTS, AssistantSheet, type Assistant } from "./Assistants";
-import { appCounts, SourcesSettings } from "./SourcesSettings";
 import { MoveApps } from "./MoveApps";
 import { RequestApp } from "./RequestApp";
+import { SourcesSettings } from "./SourcesSettings";
 
-const RECOMMENDED_COUNT = appCounts().recommended;
-
-const API = { id: "api", name: "API", domain: "", line: "" } as const;
-
-type Tab = "all" | "connected" | "recommended" | "move";
+const LOGO = 36;
 
 export function AppsView(props: ViewProps) {
   const { sb, session, ws, role, navigate } = props;
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<Tab>(props.id === "move" ? "move" : "all");
+  const pick = appsPick(props.id);
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   const [asking, setAsking] = useState(false);
-  const [connected, setConnected] = useState<number | undefined>(undefined);
   const picked = useLoad(async () => ((must(await sb.from("workspaces").select("picked_tools").eq("id", ws.id).maybeSingle()) as { picked_tools?: string[] } | null)?.picked_tools ?? []), ws.id);
-  const words = q.trim().toLowerCase();
+  const go = (p: AppsPick) => {
+    if (p !== pick) navigate("apps", appsId(p));
+    document.querySelector("[data-page-body]")?.scrollTo({ top: 0 });
+  };
+  const toKeys = () => navigate("settings", "keys");
   // Claude, ChatGPT and the coding tools connect from their side; the API takes a key from Settings.
-  const ai = tab === "all" ? [...ASSISTANTS.filter((a) => !words || a.name.toLowerCase().includes(words)), ...(!words || "api".includes(words) ? [API] : [])] : [];
-  const aiGroup = ai.length ? (
-    <AppGroup label="AI and API">
-      {ai.map((a) =>
-        a.id === "api" ? (
-          <AppTile key={a.id} logo={<span className="flex size-9 shrink-0 items-center justify-center bg-paper text-ink"><Code size={16} /></span>} name="API" line="Send and read data from your application" onOpen={() => navigate("settings", "keys")}>
-            <Button variant="ghost" size="sm" onClick={() => navigate("settings", "keys")}>
-              API keys
-            </Button>
-          </AppTile>
-        ) : (
-          <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={36} />} name={a.name} line={a.line} onOpen={() => setAssistant(a)}>
-            <Button variant="ghost" size="sm" onClick={() => setAssistant(a)}>
-              Set up
-            </Button>
-          </AppTile>
-        ),
-      )}
-    </AppGroup>
-  ) : null;
+  const more: AppItem[] = [
+    ...ASSISTANTS.map((a) => ({
+      key: a.id,
+      name: a.name,
+      shelf: "ai" as const,
+      on: false,
+      card: (
+        <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={LOGO} />} name={a.name} line={lineOf(a.id)} onOpen={() => setAssistant(a)}>
+          <Button variant="ghost" size="sm" onClick={() => setAssistant(a)}>
+            Set up
+          </Button>
+        </AppTile>
+      ),
+    })),
+    {
+      key: "api",
+      name: "API",
+      shelf: "ai",
+      on: false,
+      card: (
+        <AppTile
+          key="api"
+          logo={
+            <span className="flex size-9 shrink-0 items-center justify-center bg-paper text-ink">
+              <Code size={16} />
+            </span>
+          }
+          name="API"
+          line={lineOf("api")}
+          onOpen={toKeys}
+        >
+          <Button variant="ghost" size="sm" onClick={toKeys}>
+            API keys
+          </Button>
+        </AppTile>
+      ),
+    },
+  ];
 
   return (
     <Page
@@ -65,48 +80,15 @@ export function AppsView(props: ViewProps) {
         </Button>
       }
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2 px-6 pt-5">
-        <Tabs<Tab>
-          inline
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { value: "all", label: "All" },
-            { value: "connected", label: "Connected", count: connected || undefined },
-            { value: "recommended", label: "Recommended", count: RECOMMENDED_COUNT },
-            { value: "move", label: "Migrate from another platform" },
-          ]}
-        />
-        {tab !== "move" ? (
-          <label className="relative ml-auto flex w-full items-center sm:w-72">
-            <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 pl-8" />
-          </label>
-        ) : null}
-      </div>
-      <div className="flex min-w-0 flex-col gap-7 px-6 pt-5 pb-10">
-        {tab === "move" ? (
-          <MoveApps {...props} />
-        ) : (
-          <SourcesSettings
-            sb={sb}
-            session={session}
-            ws={ws}
-            role={role}
-            onBilling={() => navigate("settings", "billing")}
-            onAudience={(view) => navigate("emails", `audiences/ready/${view}`)}
-            apps={{ q, cat: tab, picked: picked.data ?? [], tail: { node: aiGroup, count: ai.length }, onConnected: setConnected, onClear: () => setQ("") }}
-          />
-        )}
-        {words && tab !== "move" ? (
-          <p className="text-[13px] text-muted">
-            Not listed{" "}
-            <button type="button" onClick={() => setAsking(true)} className="rounded-sm font-medium text-ink underline-offset-2 hover:underline focus-visible:shadow-focus">
-              Request it
-            </button>
-          </p>
-        ) : null}
-      </div>
+      <SourcesSettings
+        sb={sb}
+        session={session}
+        ws={ws}
+        role={role}
+        onBilling={() => navigate("settings", "billing")}
+        onAudience={(view) => navigate("emails", `audiences/ready/${view}`)}
+        apps={{ pick, onPick: go, q, onSearch: setQ, onRequest: () => setAsking(true), picked: picked.data ?? [], pickedReady: !!picked.data || !!picked.error, more, migrate: <MoveApps {...props} /> }}
+      />
       {assistant ? <AssistantSheet a={assistant} onClose={() => setAssistant(null)} /> : null}
       {asking ? <RequestApp session={session} wsId={ws.id} initial={q.trim()} onClose={() => setAsking(false)} /> : null}
     </Page>

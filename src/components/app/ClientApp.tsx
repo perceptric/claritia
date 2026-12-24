@@ -65,6 +65,7 @@ import { useChatList } from "./ChatRecents";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
+import { appsId, appsPick } from "@/lib/sources/shelves";
 import { useAppCounts } from "./appCounts";
 import { isUuid } from "@/lib/uuid";
 
@@ -145,6 +146,8 @@ const readLoc = (): Loc => {
     return { route: r.route, id: campaignsPage(r.id).id };
   if (r.route === "social") return { route: r.route, id: socialPage(r.id).id };
   if (r.route === "identity") return { route: r.route, id: identityPage(r.id).id };
+  // A part of Apps: /apps/<shelf>, /apps/connected, /apps/migrate.
+  if (r.route === "apps") return { route: r.route, id: appsId(appsPick(a)) };
   // A skill's page: /skills/<slug>.
   if (r.route === "skills")
     return { route: r.route, id: /^[a-z0-9-]{2,64}$/.test(a) ? a : "" };

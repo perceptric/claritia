@@ -64,7 +64,7 @@ export function MoveApps({ sb, session, ws, role }: ViewProps) {
   return (
     <section aria-label="Migrate from another platform" className="flex min-w-0 flex-col gap-3">
       <p className="text-[14px] text-muted">Consent, tags and sign-up dates are imported. Unsubscribed contacts stay unsubscribed.</p>
-      <ul className="flex min-w-0 flex-col gap-3">
+      <ul className="flex min-w-0 flex-col divide-y divide-line-light rounded-xl bg-card shadow-rest">
         {MOVE_TOOLS.map((t) => (
           <MoveCard
             key={t.id}
@@ -179,7 +179,7 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
   const total = chosen.reduce((n, f) => n + f.size, 0);
 
   return (
-    <li className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 shadow-rest">
+    <li className="flex min-w-0 flex-col gap-4 px-4 py-3.5">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <BrandLogo domain={tool.domain} name={tool.name} size={36} />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
