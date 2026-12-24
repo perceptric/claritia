@@ -14,6 +14,28 @@ approved in Social, pieces by kind, the way toward the goal). A campaign's socia
 needs Capybaroar's `claude/v1-inbox` branch deployed; until then it says the inbox isn't on yet. Per-post views and
 clicks aren't in v1, so Posts shows status, time, who made it and the campaign.
 
+**Redesigned (December 2026).** The design: https://claude.ai/artifact/HTYXN3j684mLGo2V1epKSd. What each page does now:
+
+- **Calendar** opens on the whole month with each post's picture, time, networks and status; Week by the hour and List
+  are beside it, and a phone gets a small month over the picked day. A post that hasn't gone out drags to another day
+  (or hour) with Undo; its card has Approve, Edit, Move and Delete. Accounts turn on and off, posts filter by campaign,
+  status and author, and Show holds pictures, key dates (`keyDates.ts`) and best times. The next free slot is on its
+  day. Fill with Tia hands her the empty days in view. Keys: arrows, T, M, W, L, N.
+- **Approve posts** (`/social/review`) shows drafts one at a time as they'll look, with Approve (A), Edit (E) and Skip (S).
+- **Posts** has Needs you on top, a grid or a list, search, filters, and Approve and Delete for several at once.
+- **Post editor** says what would stop the post (a picture needed, an account signed out, text over the limit,
+  `issues.ts`), holds pictures from the library or an upload, best times, and a preview per network.
+- **Inbox** shows the post a comment is under, Write with Tia, Add form (a live form's link with the network's
+  `utm_source`), and J, K, E and R.
+- **Analytics** opens on one line of what the numbers say (`takeaway.ts`), sign-ups over the posts that went out each
+  day, top posts with their pictures, results per account, and best times that start a post.
+- **Accounts** shows each account's latest pictures and next post.
+
+Moving a draft, or a post waiting for review, never schedules it; Undo after Approve puts it back to a draft. Checked by
+`tests/socialCalendar.test.ts` and `scripts/social-check.ts` (about a minute, against `scripts/social/standin.ts`).
+Left out because the social service has no data for it: reach by day or by post, posting-time lists, drafts with no date,
+and assigning conversations.
+
 ## Where the data lives
 
 Everything social stays in Capybaroar, reached with the workspace's brand key (made in Part 6 of
@@ -21,11 +43,11 @@ Everything social stays in Capybaroar, reached with the workspace's brand key (m
 
 | Page | v1 calls |
 | --- | --- |
-| Calendar | `GET /posts?from&to`, `GET /channels`, `GET /queue` (next free slot), `PATCH /posts/<id>` (Approve = schedule) |
-| Post editor | `GET/POST/PATCH/DELETE /posts`, `POST /posts/<id>/retry` |
+| Calendar | `GET /posts?from&to`, `GET /channels`, `GET /queue` (next free slot), `GET /media` (pictures, latest 200), `GET /analytics` (best times), `PATCH /posts/<id>` (Approve, move, back to draft) |
+| Post editor | `GET/POST/PATCH/DELETE /posts`, `POST /posts/<id>/retry`, `GET /media`, `POST /media` (a picture uploaded to Claritia, by its link) |
 | Posts | `GET /posts` for the last 30 and next 30 days, retry on a failed post |
 | Inbox | `GET /inbox`, `GET /inbox/thread`, `POST /inbox/items/<id>/reply`, `/suggest`, `/like`, `POST /inbox/status` (new in Capybaroar, branch `claude/v1-inbox`) |
-| Analytics | `GET /analytics?days` (reach, engagements, rate, best times, top posts), plus sign-ups from social in Claritia: form fills whose `utm_source` is a social network |
+| Analytics | `GET /analytics?days` (reach, engagements, rate, best times, top posts), once more for each account (up to 10), `GET /posts` for the period, plus sign-ups from social in Claritia: form fills whose `utm_source` is a social network |
 | Accounts | the partner API, as before (moved from Campaigns › Social accounts) |
 
 Which posts Tia wrote and which campaign they belong to comes from Claritia's own `campaign_items` (app
@@ -44,7 +66,7 @@ inbox isn't on yet; nothing else depends on it.
 
 ## Addresses
 
-`/social` (Calendar, `?week=YYYY-MM-DD`), `/social/posts`, `/social/inbox`, `/social/analytics`, `/social/accounts`,
+`/social` (Calendar, `?view=month|week|list&date=YYYY-MM-DD`; old `?week=` addresses open that week), `/social/review`, `/social/posts`, `/social/inbox`, `/social/analytics`, `/social/accounts`,
 `/social/post/new`, `/social/post/<id>`.
 
 ## Running cost
@@ -57,6 +79,8 @@ No new servers or services. Capybaroar runs on the same OVH server, through the 
 | Capybaroar API calls | $0 (own service) | $0 (own service) |
 | Tia on Social pages (about 150 chats a team a month, about $0.03 each) | about $225 (check) | about $2,250 (check) |
 | Reply ideas in the Inbox (Capybaroar's own AI, about 100 a team a month, about $0.002 each) | about $10 (check) | about $100 (check) |
+| The redesign (more calls to our own service, no new AI calls) | $0 more | $0 more |
+| Uploaded pictures (kept on the same server; about 30 a team a month at 1 MB is 1.5 GB a month at Beta, 15 GB at Growth) | $0 more | $0 more until the disk needs to grow (check) |
 | Total added | about $235 a month (check) | about $2,350 a month (check) |
 
 Token prices are Anthropic's list prices for the model Tia uses; the counts are guesses until we see real use.

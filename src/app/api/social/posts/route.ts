@@ -1,5 +1,5 @@
 import { bad, publicMessage } from "@/lib/http";
-import { approvePosts, brandCaller, createPost, onePost, postsView, removePost, retryPost, updatePost } from "@/lib/social/brandApi";
+import { approvePosts, brandCaller, createPost, draftPosts, movePost, onePost, postsView, removePost, removePosts, retryPost, updatePost } from "@/lib/social/brandApi";
 import { gate, NO_STORE } from "@/lib/social/gate";
 
 // Social's posts (docs/social-plan.md), in Capybaroar through the workspace's brand key.
@@ -8,6 +8,9 @@ import { gate, NO_STORE } from "@/lib/social/gate";
 //   POST { workspaceId, action: "create", post }        → { post }
 //   POST { workspaceId, action: "update", id, post }    → { post }
 //   POST { workspaceId, action: "approve", ids }        → { done, failed }
+//   POST { workspaceId, action: "draft", ids }          → { done, failed }   (Undo after Approve)
+//   POST { workspaceId, action: "deleteMany", ids }     → { done, failed }
+//   POST { workspaceId, action: "move", id, at }        → { post }
 //   POST { workspaceId, action: "delete" | "retry", id } → { ok } | { post }
 
 export const dynamic = "force-dynamic";
@@ -35,7 +38,7 @@ export async function GET(request: Request) {
       if (!call) return bad(NO_ACCOUNTS, NOT_FOUND);
       return Response.json(await onePost(g.db, g.ws, call, id), { headers: NO_STORE });
     }
-    if (!call) return Response.json({ channels: [], posts: [], pieces: {}, slot: null }, { headers: NO_STORE });
+    if (!call) return Response.json({ channels: [], posts: [], pieces: {}, slot: null, media: {} }, { headers: NO_STORE });
     const from = timeOf(q.get("from")) ?? new Date();
     const to = timeOf(q.get("to")) ?? new Date(from.getTime() + DEFAULT_SPAN_DAYS * DAY_MS);
     if (to <= from || to.getTime() - from.getTime() > MAX_SPAN_DAYS * DAY_MS) return bad("Select a shorter time.");
@@ -56,6 +59,9 @@ export async function POST(request: Request) {
     if (b.action === "create") return Response.json({ post: await createPost(g.db, g.ws, call, b.post) });
     if (b.action === "update") return Response.json({ post: await updatePost(g.db, g.ws, call, id, b.post) });
     if (b.action === "approve") return Response.json(await approvePosts(g.db, g.ws, call, b.ids));
+    if (b.action === "draft") return Response.json(await draftPosts(g.db, g.ws, call, b.ids));
+    if (b.action === "deleteMany") return Response.json(await removePosts(g.db, g.ws, call, b.ids));
+    if (b.action === "move") return Response.json({ post: await movePost(g.db, g.ws, call, id, b.at) });
     if (b.action === "retry") return Response.json({ post: await retryPost(g.db, g.ws, call, id) });
     if (b.action === "delete") {
       await removePost(g.db, g.ws, call, id);

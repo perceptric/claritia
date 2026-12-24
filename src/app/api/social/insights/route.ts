@@ -1,10 +1,10 @@
 import { bad, publicMessage } from "@/lib/http";
-import { brandCaller, insights } from "@/lib/social/brandApi";
+import { bestTimes, brandCaller, insights } from "@/lib/social/brandApi";
 import { gate, NO_STORE } from "@/lib/social/gate";
 import { INSIGHT_DAYS, type Insights } from "@/lib/social/shape";
 
 // Social › Analytics (docs/social-plan.md): reach and engagement from Capybaroar, sign-ups from social from Claritia's
-// own form fills.   GET ?workspaceId=&days=7|30|90 → Insights
+// own form fills.   GET ?workspaceId=&days=7|30|90 → Insights,  &only=times → { best_times }
 
 export const dynamic = "force-dynamic";
 const BAD_GATEWAY = 502;
@@ -17,7 +17,9 @@ export async function GET(request: Request) {
   const asked = Number(q.get("days"));
   const days = INSIGHT_DAYS.find((d) => d === asked) ?? DEFAULT_DAYS;
   try {
-    return Response.json(await insights(g.db, g.ws, await brandCaller(g.db, g.ws), days), { headers: NO_STORE });
+    const call = await brandCaller(g.db, g.ws);
+    if (q.get("only") === "times") return Response.json({ best_times: await bestTimes(call, days) }, { headers: NO_STORE });
+    return Response.json(await insights(g.db, g.ws, call, days), { headers: NO_STORE });
   } catch (e) {
     return bad(publicMessage(e), BAD_GATEWAY);
   }
