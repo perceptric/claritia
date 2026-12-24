@@ -23,9 +23,10 @@ import { Bolt, CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, P
 import { Popover } from "../FilterBar";
 import { AiMark } from "../Ai";
 import { askLines, askText } from "../Dialogs";
+import { DatePick, isoDay } from "../DatePick";
 import { Select } from "../Select";
 import { Badge, Button, ErrorNote, errorText, IconButton, Input, NumberField, postJson, Segmented, Toggle } from "../ui";
-import { timeOptions, uses12h } from "@/lib/workflows/times";
+import { MORNING, timeOptions, uses12h } from "@/lib/workflows/times";
 import type { Names } from "./model";
 import { ReplyStep, TeamStep } from "./FormSteps";
 import { EmailInPanel } from "./EmailInPanel";
@@ -759,6 +760,28 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
       {s.kind === "team" ? <TeamStep step={s} onPatch={p.onPatch} readOnly={p.readOnly} names={p.names} /> : null}
 
       {s.kind === "wait" ? (
+        <Segmented
+          value={s.date === undefined ? "after" : "before"}
+          options={[{ value: "after", label: "Duration" }, { value: "before", label: "Before a date" }]}
+          onChange={(v) => p.onPatch((v === "before" ? { date: "", days: 1, hours: 0, at: s.at ?? MORNING, weekday: undefined } : { date: undefined }) as Partial<Step>)}
+        />
+      ) : null}
+      {s.kind === "wait" && s.date !== undefined ? (
+        <>
+          <Group name="Event date">
+            <span className="flex">
+              <DatePick label="Event date" value={s.date} min={isoDay(new Date())} onChange={(date) => p.onPatch({ date } as Partial<Step>)} disabled={p.readOnly} />
+            </span>
+          </Group>
+          <Group name="Days before">
+            <NumberField label="Days before" value={s.days} min={0} max={365} onChange={(days) => p.onPatch({ days } as Partial<Step>, "days")} className="w-36" disabled={p.readOnly} />
+          </Group>
+          <Group name="At">
+            <Select value={s.at ?? MORNING} options={timeOptions(uses12h(), s.at)} onChange={(at) => p.onPatch({ at } as Partial<Step>)} ariaLabel="At" className="h-9 w-40" disabled={p.readOnly} />
+          </Group>
+        </>
+      ) : null}
+      {s.kind === "wait" && s.date === undefined ? (
         <>
           <div className="grid grid-cols-2 gap-3">
             <Group name="Days">

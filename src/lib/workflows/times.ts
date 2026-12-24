@@ -1,6 +1,24 @@
 // The times a Delay can wait until (docs/email-unify-plan.md, E1): every 15 minutes of the day, as "HH:MM" values (what
 // the engine keeps in `at`), shown on the person's own 12 or 24 hour clock. Runs in the browser and on the server.
 
+import { addDays, dateIn, validZone } from "../time.ts";
+import type { Step } from "./types.ts";
+
+/** The zone a contact is in, or UTC. */
+export const zoneOf = (tz: string | null) => (tz && validZone(tz) ? tz : "UTC");
+/** The hour a Wait ends at when it has none of its own. */
+export const MORNING = "09:00";
+
+/**
+ * Whether a Wait before a date is too late: the day it ends on has passed where the contact is. What follows it is
+ * worded for that day ("tomorrow"), so nothing after it goes: for someone who signs up late, and for a run that was
+ * paused past it.
+ */
+export function dateMissed(s: Extract<Step, { kind: "wait" }>, now: number, tz: string | null): boolean {
+  if (s.date === undefined) return false;
+  return !s.date || dateIn(now, zoneOf(tz)) > addDays(s.date, -Math.max(0, s.days));
+}
+
 /** "13:30" as "1:30 PM" or "13:30". */
 export function clockLabel(at: string, hour12: boolean): string {
   const m = /^(\d{2}):(\d{2})$/.exec(at);

@@ -124,7 +124,7 @@ export function StepTest({ sb, session, ws, body, sel, names, form = "" }: { sb:
               )}
             </>
           ) : step.kind === "wait" ? (
-            <p className="m-0">{line.at ? `${name} continues ${when(line.at, out.who?.tz ?? null)}, in their time zone.` : `${name} waits until the set time before the meeting.`}</p>
+            <p className="m-0">{line.at ? `${name} continues ${when(line.at, out.who?.tz ?? null)}, in their time zone.` : line.note === "no date" ? "Select the event date to test this delay." : `It's too late for this date, so the workflow ends here for ${name}.`}</p>
           ) : line.path ? (
             <p className="m-0">
               {name} follows {PATH[line.path] ?? line.path}

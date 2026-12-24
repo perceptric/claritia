@@ -116,6 +116,27 @@ try {
   const ids2 = await order();
   check(ids2.indexOf("w1") > ids2.indexOf("m1"), "⌘Z puts it back");
 
+  // A Delay before a date: the date first, then the card says it all; Duration is the plain delay again.
+  await p.locator('[data-node="w1"]').click();
+  const delay = p.locator("aside");
+  await delay.getByText("Before a date", { exact: true }).click();
+  check((await delay.innerText()).includes("Select the event date") && (await p.locator('[data-node="w1"]').innerText()).includes("No event date"), "Before a date asks for the event date");
+  if (shots) await p.screenshot({ path: `${shots}/automation-date-empty.png` });
+  await delay.getByRole("button", { name: "Event date", exact: true }).click();
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(250);
+  const dated = await p.locator('[data-node="w1"]').innerText();
+  check(/1 day before [A-Z][a-z]{2} \d{1,2}, \d{4} at 9:00 AM/.test(dated), `the card says when it ends (${dated.replace(/\s+/g, " ").trim()})`);
+  check(!(await delay.innerText()).includes("Select the event date"), "with a date nothing is left to fix");
+  if (shots) await p.screenshot({ path: `${shots}/automation-date.png` });
+  await delay.getByText("Duration", { exact: true }).click();
+  check((await p.locator('[data-node="w1"]').innerText()).includes("1 day"), "Duration is a plain delay again");
+  for (let i = 0; i < 3; i++) await p.keyboard.press("Control+z");
+  await p.waitForTimeout(200);
+  check((await p.locator('[data-node="w1"]').innerText()).includes("2 days, then Tue or Thu at 9:00 AM"), "⌘Z brings the old delay back");
+
   // The trigger as a dropdown.
   await p.getByRole("application", { name: "Workflow" }).focus();
   await p.keyboard.press("Shift+Digit1");

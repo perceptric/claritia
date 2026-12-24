@@ -103,7 +103,7 @@ export function activeItem(route: Route, id = ""): NavItem | null {
   if (route === "pages" || route === "blog") return find("blog", "");
   if (route === "social") {
     const p = socialPage(id).page;
-    return find("social", p === "calendar" || p === "post" ? "" : p);
+    return find("social", p === "calendar" || p === "post" || p === "review" ? "" : p);
   }
   if (route === "emails") {
     const p = emailsPage(id);
@@ -156,15 +156,15 @@ export function campaignsPage(id: string): CampaignsPage {
   return plan;
 }
 
-export type SocialPageKey = "calendar" | "posts" | "inbox" | "analytics" | "accounts" | "post";
+export type SocialPageKey = "calendar" | "review" | "posts" | "inbox" | "analytics" | "accounts" | "post";
 /**
- * Social (docs/social-plan.md): the Calendar (""), Posts, Inbox, Analytics, Accounts, a new post ("post/new") and
+ * Social (docs/social-plan.md): the Calendar (""), Approve posts ("review"), Posts, Inbox, Analytics, Accounts, a new post ("post/new") and
  * one post ("post/<id>"). Capybaroar's ids are uuids. Anything else opens the Calendar.
  */
 export function socialPage(id: string): { page: SocialPageKey; post: string; id: string } {
   const [a = "", b = ""] = id.split("/");
   if (a === "post" && (b === "new" || isUuid(b))) return { page: "post", post: b, id: `post/${b}` };
-  if (a === "posts" || a === "inbox" || a === "analytics" || a === "accounts") return { page: a, post: "", id: a };
+  if (a === "review" || a === "posts" || a === "inbox" || a === "analytics" || a === "accounts") return { page: a, post: "", id: a };
   return { page: "calendar", post: "", id: "" };
 }
 

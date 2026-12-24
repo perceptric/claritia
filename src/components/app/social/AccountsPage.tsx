@@ -6,20 +6,29 @@
 // shows (/api/social).
 
 import { useEffect, useRef, useState } from "react";
-import { REASON_TEXT, returnOf, type Channel, type Network, type PickOption, type SocialView } from "@/lib/social/shape";
-import { Plus } from "../../Icons";
+import { REASON_TEXT, returnOf, type Channel, type Network, type PickOption, type PostsView, type SocialView } from "@/lib/social/shape";
+import { Clock, Plus } from "../../Icons";
 import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { Wizard } from "../Wizard";
 import { ConnectPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, Loading, Page, postJson, useQuery, type ViewProps } from "../ui";
+import { mediaOfPost, PostPicture, usePosts, when } from "./parts";
 
 export const socialKey = (ws: string) => `social:${ws}`;
+const DAY_MS = 86_400_000;
+const SPAN_DAYS = 60;
+/** Recent pictures on an account's card. */
+const PICTURES = 3;
 type Pick = { token: string; network: string; options: PickOption[] };
 
-export function AccountsPage({ session, ws, navigate }: ViewProps) {
+export function AccountsPage(props: ViewProps) {
+  const { session, ws, navigate } = props;
   const q = useQuery(socialKey(ws.id), () => getJson<SocialView>(session, `/api/social?workspaceId=${ws.id}`));
+  // The same posts the Posts page reads, for each account's last pictures and next post. The page works without them.
+  const [range] = useState(() => ({ from: new Date(Date.now() - SPAN_DAYS * DAY_MS), to: new Date(Date.now() + SPAN_DAYS * DAY_MS) }));
+  const posts = usePosts(props, range.from, range.to).data;
   // Back from a network's sign-in: read once from the address.
   const [back] = useState(() =>
     typeof window === "undefined" ? null : returnOf(new URLSearchParams(window.location.search)),
@@ -85,26 +94,9 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
         <section aria-label="Connected" className="flex min-w-0 flex-col gap-3">
           <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Connected</h2>
           {channels.length ? (
-            <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+            <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3.5">
               {channels.map((c) => (
-                <li key={c.id} className="flex min-w-0 flex-wrap items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0">
-                  <NetworkLogo id={c.network} name={nameOf(c.network)} size={32} />
-                  <span className="min-w-[160px] flex-1 text-[14px] break-words text-ink">
-                    <span className="font-medium">{c.name}</span>
-                    <span className="block text-[13px] text-muted">{nameOf(c.network)}</span>
-                  </span>
-                  {c.status === "reconnect" ? <Badge tone="amber">Reconnection required</Badge> : <Badge tone="green">Connected</Badge>}
-                  <span className="flex shrink-0 flex-wrap gap-1.5">
-                    {c.status === "reconnect" ? (
-                      <Button size="sm" variant="ghost" busy={busy === c.network} disabled={!!busy} onClick={() => void connect(c.network)}>
-                        Reconnect
-                      </Button>
-                    ) : null}
-                    <Button size="sm" variant="plain" onClick={() => void disconnect(c, nameOf(c.network))}>
-                      Disconnect
-                    </Button>
-                  </span>
-                </li>
+                <AccountCard key={c.id} c={c} name={nameOf(c.network)} view={posts} busy={busy} connect={() => void connect(c.network)} disconnect={() => void disconnect(c, nameOf(c.network))} open={(id) => navigate("social", `post/${id}`)} />
               ))}
             </ul>
           ) : (
@@ -113,7 +105,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
         </section>
         <section aria-label="Add an account" className="flex min-w-0 flex-col gap-3">
           <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Add an account</h2>
-          <ul className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-2">
             {networks.map((n: Network) => (
               <li key={n.id} className="min-w-0">
                 <button
@@ -142,11 +134,63 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
 
   return (
     <Page title="Accounts" trail={[{ label: "Social", onClick: () => navigate("social") }]}>
-      <div className="mx-auto flex max-w-[760px] min-w-0 flex-col gap-8 pb-16">
+      <div className="mx-auto flex max-w-[920px] min-w-0 flex-col gap-8 pb-6">
         <ErrorNote message={error} onClose={() => setError("")} />
         {body()}
       </div>
     </Page>
+  );
+}
+
+/** One connected account: its last posts' pictures, its name and network, and when it posts next. */
+function AccountCard({ c, name, view, busy, connect, disconnect, open }: { c: Channel; name: string; view: PostsView | null; busy: string; connect: () => void; disconnect: () => void; open: (id: string) => void }) {
+  const mine = (view?.posts ?? []).filter((p) => p.publish_at && p.channels.some((x) => x.channel_id === c.id)).sort((a, b) => a.publish_at!.localeCompare(b.publish_at!));
+  const next = mine.find((p) => p.status === "scheduled");
+  const last = mine
+    .filter((p) => p.status === "published" || p.status === "partial")
+    .reverse()
+    .slice(0, PICTURES);
+  const lost = c.status === "reconnect";
+  return (
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+      {last.length ? (
+        <span className={`grid h-[92px] auto-cols-fr grid-flow-col gap-px bg-card ${lost ? "opacity-45 grayscale" : ""}`}>
+          {last.map((p) => (
+            <button key={p.id} type="button" title={p.text} aria-label={p.text} onClick={() => open(p.id)} className="min-w-0 overflow-hidden outline-none focus-visible:shadow-focus">
+              <PostPicture media={mediaOfPost(p, view!.media)} small className="h-[92px] w-full" />
+            </button>
+          ))}
+        </span>
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+        <span className="flex min-w-0 items-center gap-3">
+          <NetworkLogo id={c.network} name={name} size={32} />
+          <span className="min-w-0 flex-1 text-[14px] break-words text-ink">
+            <span className="block font-semibold">{c.name}</span>
+            <span className="block text-[13px] text-muted">{name}</span>
+          </span>
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          {lost ? <Badge tone="amber">Reconnection required</Badge> : <Badge tone="green">Connected</Badge>}
+          {next ? (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-muted tabular-nums">
+              <Clock size={13} />
+              {`Next ${when(next.publish_at)}`}
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-auto flex min-w-0 flex-wrap items-center gap-1.5">
+          {lost ? (
+            <Button size="sm" variant="ghost" busy={busy === c.network} disabled={!!busy} onClick={connect}>
+              Reconnect
+            </Button>
+          ) : null}
+          <Button size="sm" variant={lost ? "plain" : "ghost"} onClick={disconnect}>
+            Disconnect
+          </Button>
+        </span>
+      </span>
+    </li>
   );
 }
 
