@@ -90,9 +90,9 @@ test("question kinds map onto the app's types", () => {
   assert.equal(demo.find((f) => f.key === "email")!.check, "work_email");
 });
 
-test("card styles: 54, all in use, and varied neighbors", () => {
-  assert.equal(THEMES.length, 54);
-  assert.equal(new Set(TEMPLATES.map(templateTheme)).size, 54);
+test("card styles: 58, all in use, and varied neighbors", () => {
+  assert.equal(THEMES.length, 58);
+  assert.equal(new Set(TEMPLATES.map(templateTheme)).size, 58);
   for (const t of TEMPLATES) assert.ok(isTheme(templateTheme(t)));
   for (let i = 1; i < TEMPLATES.length; i++) if (TEMPLATES[i - 1]!.industry === TEMPLATES[i]!.industry) assert.notEqual(templateTheme(TEMPLATES[i - 1]!), templateTheme(TEMPLATES[i]!));
   assert.ok(findTemplates({ text: "solar roof" }).some((t) => t.id === "solar.savings-check"));
@@ -102,8 +102,8 @@ test("the website's live forms wear every rule their style has in the app, under
   const css = siteCss();
   const rules = (x: string) => [...x.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()] as const);
   const there = new Set(rules(css).map(([, body]) => body));
-  // The website has no logo, card or link inside a form, and a group's question is a paragraph there.
-  const missing = Object.entries({ shared: sharedRules, ...LOOKS }).flatMap(([id, x]) => rules(x).filter(([sel, body]) => !there.has(body) && !/legend|\.(logo|card|link)$/.test(sel)).map(([sel]) => `${id}: ${sel}`));
+  // The website has no logo, card, link or page counter inside a form, and a group's question is a paragraph there.
+  const missing = Object.entries({ shared: sharedRules, ...LOOKS }).flatMap(([id, x]) => rules(x).filter(([sel, body]) => !there.has(body) && !/legend|\.(logo|card|link)$|h2\.heading::after$/.test(sel)).map(([sel]) => `${id}: ${sel}`));
   assert.deepEqual(missing, []);
   const bare = rules(css).map(([sel]) => sel).filter((sel) => !sel.startsWith("@") && /\.(?!cf-)[a-z]/.test(sel.replace(/\d\.\d/g, "")));
   assert.deepEqual(bare, [], "only cf- classes, so a form never dresses the page around it");

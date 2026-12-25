@@ -45,24 +45,30 @@ export const office = (): Draft[] => [fullName(), company("Company*"), email()];
 
 type Make = (name: string, blurb: string, intro: string, cats: string, teams: string, parts: Part[], submit: string, end: [string, string], more?: More) => FormTemplate;
 
-/** Templates for one job each, in one industry: `const j = jobs("legal")`, then `j("Slip and fall claim", …)`. */
-export const jobs = (industry: Industry, added = WAVE6): Make => (name, blurb, intro, cats, teams, parts, submit, end, more = {}) => {
-  const { bands, tags, theme, ...rest } = more;
-  const fields = parts.map(([title, ...list]) => [title, ...list.flat().map(marked)] as [string, ...Draft[]]);
-  const asked = fields.flatMap(([, ...list]) => list as Draft[]);
-  const family = categoryFamily(cats.split(" ")[0]!) ?? "operations";
-  const lead = family === "leads" && !rest.internal && !rest.phi && asked.some((f) => f.key === "email" && f.required);
-  const slug = name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const t = tpl(`${industry}.${slug}`, industry, name, tags ?? (bands ? ["quiz"] : [...(lead ? (["lead"] as UseCase[]) : []), ...(TAGS[family] ?? ["request"])]), blurb, {
-    cats,
-    teams,
-    intro,
-    added,
-    parts: fields,
-    submit,
-    end: { title: end[0], text: end[1], ...(bands ? { score: bands.map(([min, title, text]) => ({ min, title, text })) } : {}) },
-    ...(parts.length > 2 ? { comes: "multi" as const } : {}),
-    ...rest,
-  });
-  return { ...t, job: true, ...(theme ? { theme } : {}) };
+/**
+ * Templates for one job each, in one industry: `const j = jobs("legal")`, then `j("Slip and fall claim", …)`. With
+ * `styles`, the templates wear those in turn, so two side by side never look the same.
+ */
+export const jobs = (industry: Industry, added = WAVE6, styles?: readonly string[]): Make => {
+  let at = 0;
+  return (name, blurb, intro, cats, teams, parts, submit, end, more = {}) => {
+    const { bands, tags, theme = styles?.[at++ % styles.length], ...rest } = more;
+    const fields = parts.map(([title, ...list]) => [title, ...list.flat().map(marked)] as [string, ...Draft[]]);
+    const asked = fields.flatMap(([, ...list]) => list as Draft[]);
+    const family = categoryFamily(cats.split(" ")[0]!) ?? "operations";
+    const lead = family === "leads" && !rest.internal && !rest.phi && asked.some((f) => f.key === "email" && f.required);
+    const slug = name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const t = tpl(`${industry}.${slug}`, industry, name, tags ?? (bands ? ["quiz"] : [...(lead ? (["lead"] as UseCase[]) : []), ...(TAGS[family] ?? ["request"])]), blurb, {
+      cats,
+      teams,
+      intro,
+      added,
+      parts: fields,
+      submit,
+      end: { title: end[0], text: end[1], ...(bands ? { score: bands.map(([min, title, text]) => ({ min, title, text })) } : {}) },
+      ...(parts.length > 2 ? { comes: "multi" as const } : {}),
+      ...rest,
+    });
+    return { ...t, job: true, ...(theme ? { theme } : {}) };
+  };
 };

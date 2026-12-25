@@ -1,5 +1,5 @@
 // Wave 7 (docs/b2b-forms.md): 98 forms B2B teams win customers with. Each ends on the team's own calendar, comes with
-// its follow-up email as a draft, wears a style that suits it, and every calculator gives the right answer.
+// its follow-up email as a draft, wears a quiet style, and every calculator gives the right answer.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { templateById, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
@@ -8,7 +8,7 @@ import { kindOf } from "../src/lib/forms/gallery/kinds.ts";
 import { kitWorkflows } from "../src/lib/forms/gallery/kit.ts";
 import { nextStep } from "../src/lib/forms/gallery/nextStep.ts";
 import { WAVE7 } from "../src/lib/forms/gallery/templates/jobKit.ts";
-import { isTheme } from "../src/lib/forms/gallery/themes.ts";
+import { themeById } from "../src/lib/forms/gallery/themes.ts";
 import { allFields, checkForm, withCalcs, type Form } from "../src/lib/forms/schema.ts";
 import { formToPage } from "../src/lib/studio/fromForm.ts";
 import { templateParts } from "../src/lib/forms/gallery/convert.ts";
@@ -39,9 +39,25 @@ test("the special forms are used: at least nine kinds, and no kind takes over", 
   assert.ok((kinds.get("classic") ?? 0) <= 20, `${kinds.get("classic")} classic`);
 });
 
-test("every one has a style picked for it, and neighbours differ", () => {
-  for (const t of NEW) assert.ok(t.theme && isTheme(t.theme) && templateTheme(t) === t.theme, t.id);
-  assert.ok(new Set(NEW.map((t) => t.theme)).size >= 20);
+/** The four quiet styles drawn for them: white, hairlines and one dark color each. */
+const QUIET = ["corporate", "graphite", "advisory", "slate"];
+test("every one wears one of the four quiet styles, and all four are worn", () => {
+  for (const t of NEW) assert.ok(QUIET.includes(t.theme ?? "") && templateTheme(t) === t.theme, `${t.id} in ${t.theme}`);
+  assert.equal(new Set(NEW.map((t) => t.theme)).size, 4);
+  // A dark color each, never a bright one: at most 45% of the way from gray to its purest, and dark enough for white words.
+  for (const id of QUIET) {
+    const c = [1, 3, 5].map((i) => parseInt(themeById(id).accent.slice(i, i + 2), 16));
+    assert.ok(Math.max(...c) <= 112 && Math.max(...c) - Math.min(...c) <= 80, `${id} is a quiet color`);
+  }
+});
+
+test("the words are a company's own: no first person buttons, short intros, results in one line", () => {
+  for (const t of NEW) {
+    assert.ok(!/\b(my|me)\b/i.test(t.schema.submit), `${t.id}: ${t.schema.submit}`);
+    assert.ok((t.schema.intro ?? "").length <= 80, `${t.id}: ${t.schema.intro}`);
+    assert.ok((t.schema.end.title ?? "").length <= 40 && (t.schema.end.text ?? "").length <= 95, `${t.id}: ${t.schema.end.text}`);
+    for (const p of t.schema.pages) for (const f of p.fields) assert.ok(f.label.length <= 50 && !f.label.endsWith("?"), `${t.id}: ${f.label}`);
+  }
 });
 
 /** Buying steps that aren't a talk: they're answered in writing. */
@@ -73,7 +89,7 @@ test("software calculators give the right answer", () => {
   const b = run("saas.build-or-buy-calculator", { devs: 2, pay: 10000, months: 6, keep: 20, buy: 30000 });
   assert.deepEqual([b("build"), b("bought"), b("total")], [192000, 90000, 102000]);
   assert.equal(run("saas.build-or-buy-calculator", { devs: 1, pay: 5000, months: 1, keep: 5, buy: 195000 })("total"), 0, "never a saving below zero");
-  assert.equal(run("saas.annual-billing-savings-calculator", { price: "Team, $29 a seat", seats: 10 })("total"), 580);
+  assert.equal(run("saas.annual-billing-savings-calculator", { price: "Team, $29 per seat", seats: 10 })("total"), 580);
   // 30,000 contacts on Growth: 5,000 over, $4 for each thousand. No growth, no change.
   const u = run("saas.usage-bill-estimator", { base: "Growth, $149 with 25,000 contacts", contacts: 30000, grow: 0 });
   assert.deepEqual([u("room"), u("bill"), u("later")], [25000, 169, 169]);
@@ -83,21 +99,21 @@ test("software calculators give the right answer", () => {
   const c = run("saas.customer-churn-cost-calculator", { customers: 1000, price: 100, churn: 5, goal: 3 });
   assert.deepEqual([c("lost"), c("gone"), c("total")], [460, 552000, 184800]);
   assert.equal(run("saas.customer-churn-cost-calculator", { customers: 1000, price: 100, churn: 2, goal: 5 })("total"), 0, "a goal above today's rate saves nothing");
-  const x = run("saas.unused-seat-calculator", { paid: 120, active: 85, price: 30 });
+  const x = run("saas.unused-license-calculator", { paid: 120, active: 85, price: 30 });
   assert.deepEqual([x("idle"), x("total")], [35, 12600]);
   // 10, 18 and 25% by size, from the larger of today and next year.
   for (const [now, later, off, total] of [[40, 40, 0, 960], [40, 50, 10, 864], [200, 100, 18, 3936], [100, 500, 25, 1800]]) {
-    const v = run("saas.volume-discount-request", { now, later, price: "Team, $24 a seat" });
+    const v = run("saas.volume-discount-request", { now, later, price: "Team, $24 per seat" });
     assert.deepEqual([v("off"), v("total")], [off, total], `${now} to ${later}`);
   }
 });
 
 test("agency calculators give the right answer", () => {
-  assert.equal(run("agency.retainer-cost-calculator", { hours: 40, rate: "Specialists, $110 an hour", channels: ["Search ads", "SEO"], term: "12 months, 10% less" })("total"), 4950);
-  assert.equal(run("agency.retainer-cost-calculator", { hours: 40, rate: "Specialists, $110 an hour", term: "Month to month" })("total"), 4400, "no channels is fine");
-  const v = run("agency.video-production-cost-calculator", { mins: 2, days: 1, crew: "Small crew, $2,400 a day", anim: "Titles and captions", cuts: 3 });
+  assert.equal(run("agency.retainer-cost-calculator", { hours: 40, rate: "Specialists, $110 per hour", channels: ["Paid search", "SEO"], term: "12 months, 10% discount" })("total"), 4950);
+  assert.equal(run("agency.retainer-cost-calculator", { hours: 40, rate: "Specialists, $110 per hour", term: "Month to month" })("total"), 4400, "no channels is fine");
+  const v = run("agency.video-production-cost-calculator", { mins: 2, days: 1, crew: "Small crew, $2,400 per day", anim: "Titles and captions", cuts: 3 });
   assert.deepEqual([v("shoot"), v("post"), v("total")], [2400, 2760, 5160]);
-  assert.equal(run("agency.brand-identity-cost-calculator", { size: "Up to 50 people", parts: ["Brand guidelines", "Stationery"], rounds: 3, mark: "Already done" })("total"), 9400);
+  assert.equal(run("agency.brand-identity-cost-calculator", { size: "Up to 50 employees", parts: ["Brand guidelines", "Stationery"], rounds: 3, mark: "Completed" })("total"), 9400);
   const w = run("agency.content-writing-cost-calculator", { pieces: 4, length: "About 1,500 words", depth: "Desk research", speed: "Two weeks" });
   assert.deepEqual([w("each"), w("total")], [525, 2100]);
   const l = run("agency.cost-per-lead-calculator", { spend: 5000, clicks: 2000, rate: 5, good: 40 });
@@ -106,13 +122,13 @@ test("agency calculators give the right answer", () => {
   assert.deepEqual([g("clicks"), g("total"), g("daily")], [2500, 8750, 292]);
   const h = run("agency.agency-or-in-house-calculator", { hires: 2, salary: 80000, extra: 25, fee: 10000 });
   assert.deepEqual([h("team"), h("agency"), h("total")], [200000, 120000, 80000]);
-  const p = run("agency.podcast-production-quote", { eps: 4, len: 60, edit: "Clean sound", extras: ["Show notes"] });
+  const p = run("agency.podcast-production-quote", { eps: 4, len: 60, edit: "Audio cleanup", extras: ["Show notes"] });
   assert.deepEqual([p("each"), p("total")], [210, 840]);
   assert.equal(run("agency.conversion-review-request", { visits: 20000, rate: 2, value: 50 })("total"), 10000);
 });
 
 test("consulting calculators give the right answer", () => {
-  const f = run("consulting.consulting-fee-calculator", { weeks: 6, days: 2, team: "One consultant, $1,400 a day", trips: 2, travel: "Within the country" });
+  const f = run("consulting.consulting-fee-calculator", { weeks: 6, days: 2, team: "One consultant, $1,400 per day", trips: 2, travel: "Domestic" });
   assert.deepEqual([f("fee"), f("total")], [16800, 18100]);
   // $60,000 for $10,000 a month after 3 months, a fifth of it at risk: $8,000, paid back in month 11.
   const p = run("consulting.project-payback-calculator", { cost: 60000, gain: 10000, wait: 3, risk: 20 });
@@ -126,13 +142,13 @@ test("consulting calculators give the right answer", () => {
 test("IT calculators give the right answer", () => {
   const d = run("it.downtime-cost-calculator", { people: 50, cost: 40, stop: 50, sales: 1000, hours: 4, times: 2 });
   assert.deepEqual([d("hour"), d("each"), d("total")], [2000, 8000, 16000]);
-  const o = run("it.in-house-or-outsourced-it-calculator", { staff: 1, salary: 80000, extra: 25, tools: 5000, users: 50, fee: "Business hours, $95 a user" });
+  const o = run("it.in-house-or-outsourced-it-calculator", { staff: 1, salary: 80000, extra: 25, tools: 5000, users: 50, fee: "Business hours, $95 per user" });
   assert.deepEqual([o("inside"), o("outside"), o("total")], [105000, 57000, 48000]);
-  const c = run("it.cloud-cost-estimator", { servers: 4, size: "Medium, $140 a month", store: 1000, traffic: 500, copies: "Daily, kept 30 days", commit: "None" });
+  const c = run("it.cloud-cost-estimator", { servers: 4, size: "Medium, $140 per month", store: 1000, traffic: 500, copies: "Daily, 30-day retention", commit: "None" });
   assert.deepEqual([c("base"), c("total")], [640, 781]);
   const r = run("it.device-replacement-budget-calculator", { laptops: 40, desktops: 10, lap: 1200, desk: 900, life: 4, late: 5 });
   assert.deepEqual([r("count"), r("total"), r("catch")], [13, 14250, 6000]);
-  const k = run("it.backup-cost-calculator", { data: 2000, grow: 50, places: "Two", keep: "1 year", speed: "Within a day" });
+  const k = run("it.backup-cost-calculator", { data: 2000, grow: 50, places: "Two", keep: "1 year", speed: "Within one day" });
   assert.deepEqual([k("total"), k("later")], [372, 468]);
 });
 

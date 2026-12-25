@@ -1,4 +1,4 @@
-// The 54 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
+// The 58 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
 // heading, labels, fields, choices and button) is its look, in src/lib/studio/looks.ts; src/lib/studio/styleCss.ts puts
 // the two together. A form is only the form: every style sits on plain white, and a team that wants a color behind its
 // form picks one in the Studio (Design › Background). The app's forms, the cards and the website's template pages all
@@ -176,6 +176,11 @@ export const THEMES: Theme[] = [
   t({ id: "film", name: "Contact sheet", mood: "Film strips and frame numbers", font: "barlow", head: "oswald", headWeight: 500, h1: 40, text: "#141414", muted: "#555555", faint: "#8c8c8c", border: "#141414", hover: "#141414", field: "#ffffff", soft: "#ffecc2", accent: "#141414", accentInk: "#ffc247", more: ["#ffc247"], radius: 4, btnRadius: 4, bw: 1 }),
   t({ id: "plate", name: "License plate", mood: "Embossed plates with bolts", font: "barlow", head: "sairaCondensed", headWeight: 700, h1: 46, text: "#12284b", muted: "#4a5c7a", faint: "#8391a8", border: "#12284b", hover: "#c22f2f", field: "#f6f8fb", soft: "#dfe8f5", accent: "#12284b", accentInk: "#ffffff", more: ["#c22f2f"], radius: 12, btnRadius: 12, bw: 3 }),
   t({ id: "pettag", name: "Pet tag", mood: "Round tags, playful and warm", font: "gabarito", head: "gabarito", headWeight: 700, h1: 42, text: "#2c2340", muted: "#625878", faint: "#978dac", border: "#2f8f9d", hover: "#1f6f7b", field: "#ffffff", soft: "#ffe8cf", accent: "#17707d", accentInk: "#ffffff", more: ["#ff9b54"], radius: 999, btnRadius: 999, bw: 2 }),
+  // Four for companies that sell to companies (docs/b2b-forms.md): one quiet design, each with one dark color.
+  t({ id: "corporate", name: "Corporate", mood: "Clear, navy and precise", font: "inter", head: "inter", headWeight: 600, h1: 30, text: "#101828", muted: "#52607a", faint: "#8791a5", border: "#d3d9e3", hover: "#98a4b8", field: "#ffffff", soft: "#f3f6fa", accent: "#1f3f6e", accentInk: "#ffffff", radius: 6, btnRadius: 6, bw: 1 }),
+  t({ id: "graphite", name: "Graphite", mood: "Questions left, answers right", font: "plex", head: "plex", headWeight: 600, h1: 30, text: "#17191c", muted: "#5a5f66", faint: "#8d9299", border: "#d6d8db", hover: "#8d9299", field: "#ffffff", soft: "#f5f5f6", accent: "#26292e", accentInk: "#ffffff", radius: 4, btnRadius: 4, bw: 1 }),
+  t({ id: "advisory", name: "Advisory", mood: "Serif title, ruled answers", font: "source", head: "spectral", headWeight: 500, h1: 36, text: "#1b2430", muted: "#566170", faint: "#8a94a1", border: "#d2d6dc", hover: "#8a94a1", field: "#ffffff", soft: "#f5f6f7", accent: "#2c3a4b", accentInk: "#ffffff", radius: 2, btnRadius: 2, bw: 1 }),
+  t({ id: "slate", name: "Slate", mood: "Soft gray fields, compact", font: "figtree", head: "figtree", headWeight: 600, h1: 30, text: "#16202c", muted: "#546273", faint: "#8592a1", border: "#dde2e8", hover: "#a5b0bd", field: "#f6f7f9", soft: "#eef1f4", accent: "#34506b", accentInk: "#ffffff", radius: 8, btnRadius: 8, bw: 1 }),
 ];
 
 export const DEFAULT_THEME = "paper";

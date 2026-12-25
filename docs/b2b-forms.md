@@ -10,7 +10,19 @@ browser, on a computer and a phone, sliders at the top too).
   "Contact us". Most ask about the work first and the name last.
 - **A kind that suits it**: calculators, scorecards, sliders, yes-or-no grids, rankings, point splits, order lists,
   tables, times, a letter with blanks. At most 20 of the 98 are plain forms.
-- **A style picked for it** (`theme` on the template), from 30 of the 54.
+- **One of four quiet styles**, worn in turn (the list of styles given to `jobs` in each file): white, hairlines, small
+  even type and one dark color each. They share their rules (`QUIET` in `src/lib/studio/looks.ts`) and differ in layout:
+
+  | Style | What it looks like | Worn by |
+  |---|---|---|
+  | Corporate | Navy, answers in two even columns of boxes | software, consulting, IT |
+  | Graphite | Near black, questions left and answers right | software, agencies, consulting, IT |
+  | Advisory | Serif title, answers in one ruled box | agencies, consulting |
+  | Slate | Slate blue, soft gray fields, answers side by side | software, agencies, IT |
+
+- **A company's own words.** What's asked is a name ("Target decision date"), choices are two or three words, the intro is
+  one line, and buttons are standard verbs ("Request quote", "View score"), never the visitor talking. The test holds
+  labels to 50 characters and intros to 80.
 - **A calendar button**: "Book a demo" where a demo is the point, "Book a time" elsewhere. The team pastes its own
   calendar (`docs/forms-calendar.md`). Three have none because they're answered in writing: Pay by invoice request,
   Procurement questions and Current contract end date.
