@@ -10,10 +10,10 @@ browser, on a computer and a phone, sliders at the top too).
   "Contact us". Most ask about the work first and the name last.
 - **A kind that suits it**: calculators, scorecards, sliders, yes-or-no grids, rankings, point splits, order lists,
   tables, times, a letter with blanks. At most 20 of the 98 are plain forms.
-- **One of 24 B2B styles**, worn in turn (the list given to `jobs` in each file), so no two in a row look the same. Any
+- **One of 54 B2B styles**, worn in turn (the list given to `jobs` in each file), so no two in a row look the same. Any
   form can wear any of them: they're a section of their own, B2B styles, in the Studio's themes and on a template's
   page, first in the list when the template is one of these. All sit on white, share one tidy base (`TIDY` in
-  `src/lib/studio/b2bLooks.ts`) and add their own type, shapes, way of showing a pick and one small detail:
+  `src/lib/studio/b2bBase.ts`; the first 24 looks are in `b2bLooks.ts`, the 30 added after them in `b2bLooksNew.ts`) and add their own type, shapes, way of showing a pick and one small detail:
 
   | Style | What it looks like |
   |---|---|
@@ -37,6 +37,36 @@ browser, on a computer and a phone, sliders at the top too).
   | Field notes | Raised buttons and answers, a marker line under headings |
   | Cobalt | Big type, tiles that fill blue, corner handles on a focused field |
   | Ultraviolet | Very large violet title, a soft halo on fields, green ticks |
+  | Datasheet | Typewriter type, dark ruled boxes, an orange bar by the title |
+  | Aurora | A short band of night to rose, round answers in the same blend |
+  | Keystone | Fields and answers in a double gray frame |
+  | Halo | Huge tight title, the pick floats up on indigo shadows |
+  | Crop mark | Small capital labels, corner squares on the button and picks |
+  | Kiln | Warm coral, round answers, a dotted line under headings |
+  | Sundown | Book serif, four stripes of sunset |
+  | Headliner | Wide black capitals, pink headings, picks on midnight |
+  | Canopy | Deep green outlines, a mint ring on the button and picks |
+  | Vault | Fine and square, each mark in a mint tile |
+  | Sprint | Tall green capitals, one bright green |
+  | Blossom | Pale water fields, bubblegum pink |
+  | Lichen | Drafted title, stone cards, deep forest picks |
+  | Mosaic | Yellow, orange and red squares by the title, diamond marks |
+  | Timbre | Very light type, a small glowing orb |
+  | Linen | Small type on parchment, answers on one sheet |
+  | Burgundy | Bold serif, wine and blush |
+  | Grid point | Outlined cards on a dotted board |
+  | Voltage | Thick outlines, hard shadows, hot pink and violet: the loud one |
+  | Axis | A letter key at the end of each answer, clear blue |
+  | Heather | Thin title from pine to violet, mint fields |
+  | Amethyst | Wide letters, a violet rim of light |
+  | Daylight | Light and centered, outlined pills, soft pink |
+  | Paper stack | Sheets with real shadows, picks marked in yellow |
+  | Fern | Big light type, a green glow in the pick's corner |
+  | Meridian | Hair-thin title, lines in place of boxes |
+  | Glacier | Violet to ice blue headings, shapes with one sharp corner |
+  | Iris | Pressed-in fields, a lit violet button |
+  | Strata | Stepped layers in four colors, one per answer |
+  | Compass | Navy and orange, a dotted map by each heading |
   | Corporate, Graphite, Advisory, Slate | The quiet four: hairlines and one dark color |
 
   Three have a bright button (Citron, Saffron, Field notes): there, marks, sliders and stars take the style's dark color

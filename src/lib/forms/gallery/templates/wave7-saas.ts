@@ -4,7 +4,7 @@
 import type { FormTemplate } from "../types.ts";
 import { between, calc, date, drop, email, files, fullName, jobs, jobTitle, long, many, matrix, me, money, num, office, one, order, phone, pick, points, rank, rows, slider, stars, sum, table, text, time, times, url, website, when, WAVE7 } from "./jobKit.ts";
 
-const soft = jobs("saas", WAVE7, "signal prism citron vector meadow orbit ember folio lagoon nocturne cobalt ultraviolet tandem saffron dusk workbench terrace fieldnotes atrium orchid slate graphite corporate advisory".split(" "));
+const soft = jobs("saas", WAVE7, "halo signal keystone citron canopy prism iris kiln vector axis ember amethyst lagoon gridpoint aurora nocturne sprint cobalt compass orbit heather glacier saffron strata tandem blossom dusk datasheet fern ultraviolet mosaic graphite linen slate daylight".split(" "));
 
 export const WAVE7_SAAS: FormTemplate[] = [
   soft("Demo for a buying committee", "Plan one demo around every stakeholder and the criteria they decide on.", "One session, structured around your evaluation criteria.", "demo-request qualify", "sales", [

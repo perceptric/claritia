@@ -1,4 +1,4 @@
-// The 78 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
+// The 108 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
 // button, on top of the rules every style shares (styleCss.ts) and in its own colors and fonts
 // (src/lib/forms/gallery/themes.ts). Plain CSS in the form's own classes, so a look is written once: the form wears it
 // as it is, and the template cards and the website's template pages wear the same rules under their own class names

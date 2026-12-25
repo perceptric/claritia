@@ -39,16 +39,17 @@ test("the special forms are used: at least nine kinds, and no kind takes over", 
   assert.ok((kinds.get("classic") ?? 0) <= 20, `${kinds.get("classic")} classic`);
 });
 
-test("they wear the 24 B2B styles: all of them in software, and never the same one twice in a row", () => {
+test("they wear the 54 B2B styles: every one of them somewhere, a new one on each software form, and never the same one twice in a row", () => {
   const ids = new Set(B2B_THEMES.map((t) => t.id));
-  assert.equal(ids.size, 24);
+  assert.equal(ids.size, 54);
   for (const i of ["saas", "agency", "consulting", "it"]) {
     const worn = NEW.filter((t) => t.industry === i).map(templateTheme);
     assert.ok(worn.every((x) => ids.has(x)), i);
     assert.ok(worn.every((x, n) => x !== worn[n - 1]), i);
     assert.ok(new Set(worn).size >= Math.min(worn.length, 18), `${i} wears ${new Set(worn).size}`);
   }
-  assert.equal(new Set(NEW.filter((t) => t.industry === "saas").map(templateTheme)).size, 24);
+  assert.equal(new Set(NEW.filter((t) => t.industry === "saas").map(templateTheme)).size, 35);
+  assert.equal(new Set(NEW.map(templateTheme)).size, 54);
 });
 
 test("the words are a company's own: no first person buttons, short intros, results in one line", () => {

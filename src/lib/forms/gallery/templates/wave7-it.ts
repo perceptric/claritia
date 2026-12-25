@@ -4,7 +4,7 @@
 import type { FormTemplate } from "../types.ts";
 import { calc, date, drop, files, jobs, long, many, matrix, money, num, office, one, order, phone, pick, rows, slider, stars, sum, table, text, time, times, when, WAVE7, WEEK } from "./jobKit.ts";
 
-const desk = jobs("it", WAVE7, "orbit cobalt lagoon signal workbench prism vector tandem saffron graphite fieldnotes ember dusk citron meadow ultraviolet corporate folio".split(" "));
+const desk = jobs("it", WAVE7, "axis orbit datasheet cobalt strata lagoon paperstack workbench meridian compass signal cropmark graphite iris saffron vault corporate halo".split(" "));
 
 export const WAVE7_IT: FormTemplate[] = [
   desk("Managed IT transition inquiry", "Plan a move from another IT provider by service rating and contract date.", "Your inquiry is confidential. We do not contact your current provider.", "consultation qualify", "sales success", [

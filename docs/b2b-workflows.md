@@ -142,7 +142,7 @@ between a photo and its words is a narrow column with a spacer.
 
 A recipe is a file in `src/lib/workflows/recipes` (`types.ts` says what it holds) and a line in `index.ts`.
 `tests/recipes.test.ts` fails until every part is right: the form exists and asks what the steps read, each email passes
-the design check in all 24 styles and a plain brand in light and dark, no text is empty or unfinished, the alert comes
+the design check in all 54 styles and a plain brand in light and dark, no text is empty or unfinished, the alert comes
 first, and it can go live once its blanks are filled.
 
 A style is **written into** the emails (`wear.ts`): editing one later never depends on the style list. "Your brand"

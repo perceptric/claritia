@@ -1,6 +1,6 @@
 // The complete workflows (docs/b2b-workflows.md): every one is held to the same list here, so a new one that misses a
 // part fails before anyone can use it. Its form exists and asks what the steps read, its emails pass the design check
-// in all 24 styles and in a plain brand, light and dark, it says what starts it and what ends it, and with its blanks filled in it can go live.
+// in all 54 styles and in a plain brand, light and dark, it says what starts it and what ends it, and with its blanks filled in it can go live.
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { test } from "node:test";
@@ -127,7 +127,7 @@ for (const r of RECIPES) {
     assert.deepEqual(Object.keys(r.blanks).sort(), blanksIn(recipeBody(r, setup(r, { calendar: "" }))).map((b) => b.name).sort(), "every blank has an example, and every example a blank");
   });
 
-  test(`${r.name}: every email passes the design check in all 24 styles and a plain brand`, () => {
+  test(`${r.name}: every email passes the design check in all 54 styles and a plain brand`, () => {
     for (const style of [null, ...STYLES]) {
       for (const e of r.emails) {
         const at = `${e.key} in ${style ?? "the brand"}`;

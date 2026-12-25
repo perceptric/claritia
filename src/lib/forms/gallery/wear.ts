@@ -3,7 +3,8 @@
 // looks.ts); this gives the same rules another drawing's class names, so what's shown always matches the form it
 // opens. A rule about a part the drawing doesn't have is left out. Server and browser.
 
-import { TIDY, TIDY_STYLES } from "../../studio/b2bLooks.ts";
+import { TIDY } from "../../studio/b2bBase.ts";
+import { TIDY_STYLES } from "../../studio/b2bLooks.ts";
 import { LOOKS } from "../../studio/looks.ts";
 import { sharedRules, styleVars } from "../../studio/styleCss.ts";
 import { THEMES } from "./themes.ts";

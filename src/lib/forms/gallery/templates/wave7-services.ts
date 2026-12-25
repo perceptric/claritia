@@ -4,8 +4,8 @@
 import type { FormTemplate } from "../types.ts";
 import { between, calc, date, drop, email, files, fullName, jobs, jobTitle, long, many, matrix, money, num, office, one, pick, points, rank, rows, scale, slider, sum, table, text, url, website, WAVE7 } from "./jobKit.ts";
 
-const studio = jobs("agency", WAVE7, "ultraviolet atrium ember vector meadow orchid nocturne cobalt folio citron fieldnotes terrace prism workbench saffron signal lagoon tandem graphite dusk orbit slate".split(" "));
-const advise = jobs("consulting", WAVE7, "atrium terrace prism nocturne dusk workbench saffron vector lagoon advisory signal meadow orchid citron tandem ember folio corporate cobalt".split(" "));
+const studio = jobs("agency", WAVE7, "headliner atrium mosaic orchid burgundy cropmark folio timbre vector voltage lichen fieldnotes glacier sundown terrace aurora ember sprint heather workbench blossom nocturne gridpoint amethyst meadow kiln".split(" "));
+const advise = jobs("consulting", WAVE7, "vault atrium sundown signal meridian terrace lichen prism burgundy advisory linen dusk fern corporate timbre meadow compass tandem daylight".split(" "));
 
 export const WAVE7_AGENCY: FormTemplate[] = [
   studio("LinkedIn ads audit request", "Audit LinkedIn campaigns by spend, objective, audience and account access.", "A review of your last 90 days of campaign performance.", "consultation lead-generation", "marketing sales", [

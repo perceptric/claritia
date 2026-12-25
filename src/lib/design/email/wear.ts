@@ -45,8 +45,8 @@ export function styleTokens(styleId: string): Tokens {
 }
 
 /** Lists drawn the way the style draws its answers. */
-const CARDS = new Set(["orbit", "tandem", "dusk", "ember", "meadow", "orchid", "fieldnotes", "slate"]);
-const BOXES = new Set(["signal", "lagoon", "citron", "terrace", "cobalt", "ultraviolet", "graphite"]);
+const CARDS = new Set(["orbit", "tandem", "dusk", "ember", "meadow", "orchid", "fieldnotes", "slate", "aurora", "kiln", "sundown", "sprint", "blossom", "lichen", "timbre", "linen", "amethyst", "daylight", "paperstack", "fern", "headliner"]);
+const BOXES = new Set(["signal", "lagoon", "citron", "terrace", "cobalt", "ultraviolet", "graphite", "datasheet", "keystone", "halo", "cropmark", "canopy", "vault", "mosaic", "gridpoint", "voltage", "axis", "glacier", "iris", "strata", "compass"]);
 export const listLookOf = (styleId: string | null): ListLook => (!styleId ? "line" : CARDS.has(styleId) ? "card" : BOXES.has(styleId) ? "box" : "line");
 
 type Decls = Record<string, string>;
