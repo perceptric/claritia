@@ -357,7 +357,9 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
   const padR = px(sec.base["padding-right"], 32);
   // A section with margins is a panel: the email shows around it, and its corners can round.
   const inset = wrapperPadding(sec.base);
-  const avail = Math.max(100, inner - padL - padR - (inset ? px(sec.base["margin-left"], 0) + px(sec.base["margin-right"], 0) : 0));
+  // A border on a side takes its room too, or the last column would drop under the others.
+  const sideOf = (side: "left" | "right") => (sec.base[`border-${side}-style`] && sec.base[`border-${side}-style`] !== "none" ? px(sec.base[`border-${side}-width`], 0) : 0);
+  const avail = Math.max(100, inner - padL - padR - sideOf("left") - sideOf("right") - (inset ? px(sec.base["margin-left"], 0) + px(sec.base["margin-right"], 0) : 0));
   const mark = (id: string) => (ctx.opts.preview ? ` data-eid="${id}"` : "");
   // The canvas's own build shows an empty column as a dashed box, so it can take a drop (never in an email that goes out).
   const blocksOf = (c: Section["columns"][number], w: number) => (c.blocks.length || !ctx.opts.preview ? c.blocks.map((b) => blockRow(ctx, b, w, mark)).join("") : EMPTY_BOX(48));

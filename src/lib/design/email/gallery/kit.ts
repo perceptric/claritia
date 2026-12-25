@@ -7,6 +7,7 @@ import type { EmailStyles } from "../../model.ts";
 import { readEmailDoc, type Align, type Block, type Column, type EmailDoc, type Section } from "../doc.ts";
 import { DARK } from "../look.ts";
 import { GALLERY_PHOTOS, galleryPhotoUrl, SHAPES, type GalleryPhotoName, type PhotoShape } from "./photos.ts";
+import { iconUrl, type IconName } from "./icons.ts";
 import type { EmailTemplate } from "./types.ts";
 
 type Decls = Record<string, string>;
@@ -17,6 +18,9 @@ let styles: Record<string, Record<string, Rules>> = {};
 let trail: string[] = [];
 let count = 0;
 let seed = "g";
+/** How `items` draws its lines: `line` with a rule between them, `card` in one tinted panel, `box` in an outlined one. */
+export type ListLook = "line" | "card" | "box";
+let listLook: ListLook = "line";
 // Ids count up from the seed, so the same template always makes the same email, and each email Tia writes has its own.
 const id = () => `${seed}${(++count).toString(36)}`;
 
@@ -211,6 +215,29 @@ export const rows = (head: string | null, items: Row[]) =>
       return section({ ...pad(17, 40), ...(head && !i ? edge("top", "$accent", 2) : edge("top")) }, cols, { keep: true, dark: { "border-top-color": head && !i ? "$accent-dark" : DARK.line } });
     }),
   );
+export type Item = [icon: IconName, title: string, words: string, right?: string];
+/** Lines with an icon each, and a time or a week on the right. The tile keeps its light tint in dark mode, under a dark icon. */
+export const items = (head: string, list: Item[]) => {
+  const card = listLook === "card", boxed = listLook === "box";
+  const tile = (name: IconName) => {
+    const b: Block = { id: id(), type: "image", src: iconUrl(name), alt: "Icon", width: 22, align: "left" };
+    put(b.id, "image", { base: { "background-color": card ? "$background" : "$tint", ...pad(9), ...round(9), "margin-top": "2px" }, "base:dark": { "background-color": card ? "$background" : "$tint" } });
+    return b;
+  };
+  const lines = list.map(([icon, a, b, r], i) => {
+    const last = i === list.length - 1;
+    const words = [heading(a, 17, 3, { s: { "margin-bottom": "2px" } }), small(b, { s: { "font-size": "15px" } })];
+    const cols = [col(card || boxed ? 17 : 15, tile(icon)), ...(r ? [col(card || boxed ? 59 : 63, ...words), col(card || boxed ? 24 : 22, small(r, { s: { ...RIGHT, "font-weight": "600", color: "$accent", "padding-top": "2px" }, dark: { color: "$accent-dark" } }))] : [col(card || boxed ? 83 : 85, ...words)])];
+    const s: Decls = card
+      ? { ...TINT, ...pad(i ? 9 : 24, 40, last ? 24 : 9) }
+      : boxed
+        ? { ...pad(i ? 14 : 20, 40, last ? 20 : 14), ...edge("left"), ...edge("right"), ...edge("top"), ...(last ? edge("bottom") : {}) }
+        : { ...pad(16, 40), ...edge("top") };
+    const line = { "border-top-color": DARK.line, "border-right-color": DARK.line, "border-bottom-color": DARK.line, "border-left-color": DARK.line };
+    return section(s, cols, { keep: true, dark: card ? TINT_DARK : line });
+  });
+  return part(`items-${listLook}`, one(pad(24, 40, 14), [heading(head, 24, 2)]), ...(card || boxed ? panel(...lines) : lines));
+};
 /** A printed menu: names, what's in them, prices, all in the middle. */
 export const menu = (items: [string, string, string][]) =>
   part("menu", one(pad(30, 60, 8), items.flatMap(([a, b, c]) => [heading(a, 25, 3, { s: CENTER }), text(b, { s: { ...CENTER, "font-size": "15px", color: "$muted", "margin-top": "4px" }, dark: { color: DARK.muted } }), text(c, { s: { ...CENTER, "font-weight": "600", color: "$accent", "margin-top": "2px", "margin-bottom": "22px" }, dark: { color: "$accent-dark" } })])));
@@ -332,8 +359,9 @@ export function parts(...p: Section[][]): Section[] {
 // The email ------------------------------------------------------------------------------------------------------------
 
 /** The template as an email, with anything the reader refused (there should be nothing). */
-export function build(t: Pick<EmailTemplate, "make" | "preheader">, from = "g"): { doc: EmailDoc; layout: string; dropped: string[] } {
+export function build(t: Pick<EmailTemplate, "make" | "preheader">, from = "g", list: ListLook = "line"): { doc: EmailDoc; layout: string; dropped: string[] } {
   seed = from;
+  listLook = list;
   styles = {};
   trail = [];
   count = 0;

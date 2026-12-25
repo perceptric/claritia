@@ -29,6 +29,12 @@ export function splitSide(s: Extract<Step, { kind: "split" }>, runId: string): "
   return h.readUInt32BE(0) % 100 < Math.min(Math.max(s.percent, 0), 100) ? "a" : "b";
 }
 
+/**
+ * How much sooner than its full time a Wait of days with an hour may end. The email before it left a few seconds after nine, so
+ * counting to the second would push "3 days, at 9:00" to the fourth day, and each email after it another day.
+ */
+const EARLY_MS = 3_600_000;
+
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
@@ -44,10 +50,11 @@ export function waitUntil(s: Extract<Step, { kind: "wait" }>, from: number, tz: 
   if (!s.at && !s.weekday?.length) return base;
   const days = s.weekday?.length ? s.weekday : [0, 1, 2, 3, 4, 5, 6];
   const hour = s.at && /^\d{2}:\d{2}$/.test(s.at) ? s.at : MORNING;
-  let date = dateIn(base, zone);
-  for (let i = 0; i < 8; i++) {
+  const soonest = s.days >= 1 ? base - EARLY_MS : base;
+  let date = dateIn(soonest, zone);
+  for (let i = 0; i < 9; i++) {
     const t = at(date, hour, zone);
-    if (t >= base && days.includes(WEEKDAYS.indexOf(dayOf(date)))) return t;
+    if (t >= soonest && days.includes(WEEKDAYS.indexOf(dayOf(date)))) return t;
     date = addDays(date, 1);
   }
   return base;
