@@ -14,6 +14,7 @@ import { signature } from "../../src/lib/delivery/send.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { replyGoes } from "../../src/lib/forms/notify.ts";
 import { hostIsPrivate } from "../../src/lib/privateNet.ts";
+import { isMissingFunction } from "../../src/lib/rpcCompat.ts";
 import { route } from "../../src/lib/router/server.ts";
 import { buttons, esc, section, slackDm, tokenOf } from "../../src/lib/slack/app.ts";
 import { cleanBody, removedTrigger } from "../../src/lib/workflows/check.ts";
@@ -62,6 +63,19 @@ const NEEDS_CONTACT = new Set(["route", "sms", "whatsapp"]);
  */
 const STOPS_AT = new Set(["email", "sms", "whatsapp", "wait", "wait_until"]);
 export const STOP_WORDS: Record<string, string> = { booked: "meeting booked", stopped: "follow-ups stopped" };
+
+/**
+ * Why the run has to end now, or null. The apps can restart before a migration is run (README, Deploy): a database
+ * without 238 has no stops to ask about, and a run must go on as before instead of being marked failed.
+ */
+async function stopped(rpc: Rpc, run: string): Promise<string | null> {
+  try {
+    return await call<string | null>(rpc, "workflow_stopped", { p_run: run });
+  } catch (e) {
+    if (isMissingFunction((e as Error).message, "workflow_stopped")) return null;
+    throw e;
+  }
+}
 
 async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts, d: WorkflowDeps, redo: boolean): Promise<Outcome> {
   const now = d.now?.() ?? Date.now();
@@ -305,7 +319,7 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
 
     // They booked, or someone on the team stopped it: the run ends here and nothing more reaches them.
     if (STOPS_AT.has(step.kind)) {
-      const why = await call<string | null>(rpc, "workflow_stopped", { p_run: run.id });
+      const why = await stopped(rpc, run.id);
       if (why) {
         const words = STOP_WORDS[why] ?? why;
         // An email begun before a crash may have gone, so its row says unknown; a wait is just over.

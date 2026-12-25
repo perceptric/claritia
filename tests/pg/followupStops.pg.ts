@@ -106,6 +106,25 @@ test("booked before the run starts, with the alert behind a branch: the rep stil
   assert.deepEqual([told, (await sent(r)).length, (await run(r)).exit_reason], [1, 0, "meeting booked"]);
 });
 
+test("the apps restart before 238 is run: every workflow goes on as before, and none is marked failed", async () => {
+  const says = [
+    { message: "Could not find the function public.workflow_stopped(p_run) in the schema cache", code: "PGRST202" },
+    { message: "function public.workflow_stopped(p_run => unknown) does not exist", code: "42883" },
+  ];
+  for (const error of says) {
+    const { ws, user } = await workspace();
+    const old = (async (fn: string, args: Record<string, unknown>) => (fn === "workflow_stopped" ? { data: null, error } : rpc(fn, args))) as typeof rpc;
+    const go = () => workflowRun(old, { roundMs: 5_000, secret: "s".repeat(40), base: "https://app.example.com" })(job(ws), new AbortController().signal);
+    const wf = await live(ws, user, flow([email("e1"), wait("w1"), email("e2")]));
+    const r = await start(ws, wf, (await contact(ws)).id);
+    await go();
+    assert.deepEqual([(await run(r)).status, (await sent(r)).length], ["waiting", 1]);
+    await due(r);
+    await go();
+    assert.deepEqual([(await run(r)).status, (await run(r)).exit_reason, (await sent(r)).length], ["done", null, 2]);
+  }
+});
+
 test("an old booking doesn't hold back someone who asks again, and an earlier stop doesn't either", async () => {
   const { ws, user } = await workspace();
   const wf = await live(ws, user, flow([email("e1"), wait("w1"), email("e2")]));
