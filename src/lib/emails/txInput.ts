@@ -17,6 +17,8 @@ const DATA_FIELDS_MAX = 50;
 const DATA_VALUE_MAX = 2000;
 const FILENAME_MAX = 200;
 const ADDRESS_MAX = 254;
+const NAME_MAX = 100;
+const BODY_MAX = 500_000; // Gmail cuts an email off at about 102 KB, so this is plenty
 
 export const LIMITS = {
   subject: LINE_MAX,
@@ -34,6 +36,8 @@ export const LIMITS = {
   dataFields: DATA_FIELDS_MAX,
   dataValue: DATA_VALUE_MAX,
   filename: FILENAME_MAX,
+  fromName: NAME_MAX,
+  body: BODY_MAX,
 } as const;
 const DAY_MS = 86_400_000;
 /** A schedule up to a minute in the past is "now" (clocks differ a little). */
@@ -76,6 +80,11 @@ export type TxSendInput = {
   key: string | null;
   subject?: string;
   preheader?: string;
+  /** Who this one comes from, by name. The address stays the email's own. */
+  fromName?: string;
+  /** A finished email, sent exactly as given: no design, no {{fields}}, no tracked links. */
+  html?: string;
+  text?: string;
   fields?: Record<string, unknown>;
   addContact?: boolean;
   replyTo?: string;
@@ -231,9 +240,24 @@ export function extrasOf(b: Record<string, unknown>, errors: FieldError[], now =
   return input;
 }
 
+/** A finished email: `html` with its subject, and `text` when the caller has its own. It takes no data. */
+function finishedOf(b: Record<string, unknown>, input: TxSendInput, errors: FieldError[]): void {
+  (["html", "text"] as const).forEach((f) => {
+    const v = b[f];
+    if (v === undefined || v === null) return;
+    if (typeof v !== "string" || !v.trim()) errors.push({ field: f, message: "Must be text." });
+    else if (v.length > LIMITS.body) errors.push({ field: f, message: `Up to ${LIMITS.body.toLocaleString("en-US")} characters.` });
+    else input[f] = v;
+  });
+  if (b.text !== undefined && b.text !== null && (b.html === undefined || b.html === null)) errors.push({ field: "html", message: "Pass html with text." });
+  if (!input.html) return;
+  if (!input.subject) errors.push({ field: "subject", message: "Required with html." });
+  if (Object.keys(input.data).length) errors.push({ field: "data", message: "An email sent with html takes no data." });
+}
+
 /**
  * One send's body: `email` (or `draft`), `to`, `data` (or `event_properties`), `idempotency_key` (or the header),
- * `subject`, `preheader`, `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
+ * `subject`, `preheader`, `from_name`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
  * `scheduled_at`. Answers the input, or every field error at once.
  */
 export function parseSend(body: unknown, o: { headerKey?: string | null; now?: number } = {}): { input: TxSendInput } | { errors: FieldError[] } {
@@ -257,6 +281,12 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
     else if (v.length > LIMITS[f]) errors.push({ field: f, message: `Up to ${LIMITS[f]} characters.` });
     else if (v.trim()) input[f] = v.trim();
   });
+  if (b.from_name !== undefined && b.from_name !== null) {
+    if (typeof b.from_name !== "string" || CONTROL.test(b.from_name.trim())) errors.push({ field: "from_name", message: "Must be one line of text." });
+    else if (b.from_name.trim().length > LIMITS.fromName) errors.push({ field: "from_name", message: `Up to ${LIMITS.fromName} characters.` });
+    else if (b.from_name.trim()) input.fromName = b.from_name.trim();
+  }
+  finishedOf(b, input, errors);
   if (b.fields !== undefined && b.fields !== null) {
     if (typeof b.fields !== "object" || Array.isArray(b.fields)) errors.push({ field: "fields", message: "Pass an object of field names and values." });
     else if (Object.keys(b.fields).length) input.fields = b.fields as Record<string, unknown>;

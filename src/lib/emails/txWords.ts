@@ -41,7 +41,7 @@ export type TxLog = {
   test: boolean;
   email_id: string;
   vars: Record<string, string> | null;
-  tx_extra: { hidden?: boolean; subject?: string; preheader?: string; cc?: string[]; bcc?: string[]; tags?: { name: string; value: string }[]; attachments?: { filename?: string }[]; scheduled_at?: string } | null;
+  tx_extra: { hidden?: boolean; finished?: boolean; subject?: string; preheader?: string; cc?: string[]; bcc?: string[]; tags?: { name: string; value: string }[]; attachments?: { filename?: string }[]; scheduled_at?: string } | null;
 };
 export type TxSend = TxLog & { delivered_at: string | null; complained_at: string | null; bounced: string | null };
 export type TxEvent = { id: number; kind: string; data: Record<string, unknown> | null; at: string };
@@ -90,8 +90,8 @@ export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced">): s
 }
 
 /** Whether its data is still here, to look at and to send again. */
-export const dataState = (m: Pick<TxLog, "created_at" | "tx_extra">, now: number): "here" | "hidden" | "deleted" =>
-  m.tx_extra?.hidden ? "hidden" : Date.parse(m.created_at) < now - DATA_DAYS * DAY_MS ? "deleted" : "here";
+export const dataState = (m: Pick<TxLog, "created_at" | "tx_extra">, now: number): "here" | "hidden" | "deleted" | "finished" =>
+  m.tx_extra?.finished ? "finished" : m.tx_extra?.hidden ? "hidden" : Date.parse(m.created_at) < now - DATA_DAYS * DAY_MS ? "deleted" : "here";
 
 /** The subject as that person got it: the send's own, else the email's, filled with the send's data. */
 export const subjectOf = (m: Pick<TxLog, "tx_extra" | "vars">, subject: string) => fillData(m.tx_extra?.subject ?? subject, m.vars ?? {});
