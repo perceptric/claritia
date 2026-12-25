@@ -1,6 +1,6 @@
 // Finished emails on a real database (240_finished_emails.sql): the body goes out as given and is deleted after, under
 // the sender's name; an ID the workspace doesn't have is made once, however many ask at the same time; webhooks carry
-// the send's tags; a designed email with a sender's name still goes as before; nobody signed in can read a body.
+// the send's tags; every plan has its own rate; a designed email with a sender's name still goes as before; nobody signed in can read a body.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -90,4 +90,9 @@ test("a designed email takes a sender's name and keeps its own body; no one sign
     const [t, f] = (await q(`select has_table_privilege($1, 'tx_bodies', 'select') t, has_function_privilege($1, 'transactional_own(uuid, text)', 'execute') f`, [role])).flatMap((r) => [r.t, r.f]);
     assert.deepEqual([t, f], [false, false], role);
   }
+});
+
+test("every plan has its own rate, under its old and its new name", async () => {
+  const rates = await q(`select p, (api_rate_plan(p)).per_s, (api_rate_plan(p)).burst from unnest(array['free', 'starter', 'growth', 'team', 'pro', 'business', 'scale']) p`);
+  assert.deepEqual(rates.map((r) => [r.p, r.per_s, r.burst]), [["free", 1, 3], ["starter", 2, 3], ["growth", 2, 3], ["team", 10, 5], ["pro", 10, 5], ["business", 30, 10], ["scale", 30, 10]]);
 });

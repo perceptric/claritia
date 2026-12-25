@@ -341,3 +341,10 @@ begin
   delete from workflow_runs where id in (select id from workflow_runs where submission_id is not null and ended_at < now() - interval '90 days' limit 200000);
 end;
 $$;
+
+/* Sends a second and an API key's burst (199), by today's plan names (225): Growth and Scale had the trial's. */
+create or replace function public.api_rate_plan(p_plan text, out per_s int, out burst int)
+language sql immutable set search_path = public as $$
+  select case plan_norm(p_plan) when 'growth' then 2 when 'pro' then 10 when 'scale' then 30 else 1 end,
+         case plan_norm(p_plan) when 'pro' then 5 when 'scale' then 10 else 3 end;
+$$;
