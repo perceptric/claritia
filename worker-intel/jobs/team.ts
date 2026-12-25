@@ -4,6 +4,7 @@
 
 import { outcomeOf } from "../../src/lib/email/provider.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
+import { mailLook } from "../../src/lib/mail/brand.ts";
 import { mime, validAddress } from "../../src/lib/email/mime.ts";
 import { inviteEmail } from "../../src/lib/team/invite.ts";
 import { welcomeEmail } from "../../src/lib/team/welcome.ts";
@@ -14,7 +15,7 @@ import { isUuid } from "../../src/lib/uuid.ts";
 export type InviteOpts = { mailer: Mailer | null; base: string; from: string };
 /** The welcome's options: `covered` says the getting-started emails (src/lib/tips/send.ts) send this workspace's welcome. */
 export type WelcomeOpts = InviteOpts & { covered?: (ws: string) => Promise<boolean> };
-type Info = { email: string; workspace: string; inviter: string | null; inviter_email: string | null };
+type Info = { email: string; workspace: string; inviter: string | null; inviter_email: string | null; inviter_photo?: string | null };
 
 export const inviteSend =
   (rpc: Rpc, o: InviteOpts): Handler =>
@@ -27,7 +28,7 @@ export const inviteSend =
     const inviter = info.inviter || "Your team member";
     // The sign-up page for this invite: it names the team and fills in the invited email (docs/signup.md).
     const link = `${o.base.replace(/\/$/, "")}/signup?${new URLSearchParams({ invite: id, email: info.email })}`;
-    const parts = inviteEmail({ workspace: info.workspace, inviter, email: info.email, link });
+    const parts = inviteEmail({ workspace: info.workspace, inviter, email: info.email, link, photo: info.inviter_photo });
     const replyTo = info.inviter_email && validAddress(info.inviter_email) ? info.inviter_email : null;
     try {
       const raw = mime({ from: { name: "Claritia", email: o.from }, to: info.email, replyTo, subject: parts.subject, html: parts.html, text: parts.text });
@@ -58,7 +59,7 @@ export const welcomeSend =
     if (o.covered && (await o.covered(job.workspace_id!))) return;
     if (!o.mailer) throw new JobError("Resend isn't set up on the worker (RESEND_API_KEY).", { retry: false });
     const form = typeof job.payload.form === "string" ? job.payload.form : null;
-    const parts = welcomeEmail({ name: info.name, workspace: info.workspace, base: o.base, form });
+    const parts = welcomeEmail({ name: info.name, workspace: info.workspace, base: o.base, form, look: form && isUuid(form) ? await mailLook(rpc, job.workspace_id!, form) : null });
     try {
       const raw = mime({ from: { name: "Claritia", email: o.from }, to: info.email, replyTo: null, subject: parts.subject, html: parts.html, text: parts.text });
       await o.mailer.send({ from: o.from, to: info.email, raw, tags: { welcome: job.workspace_id! } });

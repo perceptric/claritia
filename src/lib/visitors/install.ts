@@ -447,43 +447,6 @@ export function pickWebflowSite(
     : null;
 }
 
-const ESC: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-const html = (t: string) => t.replace(/[&<>"']/g, (c) => ESC[c]!);
-
-/** The email Send to developer sends: what to add, where for this builder, and who asked. */
-export function developerMail(o: {
-  team: string;
-  from: string;
-  site: string;
-  key: string;
-  platform: Platform;
-}): { subject: string; text: string; html: string } {
-  const where = PLATFORMS[o.platform].where;
-  const tag = tagFor(o.key);
-  const subject = `Add Claritia's tag to ${o.site}`;
-  const lines = [
-    `${o.from} at ${o.team} asked for this.`,
-    `Add this line to the <head> of every page on ${o.site}:`,
-  ];
-  const text = [
-    ...lines,
-    "",
-    tag,
-    "",
-    `On ${PLATFORMS[o.platform].label}: ${where}.`,
-    "",
-    "It loads after the page, sets no cookies, and skips visitors who opt out with Global Privacy Control.",
-  ].join("\n");
-  const body = `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:22px;color:#171717">${lines.map((l) => `<p style="margin:0 0 12px">${html(l)}</p>`).join("")}<pre style="margin:0 0 12px;padding:12px;background:#f5f5f5;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-family:Inter,Arial,sans-serif;font-size:13px">${html(tag)}</pre><p style="margin:0 0 12px">On ${html(PLATFORMS[o.platform].label)}: ${html(where)}.</p><p style="margin:0;color:#737373">It loads after the page, sets no cookies, and skips visitors who opt out with Global Privacy Control.</p></div>`;
-  return { subject, text, html: body };
-}
-
 const DID: Record<string, string> = {
   Add: "Added",
   Open: "Opened",

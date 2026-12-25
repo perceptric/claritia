@@ -1,3 +1,4 @@
+import { testEmail } from "@/lib/email/testMail";
 import { appBase } from "@/lib/billing";
 import { readEmailDoc } from "@/lib/design/email/doc";
 import { compileWithKit, loadKits } from "@/lib/design/email/server";
@@ -66,14 +67,8 @@ export async function POST(request: Request) {
   const no = notReady(s);
   if (no) return no;
   const from = s.from_email!;
-  const site = appBase();
-  const html = `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#fafafa"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #eaeaea;padding:32px;font:15px/1.6 -apple-system,Segoe UI,Arial,sans-serif;color:#0c0c0b">
-<p style="margin:0 0 16px;font-size:20px;font-weight:600">Sending works</p>
-<p style="margin:0 0 24px">This test came from ${from} through Claritia. The button below is a tracked link, and the footer has the unsubscribe link mail apps show as a button.</p>
-<p style="margin:0"><a href="${site}/settings" style="display:inline-block;background:#266df0;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px">Open Claritia</a></p>
-</div></body></html>`;
-  const text = `Sending works\n\nThis test came from ${from} through Claritia.\n\nOpen Claritia: ${site}/settings\n`;
-  const { data: messageId, error } = await send(db, ws, auth.user.id, { kind: "test", name: "Test", subject: "Test email from Claritia", preheader: "Sending works.", html, text, links: extractLinks(html), marketing: true });
+  const mail = testEmail(from, appBase());
+  const { data: messageId, error } = await send(db, ws, auth.user.id, { kind: "test", name: "Test", subject: mail.subject, preheader: "", html: mail.html, text: mail.text, links: extractLinks(mail.html), marketing: true });
   if (error) return fail(error, 500);
   return Response.json({ ok: true, messageId });
 }

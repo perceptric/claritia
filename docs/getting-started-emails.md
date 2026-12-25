@@ -7,16 +7,15 @@ asks for one thing and is skipped once that thing is done. When: `src/lib/tips/p
 
 | Day | Email | Sends when |
 |---|---|---|
-| 0 | Welcome, here's your first week (progress bar and a six-step list) | The guided setup is done, or an hour after the workspace is made |
-| 1 | Describe it in one sentence (the prompt, three templates, all 1,000) | No form yet |
-| 2 | Get your form in front of people (its link) | A form, but no responses |
-| 3 | Your first response is in (responses, meetings booked, forms live) | A form got responses |
-| 4 | Let leads book a time right away (a day of times, one booked) | No calendar connected |
-| 6 | Follow up with every lead on its own (a three-step workflow, the drafts ready to turn on) | A form, but no live workflow of the team's own and no campaign sent |
-| 8 | Invite your team (what's free and what each plan adds) | The only member, with no open invite |
-| any | You're close to this month's free responses (Free, Starter, Pro) | On Free with 200 of the 250 monthly responses used, once a month |
-| 14 | Set it up with us | On Free and not seen for 7 days |
-| 21+ | Here's what came in (new responses, meetings booked, coming up) | Not seen for 14 days and something came in since, at most every 90 days |
+| 0 | Your first lead starts here (their form, or an example, and the steps with what's done) | The guided setup is done, or an hour after the workspace is made |
+| 1 | Say it once, Tia builds it (a sentence turning into a form) | No form yet |
+| 2 | It's live, now let people find it (the form in their brand and its link) | A form, but no responses |
+| 3 | Submissions and counting (who sent the latest ones) | A form got responses |
+| 6 | Reply in a minute, even at midnight (a night's replies on a line of times) | A form, but no live workflow of the team's own and no campaign sent |
+| 8 | Bring in the people you work with | The only member, with no open invite |
+| any | Submissions in your trial (the bar and the plans) | On the trial with 80% of its responses used, once a month |
+| 14 | Stuck is fine, send us two sentences (a note half written) | On the trial and not seen for 7 days |
+| 21+ | New submissions while you were away | Not seen for 14 days and something came in since, at most every 90 days |
 
 Rules: one a day at most, 9:00 to 18:00 in the workspace's time zone (the workspace's sending time zone, else the
 owner's availability schedule, else UTC). The welcome goes at any hour. Paying workspaces only get the welcome and the
@@ -32,17 +31,14 @@ Sending: each email is claimed in `tips_log` before it goes, so two workers neve
 again with growing waits; a send that still fails gives its claim back for the next run, and one with no clear answer
 keeps it, so nobody gets it twice (`tests/tips.test.ts`).
 
-The look is the live sign-in emails' (`supabase/templates/confirm-signup.html`): the logo on the off-white page, one
-white card, a hero on the soft panel the sign-in pictures use with one big visual drawn in HTML (a progress bar,
-numbers, the prompt, a link, time slots, a workflow, faces), then a green kicker, the title and one line, a short list
-and the dark pill button.
+The look and the parts are every Claritia email's: `docs/claritia-emails.md`.
 
 Settings (all optional): `TIPS_START` (default 2026-11-19; older workspaces never get them), `TIPS_FROM` (default
 hello@mail.tryclaritia.com), `TIPS_REPLY_TO` (default hello@tryclaritia.com), `TIPS_SIGN_NAME` and `TIPS_SIGN_ROLE`
 (shown on the help email), `TIPS_OFF=1`. The turn-off link is signed with `SECRETS_KEY`. Named `TIPS_` because
 `nurture` already means the contact nurtures in Email (042).
 
-Previews: `node scripts/tips-previews.ts` writes `email-previews/` (ignored by git).
+Previews: `node scripts/mail-previews.ts` writes `email-previews/` (ignored by git).
 
 ## Setup
 

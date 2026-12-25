@@ -1,5 +1,6 @@
 // Alert messages for Slack and email: one message per project, listing real failures and fixes waiting for approval.
 
+import { iconTile, note, row, stats, systemMail, table } from "./mail/kit.ts";
 import { APP_URL } from "./site.ts";
 import { cut } from "./text.ts";
 
@@ -60,41 +61,28 @@ export function slackMessage(project: string, failures: AlertFailure[], heals: A
   return { text: title, blocks };
 }
 
-const html = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The same alert as an email, in the brand's plain style: square boxes, one blue link color, no images. */
 export function emailMessage(project: string, failures: AlertFailure[], heals: AlertHeal[]) {
   const subject = alertTitle(project, failures, heals);
-  const font = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-  const row = (title: string, sub: string, href: string, label: string) =>
-    `<tr><td style="padding:14px 16px;border-top:1px solid #e7e7e4;${font}">` +
-    `<div style="font-size:14px;font-weight:600;color:#0a0a0a">${html(title)}</div>` +
-    `<div style="font-size:13px;color:#6b6b6b;margin-top:4px;line-height:1.5">${sub}</div>` +
-    `<div style="margin-top:8px"><a href="${html(href)}" style="font-size:13px;color:#0a0a0a;text-decoration:none">${label} &rarr;</a></div></td></tr>`;
-  const rows = [
-    ...failures.slice(0, MAX_ITEMS).map((f) =>
-      row(f.test, [html(where(f)), html(cut(why(f), 280)), f.failedStep ? html(`Step ${f.failedStep.position}: ${cut(f.failedStep.label, 200)}`) : ""].filter(Boolean).join("<br>"), runUrl(f.runId), "Open run"),
-    ),
-    ...heals.slice(0, MAX_ITEMS).map((h) => row(h.test, html(`A fix for "${cut(h.stepLabel, 200)}" is waiting for approval.`), healUrl(h.healId), "Review fix")),
+  const list = [
+    ...failures.slice(0, MAX_ITEMS).map((f) => ({ icon: "flag", name: f.test, line: [where(f), cut(why(f), 280), f.failedStep ? `Step ${f.failedStep.position}: ${cut(f.failedStep.label, 200)}` : ""].filter(Boolean).join(". "), href: runUrl(f.runId), go: "Open run" })),
+    ...heals.slice(0, MAX_ITEMS).map((h) => ({ icon: "shield", name: h.test, line: `A fix for "${cut(h.stepLabel, 200)}" is waiting for approval.`, href: healUrl(h.healId), go: "Review fix" })),
   ];
   const more = Math.max(0, failures.length - MAX_ITEMS) + Math.max(0, heals.length - MAX_ITEMS);
-  const body =
-    `<div style="background:#f7f7f5;padding:24px 12px">` +
-    `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e7e4;border-collapse:collapse">` +
-    `<tr><td style="padding:16px;${font};font-size:15px;font-weight:600;color:#0a0a0a">${html(subject)}</td></tr>` +
-    rows.join("") +
-    (more ? `<tr><td style="padding:12px 16px;border-top:1px solid #e7e7e4;${font};font-size:13px;color:#6b6b6b">And ${more} more in <a href="${APP_URL}/runs" style="color:#0a0a0a">Claritia</a>.</td></tr>` : "") +
-    `</table>` +
-    `<div style="max-width:560px;margin:12px auto 0;${font};font-size:12px;color:#6b6b6b">Change alerts in <a href="${APP_URL}/settings" style="color:#6b6b6b">Settings</a>.</div></div>`;
-  const text = [
+  return systemMail({
     subject,
-    "",
-    ...failures.slice(0, MAX_ITEMS).map((f) => `${f.test} (${where(f)})\n${why(f)}${f.failedStep ? `\nStep ${f.failedStep.position}: ${f.failedStep.label}` : ""}\n${runUrl(f.runId)}\n`),
-    ...heals.slice(0, MAX_ITEMS).map((h) => `${h.test}: a fix for "${h.stepLabel}" is waiting for approval.\n${healUrl(h.healId)}\n`),
-    more ? `And ${more} more: ${APP_URL}/runs` : "",
-    `Change alerts in Settings: ${APP_URL}/settings`,
-  ].join("\n");
-  return { subject, html: body, text };
+    preheader: list.map((x) => x.name).join(", "),
+    kicker: project,
+    title: failures.length ? "Caught before your customers did" : "A fix is ready for your approval",
+    sub: failures.length ? "Something on your site stopped working the way it should. Here's where, so the fix can be a quick one." : "Your site changed, and the test has a way to keep up. Have a look and approve it.",
+    panel: failures.length ? "butter" : "mint",
+    visual: stats([...(failures.length ? [{ n: String(failures.length), label: failures.length === 1 ? "Test failed" : "Tests failed" }] : []), ...(heals.length ? [{ n: String(heals.length), label: heals.length === 1 ? "Fix to approve" : "Fixes to approve" }] : [])]),
+    body: table(list.map((x) => row({ ...x, tile: iconTile(x.icon) })).join("")) + (more ? note(`And ${more} more in Claritia.`) : ""),
+    button: { label: "Open Claritia", url: `${APP_URL}/runs` },
+    text: [...list.map((x) => `${x.name}\n${x.line}\n${x.href}\n`), ...(more ? [`And ${more} more: ${APP_URL}/runs`] : []), `Change alerts in Settings: ${APP_URL}/settings`],
+    foot: "You're receiving this email because this address gets alerts. Change them in Settings on Claritia.",
+  });
 }
 
 /** A Slack incoming webhook address. */

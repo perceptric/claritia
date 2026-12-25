@@ -11,7 +11,7 @@
   </head>
   <!-- Written by tools/auth_emails.py in perceptric/claritia-site. Edit the script, not this file. Subject: Confirm your new email for Claritia -->
   <body style="margin:0;padding:0;background:#fafaf5;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#171717">
-    <span style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent">One click to move your Claritia account to a new email.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</span>
+    <span style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent">One click, and Claritia writes to your new address.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</span>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fafaf5">
       <tr>
         <td align="center" style="padding:40px 16px 36px">
@@ -26,17 +26,17 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td style="font-size:0;line-height:0">
-                      <img src="https://tryclaritia.com/assets/email/change.png" width="502" alt="" style="display:block;border:0;width:100%;max-width:502px;height:auto;border-radius:12px" />
+                      <img src="https://tryclaritia.com/assets/email/auth/change.png" width="502" alt="" style="display:block;border:0;width:100%;max-width:502px;height:auto;border-radius:12px" />
                     </td>
                   </tr>
                   <tr>
                     <td style="padding:30px 28px 26px">
-                      <h1 style="margin:0 0 10px;font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-0.035em;color:#0f0f0f">Confirm your new email</h1>
-                      <p style="margin:0 0 26px;font-size:15px;line-height:1.6;color:#6c6c6d">Your Claritia account is moving from <b style="color:#171717;font-weight:600">{{ .Email }}</b> to <b style="color:#171717;font-weight:600">{{ .NewEmail }}</b>. Tap the button to confirm.</p>
+                      <h1 style="margin:0 0 10px;font-size:28px;line-height:1.15;text-wrap:balance;font-weight:500;letter-spacing:-0.035em;color:#0f0f0f">Same account, new address</h1>
+                      <p style="margin:0 0 26px;font-size:15px;line-height:1.6;color:#6c6c6d">Your account is moving from <b style="color:#171717;font-weight:600">{{ .Email }}</b> to <b style="color:#171717;font-weight:600">{{ .NewEmail }}</b>. Everything in it comes along.</p>
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                           <td bgcolor="#333333" style="border-radius:999px;background:#333333">
-                            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 24px;font-size:15px;line-height:18px;font-weight:500;letter-spacing:-0.01em;color:#ffffff;text-decoration:none;border-radius:999px;border:1px solid #1f1f1f">Confirm new email&nbsp;&nbsp;&rarr;</a>
+                            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 24px;font-size:15px;line-height:18px;font-weight:500;letter-spacing:-0.01em;color:#ffffff;text-decoration:none;border-radius:999px;border:1px solid #1f1f1f">Confirm the new address&nbsp;&nbsp;&rarr;</a>
                           </td>
                         </tr>
                       </table>
@@ -56,7 +56,7 @@
                   </tr>
                   <tr>
                     <td style="padding:16px 28px 22px">
-                      <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#737373">Button not working? Paste this link into your browser:</p>
+                      <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#737373">If the button doesn't open, paste this link into your browser:</p>
                       <p style="margin:0;font-size:12px;line-height:1.55;color:#a3a3a3;word-break:break-all"><a href="{{ .ConfirmationURL }}" style="color:#a3a3a3;text-decoration:underline">{{ .ConfirmationURL }}</a></p>
                     </td>
                   </tr>
@@ -70,7 +70,7 @@
             </tr>
             <tr>
               <td style="padding:14px 4px 0;font-size:12px;line-height:1.6;color:#a3a3a3">
-                <a href="https://tryclaritia.com" style="color:#737373;text-decoration:none;font-weight:500">Claritia</a>&nbsp;&middot;&nbsp;Forms, scheduling and email marketing in one app&nbsp;&middot;&nbsp;<a href="mailto:hello@tryclaritia.com" style="color:#737373;text-decoration:none">hello@tryclaritia.com</a>
+                <a href="https://tryclaritia.com" style="color:#737373;text-decoration:none;font-weight:500">Claritia</a>&nbsp;&nbsp;Forms, workflows and email in one app&nbsp;&nbsp;<a href="mailto:hello@tryclaritia.com" style="color:#737373;text-decoration:none">hello@tryclaritia.com</a>
               </td>
             </tr>
           </table>

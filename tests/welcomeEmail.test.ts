@@ -8,15 +8,14 @@ const FORM = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 test("the button opens the form just made, else Forms", () => {
   const m = welcomeEmail({ name: "Ana Lima", workspace: "Acme", base: "https://app.tryclaritia.com/", form: FORM });
-  assert.equal(m.subject, "Welcome to Claritia");
+  assert.equal(m.subject, "Acme is ready");
   assert.match(m.html, new RegExp(`https://app.tryclaritia.com/forms/${FORM}`));
   assert.match(m.html, /Open your form/);
-  assert.match(m.html, /Hi Ana,/);
+  assert.match(m.html, /Ana, your first form is ready/);
   assert.match(m.text, /Open your form: https:\/\/app.tryclaritia.com\/forms\//);
   const none = welcomeEmail({ name: null, workspace: "Acme", base: "https://app.tryclaritia.com", form: "javascript:alert(1)" });
   assert.match(none.html, /href="https:\/\/app.tryclaritia.com\/forms"/);
   assert.match(none.html, /Open Claritia/);
-  assert.match(none.html, /Hi, thanks/);
   assert.doesNotMatch(none.html, /javascript/);
 });
 

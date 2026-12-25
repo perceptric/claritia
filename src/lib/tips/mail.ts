@@ -1,209 +1,31 @@
-// Getting-started emails (src/lib/tips/send.ts): the layout and the words. Pure, so tests/tips.test.ts and
-// scripts/tips-previews.ts run it. The look is the live sign-in emails' (supabase/templates/confirm-signup.html):
-// the logo on the off-white page, one white card, and a hero at its top on the soft panel the sign-in pictures use.
-// The hero holds one big visual built from HTML (a progress bar, numbers, a form prompt, time slots), then the
-// kicker, the title and one line, a short list, and the dark pill button. Built for mail apps: tables, inline styles,
-// light only. Which one goes out when: src/lib/tips/plan.ts.
+// Getting-started emails (src/lib/tips/send.ts): the words, and the picture each one opens on. Pure, so
+// tests/tips.test.ts and scripts/mail-previews.ts run it. The look is src/lib/mail/kit.ts's. The pictures are the
+// reader's own form, answers and numbers wherever there are some. Which one goes out when: src/lib/tips/plan.ts.
 
-export const FONT = "Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const PAGE = "#fafaf5";
-const FRAME = "#ebebe4";
-const HERO = "#f4f4ef";
-const CARD_LINE = "#e6e6df";
-export const INK = "#0f0f0f";
-export const TEXT = "#171717";
-const SUB = "#6c6c6d";
-export const MUTED = "#737373";
-const FAINT = "#a3a3a3";
-export const LINE = "#ebebeb";
-const BRAND = "#333333";
-const GREEN = "#0c8c5e";
-const GREEN_TEXT = "#086444";
-const GREEN_SOFT = "#e3f4ec";
-const BUTTER = "#9a3412";
-const BUTTER_SOFT = "#ffe9cc";
-const LOGO = "https://tryclaritia.com/assets/email/logo.png";
+import { emailTokens } from "../design/email/look.ts";
+import type { MailParts } from "../forms/notify.ts";
+import { bubble, card, compare, drawForm, esc, first, flow, FONT, iconTile, INK, join, label, layout, LINE, linkCard, MUTED, n, note, para, personCard, photoCard, plural, progress, prompt, quietLink, row, rows, sheets, stats, steps, table, type Parts, type Tone } from "../mail/kit.ts";
+import type { MailLook } from "../mail/brand.ts";
 
-export type Mail = { subject: string; html: string; text: string };
+export type Mail = MailParts;
 export type Foot = { unsubscribe: string; settings: string };
 export type Sign = { name: string; role?: string };
+/** One submission, as the emails show it. `who` is the person's name or email, when the form asked for one. */
+export type Latest = { form: string; when: string; who?: string | null; company?: string | null };
 
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const n = (x: number) => Math.round(x).toLocaleString("en-US");
-const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
-export const table = (inner: string, style = "", width = "100%") => `<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" style="${style}">${inner}</table>`;
-/** A white card inside the hero, like the cards in the sign-in pictures. */
-export const card = (inner: string, pad = "18px 18px", width = "100%") =>
-  table(`<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${CARD_LINE};border-radius:16px;padding:${pad};box-shadow:0 1px 2px rgba(15,15,15,0.04)">${inner}</td></tr>`, "", width);
-const first = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] ?? "";
-
-/** Badge tones (soft fill, deep text), as the app's status tags. */
-const TAGS = { green: [GREEN_SOFT, GREEN_TEXT], gray: ["#ededed", "#333333"], butter: [BUTTER_SOFT, BUTTER], sky: ["#e2effd", "#1e4f9a"] } as const;
-type Tone = keyof typeof TAGS;
-const tag = (text: string, tone: Tone) =>
-  `<span style="display:inline-block;background:${TAGS[tone][0]};color:${TAGS[tone][1]};font-family:${FONT};font-size:12px;line-height:18px;font-weight:500;border-radius:6px;padding:1px 8px;white-space:nowrap">${esc(text)}</span>`;
-
-// ─────────────── hero visuals ───────────────
-
-/** A progress bar on a white card: "2 of 6 done". */
-function progress(done: number, total: number, label: string, side: string, tone: "green" | "butter" = "green") {
-  const pct = Math.min(100, Math.max(4, Math.round((done / (total || 1)) * 100)));
-  const [fill, track] = tone === "green" ? [GREEN, GREEN_SOFT] : [BUTTER, BUTTER_SOFT];
-  return card(
-    table(`<tr><td style="font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">${esc(label)}</td><td align="right" style="font-family:${FONT};font-size:13px;line-height:22px;color:${MUTED};white-space:nowrap">${esc(side)}</td></tr>`) +
-      table(
-        `<tr><td width="${pct}%" bgcolor="${fill}" style="background:${fill};height:8px;border-radius:99px;font-size:0;line-height:0">&nbsp;</td>${pct < 100 ? `<td bgcolor="${track}" style="background:${track};height:8px;border-radius:99px;font-size:0;line-height:0">&nbsp;</td>` : ""}</tr>`,
-        "margin-top:14px",
-      ),
-    "20px 20px 22px",
-  );
-}
-
-/** Two or three numbers, each on its own white card. */
-function stats(items: { n: string; label: string }[]) {
-  const w = Math.floor(100 / Math.max(1, items.length));
-  const td = items
-    .map(
-      (i, k) =>
-        `<td width="${w}%" valign="top" style="padding:0 ${k < items.length - 1 ? 8 : 0}px 0 0">${card(`<div style="font-family:${FONT};font-size:28px;line-height:34px;font-weight:500;letter-spacing:-0.03em;color:${INK};font-variant-numeric:tabular-nums">${esc(i.n)}</div><div style="margin-top:2px;font-family:${FONT};font-size:12px;line-height:16px;color:${MUTED}">${esc(i.label)}</div>`, "14px 12px 13px 14px")}</td>`,
-    )
-    .join("");
-  return table(`<tr>${td}</tr>`);
-}
-
-/** The website's prompt: one sentence in a box with the green ring, and the dark send button. */
-function prompt(words: string) {
-  return table(
-    `<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${GREEN};border-radius:16px;padding:16px 14px 14px 18px;box-shadow:0 0 0 4px ${GREEN_SOFT}">
-${table(`<tr><td valign="top" style="font-family:${FONT};font-size:16px;line-height:24px;color:${INK}">${esc(words)}</td><td width="44" valign="bottom" align="right" style="padding-left:12px"><div style="width:34px;height:34px;line-height:34px;border-radius:17px;background:${BRAND};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-align:center">&uarr;</div></td></tr>`)}
-</td></tr>`,
-  );
-}
-
-/** A share link on a card. */
-function linkCard(link: string) {
-  const shown = link.replace(/^https?:\/\//, "");
-  return card(
-    `<div style="font-family:${FONT};font-size:12px;line-height:16px;font-weight:500;color:${FAINT}">Your form's link</div>` +
-      `<div style="padding-top:8px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK};overflow-wrap:anywhere;word-break:break-word"><a href="${esc(link)}" style="color:${INK};text-decoration:none">${esc(shown).replace(/\//g, "/<wbr>")}</a></div>`,
-    "16px 18px 18px",
-  );
-}
-
-/** A workflow as three steps joined by the dashed green line of the welcome picture. */
-function flow(steps: { label: string; kind: string }[]) {
-  const node = (s: { label: string; kind: string }) =>
-    card(
-      table(`<tr><td style="font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${INK}">${esc(s.label)}</td><td align="right" style="padding-left:10px">${tag(s.kind, s.kind === "Email" ? "green" : "gray")}</td></tr>`),
-      "12px 14px",
-    );
-  const join = `<tr><td align="center" style="font-size:0;line-height:0"><div style="width:0;height:18px;border-left:2px dashed ${GREEN};opacity:0.6;margin:0 auto">&nbsp;</div></td></tr>`;
-  return table(steps.map((s, i) => `${i ? join : ""}<tr><td>${node(s)}</td></tr>`).join(""), "", "100%");
-}
-
-const initialsOf = (name: string) =>
-  name
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "?";
-
-/** You, then open seats, then the green plus: the invite picture's row of faces. */
-function faces(you: string) {
-  const ring = (inner: string, bg: string, color: string, border = "#ffffff") =>
-    `<td style="padding-right:6px"><div style="width:44px;height:44px;line-height:44px;border-radius:22px;background:${bg};border:2px solid ${border};color:${color};font-family:${FONT};font-size:15px;font-weight:600;text-align:center">${inner}</div></td>`;
-  const row = ring(esc(initialsOf(you)), BRAND, "#ffffff") + ring("", "#ededed", FAINT) + ring("", "#ededed", FAINT) + ring("+", GREEN_SOFT, GREEN_TEXT);
-  return card(
-    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${row}</tr></table><div style="padding-top:12px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">Your team</div><div style="font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">Build forms and workflows together</div>`,
-    "18px 18px 18px",
-  );
-}
-
-/** The person replying, or a note to reply to. */
-function person(s: Sign | null | undefined) {
-  if (!s) return card(`<div style="font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">Hit reply and tell us what you're building</div><div style="padding-top:4px;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">We answer within one working day</div>`);
-  return card(
-    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td><div style="width:48px;height:48px;line-height:48px;border-radius:24px;background:${GREEN};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-align:center">${esc(initialsOf(s.name))}</div></td><td style="padding-left:14px"><div style="font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">${esc(s.name)}</div>${s.role ? `<div style="font-family:${FONT};font-size:13px;line-height:18px;color:${MUTED}">${esc(s.role)}</div>` : ""}</td></tr></table>`,
-  );
-}
-
-// ─────────────── body parts ───────────────
-
-/** A numbered list, done steps ticked, like the sign-in email's "After that". */
-function steps(items: { title: string; line?: string; done?: boolean }[]) {
-  return table(
-    items
-      .map((s, i) => {
-        const mark = s.done
-          ? `<div style="width:22px;height:22px;border-radius:7px;background:${GREEN};color:#ffffff;font-family:${FONT};font-size:12px;line-height:22px;font-weight:600;text-align:center">&#10003;</div>`
-          : `<div style="width:22px;height:22px;border-radius:7px;background:${GREEN_SOFT};color:${GREEN_TEXT};font-family:${FONT};font-size:12px;line-height:22px;font-weight:600;text-align:center">${i + 1}</div>`;
-        return `<tr><td width="28" valign="top" style="padding:12px 0 0">${mark}</td><td valign="top" style="padding:12px 0 0 6px"><p style="margin:0;font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${s.done ? FAINT : TEXT}">${esc(s.title)}</p>${s.line ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:${MUTED}">${esc(s.line)}</p>` : ""}</td></tr>`;
-      })
-      .join(""),
-  );
-}
-
-function rows(items: { main: string; side?: string; tag?: { text: string; tone: Tone } }[]) {
-  return table(
-    items
-      .map(
-        (r) =>
-          `<tr><td style="padding:11px 0;border-top:1px solid ${LINE};font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${TEXT}">${esc(r.main)}</td><td align="right" valign="top" style="padding:11px 0 11px 16px;border-top:1px solid ${LINE};font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};white-space:nowrap">${r.tag ? tag(r.tag.text, r.tag.tone) : esc(r.side ?? "")}</td></tr>`,
-      )
-      .join(""),
-  );
-}
-
-function compare(cols: string[], body: { label: string; values: string[] }[], pick: number) {
-  const head = `<tr><td style="padding:0 0 10px"></td>${cols.map((c, i) => `<td align="center" style="padding:0 2px 10px;font-family:${FONT};font-size:13px;line-height:18px;font-weight:500;color:${i === pick ? GREEN_TEXT : MUTED}">${i === pick ? `<span style="display:inline-block;background:${GREEN_SOFT};color:${GREEN_TEXT};border-radius:99px;padding:3px 10px">${esc(c)}</span>` : esc(c)}</td>`).join("")}</tr>`;
-  return table(
-    head +
-      body
-        .map((r) => `<tr><td style="padding:11px 8px 11px 0;border-top:1px solid ${LINE};font-family:${FONT};font-size:13px;line-height:18px;color:${MUTED}">${esc(r.label)}</td>${r.values.map((v, i) => `<td align="center" style="padding:11px 5px;border-top:1px solid ${LINE};font-family:${FONT};font-size:13px;line-height:20px;color:${TEXT};font-weight:${i === pick ? 600 : 400};font-variant-numeric:tabular-nums">${esc(v)}</td>`).join("")}</tr>`)
-        .join(""),
-  );
-}
-
-export const label = (t: string) => `<p style="margin:0 0 2px;font-family:${FONT};font-size:12px;line-height:16px;font-weight:500;color:${FAINT}">${esc(t)}</p>`;
-const para = (t: string) => `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:24px;color:${SUB}">${esc(t)}</p>`;
-const note = (html: string) => `<p style="margin:18px 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">${html}</p>`;
-const quietLink = (text: string, href: string) => `<a href="${esc(href)}" style="color:${TEXT};text-decoration:underline">${esc(text)}</a>`;
-
-function button(text: string, href: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0"><tr><td bgcolor="${BRAND}" style="border-radius:999px;background:${BRAND}"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:15px;line-height:18px;font-weight:500;letter-spacing:-0.01em;color:#ffffff;text-decoration:none;border-radius:999px;border:1px solid #1f1f1f">${esc(text)}&nbsp;&nbsp;&rarr;</a></td></tr></table>`;
-}
-
-// ─────────────── the whole email ───────────────
-
-export type Parts = { preheader: string; kicker: string; title: string; sub?: string; visual: string; body: string; button: { label: string; url: string }; after?: string };
-
-export function layout(o: Parts, foot: string) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"></head>
-<body style="margin:0;padding:0;background:${PAGE};font-family:${FONT};-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;color:${TEXT}">
-<span style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}" style="background:${PAGE}"><tr><td align="center" style="padding:40px 16px 36px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
-<tr><td style="padding:0 4px 20px"><a href="https://tryclaritia.com" style="text-decoration:none"><img src="${LOGO}" width="87" height="28" alt="Claritia" style="display:block;border:0;width:87px;height:28px"></a></td></tr>
-<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:18px;border:1px solid ${FRAME};padding:8px">
-${table(`<tr><td bgcolor="${HERO}" style="background:${HERO};border-radius:12px;padding:32px 24px">${o.visual}</td></tr>
-<tr><td style="padding:28px 24px 28px">
-${table(`<tr><td style="vertical-align:middle;padding-right:8px;font-size:0;line-height:0"><span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:${GREEN}"></span></td><td style="vertical-align:middle;font-family:${FONT};font-size:13px;line-height:18px;font-weight:500;color:${GREEN_TEXT}">${esc(o.kicker)}</td></tr>`, "margin:0 0 12px", "auto")}
-<h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-0.035em;color:${INK}">${esc(o.title)}</h1>
-${o.sub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-height:1.6;color:${SUB}">${esc(o.sub)}</p>` : ""}
-<div style="padding-top:22px">${o.body}</div>${button(o.button.label, o.button.url)}${o.after ?? ""}
-</td></tr>`)}
-</td></tr>
-<tr><td style="padding:22px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}">${foot}</td></tr>
-<tr><td style="padding:14px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}"><a href="https://tryclaritia.com" style="color:${MUTED};text-decoration:none;font-weight:500">Claritia</a>&nbsp;&nbsp;Forms, workflows and email in one app</td></tr>
-</table></td></tr></table></body></html>`;
-}
+const lead = (x: Latest) => x.who || "Someone new";
+const from = (x: Latest) => [x.who ? x.company : null, x.form].filter(Boolean).join(", ");
+const people = (list: Latest[]) => label("Latest") + table(list.slice(0, 3).map((x) => row({ tile: iconTile("chat"), name: lead(x), line: from(x), tag: { text: x.when, tone: "gray" } })).join(""));
+/** The team's own form as a picture, or "" when it has no questions or couldn't be read. */
+const formPicture = (look: MailLook | null | undefined, name: string) => (look?.form ? drawForm(look.form.body, name, emailTokens(look.tokens)).draw : "");
+const says = (words: string) => bubble(esc(words), "#ffffff");
+const gap = `<div style="height:12px;font-size:0;line-height:0">&nbsp;</div>`;
 
 function mail(o: Parts & { subject: string; text: string[] }, f: Foot): Mail {
   return {
     subject: o.subject,
     html: layout(o, `You're receiving these emails because you created a Claritia workspace. <a href="${esc(f.unsubscribe)}" style="color:${MUTED};text-decoration:underline">Turn them off</a>&nbsp;&nbsp;<a href="${esc(f.settings)}" style="color:${MUTED};text-decoration:underline">Settings</a>`),
-    text: [o.title, ...(o.sub ? [o.sub] : []), "", ...o.text, "", `${o.button.label}: ${o.button.url}`, "", "--", "You're receiving these emails because you created a Claritia workspace.", `Turn them off: ${f.unsubscribe}`].join("\n"),
+    text: [o.title, ...(o.sub ? [o.sub] : []), "", ...o.text, "", `${o.button!.label}: ${o.button!.url}`, "", "--", "You're receiving these emails because you created a Claritia workspace.", `Turn them off: ${f.unsubscribe}`].join("\n"),
   };
 }
 
@@ -211,120 +33,128 @@ function mail(o: Parts & { subject: string; text: string[] }, f: Foot): Mail {
 
 export type Step = { title: string; line?: string; done: boolean };
 
-export function welcomeMail(w: { name: string | null; workspace: string; steps: Step[]; url: string }, f: Foot): Mail {
+export function welcomeMail(w: { name: string | null; workspace: string; steps: Step[]; url: string; form?: MailLook | null }, f: Foot): Mail {
   const done = w.steps.filter((s) => s.done).length;
   const hi = first(w.name);
+  const drawn = formPicture(w.form, w.form?.form?.name ?? "");
   return mail(
     {
-      subject: "Get started with Claritia",
-      preheader: "A short checklist for capturing your first leads.",
+      subject: hi ? `${hi}, your first lead starts here` : "Your first lead starts here",
+      preheader: `${w.workspace} is ready. A few small steps, and people have a way to reach you.`,
       kicker: "Welcome to Claritia",
-      title: hi ? `Welcome, ${hi}. Your setup steps are below.` : "Welcome. Your setup steps are below.",
-      sub: `${w.workspace} is ready. Complete these steps to start capturing leads.`,
-      visual: progress(done, w.steps.length, "Getting started", `${done} of ${w.steps.length} completed`),
-      body: label("Setup steps") + steps(w.steps),
-      button: { label: "Open Claritia", url: w.url },
+      title: hi ? `Welcome, ${hi}. Your first lead starts here.` : "Welcome. Your first lead starts here.",
+      sub: `Right now, someone is looking for what ${w.workspace} does. Give them one good place to say so, and a reply that's already on its way.`,
+      panel: "mint",
+      visual: drawn || says("I'm Tia. Tell me what you'd like to know about the people who visit you, and I'll build the form.") + gap + progress(done, w.steps.length, "Getting started", `${done} of ${w.steps.length} completed`),
+      body: label(`Your path to it, ${done} of ${w.steps.length} completed`) + steps(w.steps),
+      button: { label: "Take the next step", url: w.url },
       text: w.steps.map((s, i) => `${s.done ? "[x]" : `${i + 1}.`} ${s.title}`),
     },
     f,
   );
 }
 
+/** What Tia makes from the sentence in the picture. */
+const SAMPLE = { title: "Request a demo", steps: [{ fields: [{ type: "select", label: "Team size" }, { type: "textarea", label: "What you'd like to solve" }] }], submit: { label: "Request a demo" } };
+
 export function formMail(m: { templates: number | null; url: string; templatesUrl: string }, f: Foot): Mail {
-  const picks = ["Contact us", "Demo request", "Consultation request"];
   return mail(
     {
-      subject: "Create your first form from a description",
-      preheader: "Describe the form you want. Tia writes it in your brand.",
+      subject: "One sentence in, a finished form out",
+      preheader: "Say what you'd ask on a first call. Tia builds the form from it.",
       kicker: "Your first form",
-      title: "Describe it in one sentence",
-      sub: "Tia writes the questions and applies your brand. You can edit everything.",
-      visual: prompt("A demo request form that asks team size and what they need"),
-      body: label("Or start from a template") + rows(picks.map((p) => ({ main: p, tag: { text: "Lead form", tone: "green" as Tone } }))),
-      button: { label: "Build a form", url: m.url },
-      after: note(m.templates ? `Or browse all ${n(m.templates)} templates in ${quietLink("Forms", m.templatesUrl)}.` : `Or browse the templates in ${quietLink("Forms", m.templatesUrl)}.`),
-      text: ["Describe the form you want in one sentence and Tia builds it.", `Or start from a template: ${picks.join(", ")}.`, `Templates: ${m.templatesUrl}`],
+      title: "Say it once. Tia builds it.",
+      sub: "Write the way you'd brief a colleague. A minute later you have the questions, in your colors, ready to change or publish.",
+      panel: "mint",
+      visual: prompt("A demo request form that asks team size and what they'd like to solve") + join + drawForm(SAMPLE, "Request a demo", emailTokens({})).draw,
+      body: label("Sentences to try") + rows(["A quote form for office fit-outs, with a budget range", "A webinar sign-up that asks for one question in advance", "A partner application with company size and region"].map((main) => ({ main }))),
+      button: { label: "Write your sentence", url: m.url },
+      after: note(`${m.templates ? `Or start from one of ${n(m.templates)} templates` : "Or start from a template"} in ${quietLink("Templates", m.templatesUrl)}.`),
+      text: ["Describe the form you want in one sentence and Tia builds it.", `Templates: ${m.templatesUrl}`],
     },
     f,
   );
 }
 
-export function shareMail(s: { form: string; live: boolean; link: string; url: string }, f: Foot): Mail {
+export function shareMail(s: { form: string; live: boolean; link: string; url: string; look?: MailLook | null }, f: Foot): Mail {
+  const drawn = formPicture(s.look, s.form);
   return mail(
     {
-      subject: s.live ? `${s.form} is ready for its first submission` : `Publish ${s.form}`,
-      preheader: s.live ? "Send the link or add the form to your site." : "Your form is still a draft. Publish it, then share it.",
-      kicker: "Share your form",
-      title: s.live ? "Share your form" : "Publish your form",
-      sub: s.live ? `${s.form} is published and ready for its first submission.` : `${s.form} is still a draft. Publish it, then share it.`,
-      visual: linkCard(s.link),
-      body: steps([
-        { title: "Send link", line: "By email, chat or social profile", done: false },
-        { title: "Add it to a page on your site", line: "Paste one embed code on the page", done: false },
-        { title: "Open it from a button", line: "A pop-up or a slide-in on any page", done: false },
+      subject: s.live ? `${s.form} is live. Now let people find it.` : `${s.form} is one click from live`,
+      preheader: s.live ? "Three places that bring the first submission." : "It looks ready. Publish it and send the link to one person today.",
+      kicker: s.live ? "Live and waiting" : "Ready to publish",
+      title: s.live ? "It's live. Now let people find it." : "You're one click from live",
+      sub: s.live ? `${s.form} is open to everyone with the link. The first submission usually comes from someone who already knows you.` : `${s.form} is still a draft, so nobody can see it yet. Publish it, then send the link to one person today.`,
+      panel: "sky",
+      visual: (drawn ? drawn + gap : "") + linkCard(s.link),
+      body: label("Good first places") + steps([
+        { title: "Your email signature", line: "Every reply you send this week carries it", done: false },
+        { title: "The page people visit most", line: "One line of code, and the form sits right there", done: false },
+        { title: "A post in your own words", line: "Say who it's for and what happens after they send it", done: false },
       ]),
-      button: { label: s.live ? "Share your form" : "Publish form", url: s.url },
-      text: [s.live ? `${s.form} is live: ${s.link}` : `${s.form} is still a draft.`, "Send the link or add the form to a page on your site."],
+      button: { label: s.live ? "Share your form" : "Publish your form", url: s.url },
+      text: [s.live ? `${s.form} is live: ${s.link}` : `${s.form} is still a draft.`, "Good first places: your email signature, the page people visit most, a post in your own words."],
     },
     f,
   );
 }
 
-export function responsesMail(r: { responses: number; live: number; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
+export function responsesMail(r: { responses: number; live: number; latest: Latest[]; url: string }, f: Foot): Mail {
   const one = r.responses === 1;
+  const newest = r.latest[0];
   return mail(
     {
-      subject: one ? "You received your first submission" : `${plural(r.responses, "response")} so far`,
-      preheader: "Next, automate your follow-up.",
-      kicker: "You're receiving leads",
-      title: one ? "You received your first submission" : `${plural(r.responses, "response")} so far`,
-      sub: "Next, turn on a workflow to follow up automatically.",
-      visual: stats([
-        { n: n(r.responses), label: one ? "Response" : "Responses" },
-        { n: n(r.live), label: r.live === 1 ? "Form live" : "Forms live" },
-      ]),
-      body: r.latest.length ? label("Latest") + rows(r.latest.slice(0, 3).map((x) => ({ main: x.form, side: x.when }))) : para("Open the form to read every answer."),
-      button: { label: "See responses", url: r.url },
-      text: [`${plural(r.responses, "response")}, ${plural(r.live, "form")} live.`, ...r.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
+      subject: one ? "Your first submission is here" : `${plural(r.responses, "submission")} and counting`,
+      preheader: one ? "Someone found your form and took the time to fill it in." : "People are finding your form and taking the time to fill it in.",
+      kicker: one ? "A first for your team" : "It's working",
+      title: one ? "Your first submission is here" : `${plural(r.responses, "submission")} and counting`,
+      sub: one ? "Someone found your form and took the time to fill it in. A reply today, while they still have you in mind, is the best next step." : "Someone took the time to write every one of these. Reply while they still have you in mind, or let a workflow do it for you.",
+      panel: "mint",
+      visual: newest ? personCard({ name: lead(newest), line: from(newest), tag: { text: newest.when, tone: "green" } }) + sheets(r.responses - 1) : stats([{ n: n(r.responses), label: one ? "Submission" : "Submissions" }, { n: n(r.live), label: r.live === 1 ? "Form live" : "Forms live" }]),
+      body: r.latest.length > 1 ? people(r.latest) : "",
+      button: { label: one ? "Read what they wrote" : "Read every answer", url: r.url },
+      text: [`${plural(r.responses, "submission")}, ${plural(r.live, "form")} live.`, ...r.latest.slice(0, 3).map((x) => `- ${[lead(x), from(x), x.when].join(", ")}`)],
     },
     f,
   );
 }
 
 export function followupMail(w: { ready: string[]; url: string }, f: Foot): Mail {
-  const ideas = w.ready.length ? w.ready.slice(0, 3).map((r) => ({ main: r, tag: { text: "Ready", tone: "green" as Tone } })) : ["Confirm receipt and share next steps", "Deliver the requested resource", "Follow up one week later"].map((r) => ({ main: r }));
+  const ideas = w.ready.length ? w.ready.slice(0, 3).map((r) => ({ main: r, tag: { text: "Ready", tone: "green" as Tone } })) : ["A thank-you with what happens next", "The guide or price list they asked for", "A second note a week later"].map((r) => ({ main: r }));
   return mail(
     {
-      subject: "Automate your lead follow-up",
-      preheader: "A workflow emails each new lead automatically.",
-      kicker: "Workflows",
-      title: "Automate your lead follow-up",
-      sub: "A workflow emails each respondent. Set it up once and it runs for every submission.",
+      subject: "A reply that never keeps anyone waiting",
+      preheader: "Set it up once. Every person who writes to you hears back in a minute.",
+      kicker: "Automatic follow-up",
+      title: "Reply in a minute, even at midnight",
+      sub: "People often write to several companies at once, and the first one to answer is easy to remember. Set up your reply once, and it goes out every time, day or night.",
+      panel: "sky",
       visual: flow([
-        { label: "Form submitted", kind: "Start" },
-        { label: "Wait 1 day", kind: "Wait" },
-        { label: "Send a follow-up email", kind: "Email" },
+        { label: "Someone sends your form", kind: "11:52 PM" },
+        { label: "Your thank-you arrives", kind: "11:53 PM" },
+        { label: "Your follow-up arrives", kind: "Next day" },
       ]),
-      body: label(w.ready.length ? "Ready to turn on" : "Suggested emails") + rows(ideas),
-      button: { label: "Open workflows", url: w.url },
-      text: ["A workflow emails each respondent.", ...ideas.map((i) => `- ${i.main}`)],
+      body: label(w.ready.length ? "Written and ready to turn on" : "Good replies to start with") + rows(ideas),
+      button: { label: "Set up your reply", url: w.url },
+      text: ["Set up your reply once, and it goes out for every submission.", ...ideas.map((i) => `- ${i.main}`)],
     },
     f,
   );
 }
 
-export function teamMail(t: { you: string; workspace: string; perks: { main: string; plan: string }[]; url: string }, f: Foot): Mail {
+export function teamMail(t: { workspace: string; perks: { main: string; plan: string }[]; url: string }, f: Foot): Mail {
   return mail(
     {
-      subject: `Invite your team to ${t.workspace}`,
-      preheader: "Team members who build forms and edit workflows are free.",
+      subject: `${t.workspace} is better with your team in it`,
+      preheader: "Bring in the people who answer your leads. Every teammate is free.",
       kicker: "Your team",
-      title: `Invite your team to ${t.workspace}`,
-      sub: "Team members who build forms or edit workflows are free.",
-      visual: faces(t.you),
+      title: "Bring in the people you work with",
+      sub: "The one who writes well, the one who knows the customers, the one who always replies first. Put them in the same place, and nothing waits on you.",
+      panel: "paper",
+      visual: photoCard("teammates.jpg", t.workspace, "Every teammate is free, on every plan"),
       body: rows(t.perks.map((p) => ({ main: p.main, tag: { text: p.plan, tone: p.plan === "Every plan" ? ("green" as Tone) : ("gray" as Tone) } }))),
       button: { label: "Invite your team", url: t.url },
-      text: ["Team members who build forms or edit workflows are free.", ...t.perks.map((p) => `- ${p.main} (${p.plan})`)],
+      text: ["Every teammate is free, on every plan.", ...t.perks.map((p) => `- ${p.main} (${p.plan})`)],
     },
     f,
   );
@@ -333,13 +163,14 @@ export function teamMail(t: { you: string; workspace: string; perks: { main: str
 export function limitMail(l: { used: number; cap: number; ends: string; cols: string[]; rows: { label: string; values: string[] }[]; pick: number; price: number; url: string; yearlyOff: number }, f: Foot): Mail {
   return mail(
     {
-      subject: `You've used ${n(l.used)} of ${n(l.cap)} responses in your free trial`,
-      preheader: `Responses past ${n(l.cap)} are saved. You'll see them when you select a plan.`,
-      kicker: "Free trial",
-      title: "You're close to your trial's responses",
-      sub: `Every response is saved. Past ${n(l.cap)}, they stay hidden until you select a plan. Your trial ends on ${l.ends}.`,
+      subject: `${n(l.used)} of ${n(l.cap)} trial responses used, and room to grow`,
+      preheader: `Your trial holds ${n(l.cap)} responses. Every one past that is saved for you too.`,
+      kicker: "Growing past your trial",
+      title: `${n(l.used)} submissions in your trial`,
+      sub: `Each one is someone who chose to talk to you. Your trial shows ${n(l.cap)} responses. Past that, every one is still saved, and you'll see them once you select a plan. Your trial ends on ${l.ends}.`,
+      panel: "butter",
       visual: progress(l.used, l.cap, "Responses in your trial", `${n(l.used)} of ${n(l.cap)}`, "butter"),
-      body: compare(l.cols, l.rows, l.pick),
+      body: label("Room to grow") + compare(l.cols, l.rows, l.pick),
       button: { label: `Upgrade to ${l.cols[l.pick]}, $${n(l.price)}/month`, url: l.url },
       after: note(`Pay yearly and save ${l.yearlyOff}%.`),
       text: [`${n(l.used)} of ${n(l.cap)} responses used in your free trial. Every response is saved; past ${n(l.cap)} they stay hidden until you select a plan. Your trial ends on ${l.ends}.`, l.cols.join(" | "), ...l.rows.map((r) => `${r.label}: ${r.values.join(" | ")}`)],
@@ -349,38 +180,40 @@ export function limitMail(l: { used: number; cap: number; ends: string; cols: st
 }
 
 export function helpMail(h: { url: string; sign?: Sign | null }, f: Foot): Mail {
+  const line = (k: string, v: string) => `<tr><td width="64" style="padding:10px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">${k}</td><td style="padding:10px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${INK}">${esc(v)}</td></tr>`;
+  const start = "We help companies with ____, and we'd like to hear from people who ____.";
   return mail(
     {
-      subject: "Setup assistance for Claritia",
-      preheader: "Reply to this email for setup assistance.",
-      kicker: "Setup assistance",
-      title: "Set up with our team",
-      sub: "Reply to this email. Our team reads every message.",
-      visual: person(h.sign),
-      body: para("Share the information you want to collect and where leads should be sent. We'll help you build your first form and follow-up."),
+      subject: "Two sentences from you, and we'll help build it",
+      preheader: "Reply with what you do and who you'd like to hear from.",
+      kicker: "A hand with your setup",
+      title: "Stuck is fine. Send us two sentences.",
+      sub: "Reply to this email with what you do and who you'd like to hear from. A person on our team reads it and helps you set up your first form and its follow-up.",
+      panel: "sky",
+      visual: card(`${table(line("To", h.sign ? [h.sign.name, h.sign.role].filter(Boolean).join(", ") : "The Claritia team") + line("Subject", "Our first form"))}<div style="padding-top:14px;font-family:${FONT};font-size:15px;line-height:24px;color:${INK}">${esc(start)}</div>`, "8px 18px 20px"),
+      body: para("If you'd rather explore on your own first, everything is where you left it."),
       button: { label: "Open Claritia", url: h.url },
-      text: ["Reply with the information you want to collect and where leads should be sent. We'll help you build your first form."],
+      text: ["Reply with what you do and who you'd like to hear from. For example:", start],
     },
     f,
   );
 }
 
-export function awayMail(a: { responses: number; live: number; since: string; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
-  const subject = `${plural(a.responses, "new response")} since your last visit`;
+export function awayMail(a: { responses: number; live: number; since: string; latest: Latest[]; url: string }, f: Foot): Mail {
+  const title = `${plural(a.responses, "new submission")} while you were away`;
+  const newest = a.latest[0];
   return mail(
     {
-      subject,
-      preheader: `New activity since ${a.since}.`,
-      kicker: "Recent activity",
-      title: "Recent activity",
-      sub: `Since your last visit on ${a.since}.`,
-      visual: stats([
-        { n: n(a.responses), label: "New responses" },
-        { n: n(a.live), label: a.live === 1 ? "Form live" : "Forms live" },
-      ]),
-      body: a.latest.length ? label("Latest") + rows(a.latest.slice(0, 3).map((x) => ({ main: x.form, side: x.when }))) : para("Open Claritia to read every answer."),
-      button: { label: "View recent activity", url: a.url },
-      text: [`Since ${a.since}: ${plural(a.responses, "new response")}.`, ...a.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
+      subject: title,
+      preheader: `Your ${a.live === 1 ? "form" : "forms"} kept working since ${a.since}. Their answers are waiting.`,
+      kicker: `Since ${a.since}`,
+      title,
+      sub: `Your ${a.live === 1 ? "form" : "forms"} kept working. Their answers are here, and a short, kind reply still goes a long way.`,
+      panel: "mint",
+      visual: newest ? personCard({ name: lead(newest), line: from(newest), tag: { text: newest.when, tone: "green" } }) + sheets(a.responses - 1) : stats([{ n: n(a.responses), label: a.responses === 1 ? "New submission" : "New submissions" }, { n: n(a.live), label: a.live === 1 ? "Form live" : "Forms live" }]),
+      body: a.latest.length > 1 ? people(a.latest) : "",
+      button: { label: "Read their answers", url: a.url },
+      text: [`Since ${a.since}: ${plural(a.responses, "new submission")}.`, ...a.latest.slice(0, 3).map((x) => `- ${[lead(x), from(x), x.when].join(", ")}`)],
     },
     f,
   );

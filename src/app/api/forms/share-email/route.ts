@@ -3,7 +3,9 @@ import { extractLinks } from "@/lib/email/track";
 import { allowed } from "@/lib/forms/server";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
-import { addressesOf, MAX_TO, shareEmail } from "@/lib/share/shareEmail";
+import { mailLook } from "@/lib/mail/brand";
+import { addressesOf, MAX_TO } from "@/lib/share/shareEmail";
+import { shareEmail } from "@/lib/share/shareMail";
 import { formLink } from "@/lib/share/formLink";
 import { viaLink } from "@/lib/share/channels";
 import { isUuid } from "@/lib/uuid";
@@ -37,9 +39,10 @@ export async function POST(request: Request) {
   if (no) return no;
   // Tagged Email; each reader's click opens it as their own personal link (src/app/c/[token]/route.ts).
   const link = viaLink(await formLink(db, ws, f), "email");
-  const mail = shareEmail({ name: f.draft?.share?.title || f.name, link, message: typeof b.message === "string" ? b.message.slice(0, 1000) : "", button: "Open the form", subject: typeof b.subject === "string" ? b.subject : "" });
-  // From me: the sender's own name on the team's verified address; else the team's name as Settings has it.
+  const look = await mailLook((fn, args) => db.rpc(fn, args), ws, f.id);
   const fromName = b.from === "me" ? senderName(auth.user) : "";
+  const mail = shareEmail({ look, sender: fromName || look?.name || "", name: f.draft?.share?.title || f.name, link, message: typeof b.message === "string" ? b.message.slice(0, 1000) : "", button: "Open the form", subject: typeof b.subject === "string" ? b.subject : "" });
+  // From me: the sender's own name on the team's verified address; else the team's name as Settings has it.
   const { data: emailId, error: e1 } = await db.rpc("email_create", { p_ws: ws, p_user: auth.user.id, p_values: { kind: "one_to_one", name: `Share: ${f.name}`.slice(0, 200), subject: mail.subject, preheader: "", html: mail.html, text: mail.text, links: extractLinks(mail.html), marketing: true, from_name: fromName } });
   if (e1) return fail(e1, 500);
   // Before 125 there's no form_id: the email still goes, Share just can't follow it.

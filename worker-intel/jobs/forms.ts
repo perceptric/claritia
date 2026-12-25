@@ -18,7 +18,9 @@ import type { Resend } from "../../src/lib/email/resend.ts";
 import { calcText } from "../../src/lib/forms/formula.ts";
 import { allFields, type Form } from "../../src/lib/forms/schema.ts";
 import { answerText } from "../../src/lib/forms/results.ts";
-import { alertEmail, replyEmail, replyGoes, resultsEmail, resumeEmail, type MailParts, type MergeValues, type Notify, type Reply } from "../../src/lib/forms/notify.ts";
+import { alertEmail, replyEmail, resultsEmail, resumeEmail } from "../../src/lib/forms/mails.ts";
+import { replyGoes, type MailParts, type MergeValues, type Notify, type Reply } from "../../src/lib/forms/notify.ts";
+import { mailLook } from "../../src/lib/mail/brand.ts";
 import { call, enqueueJob, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { mime, validAddress } from "../../src/lib/email/mime.ts";
 import type { Mailer } from "./mailer.ts";
@@ -151,7 +153,7 @@ export function formMail(rpc: Rpc, o: FormJobOpts, info: NotifyInfo) {
       if (!replyGoes({ ...r, on: true }, c?.email, c?.email_class) || info.sending.paused) return "skipped";
       const fromRep = r.from === "owner" && info.owner;
       const sender = fromRep ? info.owner!.name : info.sending.from_name || info.workspace || "The team";
-      return send(step === REPLY_STEP ? "reply" : `reply:${step}`, c!.email!.trim().toLowerCase(), replyEmail({ reply: { ...r, on: true }, lead, form, sender }), sender, fromRep ? info.owner!.email : info.sending.reply_to);
+      return send(step === REPLY_STEP ? "reply" : `reply:${step}`, c!.email!.trim().toLowerCase(), replyEmail({ reply: { ...r, on: true }, lead, form, sender, look: await mailLook(rpc, info.submission.workspace_id, info.submission.form_id) }), sender, fromRep ? info.owner!.email : info.sending.reply_to);
     },
   };
 }
@@ -206,7 +208,7 @@ export const formNotify =
         .filter((x) => x.type === "calc" && x.calc?.show !== false && x.key in res.values)
         .map((x) => ({ label: x.label, value: calcText(x.calc, res.values[x.key]) }));
       const sender = info.sending.from_name || info.workspace || "The team";
-      did(await m.send("results", c.email.trim().toLowerCase(), resultsEmail({ form: m.form, sender, outcome: res.outcome_title ? { title: res.outcome_title, ...(outcome?.text ? { text: outcome.text } : {}) } : null, lines }), sender, info.sending.reply_to));
+      did(await m.send("results", c.email.trim().toLowerCase(), resultsEmail({ form: m.form, sender, outcome: res.outcome_title ? { title: res.outcome_title, ...(outcome?.text ? { text: outcome.text } : {}) } : null, lines, look: await mailLook(rpc, info.submission.workspace_id, info.submission.form_id) }), sender, info.sending.reply_to));
       if (later) throw new JobError("The email provider said not now; trying again", { retryAfterS: 120 });
       return;
     }
@@ -243,7 +245,7 @@ export const formResume =
   async (job) => {
     const id = String(job.payload.draft ?? "");
     if (!isUuid(id)) throw new JobError("form_resume needs a draft", { retry: false });
-    const d = await call<{ form: string; form_id: string; email: string; token: string; page: string | null; workspace: string | null; sending: { from_email?: string | null; from_name?: string | null; reply_to?: string | null; paused?: boolean } } | null>(rpc, "form_draft_info", { p_id: id });
+    const d = await call<{ form: string; form_id: string; workspace_id: string; email: string; token: string; page: string | null; workspace: string | null; sending: { from_email?: string | null; from_name?: string | null; reply_to?: string | null; paused?: boolean } } | null>(rpc, "form_draft_info", { p_id: id });
     if (!d || !o.mailer || d.sending?.paused || !validAddress(d.email)) return;
     let link: string;
     try {
@@ -255,7 +257,7 @@ export const formResume =
     }
     const fromEmail = d.sending?.from_email ?? o.from;
     const sender = d.sending?.from_name || d.workspace || "The team";
-    const parts = resumeEmail({ form: d.form, sender, link });
+    const parts = resumeEmail({ form: d.form, sender, link, look: await mailLook(rpc, d.workspace_id, d.form_id) });
     try {
       const raw = mime({ from: { name: sender, email: fromEmail }, to: d.email, replyTo: d.sending?.reply_to && validAddress(d.sending.reply_to) ? d.sending.reply_to : null, subject: parts.subject, html: parts.html, text: parts.text });
       await o.mailer.send({ from: fromEmail, to: d.email, raw, tags: { form_resume: id } });

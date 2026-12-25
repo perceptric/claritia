@@ -2,6 +2,7 @@
 // Outlook, and sending one email through it when they have one that works and has room today. Everything else
 // (no mailbox, a sign-in that's gone, a full day) answers so the caller sends the way it always has, or waits.
 
+import { connection, iconTile, systemMail } from "../mail/kit.ts";
 import { call, type Rpc } from "../jobs.ts";
 import { seal, unseal } from "../seal.ts";
 import { oauthExchange, oauthReady, oauthUrl, type State } from "../sources/oauth.ts";
@@ -84,7 +85,16 @@ export async function viaMailbox(rpc: Rpc, ws: string, user: string | null | und
 /** The note a person gets once when their mailbox needs reconnecting. */
 export function reconnectNote(b: Broken, base: string) {
   const name = PROVIDER_LABEL[b.provider];
-  const link = `${base}/settings/profile`;
-  const text = `Claritia couldn't send from ${b.mailbox}, so your emails are sent from your team's address. Reconnect ${name} to resume sending from your mailbox: ${link}`;
-  return { subject: `Reconnect ${name} to send from ${b.mailbox}`, text, html: `<p style="font:15px/1.5 Inter,Arial,sans-serif">Claritia couldn't send from ${b.mailbox}, so your emails are sent from your team's address.</p><p style="font:15px/1.5 Inter,Arial,sans-serif"><a href="${link}">Reconnect ${name}</a></p>` };
+  return systemMail({
+    subject: `Reconnect ${name} to send from ${b.mailbox}`,
+    preheader: "Your emails still go out, from your team's address for now.",
+    kicker: "Your mailbox",
+    title: "Your name belongs on your emails",
+    sub: `Claritia couldn't send from ${b.mailbox}, so your emails are sent from your team's address for now. One sign-in puts your own name back on them.`,
+    panel: "butter",
+    visual: connection({ name: "Claritia", line: "Your emails", tile: iconTile("chat") }, { name: b.mailbox, line: name, tile: iconTile("key") }, { text: "Signed out", tone: "butter" }),
+    body: "",
+    button: { label: `Reconnect ${name}`, url: `${base}/settings/profile` },
+    foot: "You're receiving this email because you connected this mailbox to Claritia.",
+  });
 }

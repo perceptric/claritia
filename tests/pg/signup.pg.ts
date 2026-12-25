@@ -62,7 +62,9 @@ test("an invite queues its email; sending again queues another and the old one s
   assert.equal(jobs.length, 1);
   const first = jobs[0]!.payload as { invite: string; sent_for: string };
   const info = (await q(`select invite_info($1, $2) i`, [first.invite, first.sent_for]))[0].i;
-  assert.deepEqual(info, { email, workspace: `ada-${TAG}'s workspace`, inviter: "Ada Park", inviter_email: `ada-${TAG}@acme.com` });
+  assert.deepEqual(info, { email, workspace: `ada-${TAG}'s workspace`, inviter: "Ada Park", inviter_email: `ada-${TAG}@acme.com`, inviter_photo: null });
+  await q(`update auth.users set raw_user_meta_data = raw_user_meta_data || '{"avatar_url":"https://lh3.googleusercontent.com/a/x"}' where id = $1`, [ada]);
+  assert.equal((await q(`select invite_info($1, $2) i`, [first.invite, first.sent_for]))[0].i.inviter_photo, "https://lh3.googleusercontent.com/a/x");
   await q(`update invites set created_at = created_at - interval '1 minute' where id = $1`, [first.invite]);
   await as(ada, `select invite_member($1, $2)`, [ws, email]);
   const both = await q(`select payload from jobs where workspace_id = $1 and kind = 'invite_email' order by created_at`, [ws]);

@@ -21,7 +21,7 @@ test("the first email lists the five records, and DMARC only when it's missing",
   for (const r of records.slice(0, 5)) assert.ok(m.html.includes(r.name) && m.text.includes(r.value), r.key);
   assert.ok(!m.html.includes("_dmarc.acme.com"), "DMARC is already there");
   assert.ok(m.html.includes('href="https://app.tryclaritia.com/emails/domains"'));
-  assert.match(m.text, /Emails › Domains: https:\/\/app\.tryclaritia\.com\/emails\/domains/);
+  assert.match(m.text, /Open Domains: https:\/\/app\.tryclaritia\.com\/emails\/domains/);
   const noDmarc = moveEmail({ domain: "acme.com", records: records.map((r) => (r.key === "dmarc" ? { ...r, status: "waiting" as const } : r)), step: 0, base: "https://x" });
   assert.equal(noDmarc.subject, "Add 6 DNS records for acme.com");
 });

@@ -5,7 +5,8 @@ import { previewTags, hostedFormHtml } from "../src/lib/forms/hosted.ts";
 import { applyOp } from "../src/lib/forms/ops.ts";
 import { checkForm, cleanShare, emptyForm, type Field, type Form } from "../src/lib/forms/schema.ts";
 import { answerFrom, answerUrl, emailQuestionHtml, firstQuestion } from "../src/lib/share/emailForm.ts";
-import { addressesOf, shareEmail } from "../src/lib/share/shareEmail.ts";
+import { addressesOf } from "../src/lib/share/shareEmail.ts";
+import { shareEmail } from "../src/lib/share/shareMail.ts";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const choice = (o: Partial<Field> = {}): Field => ({ id: "plan", key: "q.plan", type: "choice", label: "Which plan?", required: false, options: [{ value: "team", label: "Team" }, { value: "ent", label: "Enterprise" }], ...o }) as Field;

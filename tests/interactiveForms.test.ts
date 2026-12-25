@@ -253,7 +253,7 @@ test("screens, a cover, cards, a slider and result screens are kept; broken ones
 });
 
 test("the results email lists the outcome and the numbers, with nothing unescaped", async () => {
-  const { resultsEmail } = await import("../src/lib/forms/notify.ts");
+  const { resultsEmail } = await import("../src/lib/forms/mails.ts");
   const m = resultsEmail({ form: "Quote", sender: "Acme <Cleaning>", outcome: { title: "Lock in this price", text: "Valid for 7 days." }, lines: [{ label: "Estimate", value: "$500.00" }] });
   assert.equal(m.subject, "Your results: Quote");
   assert.match(m.html, /Lock in this price/);

@@ -1,3 +1,5 @@
+import type { MailLook } from "../mail/brand.ts";
+import { codeEmail } from "./mails.ts";
 import "server-only";
 import { createHmac } from "node:crypto";
 import { same } from "../sign.ts";
@@ -62,12 +64,11 @@ export function missingProofs(form: string, body: Form, answers: Record<string, 
   return out;
 }
 
-export async function sendEmailCode(to: string, code: string, formName: string, fetchFn: typeof fetch = fetch): Promise<boolean> {
+export async function sendEmailCode(to: string, code: string, formName: string, look: MailLook | null = null, fetchFn: typeof fetch = fetch): Promise<boolean> {
   if (!emailCodesReady()) return false;
-  const text = `Your code for ${formName || "the form"} is ${code}. It works for 30 minutes.`;
-  const html = `<p style="font:16px/1.5 Inter,system-ui,sans-serif">Your code for ${formName.replace(/[<>&"]/g, "") || "the form"} is</p><p style="font:600 28px/1.2 Inter,system-ui,sans-serif;letter-spacing:4px">${code}</p><p style="font:14px/1.5 Inter,system-ui,sans-serif;color:#666">It works for 30 minutes.</p>`;
+  const { subject, html, text } = codeEmail({ code, form: formName, look });
   // Through SES when the codes' domain is on it (EMAIL_SES_DOMAINS), else Resend (src/lib/email/senders.ts).
-  return (await systemSend({ from: alertsFrom(), to: [to], subject: `${code} is your code`, text, html }, { fetchFn })) === null;
+  return (await systemSend({ from: alertsFrom(), to: [to], subject, text, html }, { fetchFn })) === null;
 }
 
 const twilio = (path: string, body: Record<string, string>, fetchFn: typeof fetch) =>

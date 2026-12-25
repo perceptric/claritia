@@ -3,6 +3,7 @@
 // and Next.js, then the embed code for site builders. For a custom domain: the one DNS record to add. Pure: the route
 // (src/app/api/pages/developer) reads the page and sends it.
 
+import { card, codeWindow, connection, FONT, iconTile, INK, para, recordList, systemMail } from "../mail/kit.ts";
 import { dnsName, embedSnippet, htmlSource, PATH_HOSTS, pathSnippet } from "./siteWords.ts";
 
 export const DEV_TOPICS = ["site", "domain"] as const;
@@ -63,16 +64,16 @@ function siteParts(i: DevEmailInput): Part[] {
     lines: ["Paste this code where the page should appear. It resizes automatically."],
     code: [{ label: "Embed code", body: embedSnippet(i.origin, i.slug) }],
   };
-  const end: Part = { lines: [`The page as it is now: ${i.origin}/l/${i.slug}`, `Questions? Write to ${i.from}.`] };
+  const end: Part = { lines: [`The page as it is now: ${i.origin}/l/${i.slug}`, `Write to ${i.from} with any questions.`] };
   return [intro, path, embed, end];
 }
 
 function domainParts(i: DevEmailInput & { domain: { hostname: string; target: string } }): Part[] {
   const { hostname, target } = i.domain;
   return [
-    { lines: [`${i.from} at ${i.team} uses Claritia for landing pages and asked you to connect ${hostname}.`, "One DNS record is required. Add it where the domain's DNS is managed:"] },
+    { lines: [`${i.from} at ${i.team} uses Claritia for landing pages and asked you to connect ${hostname}.`, "One DNS record is required. Add it where the domain's DNS is managed."] },
     { heading: "The DNS record", lines: [`Type: CNAME`, `Name: ${dnsName(hostname)}`, `Value: ${target}`] },
-    { lines: [`Claritia checks for the record and then turns on the secure connection. Pages then open at https://${hostname}/<page>.`, `Questions? Write to ${i.from}.`] },
+    { lines: [`Claritia checks for the record and then turns on the secure connection. Pages then open at https://${hostname}/<page>.`, `Write to ${i.from} with any questions.`] },
   ];
 }
 
@@ -81,28 +82,29 @@ const textOf = (parts: Part[]) =>
     .map((p) => [p.heading ?? "", ...p.lines, ...(p.code ?? []).map((c) => `${c.label}:\n${c.body}`)].filter(Boolean).join("\n\n"))
     .join("\n\n");
 
-const P = "margin:0 0 12px;font:14px/1.6 Inter,system-ui,sans-serif";
-const H = "margin:24px 0 8px;font:600 15px/1.4 Inter,system-ui,sans-serif";
-const LABEL = "margin:12px 0 4px;font:600 13px/1.4 Inter,system-ui,sans-serif";
-const PRE = "margin:0 0 12px;padding:12px;border-radius:8px;background:rgba(0,0,0,0.04);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all";
-
-const htmlOf = (parts: Part[]) =>
-  parts
-    .map((p) =>
-      [
-        p.heading ? `<h2 style="${H}">${escapeHtml(p.heading)}</h2>` : "",
-        ...p.lines.map((l) => `<p style="${P}">${escapeHtml(l)}</p>`),
-        ...(p.code ?? []).map((c) => `<p style="${LABEL}">${escapeHtml(c.label)}</p><pre style="${PRE}">${escapeHtml(c.body)}</pre>`),
-      ].join(""),
-    )
-    .join("");
+const gap = `<div style="height:22px;font-size:0;line-height:0">&nbsp;</div>`;
+const heading = (t: string) => `<p style="margin:0 0 4px;font-family:${FONT};font-size:16px;line-height:23px;font-weight:600;color:${INK}">${escapeHtml(t)}</p>`;
 
 /** The developer's email, as text and HTML. Every value from the team is escaped in the HTML. */
 export function developerEmail(i: DevEmailInput): DevEmail {
   const domain = i.topic === "domain" ? i.domain : undefined;
   const parts = domain ? domainParts({ ...i, domain }) : siteParts(i);
-  const subject = domain ? `${i.team}: connect ${domain.hostname} to Claritia` : `${i.team}: add Claritia landing pages to the website`;
-  return { subject, text: textOf(parts), html: `<div style="max-width:640px">${htmlOf(parts)}</div>` };
+  const [intro, ...rest] = parts;
+  const record = domain ? { type: "CNAME", name: dnsName(domain.hostname), value: domain.target } : null;
+  // The record is the picture, so it isn't written out again under it.
+  const body = rest.filter((p) => !(domain && p.heading)).map((p) => (p.heading ? heading(p.heading) : "") + p.lines.map(para).join("") + (p.code ?? []).map((c) => `<div style="height:12px;font-size:0;line-height:0">&nbsp;</div>${codeWindow(c.body, c.label)}`).join(""));
+  const mail = systemMail({
+    subject: domain ? `${i.team}: connect ${domain.hostname} to Claritia` : `${i.team}: add Claritia landing pages to the website`,
+    preheader: domain ? "One DNS record, about two minutes." : "Two ways to add them. Pick the one that fits the site.",
+    kicker: `From ${i.team}`,
+    title: domain ? "One record, and it's live" : "Their new page, on your site",
+    sub: intro!.lines.join(" "),
+    panel: "sky",
+    visual: record ? card(recordList([record], false), "4px 18px 6px") : connection({ name: i.team, line: "A landing page on Claritia", tile: iconTile("page") }, { name: "The company website", line: "The same page, at your own address", tile: iconTile("globe") }, { text: "About 5 minutes", tone: "green" }),
+    body: body.join(gap),
+    foot: `You're receiving this email because ${i.from} sent it to you from Claritia.`,
+  });
+  return { ...mail, text: textOf(parts) };
 }
 
 // An email address: "dev@acme.com" matches; "dev@acme", "dev acme.com" and "@acme.com" don't.

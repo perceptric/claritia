@@ -1,6 +1,7 @@
 import { allFields } from "@/lib/forms/schema";
 import { checkSms, codeAsked, e164, emailCode, emailCodeOk, proofFor, sendEmailCode, startSms } from "@/lib/forms/codes";
 import { allowed, clientIp, cors, json, loadPublic } from "@/lib/forms/server";
+import { mailLook } from "@/lib/mail/brand";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 
@@ -37,7 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const ok = code.length === 6 && (field.type === "email" ? emailCodeOk(id, field, to, code) : await checkSms(phone!, code));
     return ok ? json({ proof: proofFor(id, field, to) }) : json({ error: "The code is incorrect. Check it or request a new one." }, 400);
   }
-  const sent = field.type === "email" ? await sendEmailCode(to, emailCode(id, field, to), f.body.title || "") : await startSms(phone!);
+  const sent = field.type === "email" ? await sendEmailCode(to, emailCode(id, field, to), f.body.title || "", await mailLook((fn, args) => db.rpc(fn, args), f.workspace_id, id)) : await startSms(phone!);
   return sent ? json({ sent: true }) : json({ error: "The code couldn't be sent. Try again in a moment." }, 503);
 }
 

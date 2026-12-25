@@ -3,10 +3,10 @@ import { systemSend } from "@/lib/email/senders";
 import { dbError } from "@/lib/errors";
 import { allowed } from "@/lib/forms/server";
 import { bad, fail } from "@/lib/http";
+import { developerMail } from "@/lib/visitors/developerMail";
 import { devAddress } from "@/lib/pages/developerEmail";
 import { bodyOf, workspaceContext } from "@/lib/pages/siteServer";
 import {
-  developerMail,
   hasTag,
   PLATFORMS,
   ROUTES,

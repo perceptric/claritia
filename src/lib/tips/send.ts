@@ -15,6 +15,7 @@
 
 import { outcomeOf } from "../email/provider.ts";
 import { mime, validAddress } from "../email/mime.ts";
+import { mailLook } from "../mail/brand.ts";
 import { planById, planFor } from "../plans.ts";
 import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipStep } from "./plan.ts";
@@ -126,7 +127,9 @@ select
   (select count(*) from public.submissions s where s.workspace_id = $1::uuid and not s.spam and not s.test and s.created_at > $2::timestamptz)::int as responses`;
 
 const LATEST_SQL = `
-select coalesce(f.name, 'A form') as form, s.created_at from public.submissions s left join public.forms f on f.id = s.form_id
+select coalesce(f.name, 'A form') as form, s.created_at, coalesce(nullif(btrim(concat_ws(' ', c.first_name, c.last_name)), ''), c.email) as who,
+  (select co.name from public.companies co where co.id = c.company_id) as company
+from public.submissions s left join public.forms f on f.id = s.form_id left join public.contacts c on c.id = s.contact_id
 where s.workspace_id = $1::uuid and not s.spam and not s.test and ($2::timestamptz is null or s.created_at > $2::timestamptz)
 order by s.created_at desc limit 3`;
 
@@ -169,7 +172,8 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     const { rows } = await db.query(`select id::text as id, name, slug, status from public.forms where workspace_id = $1::uuid order by (status = 'live') desc, updated_at desc limit 1`, [who.id]);
     return (rows[0] as { id: string; name: string; slug: string | null; status: string } | undefined) ?? null;
   };
-  const latest = async (since: Date | null) => ((await db.query(LATEST_SQL, [who.id, since?.toISOString() ?? null])).rows as { form: string; created_at: string }[]).map((r) => ({ form: r.form, when: when(r.created_at, tz) }));
+  const latest = async (since: Date | null) => ((await db.query(LATEST_SQL, [who.id, since?.toISOString() ?? null])).rows as { form: string; created_at: string; who: string | null; company: string | null }[]).map((r) => ({ form: r.form, when: when(r.created_at, tz), who: r.who, company: r.company }));
+  const lookOf = (form: string) => mailLook(async (fn, a) => ({ data: ((await db.query(`select public.${fn}($1::uuid, $2::uuid) as look`, [a.p_ws, a.p_form])).rows[0] as { look: unknown } | undefined)?.look, error: null }), who.id, form);
   switch (step) {
     case "welcome": {
       const steps = [
@@ -179,8 +183,10 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
         { title: "Turn on a follow-up email", line: "A workflow emails every new lead", done: s.followups > 0, url: `${app}/emails/automations` },
         { title: "Invite your team", line: "Team members who build forms are free", done: s.members > 1 || s.invites > 0, url: `${app}/settings/team` },
       ];
+      const made = s.forms > 0 ? await latestForm() : null;
+      const form = made && isUuid(made.id) ? await lookOf(made.id) : null;
       const next = steps.find((x) => !x.done && x.url)?.url ?? `${app}/forms`;
-      return (f) => welcomeMail({ name: who.person, workspace: who.name, steps: steps.map(({ title, line, done }) => ({ title, line, done })), url: next }, f);
+      return (f) => welcomeMail({ name: who.person, workspace: who.name, steps: steps.map(({ title, line, done }) => ({ title, line, done })), url: next, form }, f);
     }
     case "form":
       return (f) => formMail({ templates: TEMPLATE_COUNT, url: `${app}/forms/new`, templatesUrl: `${app}/templates/forms` }, f);
@@ -188,7 +194,8 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
       const form = await latestForm();
       if (!form || !isUuid(form.id)) return null;
       const link = form.slug && s.booking_slug ? `${app}/f/${encodeURIComponent(s.booking_slug)}/${encodeURIComponent(form.slug)}` : `${app}/f/${form.id}`;
-      return (f) => shareMail({ form: form.name || "Your form", live: form.status === "live", link, url: `${app}/forms/${form.id}` }, f);
+      const look = await lookOf(form.id);
+      return (f) => shareMail({ form: form.name || "Your form", live: form.status === "live", link, url: `${app}/forms/${form.id}`, look }, f);
     }
     case "responses": {
       const [rows, form] = await Promise.all([latest(null), latestForm()]);
@@ -206,7 +213,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
         { main: "Build and edit forms together", plan: "Every plan" },
         { main: "Send leads to your tools", plan: planFor("integrations").name },
       ];
-      return (f) => teamMail({ you: who.person || who.email, workspace: who.name, perks, url: `${app}/settings/team` }, f);
+      return (f) => teamMail({ workspace: who.name, perks, url: `${app}/settings/team` }, f);
     }
     case "limit": {
       const cols = [planById("trial"), planById("growth"), planById("pro")];

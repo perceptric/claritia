@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkCond, checkRule, emptyRule, newCond } from "../src/lib/emails/segmentSql.ts";
 import { blankClear, cleanTags, importTag, MAX_TAGS } from "../src/lib/emails/importExtras.ts";
-import { exportCsv, exportEmail, readerExport, type ExportRow } from "../src/lib/emails/readerExport.ts";
+import { exportEmail } from "../src/lib/emails/exportMail.ts";
+import { exportCsv, readerExport, type ExportRow } from "../src/lib/emails/readerExport.ts";
 import type { Job, Rpc } from "../src/lib/jobs.ts";
 
 const ID = "0f8e2c1a-1b2c-4d3e-8f90-123456789abc";
@@ -61,7 +62,7 @@ test("the export file has one header, one line a reader, and keeps commas and qu
   assert.equal(lines[0], "email,name,status,stars,joined,source,tags,Team");
   assert.equal(lines[1], `ana@x.io,Ana,subscribed,5,2026-03-01,embed,"VIP, Fair","Red, ""A"""`);
   assert.equal(lines[TWO], "ben@x.io,,subscribed,,2026-03-01,embed,\"VIP, Fair\",");
-  assert.ok(exportEmail({ what: "Notes", workspace: "Juniper", rows: 1, link: "https://f.test/a?b=1&c=2" }).html.includes("b=1&amp;c=2"));
+  assert.ok(exportEmail({ what: "Notes", workspace: "Juniper", rows: 1, link: "https://f.test/a?b=1&c=2" }, 7).html.includes("b=1&amp;c=2"));
 });
 
 test("the export job stops for an export that's gone or already mailed, and fails for good without a mailer", async () => {

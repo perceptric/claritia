@@ -1,33 +1,36 @@
 // The welcome email after the guided setup (supabase/migrations/169_setup_steps.sql, docs/signup.md): one email to the
-// owner who finished it, with the form they made and what's left to do.
+// owner who finished it. It opens on the form they just made, drawn in their brand, then what's left to do.
 
-import { esc, page, type MailParts } from "../forms/notify.ts";
+import { emailTokens } from "../design/email/look.ts";
+import type { MailParts } from "../forms/notify.ts";
+import type { MailLook } from "../mail/brand.ts";
+import { bubble, drawForm, first, label, steps, systemMail } from "../mail/kit.ts";
 import { isUuid } from "../uuid.ts";
 
-export type WelcomeView = { name: string | null; workspace: string; base: string; form: string | null };
-
+export type WelcomeView = { name: string | null; workspace: string; base: string; form: string | null; look?: MailLook | null };
 
 export function welcomeEmail(v: WelcomeView): MailParts {
   const base = v.base.replace(/\/$/, "");
-  const first = (v.name ?? "").trim().split(/\s+/)[0] ?? "";
-  const hi = first ? `Hi ${first},` : "Hi,";
+  const hi = first(v.name);
   const form = v.form && isUuid(v.form) ? `${base}/forms/${v.form}` : null;
-  const link = form ?? `${base}/forms`;
-  const button = form ? "Open your form" : "Open Claritia";
-  const steps = [
-    { label: "Publish your form and add it to your website", href: link },
-    { label: "Turn on a follow-up email", href: `${base}/emails/automations` },
-    { label: "Invite your team", href: `${base}/settings/team` },
+  const drawn = form && v.look?.form ? drawForm(v.look.form.body, v.look.form.name, emailTokens(v.look.tokens)).draw : "";
+  const next = [
+    { title: "Publish your form", line: "Then send the link or add it to your website" },
+    { title: "Turn on a follow-up email", line: "So everyone who writes to you hears back right away" },
+    { title: "Invite your team", line: "Every teammate is free" },
   ];
-  const subject = `Welcome to Claritia`;
-  const html = page(
-    `<p style="margin:0 0 6px;font-size:18px;font-weight:600">${esc(v.workspace)} is ready</p>` +
-      `<p style="margin:0 0 18px">${esc(hi)} thanks for signing up. Here's where to go next.</p>` +
-      `<p style="margin:0 0 18px"><a href="${esc(link)}" style="display:inline-block;background:#333333;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:99px;font-weight:600">${button}</a></p>` +
-      `<p style="margin:0 0 8px;font-weight:600">Next steps</p>` +
-      steps.map((s) => `<p style="margin:0 0 6px"><a href="${esc(s.href)}" style="color:#0f0f0f">${esc(s.label)}</a></p>`).join(""),
-    `${v.workspace} is ready on Claritia`,
-  );
-  const text = [`${v.workspace} is ready`, "", `${hi} thank you for signing up. Your next steps are below.`, "", `${button}: ${link}`, "", "Next steps", ...steps.map((s) => `- ${s.label}: ${s.href}`)].join("\n");
-  return { subject, html, text };
+  const links = [form ?? `${base}/forms`, `${base}/emails/automations`, `${base}/settings/team`];
+  return systemMail({
+    subject: `${v.workspace} is ready`,
+    preheader: form ? "Your first form is built. Publish it, and people can reach you today." : "Everything is set up. Your first form is a sentence away.",
+    kicker: "Welcome to Claritia",
+    title: form ? `${hi ? `${hi}, your` : "Your"} first form is ready` : `${hi ? `${hi}, ` : ""}${v.workspace} is ready`,
+    sub: form ? `This is how ${v.workspace} will greet the people who find you. Have a look, change a word or two, and publish it.` : `${v.workspace} has a home on Claritia now. Tell Tia what you'd like to know about your visitors, and she'll build the form.`,
+    panel: "mint",
+    visual: drawn || bubble("Tell me who you'd like to hear from. I'll write the questions and put them in your colors.", "#ffffff"),
+    body: label("From here") + steps(next),
+    button: { label: form ? "Open your form" : "Open Claritia", url: links[0]! },
+    text: next.map((s, i) => `${i + 1}. ${s.title}: ${links[i]}`),
+    foot: "You're receiving this email because you set up a workspace on Claritia.",
+  });
 }

@@ -114,7 +114,7 @@ const all = {
 test("every email has the hero, one button, a plain-text copy and a way to turn it off", () => {
   for (const [name, m] of Object.entries(all)) {
     assert.ok(m.subject.length > 10 && m.subject.length < 80 && !/[\r\n]/.test(m.subject), name);
-    assert.match(m.html, /bgcolor="#f4f4ef" style="background:#f4f4ef;border-radius:12px/, `${name} hero`);
+    assert.match(m.html, /style="background:#[0-9a-f]{6};border-radius:12px/, `${name} hero`);
     assert.match(m.html, /https:\/\/tryclaritia\.com\/assets\/email\/logo\.png/, `${name} logo`);
     assert.equal((m.html.match(/bgcolor="#333333"/g) ?? []).length, 1, `${name} one button`);
     assert.match(m.text, /Turn them off: https:\/\/app\.tryclaritia\.com\/api\/email\/tips/, `${name} text footer`);
@@ -124,20 +124,19 @@ test("every email has the hero, one button, a plain-text copy and a way to turn 
 });
 
 test("the emails carry the workspace's real numbers and escape what people typed", () => {
-  assert.match(all.welcome.html, /Welcome, Ana\. Your setup steps are below\./);
+  assert.match(all.welcome.html, /Welcome, Ana\. Your first lead starts here\./);
   assert.match(all.welcome.html, /1 of 2 completed/);
   assert.match(all.welcome.text, /\[x\] Set up your workspace/);
-  assert.match(all.form.html, /all 1,542 templates/);
-  assert.equal(all.responses.subject, "You received your first submission");
-  assert.match(all.responses.text, /- Demo request, Tue 3:12 PM/);
-  assert.match(all.limit.subject, /212 of 250 responses in your free trial/);
+  assert.match(all.form.html, /1,542 templates/);
+  assert.equal(all.responses.subject, "Your first submission is here");
+  assert.match(all.responses.text, /Demo request, Tue 3:12 PM/);
+  assert.match(all.limit.subject, /212 of 250 trial responses used/);
   assert.match(all.limit.html, /Your trial ends on Dec 30/);
   assert.match(all.limit.html, /Upgrade to Growth, \$49\/month/);
-  assert.match(all.away.subject, /14 new responses since your last visit/);
-  assert.match(all.help.html, />AL</);
+  assert.match(all.away.subject, /14 new submissions/);
   const x = shareMail({ form: "<b>Hi</b>", live: false, link: "https://app.tryclaritia.com/f/x", url }, foot);
   assert.doesNotMatch(x.html, /<b>Hi/);
-  assert.match(x.subject, /^Publish <b>Hi<\/b>$/);
+  assert.match(x.subject, /^<b>Hi<\/b> is one click from live$/);
 });
 
 // ─────────────── the sender ───────────────
@@ -182,7 +181,7 @@ test("a send is claimed first, a hiccup is tried again, and the email goes once"
   assert.equal(sent.length, 1);
   assert.match(sent[0]!, /List-Unsubscribe: <https:\/\/app\.tryclaritia\.com\/api\/email\/tips\?t=/);
   assert.match(sent[0]!, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
-  assert.match(sent[0]!, /Subject: Get started with Claritia/);
+  assert.match(sent[0]!, /Subject: Ana, your first lead starts here/);
 });
 
 test("a send that keeps failing gives its claim back so a later run tries again", async () => {

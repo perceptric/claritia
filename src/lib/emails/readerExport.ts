@@ -4,6 +4,7 @@
 // the private exports bucket, and the person who asked gets an email with a link that lasts 5 days. The link is sent
 // once: reader_export_mailed marks it, so a retry after the email never sends a second.
 
+import { exportEmail } from "./exportMail.ts";
 import { toCsv } from "../contacts/csv.ts";
 import { exportHead, exportLines, type ExportField, type ExportRow } from "./exportCsv.ts";
 import { call, JobError, type Handler, type Rpc } from "../jobs.ts";
@@ -60,17 +61,6 @@ export function exportStorageFromEnv(env: NodeJS.ProcessEnv = process.env, fetch
   };
 }
 
-const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-
-/** The email with the link. */
-export function exportEmail(i: { what: string; workspace: string; rows: number; link: string }) {
-  const subject = `Your export of ${i.what} is ready`;
-  const count = `${i.rows.toLocaleString("en-US")} ${i.rows === 1 ? "row" : "rows"}`;
-  const text = `${subject}.\n\n${count} from ${i.workspace}. Download it here (the link works for ${LINK_DAYS} days):\n${i.link}\n`;
-  const html = `<p>${esc(subject)}.</p><p>${esc(count)} from ${esc(i.workspace)}.</p><p><a href="${esc(i.link)}">Download the CSV</a></p><p style="color:#6b6b6b">The link works for ${LINK_DAYS} days.</p>`;
-  return { subject, text, html };
-}
-
 /** Reads every row a page at a time and returns the file. */
 async function build(rpc: Rpc, info: Info, signal: AbortSignal): Promise<{ csv: string; rows: number }> {
   const parts: string[] = [toCsv([exportHead(info.fields)])];
@@ -98,7 +88,7 @@ export const readerExport =
       if (!info.to || !validAddress(info.to)) return;
       if (!o.mailer) throw new JobError("Resend isn't set up on the worker (RESEND_API_KEY).", { retry: false });
       const link = await o.storage.sign(info.path, LINK_S);
-      const mail = exportEmail({ what: info.what, workspace: info.workspace, rows: info.rows, link });
+      const mail = exportEmail({ what: info.what, workspace: info.workspace, rows: info.rows, link }, LINK_DAYS);
       if (!(await call<boolean>(rpc, "reader_export_mailed", { p_id: id }))) return;
       const raw = mime({ from: { name: "Claritia", email: o.from }, to: info.to, subject: mail.subject, html: mail.html, text: mail.text });
       await o.mailer.send({ from: o.from, to: info.to, raw, tags: { export: id } });

@@ -158,7 +158,7 @@ export const routerSla =
     }
     if (!o.mailer || !validAddress(info.rep.email)) return;
     const fromEmail = info.sending.from_email ?? o.from;
-    const parts = slaEmail({ lead, company: info.lead.company, left, link });
+    const parts = slaEmail({ lead, company: info.lead.company, left, share: info.minutes ? 1 - leftMs / 60_000 / info.minutes : undefined, link });
     const raw = mime({ from: { name: "Claritia", email: fromEmail }, to: info.rep.email, subject: parts.subject, html: parts.html, text: parts.text });
     await o.mailer.send({ from: fromEmail, to: info.rep.email, raw, tags: { router_sla: run } });
   };

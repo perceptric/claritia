@@ -2,18 +2,15 @@
 //   When Tia finishes on a campaign: one email per campaign that shows what she made (the first email or form drawn
 //     small in the team's own brand), her note, everything with its date, and anything she's blocked on.
 //   Mentions, assignments and approvals: one email per person.
-// Pure, so tests/alertMail.test.ts and scripts/tips-previews.ts run it. The look is the getting-started emails'
-// (src/lib/tips/mail.ts).
+// Pure, so tests/alertMail.test.ts and scripts/alert-previews.ts run it. The look is the getting-started emails'
+// (src/lib/mail/kit.ts).
 
 import type { Made } from "../agent/made.ts";
 import { readEmailDoc, type Block } from "../design/email/doc.ts";
 import { blockText } from "../design/email/compile.ts";
 import { emailTokens } from "../design/email/look.ts";
-import type { Tokens } from "../forms/brand.ts";
 import type { MailParts } from "../forms/notify.ts";
-import { isContent, type FieldType } from "../forms/schema.ts";
-import { card, esc, FONT, INK, label, layout, LINE, MUTED, table, TEXT } from "../tips/mail.ts";
-import { fillData } from "../workflows/merge.ts";
+import { bubble, card, drawForm, esc, FONT, iconTile, INK, label, layout, LINE, MUTED, photoTile, pictureFrame, pill, row, sheets, table, TEXT, words } from "../mail/kit.ts";
 import { looksLikeEmail } from "./project.ts";
 import { KIND_LABEL, type Alert, type ItemKind } from "./shape.ts";
 
@@ -72,9 +69,6 @@ export function worksArgs(d: Digest) {
 
 type Piece = { kind: string; name: string; href: string; about: string; image: string; draw: string; at: string | null };
 
-const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
-const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
-const words = (v: unknown) => (typeof v === "string" ? fillData(v, {}).replace(/\s+/g, " ").trim() : "");
 const WEEKDAY: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
 function dateWords(iso: string, tz: string): string {
   const at = new Date(iso);
@@ -105,11 +99,6 @@ export const noteWords = (note: string) =>
     .replace(/[ \t]+/g, " ")
     .trim();
 
-const pill = (text: string, t: Tokens) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px"><tr><td bgcolor="${t.buttonBg}" style="background:${t.buttonBg};border-radius:${Math.min(t.buttonRadius, 99)}px;padding:9px 18px;font-family:${FONT};font-size:13px;line-height:18px;font-weight:600;color:${t.buttonText}">${esc(text)}</td></tr></table>`;
-const pictureFrame = (top: string, inner: string, t: Tokens) =>
-  card(`${top}<div style="padding:18px 20px 22px;background:${t.background};border-radius:${top ? "0 0 15px 15px" : "15px"}">${inner}</div>`, "0");
-
 /** Shorter than this is a label, not a sentence. */
 const LINE_MIN = 25;
 
@@ -138,21 +127,6 @@ function drawEmail(e: Works["emails"][number], kits: Works["kits"]): { draw: str
   return { draw: image || heading || line ? draw : "", image };
 }
 
-/** The form drawn small: its title, first two questions and button. */
-function drawForm(f: Works["forms"][number], kits: Works["kits"]): { draw: string; questions: number } {
-  const d = obj(f.draft);
-  const t = emailTokens((kits.find((k) => k.id === f.kit) ?? kits[0])?.tokens);
-  const fields = list(d.steps).flatMap((s) => list(obj(s).fields)).map(obj).filter((x) => x.type !== "hidden" && !isContent(x.type as FieldType) && words(x.label));
-  const box = (x: Record<string, unknown>) =>
-    `<p style="margin:14px 0 5px;font-family:${FONT};font-size:13px;line-height:18px;font-weight:500;color:${t.text}">${esc(words(x.label))}</p><div style="height:36px;border:1px solid ${t.border};border-radius:${Math.min(t.radius, 18)}px;background:${t.inputBg}">&nbsp;</div>`;
-  const draw = pictureFrame(
-    "",
-    `<p style="margin:0;font-family:${FONT};font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.02em;color:${t.text}">${esc(words(d.title) || f.name)}</p>` + fields.slice(0, 2).map(box).join("") + pill(words(obj(d.submit).label) || "Submit", t),
-    t,
-  );
-  return { draw: fields.length ? draw : "", questions: fields.length };
-}
-
 /** Everything Tia made for one email, drawn from what the database has now. */
 function piecesOf(d: Digest, w: Works | null): Piece[] {
   const idOf = (m: { href: string }) => ID_AT_END.exec(m.href)?.[1] ?? "";
@@ -168,7 +142,7 @@ function piecesOf(d: Digest, w: Works | null): Piece[] {
     const form = w?.forms.find((f) => f.id === id);
     if (email) return { ...p, name: words(email.name) || p.name, ...drawEmail(email, w!.kits) };
     if (form) {
-      const { draw, questions } = drawForm(form, w!.kits);
+      const { draw, questions } = drawForm(form.draft, form.name, emailTokens((w!.kits.find((k) => k.id === form.kit) ?? w!.kits[0])?.tokens));
       return { ...p, name: form.name || p.name, draw, about: questions ? `${questions} ${questions === 1 ? "question" : "questions"}` : "" };
     }
     return p;
@@ -200,27 +174,11 @@ const TIA_SAYS = 3;
 
 /** "https://app.tryclaritia.com//" → "https://app.tryclaritia.com". */
 const trimSlashes = (s: string): string => (s.endsWith("/") ? trimSlashes(s.slice(0, -1)) : s);
+const art = (root: string) => `${root}/email`;
 const linkTo = (root: string) => (href: string) => `${root}${href.startsWith("/") ? href : `/${href}`}`;
 
-/** A small tile, then a name with a line under it, and where it opens. */
-function row(o: { tile: string; name: string; line: string; href: string; go: string }) {
-  return `<tr><td width="44" valign="top" style="padding:14px 0;border-top:1px solid ${LINE}">${o.tile}</td><td valign="middle" style="padding:14px 12px;border-top:1px solid ${LINE};font-family:${FONT}"><a href="${esc(o.href)}" style="font-size:14px;line-height:20px;font-weight:600;color:${INK};text-decoration:none">${esc(o.name)}</a>${o.line ? `<div style="font-size:13px;line-height:19px;color:${MUTED}">${esc(o.line)}</div>` : ""}</td><td align="right" valign="middle" style="padding:14px 0;border-top:1px solid ${LINE};font-family:${FONT};font-size:13px;line-height:20px;font-weight:500;white-space:nowrap"><a href="${esc(o.href)}" style="color:${TEXT};text-decoration:underline">${esc(o.go)}</a></td></tr>`;
-}
-const iconTile = (root: string, icon: string) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#f4f4ef" style="background:#f4f4ef;border-radius:10px;width:44px;height:44px"><img src="${root}/email/icons/${icon}.png" width="20" height="20" alt="" style="display:block;border:0;width:20px;height:20px;margin:0 auto"></td></tr></table>`;
-const photoTile = (src: string) => `<img src="${esc(src)}" width="44" height="44" alt="" style="display:block;border:0;width:44px;height:44px;object-fit:cover;border-radius:10px">`;
-
-/** Tia's face with her words in a bubble. */
-const bubble = (root: string, inner: string) =>
-  table(
-    `<tr><td width="48" valign="top"><img src="${root}/email/tia.png" width="40" height="40" alt="Tia" style="display:block;border:0;width:40px;height:40px"></td><td valign="top" bgcolor="#f4f4ef" style="background:#f4f4ef;border-radius:4px 14px 14px 14px;padding:12px 16px 14px;font-family:${FONT}">${inner}</td></tr>`,
-  );
 const said = ({ title, text, href }: { title: string; text: string; href: string }, top: boolean) =>
   `<div style="${top ? "" : "margin-top:12px"}">${title ? `<p style="margin:0 0 2px;font-size:13px;line-height:19px;font-weight:600"><a href="${esc(href)}" style="color:${INK};text-decoration:none">${esc(title)}</a></p>` : ""}<p style="margin:0;font-size:14px;line-height:21px;color:${TEXT}">${esc(text).replace(/\n+/g, "<br>")}</p></div>`;
-
-/** Sheets of paper under the picture: there's more than this one. */
-const sheets = (more: number) =>
-  Array.from({ length: Math.min(more, 2) }, (_, i) => `<div style="height:7px;margin:0 ${14 * (i + 1)}px;background:#ffffff;border:1px solid #e6e6df;border-top:0;border-radius:0 0 12px 12px;font-size:0;line-height:0">&nbsp;</div>`).join("");
 
 /** Tia's email for one campaign: what she made and what she needs. `w` is null when it couldn't be read. */
 function tiaEmail(d: Digest, root: string, w: Works | null): MailParts {
@@ -245,16 +203,16 @@ function tiaEmail(d: Digest, root: string, w: Works | null): MailParts {
   const shownNotes = notes.slice(0, TIA_SAYS);
   const needs = stuck.map((a) => ({ title: a.title, text: sentences(noteWords(a.task?.note ?? ""), NOTE_MAX) || "Open the task to see why.", href: go(a.href) }));
   const about = (p: Piece) => [p.kind, p.about, p.at ? dateWords(p.at, w?.timezone ?? "UTC") : ""].filter(Boolean).join(", ");
-  const rows = pieces.slice(0, SHOWN).map((p) => ({ tile: p.image ? photoTile(p.image) : iconTile(root, ICONS[p.kind] ?? "page"), name: p.name, line: about(p), href: go(p.href), go: "Review" }));
+  const rows = pieces.slice(0, SHOWN).map((p) => ({ tile: p.image ? photoTile(p.image) : iconTile(ICONS[p.kind] ?? "page", art(root)), name: p.name, line: about(p), href: go(p.href), go: "Review" }));
   const more = pieces.length - rows.length;
 
-  const taskList = done.map((a) => ({ tile: iconTile(root, "flag"), name: a.title, line: "", href: go(a.href), go: "Review" }));
+  const taskList = done.map((a) => ({ tile: iconTile("flag", art(root)), name: a.title, line: "", href: go(a.href), go: "Review" }));
   const gap = `<div style="height:24px;font-size:0;line-height:0">&nbsp;</div>`;
   const visual = lead ? `<a href="${esc(go(lead.href))}" style="text-decoration:none">${lead.draw}</a>${sheets(pieces.length - 1)}` : table(`<tr><td align="center"><img src="${root}/email/tia.png" width="88" height="88" alt="Tia" style="display:block;border:0;width:88px;height:88px"></td></tr>`);
   const body = [
-    shownNotes.length ? bubble(root, shownNotes.map((x, i) => said(x, i === 0)).join("")) : "",
+    shownNotes.length ? bubble(shownNotes.map((x, i) => said(x, i === 0)).join(""), undefined, art(root)) : "",
     rows.length ? label("Created") + table(rows.map(row).join("")) + (more > 0 ? `<p style="margin:0;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">${more} more in the campaign</p>` : "") : done.length > shownNotes.length ? label("Completed") + table(taskList.slice(0, SHOWN).map(row).join("")) : "",
-    needs.length ? label("Needs your input") + table(needs.map((x) => row({ tile: iconTile(root, "key"), name: x.title, line: x.text, href: x.href, go: "Open" })).join("")) : "",
+    needs.length ? label("Needs your input") + table(needs.map((x) => row({ tile: iconTile("key", art(root)), name: x.title, line: x.text, href: x.href, go: "Open" })).join("")) : "",
   ]
     .filter(Boolean)
     .join(gap);
@@ -288,8 +246,8 @@ function updatesEmail(d: Digest, root: string): MailParts {
   const subject = (one ? `${KIND_WORDS[one.kind]} ${one.title}` : `${d.alerts.length} updates on your campaigns`).slice(0, SUBJECT_MAX);
   const shown = d.alerts.slice(0, ALERTS_SHOWN);
   const more = d.alerts.length - shown.length;
-  const hero = (a: AlertRow) => card(table(`<tr><td width="44" valign="middle">${iconTile(root, KIND_ICONS[a.kind])}</td><td valign="middle" style="padding-left:14px;font-family:${FONT}"><div style="font-size:13px;line-height:19px;color:${MUTED}">${esc(KIND_TITLES[a.kind])}</div><div style="font-size:15px;line-height:21px;font-weight:600;color:${INK}">${esc(a.title)}</div></td></tr>`), "14px 16px");
-  const rows = shown.map((a) => row({ tile: iconTile(root, KIND_ICONS[a.kind]), name: a.title, line: [KIND_TITLES[a.kind], a.plan?.name].filter(Boolean).join(", "), href: go(a.href || "/campaigns"), go: "Open" }));
+  const hero = (a: AlertRow) => card(table(`<tr><td width="44" valign="middle">${iconTile(KIND_ICONS[a.kind], art(root))}</td><td valign="middle" style="padding-left:14px;font-family:${FONT}"><div style="font-size:13px;line-height:19px;color:${MUTED}">${esc(KIND_TITLES[a.kind])}</div><div style="font-size:15px;line-height:21px;font-weight:600;color:${INK}">${esc(a.title)}</div></td></tr>`), "14px 16px");
+  const rows = shown.map((a) => row({ tile: iconTile(KIND_ICONS[a.kind], art(root)), name: a.title, line: [KIND_TITLES[a.kind], a.plan?.name].filter(Boolean).join(", "), href: go(a.href || "/campaigns"), go: "Open" }));
   const button = one ? { label: "Open", url: go(one.href || "/campaigns") } : { label: "Open Campaigns", url: `${root}/campaigns` };
   const html = layout(
     {
