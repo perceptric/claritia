@@ -97,6 +97,68 @@ test("alerts go out in one email per person, from every workspace, and never twi
   assert.ok(sent.length >= before);
 });
 
+/** An email's parts, decoded. */
+const words = (m: Mail) => m.raw.split(/\r?\n\r?\n|\r?\n--/).map((x) => (/^[A-Za-z0-9+/=\s]+$/.test(x) ? Buffer.from(x, "base64").toString("utf8") : x)).join("\n");
+
+test("Tia's finished work on a campaign waits until she's done there, then goes in one email that shows it", async () => {
+  const s = await setup("America/New_York");
+  const to = `ana-${s.ana.slice(0, NAME_CHARS)}@t.io`;
+  const sent: Mail[] = [];
+  const run = async (r = rpc) => {
+    await alertsEmail(r, { mailer: { send: async (m: Mail) => (sent.push(m), "id") }, base: "https://app.tryclaritia.com", from: "notify@tryclaritia.com" });
+    return sent.filter((m) => m.to === to);
+  };
+  const [form] = await q(`insert into forms (workspace_id, name, draft) values ($1, 'Webinar sign-up', $2) returning id`, [s.ws, JSON.stringify({ title: "Save your place", steps: [{ id: "a", fields: [{ id: "e", type: "email", label: "Work email" }] }], submit: { label: "Sign up" } })]);
+  await q(`insert into brand_kits (workspace_id, name, tokens) values ($1, 'Juniper', '{"buttonBg":"#3450d1","buttonText":"#ffffff"}')`, [s.ws]);
+  const first = await s.task("Build the form", "tia", "2999-01-01", "doing");
+  const second = await s.task("Write the invite", "tia", "2999-01-01", "doing");
+  const finish = async (id: string, minutesAgo: number, made: unknown[] = []) => {
+    await q(`update campaign_tasks set status = 'review', tia_note = 'All set.', tia_made = $2 where id = $1`, [id, JSON.stringify(made)]);
+    await q(`update user_alerts set created_at = now() - make_interval(mins => $2) where href like '%' || $1`, [id, minutesAgo]);
+  };
+
+  await finish(first, 40, [{ kind: "Form", name: "Webinar sign-up", href: `/forms/${form.id}` }]);
+  assert.equal((await run()).length, 0, "she's still writing the invite");
+  await finish(second, 5);
+  assert.equal((await run()).length, 0, "the last one only just finished");
+  await finish(second, 16);
+  const [one] = await run();
+  assert.equal((await run()).length, 1, "both tasks in one email, once");
+  assert.match(one!.raw, /Subject: Ready for review: a form for Spring launch/);
+  const html = words(one!);
+  for (const x of ["Build the form", "Write the invite", "Save your place", "#3450d1"]) assert.ok(html.includes(x), x);
+});
+
+test("a stuck task doesn't hold the email past its limits, and a failed read of the work only drops the pictures", async () => {
+  const s = await setup("UTC");
+  const to = `ana-${s.ana.slice(0, NAME_CHARS)}@t.io`;
+  const done = await s.task("Build the form", "tia", "2999-01-01", "doing");
+  await s.task("Write the invite", "tia", "2999-01-01", "doing");
+  await q(`update campaign_tasks set status = 'review', tia_note = 'All set.' where id = $1`, [done]);
+  await q(`update user_alerts set created_at = now() - interval '181 minutes' where workspace_id = $1`, [s.ws]);
+  const sent: Mail[] = [];
+  const flaky = (async (fn: string, args: Record<string, unknown>) => {
+    if (fn === "alert_works") throw new Error("connection reset");
+    return rpc(fn, args);
+  }) as typeof rpc;
+  await alertsEmail(flaky, { mailer: { send: async (m: Mail) => (sent.push(m), "id") }, base: "https://app.tryclaritia.com", from: "notify@tryclaritia.com" });
+  assert.equal(sent.filter((m) => m.to === to).length, 1);
+});
+
+test("someone who left the workspace gets no email about it, and works are read from one workspace only", async () => {
+  const s = await setup("UTC");
+  const other = await setup("UTC");
+  await q(`insert into user_alerts (workspace_id, user_id, kind, title, created_at) values ($1, $2, 'assigned', 'Book the room', now() - interval '20 minutes')`, [s.ws, s.ben]);
+  await q(`delete from workspace_members where workspace_id = $1 and user_id = $2`, [s.ws, s.ben]);
+  const sent: Mail[] = [];
+  await alertsEmail(rpc, { mailer: { send: async (m: Mail) => (sent.push(m), "id") }, base: "https://app.tryclaritia.com", from: "notify@tryclaritia.com" });
+  assert.equal(sent.filter((m) => m.to.startsWith(`ben-${s.ben.slice(0, NAME_CHARS)}`)).length, 0);
+  const [f] = await q(`insert into forms (workspace_id, name) values ($1, 'Theirs') returning id`, [other.ws]);
+  const [r] = await q(`select alert_works($1, $2, '{}', array[$3]::uuid[], '{}') as w`, [s.ws, s.plan, f.id]);
+  assert.deepEqual(r.w.forms, []);
+  for (const role of ["anon", "authenticated"]) assert.equal((await q(`select has_function_privilege($1, 'alert_works(uuid, uuid, uuid[], uuid[], uuid[])', 'execute') as ok`, [role]))[0].ok, false);
+});
+
 test("a Tia run that can't finish leaves her task blocked with a note, and leaves others alone", async () => {
   const s = await setup("UTC");
   const doing = await s.task("Write the invite", "tia", "2999-01-01", "doing");

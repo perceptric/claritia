@@ -23,6 +23,9 @@ import type { DocJson } from "./shape.ts";
 
 export type TiaRun = { outcome: "review" | "blocked" | "skipped"; note?: string };
 const MADE_SHOWN = 6;
+/** What a run made, kept on the task for the email about it (alertMail.ts). */
+const MADE_KEPT = 20;
+const NAME_CHARS = 200;
 const COMMENT_CHARS = 400;
 const DAY_CHARS = 10;
 
@@ -40,10 +43,10 @@ async function claim(db: SupabaseClient, ws: string, t: TaskRec, resume: boolean
 }
 
 /** Hand the task on, only if it's still Tia's and in Doing (a person may have taken it back meanwhile). */
-async function finish(db: SupabaseClient, ws: string, t: TaskRec, o: TiaOutcome, owner: string | null): Promise<boolean> {
+async function finish(db: SupabaseClient, ws: string, t: TaskRec, o: TiaOutcome, owner: string | null, made: Made[] = []): Promise<boolean> {
   const { data, error } = await db
     .from("campaign_tasks")
-    .update({ status: o.status, tia_note: o.note.slice(0, TIA_NOTE_MAX) })
+    .update({ status: o.status, tia_note: o.note.slice(0, TIA_NOTE_MAX), tia_made: made.slice(0, MADE_KEPT).map((m) => ({ kind: m.kind, name: m.name.slice(0, NAME_CHARS), href: m.href })) })
     .eq("id", t.id)
     .eq("workspace_id", ws)
     .eq("assignee", "tia")
@@ -116,14 +119,16 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
   // A member's role: a tool that sends, schedules or publishes is refused, never run.
   const agent: AgentDeps = { model, modelId: deps.modelId ?? CHAT_MODEL, rpc: (fn, args) => db.rpc(fn, args), ctx, role: "member", tools: deps.tools ?? agentTools(connected), shared: catalogText(SYSTEM_SKILLS, connected), extra };
   let outcome: TiaOutcome;
+  let made: Made[] = [];
   try {
     const out = await agentTurn(agent, { message: prompt, history: [] });
     const o = tiaOutcome(out.reply);
+    made = out.made;
     outcome = { ...o, note: `${o.note}${madeLine(out.made)}` };
   } catch (e) {
     if (!(e instanceof OutOfCredits)) throw e;
     outcome = { status: "blocked", note: e.message };
   }
-  await finish(db, ws, task, outcome, owner);
+  await finish(db, ws, task, outcome, owner, made);
   return { outcome: outcome.status, note: outcome.note };
 }

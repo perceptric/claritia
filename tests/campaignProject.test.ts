@@ -4,12 +4,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  alertEmail,
   appendToDoc,
   assigneeOf,
   cleanTaskChange,
   dailyDue,
-  digestsOf,
   docToText,
   isTiasTodo,
   lateAlerts,
@@ -139,23 +137,6 @@ test("Tia's late comment lists the oldest first, with who has each", () => {
   assert.equal(lateComment(LATE, { [BEN]: "ben" }), "Overdue: Write the invite (due Dec 12, Tia), Book the room (due Dec 14, ben).");
   const many = { ...LATE, late: Array.from({ length: LATE_COUNT }, (_, i) => ({ id: T1, text: `T${i}`, assignee: "", due: `2026-12-0${i + 1}` })) };
   assert.ok(lateComment(many).endsWith(", and 2 more."));
-});
-
-test("one alert email per person, from every workspace, with links into the app", () => {
-  const groups = [
-    { user_id: ANA, workspace_id: WS, email: "ana@acme.com", alerts: [{ kind: "mention" as const, title: "Brief", href: `/campaigns/${PLAN}` }] },
-    { user_id: ANA, workspace_id: PLAN, email: "ana@acme.com", alerts: [{ kind: "assigned" as const, title: "Book <the> room", href: `/campaigns/${PLAN}/task/${T1}` }] },
-    { user_id: BEN, workspace_id: WS, email: "not-an-email", alerts: [{ kind: "review" as const, title: "x", href: "" }] },
-  ];
-  const ds = digestsOf(groups);
-  assert.equal(ds.length, 1);
-  assert.equal(ds[0]!.alerts.length, PAIR);
-  const m = alertEmail(ds[0]!, "https://app.tryclaritia.com/");
-  assert.equal(m.subject, "2 updates on your campaigns");
-  assert.ok(m.html.includes(`href="https://app.tryclaritia.com/campaigns/${PLAN}/task/${T1}"`));
-  assert.ok(m.html.includes("Book &lt;the&gt; room"));
-  assert.ok(m.text.includes(`https://app.tryclaritia.com/campaigns/${PLAN}`));
-  assert.equal(alertEmail({ ...ds[0]!, alerts: [ds[0]!.alerts[1]!] }, "https://x.io").subject, "Assigned to you: Book <the> room");
 });
 
 test("a moved task gets a rank between its new neighbours", () => {

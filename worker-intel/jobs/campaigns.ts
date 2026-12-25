@@ -3,8 +3,8 @@
 //     (POST /api/campaigns/tasks/run with the shared secret from app_config). The job keeps the retries; its key
 //     (task:<id>:<rev>) keeps one run per change. A run that can't finish leaves the task blocked with a note, never in
 //     Doing.
-//   alerts_email: every 15 minutes, one email per person with their unread alerts (alerts_to_email marks them, so two
-//     workers never send the same alert).
+//   alerts_email: every 15 minutes, one email per person with their unread alerts, and one per campaign once Tia is done
+//     on it, showing what she made (alerts_to_email marks them, so two workers never send the same alert).
 //   campaign_daily: every hour, for each workspace where it's 7:40 to 8:39 (its sending time zone, else UTC): a late
 //     alert for whoever owns each late task, and Tia's one comment on the campaign listing what's late. No AI call: the
 //     words come from the data. Both writes skip what the last 20 hours already wrote, so a restart doesn't repeat.
@@ -13,7 +13,8 @@ import type pg from "pg";
 import { JobError, call, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 import { mime } from "../../src/lib/email/mime.ts";
-import { alertEmail, dailyDue, digestsOf, lateAlerts, lateComment, LATE_PREFIX, TIA_NOTE_MAX, type AlertGroup, type LatePlan } from "../../src/lib/campaigns/project.ts";
+import { alertEmail, digestsOf, worksArgs, type AlertGroup, type Digest, type Works } from "../../src/lib/campaigns/alertMail.ts";
+import { dailyDue, lateAlerts, lateComment, LATE_PREFIX, TIA_NOTE_MAX, type LatePlan } from "../../src/lib/campaigns/project.ts";
 import type { Mailer } from "./mailer.ts";
 
 type Log = (msg: string, extra?: Record<string, unknown>) => void;
@@ -76,15 +77,27 @@ export const campaignTaskTia =
 
 export type AlertsDeps = { mailer: Mailer | null; base: string; from: string; log?: Log };
 
-/** Every person with unread alerts older than 15 minutes gets one email listing them. */
+/** What Tia made, to draw in her email. The email goes without its pictures when this can't be read. */
+async function worksFor(rpc: Rpc, dg: Digest, log?: Log): Promise<Works | null> {
+  if (!dg.plan) return null;
+  try {
+    return await call<Works | null>(rpc, "alert_works", worksArgs(dg));
+  } catch (e) {
+    log?.("alert email pictures not read", { plan: dg.plan.id, error: e instanceof Error ? e.message : String(e) });
+    return null;
+  }
+}
+
+/** Emails every person their unread alerts: Tia's finished work per campaign, the rest in one email. */
 export async function alertsEmail(rpc: Rpc, d: AlertsDeps): Promise<{ sent: number; failed: number }> {
   if (!d.mailer) return { sent: 0, failed: 0 };
   const groups = await call<AlertGroup[]>(rpc, "alerts_to_email", {});
   const digests = digestsOf(groups ?? []);
   const mailer = d.mailer;
   const sendOne = async (dg: (typeof digests)[number]): Promise<boolean> => {
-    const parts = alertEmail(dg, d.base);
+    const works = await worksFor(rpc, dg, d.log);
     try {
+      const parts = alertEmail(dg, d.base, works);
       const raw = mime({ from: { name: "Claritia", email: d.from }, to: dg.email, replyTo: null, subject: parts.subject, html: parts.html, text: parts.text });
       await mailer.send({ from: d.from, to: dg.email, raw, tags: { campaign_alerts: dg.user_id } });
       return true;

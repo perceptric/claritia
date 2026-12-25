@@ -5,17 +5,17 @@
 // kicker, the title and one line, a short list, and the dark pill button. Built for mail apps: tables, inline styles,
 // light only. Which one goes out when: src/lib/tips/plan.ts.
 
-const FONT = "Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const FONT = "Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const PAGE = "#fafaf5";
 const FRAME = "#ebebe4";
 const HERO = "#f4f4ef";
 const CARD_LINE = "#e6e6df";
-const INK = "#0f0f0f";
-const TEXT = "#171717";
+export const INK = "#0f0f0f";
+export const TEXT = "#171717";
 const SUB = "#6c6c6d";
-const MUTED = "#737373";
+export const MUTED = "#737373";
 const FAINT = "#a3a3a3";
-const LINE = "#ebebeb";
+export const LINE = "#ebebeb";
 const BRAND = "#333333";
 const GREEN = "#0c8c5e";
 const GREEN_TEXT = "#086444";
@@ -31,9 +31,9 @@ export type Sign = { name: string; role?: string };
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
 const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
-const table = (inner: string, style = "", width = "100%") => `<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" style="${style}">${inner}</table>`;
+export const table = (inner: string, style = "", width = "100%") => `<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" style="${style}">${inner}</table>`;
 /** A white card inside the hero, like the cards in the sign-in pictures. */
-const card = (inner: string, pad = "18px 18px", width = "100%") =>
+export const card = (inner: string, pad = "18px 18px", width = "100%") =>
   table(`<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${CARD_LINE};border-radius:16px;padding:${pad};box-shadow:0 1px 2px rgba(15,15,15,0.04)">${inner}</td></tr>`, "", width);
 const first = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] ?? "";
 
@@ -165,7 +165,7 @@ function compare(cols: string[], body: { label: string; values: string[] }[], pi
   );
 }
 
-const label = (t: string) => `<p style="margin:0 0 2px;font-family:${FONT};font-size:12px;line-height:16px;font-weight:500;color:${FAINT}">${esc(t)}</p>`;
+export const label = (t: string) => `<p style="margin:0 0 2px;font-family:${FONT};font-size:12px;line-height:16px;font-weight:500;color:${FAINT}">${esc(t)}</p>`;
 const para = (t: string) => `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:24px;color:${SUB}">${esc(t)}</p>`;
 const note = (html: string) => `<p style="margin:18px 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">${html}</p>`;
 const quietLink = (text: string, href: string) => `<a href="${esc(href)}" style="color:${TEXT};text-decoration:underline">${esc(text)}</a>`;
@@ -176,9 +176,9 @@ function button(text: string, href: string) {
 
 // ─────────────── the whole email ───────────────
 
-type Parts = { preheader: string; kicker: string; title: string; sub?: string; visual: string; body: string; button: { label: string; url: string }; after?: string };
+export type Parts = { preheader: string; kicker: string; title: string; sub?: string; visual: string; body: string; button: { label: string; url: string }; after?: string };
 
-function layout(o: Parts, f: Foot) {
+export function layout(o: Parts, foot: string) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"></head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT};-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;color:${TEXT}">
 <span style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</span>
@@ -194,7 +194,7 @@ ${o.sub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-hei
 <div style="padding-top:22px">${o.body}</div>${button(o.button.label, o.button.url)}${o.after ?? ""}
 </td></tr>`)}
 </td></tr>
-<tr><td style="padding:22px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}">You're receiving these emails because you created a Claritia workspace. <a href="${esc(f.unsubscribe)}" style="color:${MUTED};text-decoration:underline">Turn them off</a>&nbsp;&nbsp;<a href="${esc(f.settings)}" style="color:${MUTED};text-decoration:underline">Settings</a></td></tr>
+<tr><td style="padding:22px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}">${foot}</td></tr>
 <tr><td style="padding:14px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}"><a href="https://tryclaritia.com" style="color:${MUTED};text-decoration:none;font-weight:500">Claritia</a>&nbsp;&nbsp;Forms, workflows and email in one app</td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -202,7 +202,7 @@ ${o.sub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-hei
 function mail(o: Parts & { subject: string; text: string[] }, f: Foot): Mail {
   return {
     subject: o.subject,
-    html: layout(o, f),
+    html: layout(o, `You're receiving these emails because you created a Claritia workspace. <a href="${esc(f.unsubscribe)}" style="color:${MUTED};text-decoration:underline">Turn them off</a>&nbsp;&nbsp;<a href="${esc(f.settings)}" style="color:${MUTED};text-decoration:underline">Settings</a>`),
     text: [o.title, ...(o.sub ? [o.sub] : []), "", ...o.text, "", `${o.button.label}: ${o.button.url}`, "", "--", "You're receiving these emails because you created a Claritia workspace.", `Turn them off: ${f.unsubscribe}`].join("\n"),
   };
 }

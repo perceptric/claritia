@@ -3,9 +3,8 @@
 // daily check's clock and words, and the alert email. Data only: no database, so the tests and the worker load it.
 
 import { isUuid } from "../uuid.ts";
-import { esc, page, type MailParts } from "../forms/notify.ts";
 import { docFromText, docText } from "./doc.ts";
-import { dayOf, PRIORITIES, TASK_STATUSES, type Alert, type DocJson, type Priority, type TaskStatus } from "./shape.ts";
+import { dayOf, PRIORITIES, TASK_STATUSES, type DocJson, type Priority, type TaskStatus } from "./shape.ts";
 
 const TEXT_MAX = 300;
 const LABEL_MAX = 40;
@@ -212,50 +211,4 @@ export function lateComment(p: LatePlan, names: Record<string, string> = {}): st
   });
   const more = sorted.length > LATE_SHOWN ? `, and ${sorted.length - LATE_SHOWN} more` : "";
   return `${LATE_PREFIX} ${shown.join(", ")}${more}.`;
-}
-
-// The alert email ----------------------------------------------------------------------------------------------------
-
-export type AlertGroup = { user_id: string; workspace_id: string; email: string; alerts: Pick<Alert, "kind" | "title" | "href">[] };
-export type Digest = { user_id: string; email: string; alerts: (Pick<Alert, "kind" | "title" | "href"> & { workspace_id: string })[] };
-
-/** One email per person: their alerts from every workspace together. */
-export function digestsOf(groups: AlertGroup[]): Digest[] {
-  const by = groups.reduce((m, g) => {
-    const d = m.get(g.user_id) ?? { user_id: g.user_id, email: g.email, alerts: [] };
-    d.alerts.push(...g.alerts.map((a) => ({ ...a, workspace_id: g.workspace_id })));
-    return m.set(g.user_id, d);
-  }, new Map<string, Digest>());
-  return [...by.values()].filter((d) => d.email && looksLikeEmail(d.email) && d.alerts.length);
-}
-
-const KIND_WORDS: Record<Alert["kind"], string> = { mention: "You were mentioned on", assigned: "Assigned to you:", approve: "Waiting for your approval:", review: "Completed by Tia, ready for review:", late: "Overdue:" };
-const ALERTS_SHOWN = 20;
-/** "https://app.tryclaritia.com//" → "https://app.tryclaritia.com". */
-const trimSlashes = (s: string): string => (s.endsWith("/") ? trimSlashes(s.slice(0, -1)) : s);
-
-/** The email for one person's alerts, with each one linked into the app. */
-export function alertEmail(d: Digest, base: string): MailParts {
-  const root = trimSlashes(base);
-  const first = d.alerts[0]!;
-  const subject = (d.alerts.length === 1 ? `${KIND_WORDS[first.kind]} ${first.title}` : `${d.alerts.length} updates on your campaigns`).slice(0, TITLE_MAX);
-  const shown = d.alerts.slice(0, ALERTS_SHOWN);
-  const more = d.alerts.length - shown.length;
-  const link = (href: string) => `${root}${href.startsWith("/") ? href : `/${href}`}`;
-  const html = page(
-    `<p style="margin:0 0 14px;font-size:18px;font-weight:600">${esc(d.alerts.length === 1 ? "An update on your campaigns" : `${d.alerts.length} updates on your campaigns`)}</p>` +
-      shown.map((a) => `<p style="margin:0 0 10px">${esc(KIND_WORDS[a.kind])} <a href="${esc(link(a.href || "/campaigns"))}" style="color:#0a0a0a;font-weight:600">${esc(a.title)}</a></p>`).join("") +
-      (more > 0 ? `<p style="margin:0 0 10px;color:#666666">And ${more} more.</p>` : "") +
-      `<p style="margin:18px 0 0"><a href="${esc(`${root}/campaigns`)}" style="display:inline-block;background:#333333;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">Open Campaigns</a></p>`,
-    subject,
-  );
-  const text = [
-    d.alerts.length === 1 ? "An update on your campaigns" : `${d.alerts.length} updates on your campaigns`,
-    "",
-    ...shown.map((a) => `${KIND_WORDS[a.kind]} ${a.title}\n${link(a.href || "/campaigns")}`),
-    ...(more > 0 ? [`And ${more} more.`] : []),
-    "",
-    `Open Campaigns: ${root}/campaigns`,
-  ].join("\n");
-  return { subject, html, text };
 }
