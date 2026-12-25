@@ -1,13 +1,13 @@
 "use client";
 
-// The side rail (docs/app-structure.md Part 1, docs/tia-everywhere.md): Create, New chat with the search over the chats,
-// Skills, then Forms and each part from src/lib/nav.ts, and every chat below them in groups (ChatsNav.tsx). Social and
-// Emails show their pages beside the row while the pointer is on it, and a click opens them under the row and keeps them
-// open. Apps and Settings sit at the very bottom above the account, whose menu holds the theme and Sign out. The open
-// item is a white tile on a ring shadow, raised off the gray shell. The button beside the logo collapses it to icons (kept
-// on this computer) and opens it again. It folds by itself between 768 and 1,280 px and while Form Studio is open
-// (docs/studio-v2-plan.md, Part 1: the Studio sends "claritia:studio"), where the button keeps it open until that changes;
-// folded, it opens over the page while the pointer is on it and folds again when the pointer leaves.
+// The side rail (docs/app-structure.md Part 1, docs/tia-everywhere.md): Create, Chats, then Forms and each part from
+// src/lib/nav.ts. Chats opens a second sidebar beside this one, on Chat and Skills, with New chat, Skills and every chat
+// (ChatsSidebar in ChatsNav.tsx). Social and Emails show their pages beside the row while the pointer is on it, and a
+// click opens them under the row and keeps them open. Apps and Settings sit at the very bottom above the account, whose
+// menu holds the theme and Sign out. The open item is a white tile on a ring shadow, raised off the gray shell. The
+// button beside the logo collapses it to icons (kept on this computer) and opens it again, and nothing else moves it: it
+// never opens over the page. It folds by itself between 768 and 1,280 px and while Form Studio is open
+// (docs/studio-v2-plan.md, Part 1: the Studio sends "claritia:studio"), where the button keeps it open until that changes.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -54,9 +54,8 @@ import {
 } from "../Icons";
 import { Logo } from "../Logo";
 import { HUE_TEXT, HueTile } from "./Hue";
-import { ChatsTree, NewChat, plainClick } from "./ChatsNav";
+import { ChatsSidebar } from "./ChatsNav";
 import { Popover } from "./FilterBar";
-import { useSkills } from "./skills/parts";
 import { Avatar, type Route } from "./ui";
 
 /** One icon per sidebar item, by its key. */
@@ -146,62 +145,6 @@ function useWideScreen(): boolean {
   return on;
 }
 
-/** How long the pointer rests on the folded sidebar before it opens (ms). */
-const PEEK_IN = 80;
-
-/**
- * Open while the pointer is on the folded sidebar, folded again when it leaves. A short wait on each side stops flicker.
- * Resting on the collapse button doesn't open it, so a click there lands (`hold`, `resume`), and collapsing folds it at
- * once and keeps it folded until the pointer has left and come back (`shut`).
- */
-function usePeek(): [
-  boolean,
-  { hold: () => void; resume: (e: React.PointerEvent) => void; shut: () => void },
-  {
-    onPointerEnter: (e: React.PointerEvent) => void;
-    onPointerLeave: (e: React.PointerEvent) => void;
-    onFocus: (e: React.FocusEvent) => void;
-    onBlur: (e: React.FocusEvent) => void;
-  },
-] {
-  const [peek, setPeek] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const quiet = useRef(false);
-  const hold = () => void (timer.current && clearTimeout(timer.current));
-  const later = (v: boolean, ms: number) => {
-    hold();
-    timer.current = setTimeout(() => setPeek(v), ms);
-  };
-  useEffect(
-    () => () => void (timer.current && clearTimeout(timer.current)),
-    [],
-  );
-  return [
-    peek,
-    {
-      hold,
-      resume: (e) => e.pointerType !== "touch" && !quiet.current && later(true, PEEK_IN),
-      shut: () => {
-        hold();
-        quiet.current = true;
-        setPeek(false);
-      },
-    },
-    {
-      onPointerEnter: (e) => {
-        quiet.current = false;
-        if (e.pointerType !== "touch") later(true, PEEK_IN);
-      },
-      onPointerLeave: (e) => e.pointerType !== "touch" && later(false, 180),
-      onFocus: (e) => !(e.target as Element).closest("[data-collapse]") && later(true, 0),
-      onBlur: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-          later(false, 0);
-      },
-    },
-  ];
-}
-
 const SECTIONS_KEY = "claritia:nav-open";
 
 /** Which of Social and Emails are open under their row (kept on this computer). Both start shut; a click opens them. */
@@ -236,7 +179,7 @@ const FLY_OUT = 220;
 
 /** The pages of Social or Emails beside their row while the pointer is on it: one section at a time. */
 function useFlyout() {
-  const [fly, setFly] = useState<{ sec: NavSection; anchor: HTMLElement } | null>(null);
+  const [fly, setFly] = useState<{ sec: NavSection; anchor: HTMLElement; focus?: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stop = () => void (timer.current && clearTimeout(timer.current));
   const close = useCallback(() => {
@@ -248,16 +191,21 @@ function useFlyout() {
     // Already looking at one: the other shows at once.
     timer.current = setTimeout(() => setFly({ sec, anchor }), fly ? 0 : FLY_IN);
   };
+  /** At once, for a click; from the keyboard, the first page takes the focus. */
+  const open = (sec: NavSection, anchor: HTMLElement, focus: boolean) => {
+    stop();
+    setFly({ sec, anchor, focus });
+  };
   const leave = () => {
     stop();
     timer.current = setTimeout(() => setFly(null), FLY_OUT);
   };
   useEffect(() => stop, []);
-  return { fly, show, leave, stay: stop, close };
+  return { fly, show, open, leave, stay: stop, close };
 }
 
-/** The menu itself, to the right of its row, following it while the folded sidebar opens. */
-function Flyout({ anchor, label, onClose, onEnter, onLeave, children }: { anchor: HTMLElement; label: string; onClose: () => void; onEnter: () => void; onLeave: () => void; children: React.ReactNode }) {
+/** The menu itself, to the right of its row, following it while the sidebar opens or folds. */
+function Flyout({ anchor, label, focus = false, onClose, onEnter, onLeave, children }: { anchor: HTMLElement; label: string; focus?: boolean; onClose: () => void; onEnter: () => void; onLeave: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -278,11 +226,27 @@ function Flyout({ anchor, label, onClose, onEnter, onLeave, children }: { anchor
       window.removeEventListener("resize", place);
     };
   }, [anchor]);
+  const placed = !!pos;
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    if (placed && focus) box.current?.querySelector("a")?.focus();
+  }, [placed, focus]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (box.current?.contains(document.activeElement)) anchor.focus();
+      onClose();
+    };
+    const away = (e: PointerEvent) => {
+      const at = e.target as Node;
+      if (!box.current?.contains(at) && !anchor.contains(at)) onClose();
+    };
     document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClose]);
+    document.addEventListener("pointerdown", away);
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.removeEventListener("pointerdown", away);
+    };
+  }, [anchor, onClose]);
   return createPortal(
     <div
       ref={box}
@@ -326,7 +290,7 @@ export type SidebarProps = {
   start?: React.ReactNode;
   /** The alerts bell, beside the account. */
   bell?: React.ReactNode;
-  /** Signed in, the sidebar lists the chats with Tia. */
+  /** Signed in, Chat and Skills have the sidebar of chats with Tia. */
   session?: Session;
   /** New chat: a fresh chat on the Chat page. */
   onNewChat?: () => void;
@@ -337,41 +301,30 @@ export function Sidebar(p: SidebarProps) {
   const studio = useStudioOpen();
   const [opened, toggleSection] = useSections();
   const wideScreen = useWideScreen();
-  const [peek, { hold, resume, shut: shutPeek }, peekOn] = usePeek();
-  const { fly, show, leave, stay, close } = useFlyout();
-  const [q, setQ] = useState("");
+  const { fly, show, open, leave, stay, close } = useFlyout();
   const ws = p.wsId ?? "";
-  const skills = useSkills(p.session as Session, ws, !!p.session && !!ws).data?.length;
   const newChat = p.onNewChat ?? (() => p.navigate("chat"));
-  // Pinned open, it has its own room. Folded, it opens over the page while the pointer is on it.
-  const [pinned, toggleCollapse] = useCollapse(!wideScreen || studio);
-  const wide = pinned || peek;
+  const inChats = p.route === "chat" || p.route === "skills";
+  const [wide, toggleCollapse] = useCollapse(!wideScreen || studio);
   const rail = !wide;
   // On phones the sidebar is a top row with labels; from 768 px it shows labels only when open.
   const md = (c: string) => (wide ? "" : c);
 
   return (
-    // The holder keeps the folded width in the page, so the open sidebar sits over the page instead of pushing it.
-    <div
-      className={`relative shrink-0 transition-[width] duration-200 md:h-full ${pinned ? "md:w-60" : "md:w-[68px]"}`}
-    >
+    <>
       <aside
-        {...peekOn}
-        className={`flex flex-col gap-2.5 p-3 transition-[width] duration-200 md:absolute md:inset-y-0 md:left-0 md:z-40 md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"} ${peek && !pinned ? "bg-shell md:shadow-[1px_0_0_var(--color-line)]" : ""}`}
+        className={`flex shrink-0 flex-col gap-2.5 p-3 transition-[width] duration-200 md:h-full md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"}`}
       >
         {/* The mark and the name, never cut; the workspace on its own line, in full. Folded to icons: the mark alone. */}
         <div className={`flex flex-col gap-1 px-2 ${md("md:items-center")}`}>
           <div className={`flex items-center justify-between gap-2 ${md("md:flex-col")}`}>
             <Logo nameClass={md("md:hidden")} />
             <CollapseButton
-              open={pinned}
+              open={wide}
               onClick={() => {
                 close();
-                shutPeek();
                 toggleCollapse();
               }}
-              onPointerEnter={rail ? hold : undefined}
-              onPointerLeave={rail ? resume : undefined}
             />
           </div>
           {p.wsName && (p.workspaces?.length ?? 0) > 1 && p.onPickWorkspace ? (
@@ -391,19 +344,15 @@ export function Sidebar(p: SidebarProps) {
           ) : null}
         </div>
         <CreateButton items={p.create} rail={rail} />
-        {/* New chat with the search over the chats, then Skills. */}
-        <div className="hidden flex-col gap-0.5 md:flex">
-          <NewChat ws={ws} route={p.route} rail={rail} q={q} onQ={setQ} onNew={newChat} />
-          {NAV.filter((n) => n.key === "skills").map((n) => (
-            <Utility
+        {/* Chats: back to the open chat, with every chat in the sidebar beside this one. */}
+        <div className="hidden flex-col md:flex">
+          {NAV.filter((n) => n.key === "chat").map((n) => (
+            <NavLink
               key={n.key}
-              icon={<Wand size={15} />}
-              label={n.label}
-              count={skills}
-              href={`/${n.route}`}
-              on={p.route === n.route}
-              onClick={() => p.navigate(n.route as Route, n.page)}
-              onPreload={p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined}
+              n={{ ...n, label: "Chats" }}
+              on={inChats}
+              navigate={p.navigate}
+              preload={p.onPreload}
               rail={rail}
             />
           ))}
@@ -415,9 +364,7 @@ export function Sidebar(p: SidebarProps) {
           {NAV.filter(
             (n) => !n.section || NAV.find((m) => m.section === n.section) === n,
           ).map((n) => {
-            // A search over the chats shows them alone.
-            if (q.trim() && wide && n.group === "main") return null;
-            // Social and Emails hold pages: beside the row on hover, under it once clicked. "Marketing" heads the main items on the open sidebar.
+            // Social and Emails hold pages: beside the row on hover, under it once clicked (folded to icons, always beside it). "Marketing" heads the main items on the open sidebar.
             const items = n.section
               ? NAV.filter((m) => m.section === n.section)
               : [n];
@@ -462,7 +409,7 @@ export function Sidebar(p: SidebarProps) {
                 </span>
               );
             const sec = n.section;
-            const shut = !opened[sec];
+            const shut = rail || !opened[sec];
             const inside = items.some((m) => m.key === active?.key);
             // Shut with its page open: the row lights like the page's own item.
             const lit = shut && inside;
@@ -470,9 +417,10 @@ export function Sidebar(p: SidebarProps) {
               <span key={sec} className="contents">
                 <button
                   type="button"
-                  aria-expanded={!shut}
+                  aria-expanded={rail ? fly?.sec === sec : !shut}
                   aria-label={rail ? SECTION_LABEL[sec] : undefined}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (rail) return open(sec, e.currentTarget, e.detail === 0);
                     close();
                     toggleSection(sec);
                   }}
@@ -500,12 +448,12 @@ export function Sidebar(p: SidebarProps) {
                   </span>
                 </button>
                 <span
-                  className={`contents ${shut ? "md:hidden" : rail ? "" : "md:flex md:flex-col md:gap-[1px] md:[&>a]:pl-[38px]"}`}
+                  className={`contents ${shut ? "md:hidden" : "md:flex md:flex-col md:gap-[1px] md:[&>a]:pl-[38px]"}`}
                 >
                   {items.map(link)}
                 </span>
                 {fly?.sec === sec && shut ? (
-                  <Flyout anchor={fly.anchor} label={SECTION_LABEL[sec]} onClose={close} onEnter={stay} onLeave={leave}>
+                  <Flyout anchor={fly.anchor} label={SECTION_LABEL[sec]} focus={fly.focus} onClose={close} onEnter={stay} onLeave={leave}>
                     {items.map((m) => (
                       <NavLink
                         key={m.key}
@@ -525,11 +473,6 @@ export function Sidebar(p: SidebarProps) {
               </span>
             );
           })}
-          {wide && p.session && ws ? (
-            <div className="hidden md:block">
-              <ChatsTree session={p.session} ws={ws} route={p.route} q={q} navigate={p.navigate} name />
-            </div>
-          ) : null}
         </nav>
         {wide ? p.start : null}
         <div className="hidden flex-col gap-0.5 md:flex">
@@ -553,23 +496,23 @@ export function Sidebar(p: SidebarProps) {
           {p.bell}
         </div>
       </aside>
-    </div>
+      {inChats && p.session && ws ? (
+        <ChatsSidebar session={p.session} ws={ws} route={p.route} navigate={p.navigate} onNew={newChat} onPreload={p.onPreload} />
+      ) : null}
+    </>
   );
 }
 
 /** Collapses the sidebar to icons, or keeps it open. Beside the logo; under the mark when folded. Not on phones. */
-function CollapseButton({ open, onClick, onPointerEnter, onPointerLeave }: { open: boolean; onClick: () => void; onPointerEnter?: () => void; onPointerLeave?: (e: React.PointerEvent) => void }) {
+function CollapseButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   const label = open ? "Collapse sidebar" : "Expand sidebar";
   return (
     <button
       type="button"
-      data-collapse=""
       aria-label={label}
       title={label}
       aria-expanded={open}
       onClick={onClick}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
       className="press hidden size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink md:flex"
     >
       <SidebarIcon size={16} />
@@ -618,49 +561,6 @@ function Account({ email, theme, onTheme, onSignOut, rail }: { email: string; th
         </Popover>
       ) : null}
     </>
-  );
-}
-
-/** One utility row: an icon, a name and a count; it lights like any open page. */
-function Utility({
-  icon,
-  label,
-  count,
-  href,
-  on = false,
-  onClick,
-  onPreload,
-  rail,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  count?: number;
-  href: string;
-  on?: boolean;
-  onClick: () => void;
-  onPreload?: () => void;
-  rail: boolean;
-}) {
-  return (
-    <a
-      href={href}
-      onClick={(e) => {
-        if (!plainClick(e)) return;
-        e.preventDefault();
-        onClick();
-      }}
-      onPointerEnter={onPreload}
-      onFocus={onPreload}
-      aria-current={on ? "page" : undefined}
-      title={rail ? label : undefined}
-      className={`flex h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] ${rail ? "md:justify-center" : ""} ${on ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
-    >
-      <span aria-hidden="true" className="flex size-[20px] shrink-0 items-center justify-center text-ink">
-        {icon}
-      </span>
-      <span className={rail ? "sr-only" : "flex-1 whitespace-nowrap"}>{label}</span>
-      {count && !rail ? <span className="px-1 text-[12px] font-normal tabular-nums text-muted">{count}</span> : null}
-    </a>
   );
 }
 

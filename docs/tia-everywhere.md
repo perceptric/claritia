@@ -4,11 +4,11 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 
 ## 1. One list of chats (Chat page)
 
-- Laid out like Claude's since December 21, 2026 (`src/components/app/ChatRecents.tsx`): the Chat page is the open chat alone, `/chat/<id>` opens one, and the chats sit in the sidebar.
+- Laid out like Claude's since December 21, 2026 (`src/components/app/ChatRecents.tsx`): the Chat page is the open chat alone, `/chat/<id>` opens one, and the chats sit in the sidebar beside it.
 - The list holds every chat the person had with Tia in the workspace: from the Chat page, from the box on any page, from Social, and from each campaign.
-- Since December 24, 2026 the chats sit in the main sidebar (`src/components/app/ChatsNav.tsx`), laid out like Arrowsterr's: New chat (⌘⇧O) with a search at the end of its row, Skills with its count, then every chat below the pages. ⌘K still searches everything.
+- Since December 25, 2026 the chats have a sidebar of their own (`ChatsSidebar` in `src/components/app/ChatsNav.tsx`), beside the main one on Chat and Skills and opened by Chats there: New chat (⌘⇧O) with a search at the end of its row, Skills with its count, then every chat. The top stays put while the chats scroll. ⌘K still searches everything.
 - Chats are grouped by what they're about (`groupChats` in `src/lib/agent/chats.ts`): Pinned first, then Campaign planning, Email writing, Form building, Social posts, Blog writing and Audience lists by their newest chat, Recents last with the rest. A group shows five, then Show more. A chat not sorted yet goes by the page it started on. An amber dot marks a chat with an approval waiting.
-- Tia names a chat for its goal, not its first message (`src/lib/agent/chatName.ts`): Haiku reads the start and the latest messages after the 1st and the 3rd question and answers a name and a topic, through the step cache. Chats from before are named ten at a time when the sidebar first shows them. A name a person typed is never changed.
+- Tia names a chat for its goal, not its first message (`src/lib/agent/chatName.ts`): Haiku reads the start and the latest messages after the 1st and the 3rd question and answers a name and a topic, through the step cache. Chats from before are named ten at a time when the chats' sidebar first shows them. A name a person typed is never changed.
 - Each chat's menu has Pin, Rename and Delete; the open chat's header has Rename and Delete. On phones a Chats button in that header opens the same list.
 - The Chat page, the box's panel and Social share one open chat (`useTiaChat`'s shared store, like Arrowsterr's one provider). A reply keeps coming in while you move between pages. Campaign plan chats stay with their campaign and open in Chat with the campaign's context, which the server takes from the chat's `plan_id`.
 - Not in the list yet: Form Studio's chats (`form_chats`), Email Design's chat and the Blog's Tia. They move in next.
@@ -29,7 +29,7 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 ## Checks
 
 - `tests/tiaChats.test.ts`: where the box shows, the groups, newest first, search by every word. `tests/chatName.test.ts`: when a chat is named, what a name may hold, and that a person's name stays. `tests/pg/chatNames.pg.ts`: 236 on a real database.
-- `scripts/sidebar-check.ts` (browser): the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, the collapse button, light and dark, folded and on a phone.
+- `scripts/sidebar-check.ts` (browser): where the chats' sidebar shows, the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, the collapse button, light and dark, folded and on a phone.
 - `npm run typecheck`, `npm run lint`, `npm test`.
 
 ## Running cost
