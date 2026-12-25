@@ -648,21 +648,23 @@ function TitleInput({
     else setText(value);
   };
   return (
-    <input
+    // A text area, so a long name wraps in full on a narrow window.
+    <textarea
       aria-label="Name"
       value={text}
       maxLength={120}
-      onChange={(e) => setText(e.target.value)}
+      rows={1}
+      onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
       onBlur={done}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") {
           setText(value);
-          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+          requestAnimationFrame(() => (e.target as HTMLTextAreaElement).blur());
         }
       }}
-      size={Math.max(6, text.length)}
-      className="[field-sizing:content] h-[34px] max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
+      cols={Math.max(6, text.length)}
+      className="block resize-none py-[2px] leading-[28px] [field-sizing:content] min-h-[34px] max-w-[min(60vw,100%)] max-md:max-w-full min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
     />
   );
 }

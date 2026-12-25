@@ -6,7 +6,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { suiteBase } from "../agent/suite.ts";
-import { movable, postTitle, pieceStatus, SOCIAL_SOURCES, type Insights, type InboxThread, type InboxThreadView, type InboxView, type Post, type PostChannel, type PostInput, type PostMedia, type PostPiece, type PostsView } from "./shape.ts";
+import { movable, postTitle, pieceStatus, SOCIAL_SOURCES, type Insights, type InboxThread, type InboxThreadView, type InboxView, type Planned, type Post, type PostChannel, type PostInput, type PostMedia, type PostPiece, type PostsView } from "./shape.ts";
 import { dbError, UserError } from "../errors.ts";
 import { brandOf } from "./partner.ts";
 
@@ -100,18 +100,47 @@ export async function channels(call: BrandCaller): Promise<PostChannel[]> {
   return (r.channels ?? []).map(channelOf);
 }
 
-/** The campaign piece of each post id (campaign_items with app capybaroar). */
-export async function piecesOf(db: SupabaseClient, ws: string, refs: string[]): Promise<Record<string, PostPiece>> {
-  if (!refs.length) return {};
-  const { data, error } = await db.from("campaign_items").select("id, plan_id, ref, made_by, campaign_plans(name)").eq("workspace_id", ws).eq("app", "capybaroar").in("ref", refs);
+type PieceRow = { id: string; plan_id: string; ref: string; made_by: "tia" | "person"; goes_out: string | null; status: string; campaign_plans: { name: string } | { name: string }[] | null };
+const planName = (r: Pick<PieceRow, "campaign_plans">) => (Array.isArray(r.campaign_plans) ? r.campaign_plans[0] : r.campaign_plans)?.name ?? "";
+const pieceOf = (r: PieceRow): PostPiece => ({ item: r.id, plan: r.plan_id, plan_name: planName(r), made_by: r.made_by });
+async function pieceRows(db: SupabaseClient, ws: string, refs: string[]): Promise<PieceRow[]> {
+  if (!refs.length) return [];
+  const { data, error } = await db.from("campaign_items").select("id, plan_id, ref, made_by, goes_out, status, campaign_plans(name)").eq("workspace_id", ws).eq("app", "capybaroar").in("ref", refs);
   if (error) throw dbError(error);
-  const rows = (data ?? []) as unknown as { id: string; plan_id: string; ref: string; made_by: "tia" | "person"; campaign_plans: { name: string } | { name: string }[] | null }[];
-  return Object.fromEntries(
-    rows.map((r) => {
-      const plan = Array.isArray(r.campaign_plans) ? r.campaign_plans[0] : r.campaign_plans;
-      return [r.ref, { item: r.id, plan: r.plan_id, plan_name: plan?.name ?? "", made_by: r.made_by }];
-    }),
-  );
+  return (data ?? []) as unknown as PieceRow[];
+}
+/** The campaign piece of each post id (campaign_items with app capybaroar). */
+export const piecesOf = async (db: SupabaseClient, ws: string, refs: string[]): Promise<Record<string, PostPiece>> => Object.fromEntries((await pieceRows(db, ws, refs)).map((r) => [r.ref, pieceOf(r)]));
+
+/** The pieces whose post moved or went out since the campaign last heard, with what to save on each. */
+export function behind(rows: Pick<PieceRow, "id" | "ref" | "goes_out" | "status">[], posts: Pick<Post, "id" | "status" | "publish_at">[]): { id: string; status: string; goes_out: string | null }[] {
+  const by = new Map(posts.map((p) => [p.id, p]));
+  return rows.flatMap((r) => {
+    const p = by.get(r.ref);
+    if (!p) return [];
+    const now = { id: r.id, status: pieceStatus(p.status, r.status), goes_out: p.publish_at ?? r.goes_out };
+    const same = now.status === r.status && (now.goes_out ? Date.parse(now.goes_out) : 0) === (r.goes_out ? Date.parse(r.goes_out) : 0);
+    return same ? [] : [now];
+  });
+}
+/** Saves them. A post goes out on its own, so its piece catches up when the posts are read; one that can't is left for next time. */
+async function catchUp(db: SupabaseClient, ws: string, rows: PieceRow[], posts: Post[]): Promise<void> {
+  await Promise.all(behind(rows, posts).map(async ({ id, ...fields }) => db.from("campaign_items").update(fields).eq("id", id).eq("workspace_id", ws)));
+}
+
+/** The campaigns' social pieces with a date in this time that aren't posts yet, so Social shows what's coming. */
+async function plannedIn(db: SupabaseClient, ws: string, from: Date, to: Date): Promise<Planned[]> {
+  const { data, error } = await db
+    .from("campaign_items")
+    .select("id, plan_id, kind, app, title, channel, goes_out, status, ref, made_by, campaign_plans!inner(name, is_template)")
+    .eq("workspace_id", ws)
+    .eq("app", "capybaroar")
+    .eq("ref", "")
+    .eq("campaign_plans.is_template", false)
+    .gte("goes_out", from.toISOString())
+    .lt("goes_out", to.toISOString());
+  if (error) throw dbError(error);
+  return ((data ?? []) as unknown as (Omit<Planned, "plan_name"> & Pick<PieceRow, "campaign_plans">)[]).map(({ campaign_plans, ...i }) => ({ ...i, plan_name: planName({ campaign_plans }) }));
 }
 
 const mediaOf = (m: Record<string, unknown>): PostMedia => ({ id: String(m.id), name: String(m.name ?? ""), mime: String(m.mime ?? ""), alt: (m.alt as string | null) ?? null, url: (m.preview_url as string | null) ?? null });
@@ -150,8 +179,9 @@ async function postsBetween(call: BrandCaller, from: Date, to: Date): Promise<Po
 /** Posts between from and to, the accounts, each post's campaign piece and the next free slot. */
 export async function postsView(db: SupabaseClient, ws: string, call: BrandCaller, from: Date, to: Date): Promise<PostsView> {
   const [chs, posts, slot] = await Promise.all([channels(call), postsBetween(call, from, to), call<{ publish_at: string | null }>("/queue").catch(() => ({ publish_at: null }))]);
-  const [pieces, media] = await Promise.all([piecesOf(db, ws, posts.map((p) => p.id)), mediaFor(call, posts)]);
-  return { channels: chs, posts, pieces, slot: slot.publish_at ?? null, media };
+  const [rows, planned, media] = await Promise.all([pieceRows(db, ws, posts.map((p) => p.id)), plannedIn(db, ws, from, to), mediaFor(call, posts)]);
+  await catchUp(db, ws, rows, posts);
+  return { channels: chs, posts, planned, pieces: Object.fromEntries(rows.map((r) => [r.ref, pieceOf(r)])), slot: slot.publish_at ?? null, media };
 }
 
 export async function onePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<{ post: Post; channels: PostChannel[]; piece: PostPiece | null; media: Record<string, PostMedia> }> {

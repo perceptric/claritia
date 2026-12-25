@@ -20,11 +20,11 @@ export const isPostsKey = (ws: string) => (k: string) => k.startsWith(`social-po
 /** The posts and every open post, after Tia or a person changed one. */
 export const isPostKey = (ws: string) => (k: string) => k.startsWith(`social-posts:${ws}:`) || k.startsWith(`social-post:${ws}:`);
 
-/** The posts between two times, with the accounts, each post's campaign piece and the next free slot. */
-export function usePosts({ session, ws }: Pick<ViewProps, "session" | "ws">, from: Date, to: Date) {
+/** The posts between two times, with the accounts, each post's campaign piece and the next free slot. `on` false reads nothing. */
+export function usePosts({ session, ws }: Pick<ViewProps, "session" | "ws">, from: Date, to: Date, on = true) {
   const f = from.toISOString();
   const t = to.toISOString();
-  return useQuery(postsKey(ws.id, f, t), () => getJson<PostsView>(session, `/api/social/posts?workspaceId=${ws.id}&from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`));
+  return useQuery(on ? postsKey(ws.id, f, t) : null, () => getJson<PostsView>(session, `/api/social/posts?workspaceId=${ws.id}&from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`));
 }
 
 /** How far ahead Approve looks, from the start of today, so every page asks for the same days and shares one answer. */
@@ -90,15 +90,15 @@ export function Account({ c }: { c: PostChannel | undefined }) {
   );
 }
 
-/** Where a new post starts: the day picked on the Calendar, read once by the editor. */
-let pickedDay: string | null = null;
-export const pickDay = (day: string | null) => {
-  pickedDay = day;
+/** Where a new post starts: the day picked on a calendar and the campaign it's for, read once by the editor. */
+let picked = { day: null as string | null, plan: "" };
+export const pickDay = (day: string | null, plan = "") => {
+  picked = { day, plan };
 };
 export const takeDay = () => {
-  const d = pickedDay;
-  pickedDay = null;
-  return d;
+  const p = picked;
+  picked = { day: null, plan: "" };
+  return p;
 };
 
 /** Tia's chat on a Social page, calling onChanged after each reply so the page shows what she did. */

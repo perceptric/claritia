@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       if (!call) return bad(NO_ACCOUNTS, NOT_FOUND);
       return Response.json(await onePost(g.db, g.ws, call, id), { headers: NO_STORE });
     }
-    if (!call) return Response.json({ channels: [], posts: [], pieces: {}, slot: null, media: {} }, { headers: NO_STORE });
+    if (!call) return Response.json({ channels: [], posts: [], planned: [], pieces: {}, slot: null, media: {} }, { headers: NO_STORE });
     const from = timeOf(q.get("from")) ?? new Date();
     const to = timeOf(q.get("to")) ?? new Date(from.getTime() + DEFAULT_SPAN_DAYS * DAY_MS);
     if (to <= from || to.getTime() - from.getTime() > MAX_SPAN_DAYS * DAY_MS) return bad("Select a shorter time.");

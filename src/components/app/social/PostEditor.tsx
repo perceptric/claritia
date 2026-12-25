@@ -58,8 +58,8 @@ export function PostEditor(props: ViewProps & { postId: string; tia: TiaHandle }
 
 function Editor({ session, ws, navigate, tia, data, back, reload }: ViewProps & { tia: TiaHandle; data: Loaded; back: { label: string; onClick: () => void }; reload: () => void }) {
   const { post, channels, piece, slot, plans } = data;
-  const [picked] = useState(() => (post ? null : takeDay()));
-  const start = post?.publish_at ?? picked ?? null;
+  const [picked] = useState(() => (post ? { day: null, plan: "" } : takeDay()));
+  const start = post?.publish_at ?? picked.day ?? null;
   const [ids, setIds] = useState<string[]>(post ? post.channels.map((c) => c.channel_id) : channels.filter((c) => c.status === "active").slice(0, 1).map((c) => c.id));
   const [text, setText] = useState(post?.text ?? "");
   const [own, setOwn] = useState<Record<string, string>>(post ? Object.fromEntries(post.channels.filter((c) => c.text && c.text !== post.text).map((c) => [c.channel_id, c.text!])) : {});
@@ -71,7 +71,7 @@ function Editor({ session, ws, navigate, tia, data, back, reload }: ViewProps & 
   const [whenKind, setWhenKind] = useState<"slot" | "pick">(slot && !start ? "slot" : "pick");
   const [day, setDay] = useState(localParts(start).day);
   const [time, setTime] = useState(localParts(start).time);
-  const [plan, setPlan] = useState(piece?.plan ?? "");
+  const [plan, setPlan] = useState(piece?.plan ?? picked.plan);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const best = useQuery(`social-times:${ws.id}`, () => getJson<{ best_times: Insights["best_times"] }>(session, `/api/social/insights?workspaceId=${ws.id}&days=90&only=times`), { staleMs: TIMES_STALE_MS });

@@ -18,6 +18,7 @@ import {
   teamKey,
   viewsKey,
 } from "@/lib/campaigns/client";
+import { pieceName, pieceTarget } from "@/lib/campaigns/pieces";
 import { campaignsPage } from "@/lib/nav";
 import {
   ITEM_KINDS,
@@ -53,7 +54,8 @@ import {
   type ViewProps,
 } from "../ui";
 import { AllTasks } from "./AllTasks";
-import { CampaignPage, KIND_ICON, pieceTarget } from "./CampaignPage";
+import { CampaignPage } from "./CampaignPage";
+import { KIND_ICON, PieceMark } from "./pieceParts";
 import { NotesPage } from "./NotesPage";
 import { PieceEditor } from "./PieceEditor";
 import { peopleOf } from "./tasks";
@@ -124,6 +126,7 @@ type Row = Pick<
   | "kind"
   | "app"
   | "title"
+  | "channel"
   | "goes_out"
   | "status"
   | "ref"
@@ -154,7 +157,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         await sb
           .from("campaign_items")
           .select(
-            "id, plan_id, kind, app, title, goes_out, status, ref, made_by",
+            "id, plan_id, kind, app, title, channel, goes_out, status, ref, made_by",
           )
           .eq("workspace_id", ws.id)
           .order("goes_out", { ascending: true, nullsFirst: false })
@@ -249,8 +252,8 @@ function CampaignsList(props: ViewProps & { view: string }) {
         .filter((i) => !isPost(i))
         .map((i) => ({
           key: i.id,
-          icon: KIND_ICON[i.kind],
-          title: i.title,
+          icon: <PieceMark piece={i} />,
+          title: pieceName(i),
           plan: i.plan_id,
           tia: i.made_by === "tia",
           posts: [] as Row[],

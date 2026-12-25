@@ -64,6 +64,17 @@ inbox isn't on yet; nothing else depends on it.
   `/social/accounts`).
 - A campaign: its social pieces open in Social's post editor, and Needs you has Open in Social.
 
+### One calendar for both
+
+A campaign's Calendar and Social's are the same calendar (`CalendarGrid.tsx`, `CalendarBar.tsx`), so they can't disagree:
+
+- A campaign's social post is the post in Social. Dragging it in the campaign, or changing its date in Pieces, moves the post; moving it in Social shows in the campaign. Both have Undo.
+- A post nobody has written yet (an idea) shows on Social's Calendar with a dashed outline. Its card has Write with Tia, Move and Open campaign, and Show › Campaign ideas hides them. Emails, forms and workflows stay on the campaign's own Calendar.
+- The campaign's Calendar opens on its own weeks (up to six), with Month, Week and List beside it. Other posts shows the rest of Social on those days. A post started from a day there is already on the campaign.
+- Every tab of a campaign shows what the post or email behind a piece really did: its date, and Scheduled, Live, Done or Failed (`livePieces` in `src/lib/campaigns/pieces.ts`). When Social's posts are read, the piece's saved date and status catch up (`behind` in `src/lib/social/brandApi.ts`).
+
+Checks: `tests/campaignPieces.test.ts`, `tests/socialPosts.test.ts`, `scripts/social-check.ts` (an idea dragged in Social, a post dragged in its campaign).
+
 ## Addresses
 
 `/social` (Calendar, `?view=month|week|list&date=YYYY-MM-DD`; old `?week=` addresses open that week), `/social/review`, `/social/posts`, `/social/inbox`, `/social/analytics`, `/social/accounts`,
@@ -80,6 +91,7 @@ No new servers or services. Capybaroar runs on the same OVH server, through the 
 | Tia on Social pages (about 150 chats a team a month, about $0.03 each) | about $225 (check) | about $2,250 (check) |
 | Reply ideas in the Inbox (Capybaroar's own AI, about 100 a team a month, about $0.002 each) | about $10 (check) | about $100 (check) |
 | The redesign (more calls to our own service, no new AI calls) | $0 more | $0 more |
+| One calendar with Campaigns (one more read of our own service, no new AI calls) | $0 more | $0 more |
 | Uploaded pictures (kept on the same server; about 30 a team a month at 1 MB is 1.5 GB a month at Beta, 15 GB at Growth) | $0 more | $0 more until the disk needs to grow (check) |
 | Total added | about $235 a month (check) | about $2,350 a month (check) |
 

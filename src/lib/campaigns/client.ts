@@ -10,6 +10,7 @@ const must = <T,>(r: Res<T>): T => {
   return r.data as T;
 };
 
+export const planKey = (id: string) => `campaign_plan:${id}`;
 export const homeKey = (ws: string) => `campaigns_home:${ws}`;
 export const tasksKey = (ws: string, plan = "") => `campaign_tasks:${ws}:${plan}`;
 export const pageKey = (plan: string) => `campaign_page:${plan}`;
@@ -81,6 +82,8 @@ export const loadTemplates = async (sb: SupabaseClient, ws: string) =>
   must(await sb.from("campaign_plans").select("id, name, icon, starts_on, ends_on, goal, updated_at").eq("workspace_id", ws).eq("is_template", true).order("updated_at", { ascending: false })) as { id: string; name: string; icon: string; starts_on: string | null; ends_on: string | null; goal: string; updated_at: string }[];
 
 export const approveItem = async (sb: SupabaseClient, item: string) => must(await sb.rpc("campaign_item_approve", { p_item: item }));
+/** A piece's planned date. Its status, its words and who made it stay. */
+export const setGoesOut = async (sb: SupabaseClient, item: string, at: string | null) => must(await sb.from("campaign_items").update({ goes_out: at, updated_at: new Date().toISOString() }).eq("id", item));
 export const sendBack = async (sb: SupabaseClient, item: string, note: string) => must(await sb.rpc("campaign_item_send_back", { p_item: item, p_note: note }));
 export const setApprover = async (sb: SupabaseClient, item: string, approver: string | null) => must(await sb.from("campaign_items").update({ approver }).eq("id", item));
 

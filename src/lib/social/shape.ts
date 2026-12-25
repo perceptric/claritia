@@ -1,6 +1,8 @@
 // Social (docs/social-plan.md; accounts from docs/tia-campaigns-plan.md Part 6): the shapes Capybaroar's partner and
 // v1 APIs answer, and what the network's return to Social › Accounts says. Data only, so the browser can load it.
 
+import type { Item, ItemStatus } from "../campaigns/shape.ts";
+
 export type Network = { id: string; name: string; kind: "profile" | "page" };
 export type Channel = { id: string; network: string; name: string; status: "active" | "reconnect" };
 export type PickOption = { id: string; name: string; picture?: string };
@@ -55,8 +57,10 @@ export type Post = {
 export type PostPiece = { item: string; plan: string; plan_name: string; made_by: "tia" | "person" };
 /** A picture or video in the brand's library. `url` is a link that works for about an hour, so it's never kept. */
 export type PostMedia = { id: string; name: string; mime: string; alt: string | null; url: string | null };
-/** `media` holds the files these posts use, by id. A post whose file isn't there shows its words. */
-export type PostsView = { channels: PostChannel[]; posts: Post[]; pieces: Record<string, PostPiece>; slot: string | null; media: Record<string, PostMedia> };
+/** A campaign's piece on a calendar before it's a post: a social idea on Social's, and emails and forms on the campaign's. */
+export type Planned = Pick<Item, "id" | "plan_id" | "kind" | "app" | "title" | "channel" | "goes_out" | "status" | "ref" | "made_by"> & { plan_name: string };
+/** `media` holds the files these posts use, by id. A post whose file isn't there shows its words. `planned` holds the campaigns' social pieces nobody has written yet. */
+export type PostsView = { channels: PostChannel[]; posts: Post[]; planned: Planned[]; pieces: Record<string, PostPiece>; slot: string | null; media: Record<string, PostMedia> };
 
 /** The fields the editor sends. mode: draft keeps it a draft, schedule sends it at publish_at, queue takes the next free slot. */
 export type PostInput = {
@@ -87,14 +91,14 @@ export const POST_TABS = { all: null, drafts: ["draft", "review"], scheduled: ["
 export type PostTab = keyof typeof POST_TABS;
 export const inTab = (p: Pick<Post, "status">, tab: PostTab) => tab === "all" ? p.status !== "deleted" : (POST_TABS[tab] as readonly string[]).includes(p.status);
 
-/** A campaign piece's status for a post's. */
-export function pieceStatus(s: PostStatus): "draft" | "ready" | "scheduled" | "live" | "failed" | "done" {
+/** A campaign piece's status for a post's. `was`: what the piece says now; one already approved stays Ready while its post is a draft. */
+export function pieceStatus(s: PostStatus, was = ""): "draft" | "ready" | "scheduled" | "live" | "failed" | "done" {
   if (s === "review") return "ready";
   if (s === "scheduled" || s === "publishing") return "scheduled";
   if (s === "published" || s === "partial") return "live";
   if (s === "failed") return "failed";
   if (s === "deleted") return "done";
-  return "draft";
+  return was === "ready" ? "ready" : "draft";
 }
 
 const TITLE_MAX = 120;
@@ -135,6 +139,9 @@ export function monthDays(d: Date): Date[] {
 
 /** Posts a person can drag to another time: not out yet, and not going out this minute. */
 export const movable = (p: Pick<Post, "status">) => p.status === "draft" || p.status === "review" || p.status === "scheduled";
+/** A planned piece as the grids place it. One already set to go out counts as going out, so it can't be dragged: it has its own page for that. */
+const AS_POST: Record<ItemStatus, PostStatus> = { idea: "draft", draft: "draft", ready: "review", scheduled: "publishing", live: "published", done: "published", failed: "failed" };
+export const asPost = (p: Planned): Post => ({ id: p.id, status: AS_POST[p.status], text: p.title, publish_at: p.goes_out, media_ids: [], thread: [], channels: [] });
 /** A post's time on another day, at the same time of day, or at `time` ("18:30"). */
 export function timeOn(iso: string | null, day: string, time?: string): string | null {
   const d = parseDay(day);

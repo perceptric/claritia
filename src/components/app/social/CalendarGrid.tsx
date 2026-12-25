@@ -1,14 +1,17 @@
 "use client";
 
-// Social › Calendar's two grids (docs/social-plan.md): a month of days and a week by the hour, with every post a chip
-// that shows its picture, time and networks. A chip that hasn't gone out drags to another day (or hour) with the mouse,
+// Social › Calendar's grids (docs/social-plan.md), and a campaign's: a month of days and a week by the hour, with every
+// post a chip that shows its picture, time and networks, and a campaign's other pieces (`marks`) beside them, dashed
+// while they are only an idea. A chip that hasn't gone out drags to another day (or hour) with the mouse,
 // or after a short hold on a touch screen; Move in the post's card does the same from the keyboard.
 
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
-import { bestOn, dayKey, movable, postTitle, type Insights, type Post, type PostChannel, type PostMedia, type PostPiece } from "@/lib/social/shape";
+import { pieceName } from "@/lib/campaigns/pieces";
+import { bestOn, dayKey, movable, postTitle, type Insights, type Planned, type Post, type PostChannel, type PostMedia, type PostPiece } from "@/lib/social/shape";
 import { keyDate } from "@/lib/social/keyDates";
 import { CalendarIcon, Clock, Flag, Plus } from "../../Icons";
+import { PieceMark, PieceTag } from "../campaigns/pieceParts";
 import { Popover } from "../FilterBar";
 import { clock, Logos, mediaOfPost, PostPicture, PostStatusIcon } from "./parts";
 
@@ -30,6 +33,8 @@ export type GridProps = {
   channels: Map<string, PostChannel>;
   media: Record<string, PostMedia>;
   pieces: Record<string, PostPiece>;
+  /** The entries in `posts` that are a campaign's planned pieces (asPost), by id. */
+  marks?: Map<string, Planned>;
   slot: string | null;
   best: Insights["best_times"];
   show: Show;
@@ -41,24 +46,32 @@ export type GridProps = {
   drop: (p: Post, day: string, time?: string) => void;
 };
 type ChipLook = "card" | "row" | "line";
-type ChipProps = Pick<GridProps, "channels" | "media" | "show"> & { post: Post; look: ChipLook };
+type ChipProps = Pick<GridProps, "channels" | "media" | "show" | "marks"> & { post: Post; look: ChipLook };
 
 const byTime = (a: Post, b: Post) => a.publish_at!.localeCompare(b.publish_at!);
 const postsOn = (posts: Post[], day: string) => posts.filter((p) => dayKey(new Date(p.publish_at!)) === day).sort(byTime);
-const edge = (p: Post) => (p.status === "failed" ? "shadow-[0_0_0_1px_var(--color-rose)]" : p.status === "draft" || p.status === "review" ? "shadow-[0_0_0_1px_var(--color-line-strong)]" : "shadow-rest");
+const edge = (p: Post, mark?: Planned) => (mark?.status === "idea" ? "bg-transparent outline-1 -outline-offset-1 outline-dashed outline-line-strong" : `bg-card outline-none ${p.status === "failed" ? "shadow-[0_0_0_1px_var(--color-rose)]" : p.status === "draft" || p.status === "review" ? "shadow-[0_0_0_1px_var(--color-line-strong)]" : "shadow-rest"}`);
 
 /** What a chip holds. A card has its picture on top, a row beside it, and a line only names the post. */
-function ChipBody({ post, look, channels, media, show }: ChipProps) {
+function ChipBody({ post, look, channels, media, show, marks }: ChipProps) {
+  const mark = marks?.get(post.id);
   const m = mediaOfPost(post, media);
   const head = (
     <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
       <span className="font-semibold text-ink tabular-nums">{clock(post.publish_at)}</span>
       <span className="flex h-[14px] min-w-0 flex-1 flex-wrap overflow-hidden">
-        <Logos post={post} channels={channels} size={14} />
+        {mark ? <PieceMark piece={mark} /> : <Logos post={post} channels={channels} size={14} />}
       </span>
-      <PostStatusIcon status={post.status} />
+      {mark ? null : <PostStatusIcon status={post.status} />}
     </span>
   );
+  if (mark)
+    return (
+      <span className="block px-2 py-[5px]">
+        {head}
+        {look === "line" ? null : <span className="mt-0.5 line-clamp-2 text-[12px] leading-4 break-words text-body">{pieceName(mark)}</span>}
+      </span>
+    );
   const words = <span className="block truncate text-[12px] text-muted">{postTitle(post.text)}</span>;
   if (look === "card" && show.pictures && m)
     return (
@@ -89,6 +102,7 @@ function ChipBody({ post, look, channels, media, show }: ChipProps) {
 
 function Chip({ on, open, ...p }: ChipProps & { on: boolean; open: (post: Post, anchor: HTMLElement) => void }) {
   const { post } = p;
+  const mark = p.marks?.get(post.id);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: post.id, disabled: !movable(post), data: { post, look: p.look } });
   return (
     <button
@@ -103,7 +117,7 @@ function Chip({ on, open, ...p }: ChipProps & { on: boolean; open: (post: Post, 
       data-post={post.id}
       title={post.text}
       onClick={(e) => open(post, e.currentTarget)}
-      className={`block w-full min-w-0 shrink-0 overflow-hidden rounded-md bg-card text-left transition-[box-shadow,opacity] duration-[150ms] outline-none select-none hover:shadow-hover focus-visible:shadow-focus ${on ? "shadow-picked" : edge(post)} ${p.look === "card" && p.show.pictures && mediaOfPost(post, p.media) ? "max-h-[150px] min-h-[78px] flex-1" : ""} ${isDragging ? "opacity-35" : ""} ${movable(post) ? "active:cursor-grabbing" : ""}`}
+      className={`block w-full min-w-0 shrink-0 overflow-hidden rounded-md text-left transition-[box-shadow,opacity] duration-[150ms] select-none hover:shadow-hover focus-visible:shadow-focus ${on ? "bg-card shadow-picked outline-none" : edge(post, mark)} ${p.look === "card" && p.show.pictures && mediaOfPost(post, p.media) ? "max-h-[150px] min-h-[78px] flex-1" : ""} ${isDragging ? "opacity-35" : ""} ${movable(post) ? "active:cursor-grabbing" : ""}`}
     >
       <ChipBody {...p} />
     </button>
@@ -147,7 +161,7 @@ function Dnd({ grid, children }: { grid: GridProps; children: React.ReactNode })
       <DragOverlay dropAnimation={null} zIndex={60}>
         {held ? (
           <div style={{ width: held.width || undefined, height: held.height || undefined }} className="cursor-grabbing overflow-hidden rounded-md bg-card shadow-float">
-            <ChipBody post={held.post} look={held.look} channels={grid.channels} media={grid.media} show={grid.show} />
+            <ChipBody post={held.post} look={held.look} channels={grid.channels} media={grid.media} show={grid.show} marks={grid.marks} />
           </div>
         ) : null}
       </DragOverlay>
@@ -185,15 +199,17 @@ function DayHead({ d, muted, today, name, add }: { d: Date; muted: boolean; toda
 
 const longDay = (d: Date) => d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
+/** A short campaign's weeks are taller, so its calendar isn't a thin strip. */
+const FEW_WEEKS = 3;
 /** A month: whole weeks from Monday, each row as tall as its fullest day. */
-export function MonthGrid({ month, ...g }: GridProps & { month: Date }) {
+export function MonthGrid({ month, inside = (d) => d.getMonth() === month.getMonth(), ...g }: GridProps & { month: Date; /** The days that count as this page's own; the rest are quiet. */ inside?: (d: Date) => boolean }) {
   const today = dayKey(new Date());
   const slotDay = g.slot ? dayKey(new Date(g.slot)) : "";
   const [more, setMore] = useState<{ day: string; anchor: HTMLElement } | null>(null);
   const weeks = g.days.length / 7;
   return (
     <Dnd grid={g}>
-      <div className="@container min-h-full min-w-0 [display:grid]" style={{ gridTemplateRows: `auto repeat(${weeks}, minmax(120px, 1fr))`, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+      <div className="@container min-h-full min-w-0 [display:grid]" style={{ gridTemplateRows: `auto repeat(${weeks}, minmax(${weeks <= FEW_WEEKS ? 172 : 120}px, 1fr))`, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
         {g.days.slice(0, 7).map((d) => (
           <span key={d.getDay()} className="sticky top-0 z-[2] border-b border-line bg-card px-2.5 py-2 text-[12px] font-medium text-muted">
             {d.toLocaleDateString([], { weekday: "short" })}
@@ -207,10 +223,10 @@ export function MonthGrid({ month, ...g }: GridProps & { month: Date }) {
           const past = k < today;
           const best = g.show.best && !past && !all.length && k !== slotDay ? bestOn(d, g.best).filter((h) => k > today || h > new Date().getHours()) : [];
           return (
-            <DropCell key={k} id={k} label={longDay(d)} className={`group flex min-w-0 flex-col gap-1.5 border-line-light p-1.5 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${past || d.getMonth() !== month.getMonth() ? "bg-paper" : ""}`}>
-              <DayHead d={d} muted={d.getMonth() !== month.getMonth()} today={k === today} name={g.show.dates ? keyDate(k) : ""} add={past ? undefined : () => g.add(`${k}T${best.length ? hourText(best[0]!) : "09:00"}`)} />
+            <DropCell key={k} id={k} label={longDay(d)} className={`group flex min-w-0 flex-col gap-1.5 border-line-light p-1.5 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${past || !inside(d) ? "bg-paper" : ""}`}>
+              <DayHead d={d} muted={!inside(d)} today={k === today} name={g.show.dates ? keyDate(k) : ""} add={past ? undefined : () => g.add(`${k}T${best.length ? hourText(best[0]!) : "09:00"}`)} />
               {shown.map((p) => (
-                <Chip key={p.id} post={p} look={look} channels={g.channels} media={g.media} show={g.show} on={g.openId === p.id} open={g.open} />
+                <Chip key={p.id} post={p} look={look} channels={g.channels} media={g.media} show={g.show} marks={g.marks} on={g.openId === p.id} open={g.open} />
               ))}
               {all.length > shown.length ? (
                 <button type="button" aria-haspopup="dialog" onClick={(e) => setMore({ day: k, anchor: e.currentTarget })} className={quiet}>
@@ -233,8 +249,8 @@ export function MonthGrid({ month, ...g }: GridProps & { month: Date }) {
           <div className="flex flex-col gap-1.5 p-2">
             <span className="px-1 py-0.5 text-[13px] font-semibold text-ink">{longDay(new Date(`${more.day}T12:00`))}</span>
             {postsOn(g.posts, more.day).map((p) => (
-              <button key={p.id} type="button" title={p.text} onClick={() => { const a = more.anchor; setMore(null); g.open(p, a); }} className={`block w-full min-w-0 overflow-hidden rounded-md bg-card text-left outline-none hover:shadow-hover focus-visible:shadow-focus ${edge(p)}`}>
-                <ChipBody post={p} look="row" channels={g.channels} media={g.media} show={g.show} />
+              <button key={p.id} type="button" title={p.text} onClick={() => { const a = more.anchor; setMore(null); g.open(p, a); }} className={`block w-full min-w-0 overflow-hidden rounded-md text-left hover:shadow-hover focus-visible:shadow-focus ${edge(p, g.marks?.get(p.id))}`}>
+                <ChipBody post={p} look="row" channels={g.channels} media={g.media} show={g.show} marks={g.marks} />
               </button>
             ))}
           </div>
@@ -302,7 +318,7 @@ export function WeekGrid(g: GridProps) {
                     </button>
                   )}
                   {here.map((p) => (
-                    <Chip key={p.id} post={p} look={here.length > 1 ? "row" : "card"} channels={g.channels} media={g.media} show={g.show} on={g.openId === p.id} open={g.open} />
+                    <Chip key={p.id} post={p} look={here.length > 1 ? "row" : "card"} channels={g.channels} media={g.media} show={g.show} marks={g.marks} on={g.openId === p.id} open={g.open} />
                   ))}
                   {free ? <SlotButton slot={g.slot!} add={g.add} /> : null}
                   {best ? (
@@ -378,22 +394,25 @@ function DayList({ day, posts, g }: { day: Date; posts: Post[]; g: GridProps }) 
       </h3>
       {posts.length ? (
         <ul className="flex min-w-0 flex-col pb-2">
-          {posts.map((p) => (
+          {posts.map((p) => {
+            const mark = g.marks?.get(p.id);
+            return (
             <li key={p.id} className="min-w-0">
               <button type="button" data-post={p.id} aria-expanded={g.openId === p.id} onClick={(e) => g.open(p, e.currentTarget)} className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus md:px-6">
-                {g.show.pictures ? <PostPicture media={mediaOfPost(p, g.media)} small className="size-11 shrink-0 rounded-md" /> : null}
+                {!g.show.pictures ? null : mark ? <span className={`grid size-11 shrink-0 place-content-center rounded-md ${mark.status === "idea" ? "outline-1 -outline-offset-1 outline-line-strong outline-dashed" : "shadow-chip"}`}><PieceMark piece={mark} size={18} /></span> : <PostPicture media={mediaOfPost(p, g.media)} small className="size-11 shrink-0 rounded-md" />}
                 <span className="w-10 shrink-0 text-[13px] font-semibold text-ink tabular-nums">{clock(p.publish_at)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[14px] leading-[20px] break-words text-body">{p.text.trim() || postTitle(p.text)}</span>
+                  <span className="line-clamp-2 text-[14px] leading-[20px] break-words text-body">{mark ? pieceName(mark) : p.text.trim() || postTitle(p.text)}</span>
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-[12px] text-muted">
-                    <Logos post={p} channels={g.channels} size={14} />
-                    {g.pieces[p.id]?.plan_name ?? ""}
+                    {mark && !g.show.pictures ? <PieceMark piece={mark} /> : <Logos post={p} channels={g.channels} size={14} />}
+                    {mark?.plan_name ?? g.pieces[p.id]?.plan_name ?? ""}
                   </span>
                 </span>
-                <PostStatusIcon status={p.status} size={15} />
+                {mark ? <PieceTag status={mark.status} /> : <PostStatusIcon status={p.status} size={15} />}
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : (
         <p className="px-4 pb-4 text-[13px] text-muted md:px-6">No posts.</p>

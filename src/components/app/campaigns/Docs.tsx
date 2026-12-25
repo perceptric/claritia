@@ -9,15 +9,24 @@ import { rankBetween } from "@/lib/rank";
 import { addDoc, docsKey, loadDoc, loadDocs, removeDoc, saveDoc } from "@/lib/campaigns/client";
 import type { DocJson, Teammate } from "@/lib/campaigns/shape";
 import { FileText, Plus, Trash } from "../../Icons";
-import { AiTag } from "../Ai";
+import { AiMark, AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import type { EditorCards } from "../editor/types";
-import { Button, ErrorNote, errorText, IconButton, invalidate, Loading, timeAgo, useQuery } from "../ui";
+import { ErrorNote, errorText, IconButton, invalidate, Loading, timeAgo, useQuery } from "../ui";
 import { Comments } from "./Thread";
 import { peopleOf } from "./tasks";
 
-export function Docs({ sb, ws, plan, docId, me, team, cards, open, onOpenCard, onMakeTask }: { sb: SupabaseClient; ws: string; plan: string; docId: string; me: string; team: Teammate[]; cards: EditorCards; open: (id: string) => void; onOpenCard: (kind: "piece" | "task", id: string) => void; onMakeTask: (text: string) => Promise<string | null> }) {
+const START = "press flex min-w-0 flex-col gap-3 rounded-xl bg-card p-3 text-left text-[14px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus disabled:opacity-45";
+const PAPER = "grid h-[120px] w-full place-items-center rounded-md bg-paper [&>span]:justify-self-start";
+/** The docs most campaigns need, each written by Tia from the campaign's brief. `lines` is its small picture. */
+const STARTERS = [
+  { title: "Messaging guide", ask: "Write a messaging guide for this campaign and save it as a doc: the main message, three supporting points with proof, and words to use and avoid.", lines: [45, 90, 80, 86] },
+  { title: "Launch checklist", ask: "Write a launch checklist for this campaign and save it as a doc: what must be ready before the first piece goes out, in order.", lines: [55, 70, 64, 74, 60] },
+  { title: "Questions and answers", ask: "Write the questions buyers will ask about this campaign's offer, with short answers, and save them as a doc.", lines: [60, 84, 50, 88] },
+];
+
+export function Docs({ sb, ws, plan, docId, me, team, cards, open, onOpenCard, onMakeTask, write, busy }: { sb: SupabaseClient; ws: string; plan: string; docId: string; me: string; team: Teammate[]; cards: EditorCards; open: (id: string) => void; onOpenCard: (kind: "piece" | "task", id: string) => void; onMakeTask: (text: string) => Promise<string | null>; /** Asks Tia to write a doc. */ write: (ask: string) => void; busy: boolean }) {
   const list = useQuery(docsKey(plan), () => loadDocs(sb, plan));
   const [error, setError] = useState("");
   const current = docId || list.data?.[0]?.id || "";
@@ -35,12 +44,29 @@ export function Docs({ sb, ws, plan, docId, me, team, cards, open, onOpenCard, o
   if (!list.data) return <Loading />;
   if (!list.data.length)
     return (
-      <div className="flex min-w-0 flex-col items-start gap-2 py-2">
-        <p className="text-[13px] text-muted">No docs yet.</p>
-        <Button size="sm" icon={<Plus size={14} />} onClick={() => void add()}>
-          New doc
-        </Button>
+      <div className="flex min-w-0 flex-col gap-3">
         <ErrorNote message={error} onClose={() => setError("")} />
+        <div className="grid min-w-0 max-w-[1080px] grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+          <button type="button" onClick={() => void add()} className={START}>
+            <span className={PAPER}>
+              <Plus size={18} className="text-muted" />
+            </span>
+            New doc
+          </button>
+          {STARTERS.map((s) => (
+            <button key={s.title} type="button" disabled={busy} onClick={() => write(s.ask)} className={START}>
+              <span aria-hidden="true" className={`${PAPER} content-center gap-2 px-5`}>
+                {s.lines.map((w, n) => (
+                  <span key={n} className={`h-1.5 rounded-full ${n ? "bg-paper-deep" : "bg-line-strong"}`} style={{ width: `${w}%` }} />
+                ))}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <AiMark size={14} />
+                {s.title}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     );
   return (
@@ -64,7 +90,7 @@ export function Docs({ sb, ws, plan, docId, me, team, cards, open, onOpenCard, o
           New doc
         </button>
       </nav>
-      <div className="min-w-0 flex-1">
+      <div className="max-w-[760px] min-w-0 flex-1">
         <ErrorNote message={error} onClose={() => setError("")} />
         {current ? <OneDoc key={current} sb={sb} ws={ws} plan={plan} id={current} me={me} team={team} cards={cards} onOpenCard={onOpenCard} onMakeTask={onMakeTask} onGone={() => open("")} /> : null}
       </div>

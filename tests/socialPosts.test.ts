@@ -2,7 +2,7 @@
 // the inbox before the social service has it, and the calendar's week helpers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanInput, countSignups, inboxView, postsView, SocialError, v1Caller } from "../src/lib/social/brandApi.ts";
+import { behind, cleanInput, countSignups, inboxView, postsView, SocialError, v1Caller } from "../src/lib/social/brandApi.ts";
 import { approvable, dayKey, inTab, parseDay, pieceStatus, postTitle, weekDays, weekStart, type Post } from "../src/lib/social/shape.ts";
 
 const HTTP_OK = 200;
@@ -106,6 +106,17 @@ test("weeks start on Monday and posts sort into tabs", () => {
   assert.equal(postTitle(""), "Untitled post");
 });
 
+test("a campaign's piece catches up with its post: moved, gone out, and nothing when they agree", () => {
+  const post = { id: "a", status: "published" as const, publish_at: LATER };
+  const row = (o: object) => ({ id: "i1", ref: "a", goes_out: LATER, status: "live", ...o });
+  assert.deepEqual(behind([row({})], [post]), []);
+  assert.deepEqual(behind([row({ goes_out: new Date(LATER).toISOString().replace("Z", "+00:00") })], [post]), []);
+  assert.deepEqual(behind([row({ status: "scheduled" })], [post]), [{ id: "i1", status: "live", goes_out: LATER }]);
+  assert.deepEqual(behind([row({ goes_out: "2020-01-01T00:00:00Z" })], [post]), [{ id: "i1", status: "live", goes_out: LATER }]);
+  assert.deepEqual(behind([row({ status: "ready" })], [{ ...post, status: "draft" }]), [], "an approved piece isn't pulled back to a draft");
+  assert.deepEqual(behind([row({ ref: "gone", status: "draft" })], [post]), []);
+});
+
 /** Capybaroar's own cap on one /posts call (its src/lib/api/input.ts, MAX_RANGE_DAYS). */
 const PARTNER_MAX_DAYS = 92;
 const POSTS_PAGE_DAYS = 120;
@@ -123,7 +134,7 @@ test("Posts' 120 days are read in parts the social service takes, each post once
     // Both ends count, so a post right where two parts meet comes back twice.
     return Response.json({ posts: all.filter((p) => Date.parse(p.publish_at) >= from && Date.parse(p.publish_at) <= to) });
   }) as typeof fetch;
-  const rows = { select: () => rows, eq: () => rows, in: () => Promise.resolve({ data: [], error: null }) };
+  const rows = { select: () => rows, eq: () => rows, gte: () => rows, lt: () => Promise.resolve({ data: [], error: null }), in: () => Promise.resolve({ data: [], error: null }) };
   const db = { from: () => rows } as unknown as Parameters<typeof postsView>[0];
   const v = await postsView(db, "ws", v1Caller("key", { fetcher, base: "https://social.test" }), new Date(start), new Date(start + POSTS_PAGE_DAYS * DAY_MS));
   assert.deepEqual(v.posts.map((p) => p.id), all.map((p) => p.id));

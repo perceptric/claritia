@@ -42,6 +42,14 @@ test("docFromText makes a paragraph a line, keeping empty lines", () => {
   assert.deepEqual(docFromText(null), { type: "doc", content: [{ type: "paragraph" }] });
 });
 
+test("docFromText sets a line's own name in bold, and only that", () => {
+  const line = (text: string) => (docFromText(text).content as { content: { text: string; marks?: unknown }[] }[])[0]!.content.map((n) => [n.text, !!n.marks]);
+  assert.deepEqual(line("The offer: a $490 audit"), [["The offer:", true], [" a $490 audit", false]]);
+  assert.deepEqual(line("Doors at 10:30 sharp"), [["Doors at 10:30 sharp", false]]);
+  assert.deepEqual(line("See https://acme.io"), [["See https://acme.io", false]]);
+  assert.equal(docText(docFromText("The offer: a $490 audit")), "The offer: a $490 audit");
+});
+
 test("mentionIds lists each person once, in order", () => {
   assert.deepEqual(mentionIds(PAGE), ["u1", "tia"]);
   assert.deepEqual(mentionIds(null), []);
