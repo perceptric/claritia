@@ -1,6 +1,6 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
-// The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): New chat and Skills at the top, then Marketing:
+// The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chats at the top, whose own sidebar holds New chat and Skills, then Marketing:
 // Campaigns, Forms, Emails (Workflows, Performance, Domains; docs/email-workflows-plan.md, docs/transactional-build.md),
 // Identity, Social, Blog, Audiences and Templates (Forms and Emails; docs/templates-page.md), with Ads hidden, and Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
@@ -9,7 +9,7 @@ import { isUuid } from "./uuid.ts";
 
 export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "identity" | "templates" | "apps" | "settings";
 
-/** "top": New chat and Skills, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
+/** "top": New chat and Skills, in the chats' sidebar (the top row on phones). "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
 export const GROUPS: { key: GroupKey }[] = [{ key: "top" }, { key: "main" }, { key: "settings" }];
 /** The small label over the main items. */

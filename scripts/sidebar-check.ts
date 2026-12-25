@@ -1,6 +1,7 @@
 // The sidebar in a real browser with a fake server (scripts/sidebar/entry.tsx): Email's and Social's pages beside their
-// row on hover and under it on a click, the account menu with the theme and Sign out, the chats in groups with their
-// names, search, pin, rename and delete, the collapse button, the folded sidebar, and a phone. Light and dark.
+// row on hover and under it on a click, the account menu with the theme and Sign out, the chats' own sidebar on Chat and
+// Skills with New chat, Skills and the chats in groups with their names, search, pin, rename and delete, the collapse
+// button, the folded sidebar that never opens over the page, and a phone. Light and dark.
 //   CHROMIUM_PATH=… node scripts/sidebar-check.ts   (SHOTS=dir saves screenshots)
 
 import { readFileSync } from "node:fs";
@@ -92,9 +93,22 @@ async function pages(tag: string, query: string) {
   await page.close();
 }
 
-/** The chats: names, groups, search, pin, rename, delete. */
+/** The chats' sidebar: where it shows, names, groups, search, pin, rename, delete. */
 async function chats(tag: string, query: string) {
   const { page, shot, ok, nav, calls } = await open(tag, query);
+  const main = page.locator("aside").first();
+  const side = page.getByRole("complementary", { name: "Chats sidebar" });
+  ok((await side.count()) === 0, "Forms has the main sidebar alone");
+  await main.getByRole("link", { name: "Chats" }).click();
+  ok((await nav()).at(-1)?.[0] === "chat" && (await shows(side)), "Chats opens the chats' sidebar");
+  ok((await main.getByRole("link", { name: "Chats" }).getAttribute("aria-current")) === "page", "Chats is lit");
+  const [a, b, c] = [await main.boundingBox(), await side.boundingBox(), await page.locator("main").boundingBox()];
+  ok(Math.abs(a!.x + a!.width - b!.x) < 1 && Math.abs(b!.x + b!.width - c!.x) < 1, "it sits between the main sidebar and the page, over neither");
+  ok((await side.getByRole("link", { name: "New chat" }).isVisible()) && (await side.getByRole("link", { name: /^Skills/ }).isVisible()), "New chat and Skills are in it");
+  ok((await main.locator("a:visible").filter({ hasText: /New chat|Skills/ }).count()) === 0, "and no longer in the main one");
+  await side.getByRole("link", { name: /^Skills/ }).click();
+  ok((await nav()).at(-1)?.[0] === "skills" && (await side.getByRole("link", { name: /^Skills/ }).getAttribute("aria-current")) === "page", "Skills opens, lit, with the chats still beside it");
+  await shot("skills");
   const list = page.getByRole("region", { name: "Chats" });
   ok(await shows(list.getByRole("link", { name: "Increase demo form submissions" })), "a chat without a name gets one for its goal");
   const asked = (await calls()).filter((c) => c.method === "POST" && Array.isArray(c.body.name));
@@ -131,8 +145,12 @@ async function chats(tag: string, query: string) {
   ok((await nav()).at(-1)?.[0] === "chat", "a chat opens");
   await page.getByRole("link", { name: "New chat" }).first().click();
   ok((await nav()).at(-1)?.[0] === "new-chat", "New chat starts one");
-  // Nothing runs past the sidebar.
-  ok(await page.evaluate(() => { const a = document.querySelector("aside")!; const r = a.getBoundingClientRect().right; return [...a.querySelectorAll("a, button, p")].every((x) => x.getBoundingClientRect().right <= r + 0.5); }), "nothing runs past the sidebar");
+  // Nothing runs past either sidebar.
+  ok(await page.evaluate(() => [...document.querySelectorAll("aside")].every((a) => { const r = a.getBoundingClientRect().right; return [...a.querySelectorAll("a, button, p")].every((x) => x.getBoundingClientRect().right <= r + 0.5); })), "nothing runs past the sidebars");
+  // A short window: the chats scroll, New chat and Skills stay.
+  await page.setViewportSize({ width: 1440, height: 420 });
+  await list.getByRole("link").last().scrollIntoViewIfNeeded();
+  ok((await side.getByRole("link", { name: "New chat" }).boundingBox())!.y >= 0 && (await list.boundingBox())!.y < 0, "New chat stays put while the chats scroll");
   await page.close();
 }
 
@@ -159,13 +177,7 @@ async function collapse(tag: string, query: string) {
   ok((await wide()) < 80, "it stays collapsed after a reload");
   await page.mouse.move(30, 500);
   await page.waitForTimeout(500);
-  ok((await wide()) > 200 && (await main.boundingBox())!.width > page0 + 130, "resting on the icons opens it over the page");
-  await page.mouse.move(900, 500);
-  await page.waitForTimeout(600);
-  ok((await wide()) < 80, "and it folds again when the pointer leaves");
-  await grow.hover();
-  await page.waitForTimeout(400);
-  ok((await wide()) < 80, "resting on the button leaves it where it is");
+  ok((await wide()) < 80, "resting on the icons leaves it where it is");
   await grow.click();
   await page.mouse.move(900, 500);
   await page.waitForTimeout(600);
@@ -192,17 +204,21 @@ async function collapse(tag: string, query: string) {
   await page.close();
 }
 
-/** Folded under 1,280px: icons, open while the pointer is on it. */
+/** Folded under 1,280px: icons that stay icons, with Emails' and Social's pages beside them. */
 async function folded() {
-  const { page, shot, ok } = await open("folded", "", 1100);
+  const { page, shot, ok, nav } = await open("folded", "at=chat", 1100);
   const aside = page.locator("aside").first();
-  ok((await aside.boundingBox())!.width < 80, "folded to icons");
+  const side = page.getByRole("complementary", { name: "Chats sidebar" });
+  const thin = async () => (await aside.boundingBox())!.width < 80;
+  ok(await thin(), "folded to icons");
+  ok((await side.boundingBox())!.width > 200, "the chats' sidebar stays open beside the icons");
   await shot("icons");
   await aside.hover();
   await page.waitForTimeout(500);
-  ok((await aside.boundingBox())!.width > 200, "opens while the pointer is on it");
-  await page.getByRole("button", { name: /^Emails?$/ }).hover();
-  const fly = page.getByRole("group", { name: "Emails pages" }).or(page.getByRole("group", { name: "Email pages" }));
+  ok(await thin(), "it stays folded with the pointer on it");
+  const emails = page.getByRole("button", { name: /^Emails?$/ });
+  const fly = page.getByRole("group", { name: "Emails pages" });
+  await emails.hover();
   ok(await shows(fly), "Emails shows its pages there too");
   const box = (await fly.boundingBox())!;
   await page.mouse.move(box.x + 40, box.y + 60, { steps: 6 });
@@ -210,24 +226,39 @@ async function folded() {
   ok(await fly.isVisible(), "the pages stay when the pointer leaves the sidebar for them");
   await shot("open");
   await page.mouse.move(900, 500);
-  await page.waitForTimeout(600);
+  ok(await gone(fly), "and close when it leaves");
+  // With no pointer to rest: a click or the keyboard opens them.
+  await emails.focus();
+  await page.keyboard.press("Enter");
+  ok((await shows(fly)) && (await fly.getByRole("link").first().evaluate((x) => x === document.activeElement)), "Enter opens the pages with the first one in focus");
+  await page.keyboard.press("Escape");
+  ok((await gone(fly)) && (await emails.evaluate((x) => x === document.activeElement)), "Escape goes back to the row");
+  await emails.dispatchEvent("click", { detail: 1 });
+  ok(await shows(fly), "a tap opens them");
+  await page.mouse.click(900, 500);
+  ok(await gone(fly), "a click elsewhere closes them");
+  await emails.click();
+  await fly.getByRole("link", { name: "Domains" }).click();
+  ok((await nav()).at(-1)?.[1] === "domains", "and a page opens from them");
   await page.getByRole("button", { name: "Expand sidebar" }).click();
   await page.mouse.move(900, 500);
   await page.waitForTimeout(600);
-  ok((await aside.boundingBox())!.width > 200 && (await page.locator("main").boundingBox())!.x > 200, "the button keeps it open on a narrower window too");
+  ok(!(await thin()) && (await page.locator("main").boundingBox())!.x > 200, "the button keeps it open on a narrower window too");
   await page.close();
 }
 
 async function phone() {
-  const { page, shot, ok } = await open("phone", "", 390, 780);
+  const { page, shot, ok } = await open("phone", "at=chat", 390, 780);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs past the screen");
   ok(!(await page.getByRole("button", { name: /(Collapse|Expand) sidebar/ }).isVisible().catch(() => false)), "no collapse button on a phone");
+  ok(!(await page.getByRole("complementary", { name: "Chats sidebar", includeHidden: true }).isVisible()), "no chats' sidebar on a phone");
+  ok((await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Skills" }).count()) === 1, "New chat and Skills stay in the top row");
   await shot("top");
   await page.close();
 }
 
 async function empty() {
-  const { page, ok } = await open("empty", "empty=1");
+  const { page, ok } = await open("empty", "empty=1&at=chat");
   ok(await shows(page.getByText("No chats yet")), "no chats says so");
   await page.close();
 }

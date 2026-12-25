@@ -1,7 +1,7 @@
 "use client";
 
-// Chat (docs/conversion-layout-plan.md Part 2, docs/tia-everywhere.md): New chat at the top of the sidebar opens it. The
-// page is the open chat; every chat is in the main sidebar (ChatsNav.tsx), and in this header's Chats menu on phones. The
+// Chat (docs/conversion-layout-plan.md Part 2, docs/tia-everywhere.md): Chats in the sidebar opens it. The
+// page is the open chat; every chat is in the sidebar beside it (ChatsNav.tsx), and in this header's Chats menu on phones. The
 // open one is renamed or deleted from this header too (ChatRecents.tsx). It's the same chat as the panel the box opens
 // (useTiaChat's shared chat in AgentBar.tsx), so a question asked anywhere carries on here, and /chat/<id> opens one.
 // Tia reads the account and does work with the MCP server's tools, with a Confirm card before anything sends,

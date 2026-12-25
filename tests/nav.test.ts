@@ -33,7 +33,7 @@ test("Templates has two sections, Forms and Emails, and every older address of a
     assert.deepEqual(resolveRoute(route, id), { route: "templates", id: to }, `/${route}/${id}`);
 });
 
-test("the sidebar is laid out like Conversion: New chat and Skills, then Marketing (Campaigns, Forms, Emails, Identity, Social, Blog, Audiences, Templates; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: New chat and Skills (in the chats' sidebar), then Marketing (Campaigns, Forms, Emails, Identity, Social, Blog, Audiences, Templates; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
@@ -213,12 +213,15 @@ test("Campaigns opens its list, Tia's notes, one campaign and one piece", () => 
   assert.equal(activeItem("campaigns", plan)?.label, "Campaigns");
 });
 
-test("the sidebar holds New chat, the search, Skills and every chat; the account menu holds the theme and Sign out", async () => {
+test("the sidebar holds Chats and the account menu; New chat, the search, Skills and every chat are in a second one on Chat and Skills", async () => {
   const { readFile } = await import("node:fs/promises");
   const read = (f: string) => readFile(new URL(`../src/components/app/${f}`, import.meta.url), "utf8");
   const side = await read("Sidebar.tsx");
-  for (const part of ["<NewChat", "<ChatsTree", "<Account", "<Flyout"]) assert.ok(side.includes(part), part);
+  for (const part of ["<ChatsSidebar", "<Account", "<Flyout"]) assert.ok(side.includes(part), part);
   for (const part of ["<CollapseButton", "Collapse sidebar", "Expand sidebar"]) assert.ok(side.includes(part), part);
-  // One list of chats: the app has no second sidebar for them.
-  assert.ok(!(await read("ClientApp.tsx")).includes("PageAside"));
+  assert.match(side, /inChats = p\.route === "chat" \|\| p\.route === "skills"/);
+  // One list of chats: it's in the chats' sidebar alone.
+  for (const part of ["<NewChat", "<ChatsTree"]) assert.ok(!side.includes(part), part);
+  const chats = await read("ChatsNav.tsx");
+  for (const part of ["<NewChat", "<ChatsTree", "Search chats", ">Skills<"]) assert.ok(chats.includes(part), part);
 });

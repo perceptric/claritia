@@ -11,12 +11,17 @@ One chat box for Tia everywhere she shows: the Chat page, the Ask Tia panel, and
 - **Mic**: talk and the words land in the box. It uses the browser's own speech (Web Speech API) and shows only where the browser has it.
 - **Send**: a round black button that turns on once there are words.
 
+## Her replies
+
+What Tia says is drawn, with no raw marks: bold words, lists (numbers hold over blank lines and lists under an item), links, quotes and code (`Reply` in `src/components/app/Markdown.tsx`, on the Skills page's reader, `src/lib/agent/skills/markdown.ts`). A heading is a bold line. A link to a page of the app opens in place, any other in a new tab, and only web, email and app addresses are links. The Blog's Tia uses it too. What a person types stays as they typed it.
+
 ## Server
 
 `/api/agent` takes `model` and `file`. `tiaModelOf` turns anything unknown into Sonnet 5.5. `claudeChat(model)` sends the server-side fallback only for Opus and Sonnet (Haiku has none).
 
 ## Checks
 
+- `tests/tiaSkills.test.ts`: replies read without raw marks, numbers hold, and unsafe addresses stay words.
 - `tests/agent.test.ts`: the picked model keeps its own cache; an attached file's words reach Tia.
 - `scripts/campaigns-check.ts`: the Chat page shows Attach, Send waits for words, and the model menu lists the three models with Claude's logo, in light and dark at two widths.
 

@@ -1,0 +1,87 @@
+// Our own products' workspaces on a real database (worker-intel/product.ts): made once however often it runs, on Scale, with
+// the sender and the domain; keys only once the domain is ready, and the newest only; nobody else's workspace or domain.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
+import pg from "pg";
+import { hashKey } from "../../src/lib/apiKeys.ts";
+import { openEndpoint } from "../../src/lib/webhooks/endpoints.ts";
+import { connect, keys, type Line } from "../../worker-intel/product.ts";
+
+const url = process.env.PG_URL;
+if (!url) throw new Error("PG_URL is not set");
+const pool = new pg.Pool({ connectionString: url, max: 6 });
+const q = async (sql: string, p: unknown[] = []) => (await pool.query(sql, p)).rows;
+after(() => pool.end());
+before(() => {
+  process.env.SECRETS_KEY = "s".repeat(40);
+});
+const ns = async () => ["ada.ns.cloudflare.com"];
+const get = (l: Line[], what: string) => l.find((x) => x[0] === what)?.slice(1);
+const id = () => randomUUID().slice(0, 8);
+async function account() {
+  const email = `Owner-${id()}@example.com`;
+  const [{ id: user }] = await q("insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id", [email]);
+  return { email, user, domain: `p${id()}.com` };
+}
+
+test("a product's workspace is made once, on Scale, with its sender and domain", async () => {
+  const a = await account();
+  const o = { name: "Flexmatica", owner: a.email.toLowerCase(), from: `Notifications@${a.domain}` };
+  const all = await Promise.all([1, 2, 3].map(() => connect(pool, o, ns)));
+  const ws = get(all[0], "workspace")![0];
+  assert.deepEqual(new Set(all.map((l) => get(l, "workspace")![0])), new Set([ws]));
+  assert.deepEqual([get(all[0], "domain"), get(all[0], "ready"), get(all[0], "nameservers")], [[a.domain], ["no"], ["ada.ns.cloudflare.com"]]);
+  const [w] = await q("select w.name, w.named, workspace_plan(w.id) plan, s.from_email, s.from_name, m.user_id from workspaces w join send_settings s on s.workspace_id = w.id join workspace_members m on m.workspace_id = w.id where w.id = $1", [ws]);
+  assert.deepEqual(w, { name: "Flexmatica", named: true, plan: "scale", from_email: `notifications@${a.domain}`, from_name: "Flexmatica", user_id: a.user });
+  assert.equal((await q("select 1 from jobs where workspace_id = $1 and kind = 'domain_check'", [ws])).length, 1);
+});
+
+test("the DNS records are listed as a registrar wants them", async () => {
+  const a = await account();
+  const o = { name: "App", owner: a.email, from: `hi@mail.${a.domain}` };
+  await connect(pool, o, ns);
+  const d = `mail.${a.domain}`;
+  await q("update sending_domains set records = $2 where domain = $1", [d, JSON.stringify([
+    { key: "dkim", type: "CNAME", name: `abc._domainkey.${d}`, value: "abc.dkim.amazonses.com", status: "waiting" },
+    { key: "mx", type: "MX", name: `bounce.${d}`, value: "10 feedback-smtp.us-east-2.amazonses.com", status: "wrong", seen: "10 mx.other.com" },
+  ])]);
+  const l = await connect(pool, o, ns);
+  assert.deepEqual(l.filter((x) => x[0] === "record"), [
+    ["record", "waiting", "CNAME", "abc._domainkey.mail", "abc.dkim.amazonses.com", "", ""],
+    ["record", "wrong", "MX", "bounce.mail", "feedback-smtp.us-east-2.amazonses.com", "10", "10 mx.other.com"],
+  ]);
+  assert.deepEqual(get(l, "zone"), [a.domain]);
+});
+
+test("keys come once the domain is ready, and a second run ends the first ones", async () => {
+  const a = await account();
+  const o = { name: "Flexmatica", owner: a.email, from: `n@${a.domain}` };
+  const k = { name: "Flexmatica", owner: a.email, webhook: "https://app.example.com/api/mail/webhook" };
+  await assert.rejects(keys(pool, k), /no workspace named Flexmatica/);
+  const ws = get(await connect(pool, o, ns), "workspace")![0];
+  await assert.rejects(keys(pool, k), /isn't verified yet/);
+  await q("update sending_domains set tx_ready = true where domain = $1", [a.domain]);
+  assert.deepEqual(get(await connect(pool, o, ns), "ready"), ["yes"]);
+  await assert.rejects(keys(pool, { ...k, webhook: "http://app.example.com" }), /https/);
+  await keys(pool, k);
+  const l = await keys(pool, k);
+  const live = await q("select key_hash, scopes, name from api_keys where workspace_id = $1 and revoked_at is null", [ws]);
+  assert.deepEqual(live, [{ key_hash: hashKey(get(l, "key")![0]), scopes: ["emails:send"], name: "Flexmatica app" }]);
+  const hooks = await q("select sealed, events, active from webhook_endpoints where workspace_id = $1", [ws]);
+  assert.equal(hooks.length, 1);
+  assert.deepEqual(openEndpoint(hooks[0].sealed), { url: k.webhook, secret: get(l, "secret")![0] });
+  assert.deepEqual([hooks[0].active, hooks[0].events.sort()], [true, ["email.bounced", "email.complained", "email.failed", "email.suppressed"]]);
+});
+
+test("a stranger, someone else's domain, a paid plan and a bad address", async () => {
+  const [a, b] = [await account(), await account()];
+  await assert.rejects(connect(pool, { name: "X", owner: "nobody@example.com", from: "n@x.com" }, ns), /No Claritia account/);
+  await assert.rejects(connect(pool, { name: "X", owner: a.email, from: "nope" }, ns), /isn't an email address/);
+  const ws = get(await connect(pool, { name: "X", owner: a.email, from: `n@${a.domain}` }, ns), "workspace")![0];
+  await assert.rejects(connect(pool, { name: "Y", owner: b.email, from: `n@${a.domain}` }, ns), /already in another Claritia workspace/);
+  assert.equal((await q("select 1 from workspace_members where user_id = $1", [b.user])).length, 0, "nothing half made");
+  await q("update workspace_billing set plan = 'pro', stripe_subscription_id = $2 where workspace_id = $1", [ws, `sub_${id()}`]);
+  await connect(pool, { name: "X", owner: a.email, from: `n@${a.domain}` }, ns);
+  assert.equal((await q("select workspace_plan($1) p", [ws]))[0].p, "pro");
+});
