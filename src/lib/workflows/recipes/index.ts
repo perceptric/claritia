@@ -20,3 +20,25 @@ export function lastDay(steps: RecipeStep[]): number {
   }
   return day;
 }
+
+export type Moment = { day: number; kind: "alert" | "mail"; label: string; /** Only for some of the people, or only when they stay quiet. */ some?: boolean };
+
+/** What happens after the form, by day, for someone who doesn't book: its picture beside the setup. */
+export function moments(r: Recipe): Moment[] {
+  const out: Moment[] = [];
+  const subject = (key: string) => r.emails.find((e) => e.key === key)!.subject;
+  const go = (steps: RecipeStep[], day: number, some: boolean): number => {
+    for (const s of steps) {
+      if ("mail" in s) out.push({ day, kind: "mail", label: subject(s.mail), ...(some ? { some } : {}) });
+      else if ("alert" in s) {
+        // Two paths that both tell someone are one alert.
+        if (!out.some((m) => m.kind === "alert" && m.day === day)) out.push({ day, kind: "alert", label: "Lead alert" });
+      } else if ("days" in s) day += s.days;
+      else if ("clickWithin" in s) day = go(s.quiet, day + s.clickWithin, true);
+      else day = Math.max(go(s.yes, day, true), go(s.no, day, true));
+    }
+    return day;
+  };
+  go(r.steps, 0, false);
+  return out;
+}

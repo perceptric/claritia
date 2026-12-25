@@ -21,6 +21,7 @@ import { FormFlowPanel } from "./FormSteps";
 import { flowOn, flowWord, setFlow } from "./formFlow";
 import { StepTest } from "./StepTest";
 import { previewHtml, type CanvasKit } from "../emails/canvas/preview";
+import { Checklist } from "./Checklist";
 import { HistoryDrawer, PublishDialog, TryPanel, VersionsDrawer } from "./Panels";
 import { useEmailCopies } from "./emailCopies";
 import { designOf, emailSteps, sameEmail, withFooter } from "@/lib/workflows/stepEmails";
@@ -72,7 +73,11 @@ export function WorkflowEditor({
   const [lit, setLit] = useState<Set<string> | null>(null);
   const [viewing, setViewing] = useState<Version | null>(null);
   // The panel shows the picked node's settings or what it would do for one person (docs/email-unify-plan.md, E4).
-  const [tab, setTab] = useState<"settings" | "test">("settings");
+  // A draft that never went live has its checklist too, and a complete workflow always does: its draft opens on it
+  // (docs/b2b-workflows.md).
+  const fresh = data.wf.live_version === null;
+  const listed = (fresh || !!data.draft.stopOn) && !data.form && !isTx(data.draft) && emailSteps(data.draft).length > 0;
+  const [tab, setTab] = useState<"checklist" | "settings" | "test">(listed && fresh && data.draft.stopOn ? "checklist" : "settings");
 
   const body = st.body;
   const gone = useMemo(() => goneProblems(body, data.words), [body, data.words]);
@@ -86,12 +91,15 @@ export function WorkflowEditor({
   const thumbs = useMemo(() => {
     const out: Record<string, string> = {};
     if (!kits.data) return out;
+    // With no logo, or no brand yet, an email says the team's name (loadKits in design/email/server.ts).
+    const team = ws.name;
+    const shown: CanvasKit[] = kits.data.length ? kits.data.map((k) => ({ ...k, brand_name: team })) : [{ id: "", tokens: null, logo_url: null, design: null, brand_name: team }];
     // A transactional email has no footer added, and shows its details as samples.
     const tx = txEmails(body);
     const sample = Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)]));
-    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = previewHtml(tx.has(s.id) ? { doc: s.email.doc, status: "draft", html: "", sample_data: sample } : { doc: withFooter(s.email.doc), status: "draft", html: "" }, kits.data);
+    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = previewHtml(tx.has(s.id) ? { doc: s.email.doc, status: "draft", html: "", sample_data: sample } : { doc: withFooter(s.email.doc), status: "draft", html: "" }, shown);
     return out;
-  }, [body, kits.data]);
+  }, [body, kits.data, ws.name]);
   // Emails whose words differ from the live version's.
   const changedSinceLive = useMemo(() => {
     if (!data.live) return new Set<string>();
@@ -512,7 +520,11 @@ export function WorkflowEditor({
               triggerProblems={viewing ? [] : gone.map((x) => x.text)}
               changedSinceLive={viewing ? undefined : changedSinceLive}
               sel={viewing ? null : sel}
-              onSelect={(s) => !viewing && setSel(s)}
+              onSelect={(s) => {
+                if (viewing) return;
+                setSel(s);
+                if (tab === "checklist") setTab("settings");
+              }}
               onAdd={onAdd}
               onRemove={(sid) => void onRemove(sid)}
               onCopy={onCopy}
@@ -532,19 +544,22 @@ export function WorkflowEditor({
             <ErrorBoundary className="">
             {viewing ? null : (
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <Segmented<"settings" | "test">
+                <Segmented<"checklist" | "settings" | "test">
                   value={tab}
                   onChange={setTab}
                   label="Panel"
                   size="sm"
                   options={[
+                    ...(listed ? [{ value: "checklist" as const, label: "Checklist" }] : []),
                     { value: "settings", label: "Settings" },
                     { value: "test", label: "Test" },
                   ]}
                 />
               </div>
             )}
-            {viewing ? null : tab === "test" && txStep ? (
+            {viewing ? null : tab === "checklist" && listed ? (
+              <Checklist sb={sb} session={session} ws={ws.id} role={role} workflowId={id} body={body} onChange={edit} navigate={navigate} />
+            ) : tab === "test" && txStep ? (
               <TxTest key={txStep.id} sb={sb} session={session} ws={ws.id} workflowId={id} body={body} step={txStep} kits={kits.data ?? []} navigate={navigate} />
             ) : tab === "test" ? (
               <StepTest sb={sb} session={session} ws={ws.id} body={body} sel={sel ?? "trigger"} names={data.words} form={form?.name} />

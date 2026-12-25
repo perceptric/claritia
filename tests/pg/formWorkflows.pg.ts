@@ -127,6 +127,34 @@ test("each answer sends the thank-you and the team email once, also with the job
   assert.equal(k.mails.length, 4);
 });
 
+// A complete workflow on a form (docs/b2b-workflows.md): its lead alert is a Slack message, and an email without Slack.
+test("a lead alert with no Slack goes by email, and never twice to someone the form already told", async () => {
+  const w = await workspace();
+  const rep = randomUUID();
+  const repMail = `rep-${rep.slice(0, 8)}@team.io`;
+  await q("insert into auth.users (id, email) values ($1, $2)", [rep, repMail]);
+  await q("insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'member')", [w.ws, rep]);
+  const id = await form(w);
+  await q("update workflows set draft = jsonb_set(draft, '{steps}', (select jsonb_agg(s) from jsonb_array_elements(draft->'steps') s where s->>'kind' <> 'reply')) where form_id = $1", [id]);
+  await publish(w, id);
+  const alert = async (to: string, stopOn?: string[]) => {
+    const body = { trigger: { kind: "form", forms: [id] }, steps: [{ id: "s1", kind: "slack", to, text: "New demo request" }], goals: [], entry: { mode: "once", gapDays: 30 }, ...(stopOn ? { stopOn } : {}) };
+    const wf = (await one<{ id: string }>("insert into workflows (workspace_id, name, draft) values ($1, 'Demo', $2) returning id", [w.ws, body])).id;
+    await q("select workflow_publish($1, $2, $3, '[]')", [wf, w.u, JSON.stringify(body)]);
+    return async () => (await one<{ status: string }>("select d.status from workflow_steps_done d join workflow_runs r on r.id = d.run_id where r.workflow_id = $1", [wf])).status;
+  };
+  const [toRep, toMaker, before] = [await alert(rep, ["booked"]), await alert(w.u, ["booked"]), await alert(rep)];
+  await answer(id, "maya@linear.app");
+  const k = worker();
+  await k.go(w.ws);
+  assert.deepEqual(k.to(), [w.mail], "the form's own notification, and no plain confirmation");
+  await q("select workflow_scan()");
+  await k.timer(w.ws);
+  assert.deepEqual(k.to(), [w.mail, repMail].sort());
+  assert.deepEqual([await toRep(), await toMaker(), await before()], ["done", "skipped", "skipped"]);
+  assert.match(k.mails.find((m) => m.to === repMail)!.raw, /New demo request/);
+});
+
 test("an answer with no email still reaches the team", async () => {
   const w = await workspace();
   const id = await form(w);

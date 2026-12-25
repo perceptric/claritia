@@ -214,7 +214,7 @@ export const oauthReady = (kind: string) => Boolean(OAUTH[kind] && clientId(kind
 /** The secret a tool signs its app-wide webhooks with (HubSpot v3 signatures use the client secret). */
 export const appSecret = (kind: string) => clientSecret(kind);
 
-export type State = { ws: string; user: string; kind: string; verifier?: string; exp: number };
+export type State = { ws: string; user: string; kind: string; verifier?: string; /** The page of the app to come back to, when it isn't the usual one. */ back?: string; exp: number };
 
 function stateKey() {
   const k = env("SECRETS_KEY");

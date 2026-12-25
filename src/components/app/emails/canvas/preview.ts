@@ -11,7 +11,7 @@ import type { Tokens } from "@/lib/forms/brand";
 import { emailTokens } from "@/lib/design/email/look";
 import { fillData } from "@/lib/workflows/merge";
 
-export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown };
+export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown; /** Shown where there's no logo, as in the email that goes out. */ brand_name?: string | null };
 export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** The draft's revision (177). */ draft_rev?: number; /** A transactional email's sample data. */ sample_data?: Record<string, unknown> | null };
 
 /** Merge tags as a reader sees them: the fallback, a sample address, a dead unsubscribe link. */
@@ -33,7 +33,7 @@ export function buildDoc(doc: EmailDoc, kits: CanvasKit[], o: { system?: DesignS
   const kit = kits.find((k) => k.id === doc.kitId) ?? kits[0];
   const tokens = o.tokens ?? emailTokens(kit?.tokens);
   const system = o.system ?? readSystem(kit?.design ?? {}, tokens);
-  return compileEmail(system, doc, { tokens, logo: kit?.logo_url ?? null, fontUrl: fontUrl(designFonts(system, doc.styles ?? null)), ...(o.marks ? { preview: true } : {}), ...(o.dark ? { forceDark: true } : {}), ...(o.client ? { client: o.client } : {}) }).html;
+  return compileEmail(system, doc, { tokens, logo: kit?.logo_url ?? null, brandName: kit?.brand_name ?? null, fontUrl: fontUrl(designFonts(system, doc.styles ?? null)), ...(o.marks ? { preview: true } : {}), ...(o.dark ? { forceDark: true } : {}), ...(o.client ? { client: o.client } : {}) }).html;
 }
 
 /** The HTML that goes out (no editing marks), for the code view. */

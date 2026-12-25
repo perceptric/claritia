@@ -6,15 +6,15 @@ import { publicMessage } from "@/lib/http";
 import { dbError, UserError } from "@/lib/errors";
 
 // "Add to Slack" sends the workspace owner back here (docs/router.md Part 17). Save the sealed bot token for the
-// workspace and go back to Routing.
+// workspace and go back to Routing, or to the workflow whose setup asked for it (/api/slack/install).
 
 const PAGE = "/routing";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const base = appBase();
-  const go = (q: Record<string, string>) => Response.redirect(`${base}${PAGE}?${new URLSearchParams(q)}`, 302);
   const state = readState(url.searchParams.get("state"));
+  const go = (q: Record<string, string>) => Response.redirect(`${base}${state?.back ?? PAGE}?${new URLSearchParams(q)}`, 302);
   if (!state || state.kind !== "slack") return go({ error: "The sign-in link expired. Try again." });
   if (url.searchParams.get("error")) return go({ error: "Slack access was not allowed." });
   const code = url.searchParams.get("code") ?? "";

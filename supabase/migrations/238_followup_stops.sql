@@ -203,12 +203,22 @@ begin
 end;
 $$;
 
+-- The person a Slack step writes to, with the form answer that started the run: without Slack, the lead alert of a
+-- workflow that ends on a booking goes to them by email, with those answers.
+create or replace function public.workflow_slack(p_run uuid, p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('sealed', (select s.sealed from slack_installs s where s.workspace_id = r.workspace_id),
+    'email', (select u.email from auth.users u join workspace_members m on m.user_id = u.id and m.workspace_id = r.workspace_id where u.id = p_user),
+    'submission', coalesce(r.submission_id::text, (select e.data->>'submission_id' from contact_events e where r.key like 'ev:%' and e.id::text = substr(r.key, 4) and e.contact_id = r.contact_id and e.kind = 'form.submitted')))
+  from workflow_runs r where r.id = p_run;
+$$;
+
 do $$
 declare
   f text;
 begin
   foreach f in array array['workflow_stopped(uuid)', 'followup_stop(uuid, uuid, text, text, uuid)', 'followup_booked_answer(uuid, uuid)', 'followup_meeting(uuid, int)',
-                           'followup_stop_run(uuid, uuid, uuid)', 'followup_stop_email(uuid, text, text)'] loop
+                           'followup_stop_run(uuid, uuid, uuid)', 'followup_stop_email(uuid, text, text)', 'workflow_slack(uuid, uuid)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon, authenticated';
     execute 'grant execute on function public.' || f || ' to service_role';
   end loop;

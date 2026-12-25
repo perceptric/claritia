@@ -128,6 +128,22 @@ export function readCalendar(raw: string): Pasted {
   return link ? { link: link.href } : null;
 }
 
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+/**
+ * A form's page with this calendar on its thank-you, as Studio's own Calendar box puts it: after the thank-you's button,
+ * which the live form then leaves out. A link that isn't a calendar we know becomes the button's own. A page with no
+ * thank-you is left as it is. The page is one Claritia wrote (formToPage), so its thank-you has no section inside it.
+ */
+export function withCalendar(html: string, pasted: Pasted): string {
+  if (!pasted) return html;
+  // <section data-cl-thanks hidden id="thanks">...</section>
+  // https://regex101.com/?regex=%3Csection%5B%5E%3E%5D*%5Csdata-cl-thanks%5B%5E%3E%5D*%3E%5B%5Cs%5CS%5D*%3F%3C%5C%2Fsection%3E&testString=%3Csection%20data-cl-thanks%20hidden%3EThanks%3C%2Fsection%3E
+  return html.replace(/<section[^>]*\sdata-cl-thanks[^>]*>[\s\S]*?<\/section>/, (box) => {
+    if ("link" in pasted) return box.replace(/<a class="btn" data-cl-cta>/, () => `<a class="btn" data-cl-cta href="${attr(pasted.link)}">`);
+    return box.replace(/<\/section>$/, () => `<div data-cl-calendar="${attr(pasted.calendar)}"></div></section>`);
+  });
+}
+
 /** The frame's address, with the person's name and email filled in. "" when the kept address isn't a calendar. */
 export function calendarSrc(kept: string, who: Who = {}): string {
   const clean = cleanCalendar(kept);

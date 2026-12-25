@@ -180,12 +180,22 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       return { status: "done", result: { routed: r.status, owner: "result" in r && r.result.kind === "owner" ? r.result.user : null } };
     }
     case "slack": {
-      // A Slack message has no key Slack honors: one found half-sent after a crash isn't sent again.
-      if (redo) return { status: "unknown", result: { why: "the worker stopped mid-send" } };
       const who = step.to === "owner" ? (f.owner?.id ?? null) : step.to;
       if (!who) return { status: "skipped", result: { why: "no rep" } };
-      const t = await call<{ sealed: string | null; email: string | null }>(rpc, "workflow_slack", { p_run: run.id, p_user: who });
+      const t = await call<{ sealed: string | null; email: string | null; submission?: string | null }>(rpc, "workflow_slack", { p_run: run.id, p_user: who });
       const token = tokenOf(t.sealed);
+      // The lead alert of a workflow that ends on a booking always reaches its person: by email when there's no Slack,
+      // with the answers. It claims the address like the form's own notification, so someone who gets that one gets no second.
+      if (!token && t.email && t.submission && cleanBody(run.body).stopOn && d.mail?.mailer) {
+        const info = await mailInfo(rpc, t.submission);
+        if (info) {
+          const went = await formMail(rpc, d.mail, info).team({ to: [t.email], subject: step.text.trim().slice(0, 150) || "New lead", answers: true });
+          if (went === "later") return { status: "failed", later: true, result: { error: "The email provider said not now" } };
+          return went === "sent" ? { status: "done", result: { by: "email" } } : { status: "skipped", result: { why: "already sent" } };
+        }
+      }
+      // A Slack message has no key Slack honors: one found half-sent after a crash isn't sent again.
+      if (redo) return { status: "unknown", result: { why: "the worker stopped mid-send" } };
       if (!token || !t.email) return { status: "skipped", result: { why: token ? "not a team member" : "Slack isn't connected" } };
       const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
       const text = `${step.text}\n${name}${f.company?.name ? ` at ${String(f.company.name)}` : ""}`;

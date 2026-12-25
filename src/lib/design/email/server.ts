@@ -30,6 +30,8 @@ export async function loadKits(db: SupabaseClient, workspaceId: string, ids?: (s
   // The name a logo-less email shows: the brand book's, else the team's once its owner named it (a name made from
   // the sign-up email, like "ann's workspace", never goes out).
   const team = ws?.named === false ? null : ws?.name?.trim() || null;
+  // Before a team adds a brand, its emails still say who they're from: its name, in the plain look.
+  if (!all.data?.length) return team ? [{ id: "", tokens: null, logo_url: null, brand_name: team }] : [];
   const list = ((all.data ?? []) as KitRow[]).map((k) => ({ ...k, brand_name: k.book_name?.trim() || team }));
   const head = brandOf(list, ws?.brand_kit_id);
   const named = ids ? new Set(ids.filter((x): x is string => !!x && isUuid(x))) : null;

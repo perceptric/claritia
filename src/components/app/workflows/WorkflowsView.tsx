@@ -1,24 +1,77 @@
 "use client";
 
 // Emails › Automations, the workflows (docs/workflows.md): /emails/automations and /emails/automations/<id> are the
-// folders with one workflow open (Home.tsx); /emails/automations/new picks a template (?template=<key> opens that one; ?folder=<id> files it in that folder; ?form=<id>
+// folders with one workflow open (Home.tsx); /emails/automations/new picks a complete workflow (?use=<key> opens its
+// setup, ?style=<id> in that style; docs/b2b-workflows.md) or a starting point (?template=<key> opens that one; ?folder=<id> files it in that folder; ?form=<id>
 // starts a form template on that form).
 
 import { useCallback, useEffect, useState } from "react";
+import { galleryPhotoUrl } from "@/lib/design/email/gallery/photos";
+import { isTheme } from "@/lib/forms/gallery/themes";
+import { lastDay, RECIPES, recipeByKey, type Recipe } from "@/lib/workflows/recipes";
 import { TEMPLATES, templateByKey } from "@/lib/workflows/templates";
 import { emptyBody, type Body } from "@/lib/workflows/types";
-import { Branch } from "../../Icons";
+import { Branch, Clock, FormIcon, Mail } from "../../Icons";
 import { ErrorNote, errorText, Loading, Page, Spinner, type ViewProps } from "../ui";
 import { WorkflowsHome } from "./Home";
+import { RecipeSetup } from "./RecipeSetup";
 import { isUuid } from "@/lib/uuid";
 import { dbError } from "@/lib/errors";
 
 export function WorkflowsView(p: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
-  if (p.id === "new") return <TemplatePicker {...p} />;
+  if (p.id === "new") return <NewPage {...p} />;
   return <WorkflowsHome {...p} />;
 }
 
-function TemplatePicker({ sb, ws, navigate }: ViewProps) {
+/** The picker, with the setup of the complete workflow the address names over it. */
+function NewPage(p: ViewProps) {
+  const asked = () => {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    const style = q?.get("style");
+    return { use: recipeByKey(q?.get("use")) ?? null, style: isTheme(style) ? style : null, folder: q?.get("folder") ?? null };
+  };
+  const [at, setAt] = useState(asked);
+  useEffect(() => {
+    const back = () => setAt(asked());
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  const go = (use: Recipe | null) => {
+    setAt({ ...at, use, style: null });
+    p.navigate("workflows", "new", new URLSearchParams({ ...(use ? { use: use.key } : {}), ...(at.folder ? { folder: at.folder } : {}) }).toString() || undefined);
+  };
+  return (
+    <>
+      <TemplatePicker {...p} onUse={go} />
+      {at.use ? <RecipeSetup key={at.use.key} recipe={at.use} start={at.style} folder={at.folder} me={p.session.user.id} sb={p.sb} ws={p.ws} session={p.session} navigate={p.navigate} onClose={() => go(null)} /> : null}
+    </>
+  );
+}
+
+function RecipeCard({ r, onClick }: { r: Recipe; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="lift anim-rise group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-left shadow-rest">
+      <span className="relative block h-40 w-full shrink-0 overflow-hidden bg-paper">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a ready-sized photo on our own site */}
+        <img src={galleryPhotoUrl(r.photo, "wide")} alt="" loading="lazy" className="size-full object-cover transition-transform duration-[var(--duration-slow)] ease-out group-hover:scale-[1.03] motion-reduce:transition-none" />
+        <span className="absolute top-3 left-3 rounded-full bg-card px-2.5 py-1 text-[12px] font-medium text-ink shadow-chip">{r.who}</span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-5">
+        <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">{r.name}</span>
+        <span className="text-[13px] leading-5 break-words text-muted">{r.line}</span>
+        <span className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-[12px] text-body">
+          <span className="inline-flex items-center gap-1.5"><FormIcon size={13} /> Form</span>
+          <span className="inline-flex items-center gap-1.5"><Mail size={13} /> {`${r.emails.length} emails`}</span>
+          <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {`${lastDay(r.steps)} days`}</span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+const HEAD = "mb-3 text-[14px] font-semibold text-ink";
+
+function TemplatePicker({ sb, ws, navigate, onUse }: ViewProps & { onUse: (r: Recipe) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const make = useCallback(
@@ -62,6 +115,13 @@ function TemplatePicker({ sb, ws, navigate }: ViewProps) {
   return (
     <Page icon={<Branch size={16} />} title="New workflow" back={{ label: "Workflows", onClick: () => navigate("workflows") }}>
       <ErrorNote message={error} className="mb-3" />
+      <h2 className={HEAD}>Complete workflows</h2>
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {RECIPES.map((r) => (
+          <RecipeCard key={r.key} r={r} onClick={() => onUse(r)} />
+        ))}
+      </div>
+      <h2 className={HEAD}>Starting points</h2>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Card name="Start blank" line="Trigger only" disabled={!!busy} busy={busy === "blank"} onClick={() => create("blank", "Untitled workflow", emptyBody())} />
         {TEMPLATES.map((t) => (
