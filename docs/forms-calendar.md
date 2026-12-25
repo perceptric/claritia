@@ -27,8 +27,9 @@ The name and email are filled in for Calendly, Cal.com, HubSpot, SavvyCal and Ac
 - Names and emails are taken out of the kept address, and added only for the person who just sent the form.
 - It doesn't show while a payment is due or a result is still loading.
 - Another language of the form shows the main page's calendar.
-- Claritia doesn't know whether a time was booked: the booking lives in the team's calendar. Scheduling inside Claritia
-  stays removed (`docs/remove-scheduling.md`).
+- The booking lives in the team's calendar. Calendly, Cal.com and HubSpot Meetings tell the page a time was booked, and
+  the contact's follow-ups end (`docs/b2b-workflows.md`). The others can't, and Claritia never learns the time itself.
+  Scheduling inside Claritia stays removed (`docs/remove-scheduling.md`).
 
 ## Tried with real calendars (25 December 2026)
 

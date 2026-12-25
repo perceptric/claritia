@@ -99,7 +99,7 @@ function MadeStage({ recipe, style, brand, form, logo }: { recipe: Recipe; style
     <div className="flex h-full min-w-0 flex-1 flex-col gap-3 p-4">
       <div role="tablist" aria-label="Preview" className="flex flex-wrap justify-center gap-1.5">
         {["Form", ...recipe.emails.map((_, i) => `Email ${i + 1}`)].map((label, i) => (
-          <button key={label} type="button" role="tab" aria-selected={at === i} onClick={() => setAt(i)} className={`press inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${at === i ? "bg-ink text-card" : "bg-card text-body shadow-chip hover:text-ink"}`}>
+          <button key={label} type="button" role="tab" aria-selected={at === i} onClick={() => setAt(i)} className={`press inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${at === i ? "bg-card text-ink shadow-chip" : "text-body hover:text-ink"}`}>
             {i ? <Mail size={13} /> : <FormIcon size={13} />}
             {label}
           </button>
@@ -249,7 +249,7 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
               {`${calendarName((calendar as { calendar: string }).calendar)}: follow-ups end automatically when a meeting is booked.`}
             </span>
           ) : (
-            `${"calendar" in calendar ? calendar.name : "This calendar"} doesn't report bookings. End the follow-ups from the lead alert or the contact.`
+            `${"calendar" in calendar ? calendar.name : "This calendar"} doesn't report bookings. End the follow-ups from the contact.`
           )}
         </div>
       </Wizard>

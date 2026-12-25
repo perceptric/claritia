@@ -128,6 +128,13 @@ export function readCalendar(raw: string): Pasted {
   return link ? { link: link.href } : null;
 }
 
+/** Whether a page's thank-you still has room for the team's calendar: no calendar, and no button that opens a link. */
+export function wantsCalendar(html: string): boolean {
+  const box = /<section[^>]*\sdata-cl-thanks[^>]*>[\s\S]*?<\/section>/.exec(html)?.[0];
+  // An opening tag with data-cl-cta and an href, in either order.
+  return !!box && !box.includes("data-cl-calendar=") && !(box.match(/<a\b[^>]*\sdata-cl-cta[^>]*>/g) ?? []).some((a) => /\shref="[^"]+"/.test(a));
+}
+
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 /**
  * A form's page with this calendar on its thank-you, as Studio's own Calendar box puts it: after the thank-you's button,

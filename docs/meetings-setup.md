@@ -107,7 +107,8 @@ or by email through the same Resend SMTP mailer as meeting emails.
 4. Interactivity & Shortcuts: on, request URL `https://app.tryclaritia.com/api/slack/actions`.
 5. App Home: turn on the Messages tab, so reps can read the app's direct messages.
 6. Secrets on Render: `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` (Basic Information). Without
-   them, Add to Slack doesn't show, and alerts use the channel webhook or email.
+   them, Add to Slack doesn't show, and alerts use the channel webhook or email. A complete workflow's checklist
+   offers it too (`docs/b2b-workflows.md`), and its alerts carry a button that ends the follow-ups.
 
 Check it works: Routing › Alerts › **Add to Slack**, approve, then route a test lead. The rep gets a direct message;
 pressing Mark contacted shows "Marked contacted" and ends the lead's response time. `/book` with a lead's email answers

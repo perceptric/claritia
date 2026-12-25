@@ -19,7 +19,7 @@ import { templateDraft } from "../src/lib/studio/templatePage.ts";
 import { blanksIn, fillBlanks, fillLinks, openLinks } from "../src/lib/workflows/blanks.ts";
 import { cleanBody, problems } from "../src/lib/workflows/check.ts";
 import { waitUntil } from "../src/lib/workflows/engine.ts";
-import { lastDay, RECIPES, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
+import { lastDay, moments, RECIPES, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
 import { recipeBody, recipeEmail } from "../src/lib/workflows/recipes/make.ts";
 import { emailSteps, sameEmail } from "../src/lib/workflows/stepEmails.ts";
 import { walk } from "../src/lib/workflows/tree.ts";
@@ -162,4 +162,35 @@ test("follow-ups a few days apart stay that many days apart, at nine", () => {
   assert.equal(waitUntil(wait(4), nine + 12_000, "America/New_York"), nine + 6 * 86_400_000);
   // An hour's wait still waits its hour.
   assert.equal(waitUntil({ id: "w", kind: "wait", days: 0, hours: 1, at: "09:00" }, nine - 1_800_000, "America/New_York"), nine + 86_400_000);
+});
+
+test("whoever gets the lead hears first: a lead who books right away gets no email, and is still announced", () => {
+  // An email step ends the run of someone who already booked, so an alert after one would never go.
+  const paths = (steps: RecipeStep[], mailed: boolean, name: string): boolean => {
+    for (const s of steps) {
+      if ("mail" in s) mailed = true;
+      else if ("alert" in s) assert.ok(!mailed, `${name}: "${s.alert}" comes after an email`);
+      else if ("when" in s) mailed = [paths(s.yes, mailed, name), paths(s.no, mailed, name)].some(Boolean);
+      else if ("clickWithin" in s) mailed = [paths(s.clicked, true, name), paths(s.quiet, true, name)].some(Boolean);
+    }
+    return mailed;
+  };
+  for (const r of RECIPES) {
+    paths(r.steps, false, r.name);
+    const plan = moments(r);
+    assert.equal(plan[0]!.kind, "alert", r.name);
+    assert.equal(plan.filter((m) => m.kind === "mail").length, r.emails.length, r.name);
+    assert.equal(plan.at(-1)!.day, lastDay(r.steps), r.name);
+  }
+});
+
+test("columns of an outlined section leave room for its border, so none drops under the others", () => {
+  const doc = recipeEmail(RECIPES[0]!.emails[0]!, "lagoon", CAL).doc;
+  const { html } = compileEmail(readSystem({}, emailTokens(null)), doc, { tokens: emailTokens(null), logo: null, fontUrl: "" });
+  const cols = [...html.matchAll(/class="clr-col[^>]*?max-width:(\d+)px/g)].map((m) => Number(m[1]));
+  const boxed = doc.sections.filter((x) => x.columns.length > 1).map((x) => cols.splice(0, x.columns.length)).filter((w) => w.length === 3);
+  assert.equal(cols.length, 0);
+  assert.equal(boxed.length, 4, "the first email has a list with four rows of three columns");
+  // 600 wide, 40 of margin and 28 of padding on each side, a border of 1.
+  for (const w of boxed) assert.ok(w.reduce((a, b) => a + b, 0) <= 600 - 80 - 56 - 2, w.join(" + "));
 });

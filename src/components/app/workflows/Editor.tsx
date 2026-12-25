@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { cleanBody, goneProblems, problems as checkProblems } from "@/lib/workflows/check";
-import { find, walk } from "@/lib/workflows/tree";
+import { find } from "@/lib/workflows/tree";
 import { newStep, type Body, type Step, type StepKind } from "@/lib/workflows/types";
 import { FormIcon, History, ListIcon, Play, Redo, Trash, Undo } from "../../Icons";
 import { askConfirm } from "../Dialogs";

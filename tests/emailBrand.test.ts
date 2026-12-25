@@ -23,7 +23,7 @@ const kits = [
 ];
 
 /** Just enough of Supabase's query builder for these reads. */
-function fakeDb(brand: string | null, name = "Ridgeline Roofing", named: boolean | null = null): SupabaseClient {
+function fakeDb(brand: string | null, name = "Ridgeline Roofing", named: boolean | null = null, rows: object[] = kits): SupabaseClient {
   const from = (table: string) => {
     const q = {
       select: () => q,
@@ -32,7 +32,7 @@ function fakeDb(brand: string | null, name = "Ridgeline Roofing", named: boolean
       order: () => q,
       limit: () => q,
       maybeSingle: async () => ({ data: table === "workspaces" ? { brand_kit_id: brand, name, named } : null, error: null }),
-      then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: table === "brand_kits" ? kits : [], error: null }).then(ok),
+      then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: table === "brand_kits" ? rows : [], error: null }).then(ok),
     };
     return q;
   };
@@ -71,6 +71,9 @@ test("sends: a draft that names no kit compiles in the workspace's brand, its fo
   assert.equal(team[0]!.brand_name, "Ridgeline Roofing", "no brand book: the team's name");
   const auto = await loadKits(fakeDb(OLD, "ann's workspace", false), "ws");
   assert.equal(auto[0]!.brand_name, null, "a team name made from the sign-up email never shows");
+  const bare = await loadKits(fakeDb(null, "Northwind", true, []), "ws");
+  assert.ok(compileWithKit(doc, bare, "live").html.includes(">Northwind</div>"), "no brand yet: still the team's name");
+  assert.deepEqual(await loadKits(fakeDb(null, "ann's workspace", false, []), "ws"), []);
 });
 
 test("the logo block: the kit's logo, else the brand's name in its heading font, else nothing", () => {

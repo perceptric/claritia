@@ -8,7 +8,7 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import type { ViewProps } from "../ui";
-import { readCalendar } from "@/lib/studio/calendar";
+import { readCalendar, wantsCalendar, withCalendar } from "@/lib/studio/calendar";
 import { blanksIn, fillBlanks, fillLinks, openLinks } from "@/lib/workflows/blanks";
 import { RECIPES } from "@/lib/workflows/recipes";
 import { emailSteps, withFooter } from "@/lib/workflows/stepEmails";
@@ -19,6 +19,7 @@ import { BoxIcon, FieldName } from "../fieldIcons";
 import { formsChanged } from "../templates/formParts";
 import { Button, ErrorNote, errorText, Input, must, postJson, useQuery } from "../ui";
 
+type FormRow = { id: string; name: string; status: string; draft: { page?: { html?: string } | null } | null; draft_rev: number; brand_kit_id: string | null };
 type Ready = { from: string | null; verified: boolean; paused: boolean; slack: string | null; slackOffered: boolean };
 /** An example for each blank a complete workflow leaves, shown in its empty box. */
 const EXAMPLES: Record<string, string> = Object.assign({}, ...RECIPES.map((r) => r.blanks));
@@ -47,7 +48,7 @@ export function Checklist({ sb, session, ws, role, workflowId, body, onChange, n
   const [values, setValues] = useState<Record<string, string>>({});
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"slack" | "test" | "form" | null>(null);
+  const [busy, setBusy] = useState<"slack" | "test" | "form" | "calendar" | null>(null);
   const [tested, setTested] = useState(0);
 
   const blanks = blanksIn(body);
@@ -60,12 +61,15 @@ export function Checklist({ sb, session, ws, role, workflowId, body, onChange, n
   walk(body.steps, (s) => void (alerts ||= s.kind === "slack"));
 
   const ready = useQuery(`workflow_ready:${ws}`, () => postJson<Ready>(session, "/api/workflows/ready", { workspaceId: ws }));
-  const forms = useQuery(`workflow_forms:${ws}:${formIds.join()}`, async () => (formIds.length ? ((must(await sb.from("forms").select("id, name, status").in("id", formIds)) ?? []) as { id: string; name: string; status: string }[]) : []));
+  const forms = useQuery(`workflow_forms:${ws}:${formIds.join()}`, async () => (formIds.length ? ((must(await sb.from("forms").select("id, name, status, draft, draft_rev, brand_kit_id").in("id", formIds)) ?? []) as FormRow[]) : []));
   const draftForm = forms.data?.find((f) => f.status === "draft");
+  // A published form is only changed by whoever opens it, so its missing calendar is said, not filled in.
+  const bare = (f: FormRow) => !!body.stopOn && wantsCalendar(f.draft?.page?.html ?? "");
+  const bareForm = links === 0 ? forms.data?.find(bare) : undefined;
   const r = ready.data;
   const sender = r ? !!r.from && r.verified && !r.paused : null;
 
-  const run = async (what: "slack" | "test" | "form", fn: () => Promise<void>) => {
+  const run = async (what: "slack" | "test" | "form" | "calendar", fn: () => Promise<void>) => {
     setBusy(what);
     setError("");
     try {
@@ -126,21 +130,28 @@ export function Checklist({ sb, session, ws, role, workflowId, body, onChange, n
                 className="flex w-full min-w-0 flex-col items-start gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (calendar) onChange(fillLinks(body, "calendar" in calendar ? calendar.calendar : calendar.link));
+                  if (!calendar) return;
+                  // The emails and the form's thank-you take the same calendar.
+                  void run("calendar", async () => {
+                    for (const f of (forms.data ?? []).filter((x) => x.status === "draft" && bare(x)))
+                      must(await sb.rpc("form_save", { p_id: f.id, p_name: f.name, p_draft: { ...f.draft, page: { ...f.draft!.page, html: withCalendar(f.draft!.page!.html!, calendar) } }, p_rev: f.draft_rev, p_brand_kit: f.brand_kit_id }));
+                    onChange(fillLinks(body, "calendar" in calendar ? calendar.calendar : calendar.link));
+                    await forms.reload();
+                  });
                 }}
               >
                 <BoxIcon label="Calendar link">
                   <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://calendly.com/yourcompany/demo" aria-label="Calendar link" className="h-10 w-full pl-10" />
                 </BoxIcon>
-                <Button size="sm" type="submit" disabled={!calendar}>
-                  Add to emails
+                <Button size="sm" type="submit" busy={busy === "calendar"} disabled={!calendar || !forms.data}>
+                  Add calendar
                 </Button>
               </form>
             ) : null}
           </Item>
         ) : null}
         {formIds.length ? (
-          <Item done={forms.data ? !draftForm : null} title="Form" line={!forms.data ? undefined : draftForm ? `${draftForm.name} is a draft. Leads arrive once it's published.` : "Published."}>
+          <Item done={forms.data ? !draftForm : null} title="Form" line={!forms.data ? undefined : draftForm ? `${draftForm.name} is a draft. Leads arrive once it's published.` : bareForm ? "Published, with no calendar on its thank-you page." : "Published."}>
             {draftForm ? (
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -160,6 +171,10 @@ export function Checklist({ sb, session, ws, role, workflowId, body, onChange, n
                   Open form
                 </Button>
               </div>
+            ) : bareForm ? (
+              <Button size="sm" variant="ghost" onClick={() => navigate("forms", bareForm.id)}>
+                Open form
+              </Button>
             ) : null}
           </Item>
         ) : null}

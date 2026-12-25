@@ -3,8 +3,10 @@
 // frame can hold, and a page that only looks like one.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarName, calendarSrc, cleanCalendar, readCalendar, reportsBooking, saysBooked } from "../src/lib/studio/calendar.ts";
+import { calendarName, calendarSrc, cleanCalendar, readCalendar, reportsBooking, saysBooked, wantsCalendar, withCalendar } from "../src/lib/studio/calendar.ts";
 import { checkStudioPage } from "../src/lib/studio/check.ts";
+import { templateById } from "../src/lib/forms/gallery/catalog.ts";
+import { templateDraft } from "../src/lib/studio/templatePage.ts";
 import { cleanPage } from "../src/lib/studio/page.ts";
 
 const kept = (raw: string) => {
@@ -104,4 +106,19 @@ test("a booked time is heard from the three calendars that say so, and nothing e
   assert.ok(!saysBooked("Cal.com", { event: "calendly.event_scheduled" }));
   assert.ok(reportsBooking("https://calendly.com/acme/demo") && reportsBooking("https://acme.cal.com/demo") && reportsBooking("https://meetings-eu1.hubspot.com/maya"));
   for (const u of ["https://savvycal.com/maya/chat", "https://calendar.google.com/calendar/appointments/schedules/AcZssZ1abcdefghij", "https://acme.com/book", ""]) assert.ok(!reportsBooking(u), u);
+});
+
+test("a new form gets the calendar on its thank-you, and it's still there after the page is cleaned", () => {
+  const page = templateDraft(templateById("saas.demo-for-a-buying-committee")!, "").page!.html;
+  const with1 = withCalendar(page, readCalendar('<div data-url="https://calendly.com/acme/demo?a=1&b=2"></div>'));
+  const thanks = /<section data-cl-thanks[\s\S]*?<\/section>/.exec(cleanPage(with1).html)![0];
+  assert.match(thanks, /data-cl-calendar="https:\/\/calendly\.com\/acme\/demo\?a=1&amp;b=2"/);
+  assert.equal(with1.split("data-cl-calendar").length, 2);
+  // A booking page we can't show opens from the button.
+  assert.match(withCalendar(page, readCalendar("https://acme.com/book$&")), /data-cl-cta href="https:\/\/acme\.com\/book\$&amp;"/);
+  assert.equal(withCalendar(page, null), page);
+  // Added later from the checklist: only to a thank-you that has none.
+  assert.ok(wantsCalendar(page));
+  for (const has of [with1, withCalendar(page, readCalendar("https://acme.com/book"))]) assert.ok(!wantsCalendar(has) && !wantsCalendar(cleanPage(has).html));
+  assert.ok(!wantsCalendar("<p>No thank-you</p>"));
 });

@@ -94,6 +94,18 @@ test("a time booked on the thank-you, before the run starts: the rep still hears
   assert.match(words, new RegExp(`"action_id":"followups_stop","value":"${r}"`));
 });
 
+test("booked before the run starts, with the alert behind a branch: the rep still hears", async () => {
+  const { ws, user } = await workspace();
+  await q(`insert into slack_installs (workspace_id, team_id, team_name, sealed) values ($1, $2, 'Acme', $3)`, [ws, `T${Date.now()}${Math.random()}`.slice(0, 20), sealToken("xoxb-test")]);
+  const wf = await live(ws, user, flow([{ id: "b1", kind: "branch", match: "all", conds: [{ field: "answer.q.spend", op: "gt", value: 20000 }], yes: [slack("s1")], no: [slack("s2")] }, email("e1")]));
+  const c = await contact(ws, user);
+  await booked(ws, c.id);
+  const r = await start(ws, wf, c.id);
+  let told = 0;
+  await runAll(ws, { slack: (async () => (told++, { status: "done" })) as never });
+  assert.deepEqual([told, (await sent(r)).length, (await run(r)).exit_reason], [1, 0, "meeting booked"]);
+});
+
 test("an old booking doesn't hold back someone who asks again, and an earlier stop doesn't either", async () => {
   const { ws, user } = await workspace();
   const wf = await live(ws, user, flow([email("e1"), wait("w1"), email("e2")]));

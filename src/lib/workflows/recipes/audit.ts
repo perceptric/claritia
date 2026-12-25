@@ -75,8 +75,8 @@ export const AUDIT: Recipe = {
     },
   ],
   steps: [
-    { mail: "scope" },
     { when: [{ field: "answer.q.monthly_linkedin_ad_spend", op: "gt", value: LARGE }], yes: [{ alert: "Audit request from a larger account, over $20,000 a month in ads" }], no: [{ alert: "New audit request" }] },
+    { mail: "scope" },
     { days: 2 },
     { mail: "checks" },
     { days: 3 },
