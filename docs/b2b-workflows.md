@@ -131,6 +131,15 @@ first, and it can go live once its blanks are filled.
 A style is **written into** the emails (`wear.ts`): editing one later never depends on the style list. "Your brand"
 writes nothing, so those emails follow the brand kit.
 
+## On the website
+
+Each workflow has its own page at tryclaritia.com/workflow-templates, with its form, every email and its schedule. After
+adding or changing one, write the website's copy from the app, then build the pages there (its `AGENTS.md`):
+
+    node --conditions=react-server scripts/export-workflows.ts ../claritia-site
+
+The website's Build it in your brand opens the workflow here with the visitor's brand (`docs/signup.md`).
+
 ## Not checked
 
 - **A real booking on Calendly, Cal.com or HubSpot.** Checked with stand-ins that send the same message. Calendly

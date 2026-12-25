@@ -33,7 +33,7 @@ export const PROPOSAL: Recipe = {
           say(`${HI} proposals are often read by people who were not in our conversation. This page is for them.`),
           card({
             bar: "The proposal",
-            status: "Awaiting your decision",
+            status: "Awaiting decision",
             big: "[Project fee]",
             sub: "Project fee",
             rows: [

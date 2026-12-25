@@ -56,6 +56,32 @@ How people get into Claritia, and the setup it needs.
 6. The teammate signs in with the invited email and opens the team's workspace. Someone in more than one workspace
    switches from the workspace name at the top of the sidebar; the pick is kept on that computer.
 
+## Build it in your brand
+
+Every form, email and workflow template on tryclaritia.com has a box for the visitor's website. It opens the app at the
+template's own address with the website on it (`src/lib/brandStart.ts` reads it):
+
+| Template | Address |
+|---|---|
+| Workflow | `/emails/automations/new?use=<key>&style=own&site=<website>` |
+| Form | `/templates/forms/<slug>?theme=own&site=<website>` |
+| Email | `/templates/emails/<slug>?site=<website>` |
+
+1. Signed out, the sign-up page opens and says the template is saved, with the website's name. The address is kept for
+   the tab through Google, a link or a code, like any page asked for.
+2. A new team sees one screen in place of the usual setup: Website (filled in), Team name, the colors, type and button
+   read from the site, and their template beside it in them. Another website reads the brand again.
+3. Open the workflow, form or email lands on that template with Your brand picked.
+
+A website that can't be read never stops anyone: the template opens in its own style, and the brand can be set later in
+Settings › Brand. Someone who already has a team goes straight to the template, in the brand that team has. The brand
+is read after sign-up only, so nobody can use the reader without an account.
+
+Nothing to set up. Tests: `tests/brandStart.test.ts`.
+
+**What it costs.** The quick read of a website uses no model, so it adds **$0 a month at Beta (50 teams) and $0 at Growth
+(500 teams)**.
+
 ## Setup
 
 ### Database

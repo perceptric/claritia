@@ -86,7 +86,7 @@ export const PAYMENT: Recipe = {
   steps: [{ mail: "notice" }, { days: 3 }, { mail: "reasons" }, { days: 4 }, { alert: "Payment still open after a week: a personal note helps" }, { mail: "final" }],
   blanks: {
     "Next payment attempt": "In three days, on the same card",
-    "Billing contact": "billing@yourcompany.com",
+    "Billing contact": "billing@acme.com",
     "Access after the notice": "Paused seven days from today",
     "Data after the notice": "Kept safely for 90 days",
   },

@@ -30,7 +30,7 @@ export const TRIAL: Recipe = {
           say(`${HI} your trial is open. We recommend this step before anything else.`),
           card({
             bar: "Your trial",
-            status: "Recommended first step",
+            status: "First step",
             big: "[First step]",
             rows: [
               ["Time needed", "[First step time]"],
@@ -105,7 +105,7 @@ export const TRIAL: Recipe = {
   blanks: {
     "First step": "Import your customer list",
     "First step time": "About ten minutes",
-    "Support contact": "support@yourcompany.com, same-day replies",
+    "Support contact": "support@acme.com, same-day replies",
     "Starting price": "$48 per user a month",
     "Billing terms": "Monthly or yearly, cancel at any time",
     "Data after the trial": "Your data is kept for 30 days",

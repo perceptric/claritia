@@ -59,12 +59,15 @@ const sat = (hex: string) => {
 };
 const light = (hex: string) => contrast(hex, "#000000") > 15;
 
+/** A size, weight or other setting (0em, 400, normal, calc(…)), which names like --font-base-letter-spacing hold. */
+const NOT_FAMILY = /^[-+.]?\d[\d.]*\s*[a-z%]*$|[()/\\]|^#|^(normal|bold|bolder|lighter|italic|oblique|none|auto|swap|block|fallback|optional|antialiased|uppercase|lowercase|capitalize|true|false)$/i;
+
 /** The first real family in a font-family list, quotes off. */
 export function firstFamily(v: string | undefined): string | null {
   if (!v) return null;
   for (const raw of v.split(",")) {
     const f = raw.trim().replace(/^["']|["']$/g, "").trim();
-    if (!f || f.startsWith("var(") || GENERIC.test(f) || f.length > 60 || /[{}<>;]/.test(f)) continue;
+    if (!f || NOT_FAMILY.test(f) || GENERIC.test(f) || f.length > 60 || /[{}<>;]/.test(f)) continue;
     return f;
   }
   return null;
@@ -180,8 +183,16 @@ export function readBrand(html: string, css: string[], base: string): QuickBrand
   if (text && contrast(text, "#ffffff") >= 4.5) t.text = text;
   const bg = toHex(pick(BODY, "background-color") ?? pick(BODY, "background"));
   if (bg && light(bg)) t.background = bg;
-  const bodyFont = firstFamily(pick(BODY, "font-family")) ?? firstFamily(resolve([...vars].find(([k]) => /font.*(body|base|sans|text|primary)|(body|base|primary).*font/i.test(k))?.[1]));
-  const headFont = firstFamily(pick(/(^|,)\s*h[12]\b/, "font-family")) ?? (used.fonts[1] && used.fonts[1][1] >= 10 && /display|serif|head/i.test(used.fonts[1][0]) ? used.fonts[1][0] : null) ?? firstFamily(resolve([...vars].find(([k]) => /font.*(head|display|title)|(heading|display|title).*font/i.test(k))?.[1]));
+  /** The first custom property with this kind of name that holds a font, past those for its size or spacing. */
+  const varFont = (re: RegExp) => {
+    for (const [k, v] of vars) {
+      const f = re.test(k) && !/size|weight|spacing|height|style|feature|variation|smooth|color|transform|decoration/i.test(k) ? firstFamily(resolve(v)) : null;
+      if (f) return f;
+    }
+    return null;
+  };
+  const bodyFont = firstFamily(pick(BODY, "font-family")) ?? varFont(/font.*(body|base|sans|text|primary)|(body|base|primary).*font/i);
+  const headFont = firstFamily(pick(/(^|,)\s*h[12]\b/, "font-family")) ?? (used.fonts[1] && used.fonts[1][1] >= 10 && /display|serif|head/i.test(used.fonts[1][0]) ? used.fonts[1][0] : null) ?? varFont(/font.*(head|display|title)|(heading|display|title).*font/i);
   // Google Fonts linked from the page.
   const gfont = /<link[^>]+href=["'](https:\/\/fonts\.googleapis\.com\/css2?\?[^"']+)["']/i.exec(html)?.[1]?.replace(/&amp;/g, "&");
   const gnames = gfont ? [...gfont.matchAll(/family=([^:&]+)/g)].map((m) => decodeURIComponent(m[1]!.replace(/\+/g, " "))) : [];

@@ -106,8 +106,8 @@ export const ONBOARDING: Recipe = {
     { mail: "review" },
   ],
   blanks: {
-    "Success contact": "Dana Reed, dana@yourcompany.com",
-    "Help contact": "support@yourcompany.com",
-    "Setup guide link": "help.yourcompany.com/start",
+    "Success contact": "Dana Reed, dana@acme.com",
+    "Help contact": "support@acme.com",
+    "Setup guide link": "help.acme.com/start",
   },
 };

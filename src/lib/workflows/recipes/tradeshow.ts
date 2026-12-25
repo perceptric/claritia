@@ -96,7 +96,7 @@ export const TRADESHOW: Recipe = {
   ],
   blanks: {
     "Event name": "Industry Expo, Hall 4",
-    "Stand contact": "Sam Ortiz, sam@yourcompany.com",
+    "Stand contact": "Sam Ortiz, sam@acme.com",
     "One-line description": "Order tracking for food suppliers",
   },
 };

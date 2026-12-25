@@ -55,3 +55,14 @@ test("nothing to read gives nothing, never a made-up look", () => {
   assert.deepEqual(r.tokens, {});
   assert.deepEqual(r.found, []);
 });
+
+test("a font's size or spacing is never read as the font", () => {
+  const css = `:root{--font-base-letter-spacing:0em;--font-body-weight:400;--font-body-size:calc(1rem + 1px);--font-body-family:"Sohne Var",sans-serif;--heading-font-size:3rem;--heading-font:"Tiempos",serif}`;
+  const { tokens } = readBrand("<html><body></body></html>", [css], "https://acme.com");
+  assert.match(tokens.font!, /^'Sohne Var',/);
+  assert.match(tokens.headingFont!, /^Tiempos,/);
+  assert.equal(readBrand("<html></html>", [":root{--font-base-tracking:0em;--font-text:400}"], "https://acme.com").tokens.font, undefined);
+  assert.equal(firstFamily("0em"), null);
+  assert.equal(firstFamily("'Exo 2', sans-serif"), "Exo 2");
+  assert.equal(firstFamily('"3270 Nerd Font"'), "3270 Nerd Font");
+});
