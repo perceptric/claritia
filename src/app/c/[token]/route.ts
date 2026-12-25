@@ -1,9 +1,10 @@
-import { looksLikeScanner, readToken } from "@/lib/email/track";
+import { looksLikeScanner, makeToken, readToken } from "@/lib/email/track";
 import { serviceClient } from "@/lib/serviceClient";
 import { appBase } from "@/lib/billing";
 import { linkBase } from "@/lib/domains/server";
 import { isFormLink, personalLink, personalToken } from "@/lib/share/personal";
 import { readLinkTags, tagLink } from "@/lib/email/utm";
+import { reportsBooking } from "@/lib/studio/calendar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // A tracked link in an email: log the click, then send the reader on. A bad token or a missing link goes to the
@@ -24,9 +25,26 @@ async function go(request: Request, { params }: { params: Promise<{ token: strin
   const ua = request.headers.get("user-agent");
   const { data } = await db.rpc("email_click", { p_message: t.message, p_link: t.link, p_human: !looksLikeScanner(request.method, ua), p_data: { ua: (ua ?? "").slice(0, 200) } });
   const plain = typeof data === "string" && /^https?:\/\//i.test(data) ? data : home;
+  if (await stopsOnBooking(db, t, plain)) return leave(`${appBase().replace(/\/$/, "")}/m/${makeToken({ kind: "meet", message: t.message, link: t.link })}`);
   const tagged = plain === home ? home : await tags(db, t.message, plain);
   const url = tagged === home ? home : await personal(db, t.message, tagged).catch(() => tagged);
-  return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  return leave(url);
+}
+
+const leave = (url: string) => new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+
+/**
+ * Whether this is the team's calendar in an email of a workflow that ends on a booking (238): it opens on a page of
+ * ours that hears the booking. Anything unclear opens the calendar itself, as before.
+ */
+async function stopsOnBooking(db: SupabaseClient, t: { message: string; link: number }, url: string): Promise<boolean> {
+  if (!reportsBooking(url)) return false;
+  try {
+    const { data, error } = await db.rpc("followup_meeting", { p_message: t.message, p_link: t.link });
+    return !error && !!data;
+  } catch {
+    return false;
+  }
 }
 
 /** The link with the workspace's UTM tags, or as it was when tags are off or can't be read. */

@@ -73,6 +73,7 @@ const ACTIVITY_LINE: Record<string, (text: string) => string> = {
   form: (text) => `Submitted ${text}`,
   meeting: (text) => `Booked ${text}`,
   unsubscribed: () => "Unsubscribed",
+  stopped: () => "Follow-ups stopped",
 };
 
 /** One line of a person's activity, in words. */

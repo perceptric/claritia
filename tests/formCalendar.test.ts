@@ -3,7 +3,7 @@
 // frame can hold, and a page that only looks like one.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarName, calendarSrc, cleanCalendar, readCalendar } from "../src/lib/studio/calendar.ts";
+import { calendarName, calendarSrc, cleanCalendar, readCalendar, reportsBooking, saysBooked } from "../src/lib/studio/calendar.ts";
 import { checkStudioPage } from "../src/lib/studio/check.ts";
 import { cleanPage } from "../src/lib/studio/page.ts";
 
@@ -89,4 +89,19 @@ test("a calendar stands in for the button's link in the form check", () => {
   const codes = (h: string) => checkStudioPage({ html: h, after: { kind: "thanks" }, industry: null, langs: {} } as never).map((i) => (i as { code?: string; id?: string }).code ?? (i as { id?: string }).id);
   assert.ok(codes(html("", cta)).includes("thanks-button"));
   assert.ok(!codes(html('<div data-cl-calendar="https://calendly.com/acme/demo"></div>', cta)).includes("thanks-button"));
+});
+
+test("a booked time is heard from the three calendars that say so, and nothing else counts as one", () => {
+  assert.ok(saysBooked("Calendly", { event: "calendly.event_scheduled", payload: {} }));
+  assert.ok(saysBooked("Cal.com", { originator: "CAL", type: "bookingSuccessfulV2", data: {} }));
+  assert.ok(saysBooked("Cal.com", { originator: "CAL", type: "bookingSuccessful" }));
+  assert.ok(saysBooked("HubSpot Meetings", { meetingBookSucceeded: true }));
+  assert.ok(saysBooked("HubSpot Meetings", '{"meetingBookSucceeded":true}'));
+  // What they say while someone is only looking.
+  for (const d of [{ event: "calendly.date_and_time_selected" }, { event: "calendly.page_height" }, { originator: "CAL", type: "availabilityLoaded" }, { type: "bookingSuccessful" }, { meetingBookSucceeded: "no" }, null, "", "hello", "{bad", 7, []])
+    for (const tool of ["Calendly", "Cal.com", "HubSpot Meetings", "SavvyCal", ""]) assert.ok(!saysBooked(tool, d), `${tool} ${JSON.stringify(d)}`);
+  // One tool's words from another tool's page.
+  assert.ok(!saysBooked("Cal.com", { event: "calendly.event_scheduled" }));
+  assert.ok(reportsBooking("https://calendly.com/acme/demo") && reportsBooking("https://acme.cal.com/demo") && reportsBooking("https://meetings-eu1.hubspot.com/maya"));
+  for (const u of ["https://savvycal.com/maya/chat", "https://calendar.google.com/calendar/appointments/schedules/AcZssZ1abcdefghij", "https://acme.com/book", ""]) assert.ok(!reportsBooking(u), u);
 });

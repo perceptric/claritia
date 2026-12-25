@@ -135,6 +135,16 @@ export const API_ROUTES: ApiRoute[] = [
     errors: ["person_not_found", "invalid_event", "missing_data", "workflow_paused", "transactional_only", "no_sender", "transactional_paused", "transactional_quota_exceeded"],
   },
   {
+    method: "POST", path: "/api/v1/workflows/stop", group: "Events", scope: "events:write", summary: "Stop a contact's workflows",
+    body: [
+      { name: "email", type: "string", required: true, description: "The contact's email." },
+      { name: "reason", type: "string", description: "booked ends the workflows that stop on a booking. stopped ends every workflow the contact is in. Transactional workflows aren't affected. Default stopped." },
+    ],
+    example: { email: "ana@example.com", reason: "booked" },
+    answer: { status: HTTP.ok, example: { stopped: 1 } },
+    errors: ["person_not_found"],
+  },
+  {
     method: "GET", path: "/api/v1/events", group: "Forms and workflows", scope: null, summary: "List recent form submissions or routing results, for app triggers",
     params: [
       { name: "event", in: "query", type: "string", description: "form.submitted or lead.routed." },

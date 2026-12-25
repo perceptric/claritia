@@ -15,7 +15,7 @@ import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { replyGoes } from "../../src/lib/forms/notify.ts";
 import { hostIsPrivate } from "../../src/lib/privateNet.ts";
 import { route } from "../../src/lib/router/server.ts";
-import { slackDm, tokenOf } from "../../src/lib/slack/app.ts";
+import { buttons, esc, section, slackDm, tokenOf } from "../../src/lib/slack/app.ts";
 import { cleanBody, removedTrigger } from "../../src/lib/workflows/check.ts";
 import { branchYes, dateMissed, mayEnter, splitSide, waitUntil } from "../../src/lib/workflows/engine.ts";
 import { enterPath, find, nextAfter, type PathName } from "../../src/lib/workflows/tree.ts";
@@ -55,6 +55,13 @@ const LATER_MS = 5 * 60_000;
 
 /** Steps that do something with a contact in Audiences. */
 const NEEDS_CONTACT = new Set(["route", "sms", "whatsapp"]);
+
+/**
+ * Where a run asks whether it has to stop (238): before anything reaches the contact, and at every wait. Routing and
+ * the team's notes still go to someone who booked right away.
+ */
+const STOPS_AT = new Set(["email", "sms", "whatsapp", "wait", "wait_until"]);
+export const STOP_WORDS: Record<string, string> = { booked: "meeting booked", stopped: "follow-ups stopped" };
 
 async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts, d: WorkflowDeps, redo: boolean): Promise<Outcome> {
   const now = d.now?.() ?? Date.now();
@@ -183,7 +190,12 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
       const text = `${step.text}\n${name}${f.company?.name ? ` at ${String(f.company.name)}` : ""}`;
       try {
-        const r = await (d.slack ?? slackDm)(token, t.email, text, [], d.fetcher);
+        // A workflow that stops on a booking can also be stopped from the message.
+        const blocks =
+          cleanBody(run.body).stopOn && c.id && d.base
+            ? [section(esc(text)), buttons([{ text: "Open lead", url: `${d.base.replace(/\/$/, "")}/contacts/${c.id}` }, { text: "Stop follow-ups", action: "followups_stop", value: run.id }])]
+            : [];
+        const r = await (d.slack ?? slackDm)(token, t.email, text, blocks, d.fetcher);
         return r.status === "done" ? { status: "done" } : { status: "failed", result: { error: r.error.slice(0, 200) } };
       } catch {
         return { status: "unknown", result: { why: "no response from Slack" } };
@@ -280,6 +292,17 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
       return "done";
     }
     const step = w.step;
+
+    // They booked, or someone on the team stopped it: the run ends here and nothing more reaches them.
+    if (STOPS_AT.has(step.kind)) {
+      const why = await call<string | null>(rpc, "workflow_stopped", { p_run: run.id });
+      if (why) {
+        const words = STOP_WORDS[why] ?? why;
+        // An email begun before a crash may have gone, so its row says unknown; a wait is just over.
+        await done(step.id, step.kind === "wait" || step.kind === "wait_until" ? "skipped" : "unknown", { why: words }, null, null, null, "exited", words);
+        return "exited";
+      }
+    }
 
     // Waits park the run; the ledger row stays 'running' until the time comes.
     if (step.kind === "wait") {

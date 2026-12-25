@@ -4,8 +4,9 @@ import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 
 // Buttons in Claritia's Slack messages (docs/router.md Part 17). Slack signs each press. "Mark contacted" meets the
-// lead's response time for the person who pressed it, when they own the lead (or own the workspace). Link buttons
-// also arrive here and need nothing.
+// lead's response time for the person who pressed it, when they own the lead (or own the workspace). "Stop follow-ups"
+// ends the workflows still emailing the lead (238); anyone on the team can press it. Link buttons also arrive here and
+// need nothing.
 
 
 type Payload = { type?: string; team?: { id?: string }; user?: { id?: string }; response_url?: string; actions?: { action_id?: string; value?: string }[] };
@@ -27,7 +28,9 @@ export async function POST(request: Request) {
     return new Response(null, { status: 200 });
   }
   const act = p.actions?.[0];
-  if (p.type !== "block_actions" || act?.action_id !== "sla_done") return new Response(null, { status: 200 });
+  if (p.type !== "block_actions" || (act?.action_id !== "sla_done" && act?.action_id !== "followups_stop")) return new Response(null, { status: 200 });
+  const stop = act.action_id === "followups_stop";
+  /** The contact, or the run to stop. */
   const contact = act.value ?? "";
   const team = p.team?.id ?? "";
   const db = serviceClient();
@@ -40,6 +43,10 @@ export async function POST(request: Request) {
     const email = await slackEmail(token, p.user?.id ?? "");
     const caller = email ? ((await db.rpc("slack_caller", { p_team: team, p_email: email })).data as { user_id: string | null } | null) : null;
     if (!caller?.user_id) return answer(p.response_url, "Your Slack email isn't on a Claritia account in this workspace.", true);
+    if (stop) {
+      const r = await db.rpc("followup_stop_run", { p_ws: install.workspace_id, p_run: contact, p_user: caller.user_id });
+      return answer(p.response_url, r.error ? "The follow-ups couldn't be stopped. Try again in Claritia." : "Follow-ups stopped.", true);
+    }
     const { error } = await db.rpc("router_sla_mark", { p_ws: install.workspace_id, p_contact: contact, p_user: caller.user_id });
     if (error) await answer(p.response_url, error.message.includes("not_owner") ? "Only the lead's owner can mark it contacted." : "The lead couldn't be updated. Try again in Claritia.", true);
     else await answer(p.response_url, "Marked contacted.", true);

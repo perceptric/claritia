@@ -1084,7 +1084,7 @@ export class ClaritiaForm extends Base {
         return typeof v === "string" ? v.trim() : "";
       };
       const [first, ...rest] = said("name").split(/\s+/);
-      drawCalendars(thanks, { first: said("first_name") || first, last: said("last_name") || rest.join(" "), email: said("email") });
+      drawCalendars(thanks, { first: said("first_name") || first, last: said("last_name") || rest.join(" "), email: said("email") }, false, () => void this.booked());
     }
     // The PDF of what they sent, under the thank-you, when the form gives a copy.
     if (this.copy && thanks && !thanks.querySelector(".cl-copy")) thanks.append(el("a", { class: "btn-secondary cl-copy", href: `${this.base}${this.copy}`, target: "_blank", rel: "noopener", text: "Download a copy" }));
@@ -1102,6 +1102,18 @@ export class ClaritiaForm extends Base {
       wear(".bt", () => "btn");
       wear(".pl", (x) => (x.getAttribute("aria-pressed") === "true" ? "btn" : "btn-secondary"));
       if (end.parentNode !== spot) spot.replaceChildren(end);
+    }
+  }
+
+  /** They booked a time on the thank-you: the team's follow-ups stop (docs/b2b-workflows.md). */
+  private async booked() {
+    const id = this.data?.id;
+    if (!id || !this.sid) return;
+    // The answer may still be getting its contact, or the network may blink: three tries, a few seconds apart.
+    for (const wait of [0, 4000, 15_000]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      const res = await fetch(`${this.base}/api/forms/${id}/booked`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ submission: this.sid }), credentials: "omit", keepalive: true }).catch(() => null);
+      if (res?.status === 204 || res?.status === 404) return;
     }
   }
 

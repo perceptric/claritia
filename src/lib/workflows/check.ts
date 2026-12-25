@@ -210,6 +210,8 @@ export function cleanBody(raw: unknown): Body {
     goals: [],
     entry: { mode: entry.mode === "repeat" ? "repeat" : "once", gapDays: num(entry.gapDays, 1, 365, 30) },
     ...(only && Array.isArray(only.conds) && only.conds.length ? { only: { match: only.match === "any" ? "any" : "all", conds: (only.conds as Cond[]).slice(0, 10) } } : {}),
+    // A transactional workflow answers someone's own action, so a booking never ends it.
+    ...(!tx && Array.isArray(r.stopOn) && r.stopOn.includes("booked") ? { stopOn: ["booked"] } : {}),
     ...(tx ? { tx } : {}),
   } as Body;
 }

@@ -5,13 +5,17 @@
 // record in Salesforce), then what they did, newest first. A fact they don't have is left out. Edit opens the person's
 // sheet; Escape and the X close it.
 
+import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dbError } from "@/lib/errors";
 import { activityLine, shortDate, starsWord, type Activity } from "@/lib/emails/audienceWords";
 import { FieldName } from "../fieldIcons";
-import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Upload, UserMinus, UserPlus } from "../../Icons";
+import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Ban, Upload, UserMinus, UserPlus } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
+import { askConfirm } from "../Dialogs";
 import { Sheet } from "../Sheet";
-import { Avatar, Badge, Button, ErrorNote, Loading, must, useQuery } from "../ui";
+import { toast } from "../Toaster";
+import { Avatar, Badge, Button, ErrorNote, errorText, Loading, must, useQuery } from "../ui";
 import { StatusWord } from "./AudienceStats";
 
 /** What audience_person gives (212). */
@@ -43,6 +47,7 @@ const ACTIVITY_ICON: Record<string, React.ReactNode> = {
   form: <FileText size={ICON} />,
   meeting: <CalendarIcon size={ICON} />,
   unsubscribed: <UserMinus size={ICON} />,
+  stopped: <Ban size={ICON} />,
 };
 /** Someone added by an import shows the upload; anyone else added shows a person with a +. */
 const activityIcon = (a: Activity) => {
@@ -56,10 +61,31 @@ export const personKey = (ws: string, id: string) => `audience_person:${ws}:${id
 const SALESFORCE_RECORD = "https://login.salesforce.com/";
 const LOGO = 14;
 type CrmLink = { kind: string; external_id: string };
+/** A workflow still following up with them (238). */
+type FollowUp = { id: string; workflow_id: string; name: string };
 
 export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: SupabaseClient; ws: string; id: string; name: string; onEdit: () => void; onClose: () => void }) {
   const card = useQuery(personKey(ws, id), async () => must(await sb.rpc("audience_person", { p_ws: ws, p_contact: id })) as PersonCard, { staleMs: 0 });
   const crm = useQuery(`contact_crm:${ws}:${id}`, async () => must(await sb.rpc("contact_crm_links", { p_contact: id })) as CrmLink[]);
+  const runs = useQuery(`contact_followups:${ws}:${id}`, async () => must(await sb.rpc("contact_followups", { p_contact: id })) as FollowUp[], { staleMs: 0 });
+  const [stopping, setStopping] = useState(false);
+  const [error, setError] = useState("");
+  const stop = async () => {
+    if (!(await askConfirm("Stop follow-ups", { body: "No more workflow emails or texts go to this person.", ok: "Stop follow-ups" }))) return;
+    setStopping(true);
+    setError("");
+    try {
+      const { error: e } = await sb.rpc("contact_followups_stop", { p_contact: id });
+      if (e) throw dbError(e);
+      toast("Follow-ups stopped");
+      runs.reload();
+      card.reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setStopping(false);
+    }
+  };
   const p = card.data;
   const shown = (p && [p.first_name, p.last_name].filter(Boolean).join(" ")) || p?.email || name;
   const head = (
@@ -77,7 +103,8 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
     <Sheet title={shown} head={head} actions={actions} width={WIDTH} onClose={onClose}>
       {card.error ? <ErrorNote message={card.error} onRetry={card.reload} className="m-4" /> : null}
       {!p && !card.error ? <Loading /> : null}
-      {p ? <PersonBody p={p} crm={crm.data ?? []} /> : null}
+      <ErrorNote message={error} className="m-4" />
+      {p ? <PersonBody p={p} crm={crm.data ?? []} runs={runs.data ?? []} stopping={stopping} onStop={() => void stop()} /> : null}
     </Sheet>
   );
 }
@@ -102,7 +129,7 @@ const chips = (items: string[]) => (
   </span>
 );
 
-function PersonBody({ p, crm }: { p: PersonCard; crm: CrmLink[] }) {
+function PersonBody({ p, crm, runs, stopping, onStop }: { p: PersonCard; crm: CrmLink[]; runs: FollowUp[]; stopping: boolean; onStop: () => void }) {
   const word = starsWord(p.stars);
   const emails = p.received ? `Opened ${count(p.opened)} of ${count(p.received)}${p.clicked ? `, clicked ${count(p.clicked)}` : ""}` : "";
   return (
@@ -115,6 +142,18 @@ function PersonBody({ p, crm }: { p: PersonCard; crm: CrmLink[] }) {
         {word ? <Fact name="Engagement">{word}</Fact> : null}
         {emails ? <Fact name="Emails">{emails}</Fact> : null}
         {p.forms ? <Fact name="Forms">{`${count(p.forms)} submitted`}</Fact> : null}
+        {runs.length ? (
+          <Fact name="Workflows">
+            <span className="flex flex-wrap items-center gap-1.5">
+              {[...new Set(runs.map((r) => r.name))].map((name) => (
+                <Badge key={name}>{name}</Badge>
+              ))}
+              <Button size="sm" variant="ghost" busy={stopping} onClick={onStop}>
+                <Ban size={13} /> Stop follow-ups
+              </Button>
+            </span>
+          </Fact>
+        ) : null}
         {p.lists.length ? <Fact name="Lists">{chips(p.lists)}</Fact> : null}
         {p.tags.length ? <Fact name="Tags">{chips(p.tags)}</Fact> : null}
         {crm.length ? (

@@ -62,6 +62,39 @@ export const calendarName = (url: string): string => {
   return (u && toolOf(u)?.name) ?? "";
 };
 
+const BOOKED: Record<string, (d: Record<string, unknown>) => boolean> = {
+  Calendly: (d) => d.event === "calendly.event_scheduled",
+  // A page of Cal.com says so in any frame, with or without its own script around it.
+  "Cal.com": (d) => d.originator === "CAL" && (d.type === "bookingSuccessfulV2" || d.type === "bookingSuccessful"),
+  "HubSpot Meetings": (d) => d.meetingBookSucceeded === true,
+};
+
+/** Whether this calendar tells the page around it that a time was booked. The others can't. */
+export const reportsBooking = (url: string): boolean => calendarName(url) in BOOKED;
+
+/** Whether a message from the calendar's frame says a time was booked. */
+export const saysBooked = (tool: string, data: unknown): boolean => {
+  let d = data;
+  // HubSpot has sent its messages as text too.
+  if (typeof d === "string" && d.startsWith("{") && d.length < 20_000)
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return false;
+    }
+  return !!d && typeof d === "object" && !!BOOKED[tool]?.(d as Record<string, unknown>);
+};
+
+/** Whether an origin is the tool's own: a tool can move its page to another of its hosts. */
+const fromTool = (origin: string, tool: string) => {
+  try {
+    const u = new URL(origin);
+    return u.protocol === "https:" && !!TOOLS.find((t) => t.name === tool)?.host.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
 /** What someone pasted: a calendar for the form, a page for the button, or nothing usable. */
 export type Pasted = { calendar: string; name: string } | { link: string } | null;
 
@@ -112,9 +145,9 @@ export const CALENDAR_CSS =
 
 /**
  * Draws each calendar on the page once, with a link under it for a browser or a site that blocks frames. `still` is the
- * Studio's canvas: the calendar shows and takes no clicks.
+ * Studio's canvas: the calendar shows and takes no clicks. `booked` is called once, when a time is booked.
  */
-export function drawCalendars(w: ParentNode, who: Who = {}, still = false) {
+export function drawCalendars(w: ParentNode, who: Who = {}, still = false, booked?: () => void) {
   w.querySelectorAll<HTMLElement>("[data-cl-calendar]").forEach((box) => {
     const src = calendarSrc(box.getAttribute("data-cl-calendar") ?? "", who);
     if (!src || box.querySelector("iframe")) return;
@@ -135,9 +168,15 @@ export function drawCalendars(w: ParentNode, who: Who = {}, still = false) {
     a.textContent = "Open the calendar in a new tab";
     box.replaceChildren(f, a);
     // Calendly and HubSpot say how tall they are, so the page scrolls and the calendar doesn't.
+    const tool = calendarName(src);
+    let told = false;
     const heard = (e: MessageEvent) => {
       if (!f.isConnected) return removeEventListener("message", heard);
-      if (e.source !== f.contentWindow || e.origin !== new URL(src).origin) return;
+      if (e.source !== f.contentWindow || !fromTool(e.origin, tool)) return;
+      if (booked && !told && saysBooked(tool, e.data)) {
+        told = true;
+        booked();
+      }
       const d = e.data as { event?: string; payload?: { height?: string }; height?: number } | null;
       const px = Math.round(d?.event === "calendly.page_height" ? parseFloat(d.payload?.height ?? "") : Number(d?.height));
       if (px >= 300 && px <= 3000) f.style.height = `${px}px`;

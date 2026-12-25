@@ -81,10 +81,10 @@ export type StepKind = Step["kind"];
 export type Entry = { mode: "once" | "repeat"; gapDays: number };
 
 /**
- * `goals`: exit conditions. The only one, "meeting booked", went with Scheduling, so it's always empty; a saved one is
- * dropped when the body is read (cleanBody).
+ * `goals`: exit conditions of the days of Scheduling, always empty; a saved one is dropped when the body is read
+ * (cleanBody). `stopOn` is what ends a workflow now (docs/b2b-workflows.md).
  */
-export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
+export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** What ends it for a contact before its last step (238): a time booked on the team's own calendar. */ stopOn?: "booked"[]; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
 export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End"; /** Only in a form's own workflow. */ form?: true }[] = [
