@@ -193,6 +193,12 @@ test("a marketing email gets tracked links, the footer and one-click unsubscribe
   assert.deepEqual(out.tags, { message: claimed().id, email: "e1" });
 });
 
+test("a finished email goes out as given: no values filled, no links tracked, nothing added", () => {
+  const html = `<html><body><p>{{first_name}} {{unsubscribe_url}} <a href="https://app.example/q/1">Open</a></p></body></html>`;
+  const out = renderMessage(claimed({ kind: "transactional", marketing: false, finished: true, html, text: "{{first_name}}", subject: "Re {{order}}", preheader: null, vars: { first_name: "Ana", order: "1" }, links: [] }), { base: "https://app.test", secret: SECRET });
+  assert.deepEqual([out.html, out.text, out.subject], [html, "{{first_name}}", "Re {{order}}"]);
+});
+
 test("a non-marketing email has no footer or unsubscribe headers", () => {
   const out = renderMessage(claimed({ marketing: false, preheader: null }), { base: "https://app.test", secret: SECRET });
   assert.deepEqual(out.headers, []);

@@ -40,6 +40,8 @@ export type Claimed = {
   headers?: Record<string, string> | null;
   tags?: { name: string; value: string }[] | null;
   attachments?: { filename: string; type: string | null; content: string }[] | null;
+  /** The app sent the whole email (244): it goes out as given, so a client's own words are never read as {{fields}}. */
+  finished?: boolean | null;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -64,7 +66,7 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   text = fillValues(text, vars, false);
   // An email built with blocks carries its own footer: its unsubscribe link and the sender's address go in here. If
   // this person's copy has none (a condition left it out), the fixed footer below is added as for any email.
-  const ownFooter = html.includes("{{unsubscribe_url}}");
+  const ownFooter = !m.finished && html.includes("{{unsubscribe_url}}");
   const address = oneLine(m.address ?? "");
   html = html.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, esc(address));
   // A newsletter issue's "Manage what you get" link (184) opens the unsubscribe page: the preference page went with
@@ -73,9 +75,12 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
   // A transactional email's {{fields}} are the API call's data; every other email's are the contact's merge fields.
   const fill = m.kind === "transactional" ? fillData : fillMerge;
-  html = fill(html, htmlVars);
-  text = fill(text, vars);
-  m = { ...m, subject: fill(m.subject, vars), preheader: m.preheader ? fill(m.preheader, vars) : m.preheader };
+  if (m.finished) [html, text] = [m.html, m.text];
+  else {
+    html = fill(html, htmlVars);
+    text = fill(text, vars);
+    m = { ...m, subject: fill(m.subject, vars), preheader: m.preheader ? fill(m.preheader, vars) : m.preheader };
+  }
 
   if (m.preheader?.trim()) {
     const pre = `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(oneLine(m.preheader))}</div>`;

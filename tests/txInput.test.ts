@@ -25,6 +25,18 @@ test("draft and event_properties are read as email and data; the header key is u
   assert.equal(ok({ email: "r", to: "a@b.co", idempotency_key: "body" }).key, "body");
 });
 
+test("a finished email: html with its subject, its own text or none, a sender's name, and no data", () => {
+  const i = ok({ email: "app", to: "a@b.co", subject: "Hi", html: "<p>{{x}}</p>", from_name: "  Bright Search ", tags: [{ name: "ref", value: "1" }] });
+  assert.deepEqual([i.html, i.text, i.fromName], ["<p>{{x}}</p>", undefined, "Bright Search"]);
+  assert.equal(ok({ email: "app", to: "a@b.co", from_name: "Björk & Co" }).fromName, "Björk & Co");
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", html: "<p>x</p>" }), ["subject"]);
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", text: "x" }), ["html"]);
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", subject: "Hi", html: "<p>x</p>", data: { a: "1" } }), ["data"]);
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", subject: "Hi", html: "x".repeat(LIMITS.body + 1) }), ["html"]);
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", from_name: "A\r\nBcc: x@y.co" }), ["from_name"]);
+  assert.deepEqual(fields({ email: "app", to: "a@b.co", from_name: "x".repeat(LIMITS.fromName + 1) }), ["from_name"]);
+});
+
 test("every bad field is named at once", () => {
   assert.deepEqual(fields({ to: "nope", data: [] }), ["email", "to", "data"]);
   assert.deepEqual(fields(null), ["body"]);

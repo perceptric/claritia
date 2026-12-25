@@ -172,9 +172,21 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
   return { status: "failed", code: res.status, error: `It answered ${res.status}: ${head.slice(0, ERROR_HEAD)}`.trim(), head };
 }
 
+/** An email as webhook_message_data (244) sends it. */
+const sampleEmail = (event: string, iso: string) => {
+  const status = event.slice("email.".length);
+  return {
+    id: ZERO, email: "order-receipt", email_id: ZERO, email_name: "Order receipt", transactional: true, to: "ada@example.com", contact_id: null,
+    status: status === "suppressed" ? "skipped" : status, skip_reason: status === "suppressed" ? "suppressed" : null, error: null, provider_message_id: null,
+    bounce: status === "bounced" ? "hard" : null, created_at: iso, sent_at: iso, delivered_at: status === "delivered" ? iso : null, opened_at: null, clicked_at: null,
+    complained_at: status === "complained" ? iso : null, tags: [{ name: "order", value: "1042" }],
+  };
+};
+
 /** A sample body for "Send test", shaped like a real one (as webhook_emit, 206, sends it). */
 export function sampleBody(event: WebhookEvent, ws: string, at = new Date()): Body {
   const iso = at.toISOString();
+  if (event.startsWith("email.")) return { id: `evt_test_${at.getTime()}`, type: event, event, created_at: iso, workspace_id: ws, test: true, data: sampleEmail(event, iso) };
   const data = { ...SAMPLE_PERSON, created_at: iso, updated_at: iso, ...(event === "person.unsubscribed" ? { unsubscribed_at: iso, source: "link" } : {}) };
   return { id: `evt_test_${at.getTime()}`, type: event, event, created_at: iso, workspace_id: ws, test: true, data };
 }

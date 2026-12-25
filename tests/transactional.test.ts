@@ -94,6 +94,11 @@ test("Send again: refused once the data is hidden or deleted", async () => {
   await assert.rejects(sendAgain(fakeDb(null).db, "ws", MSG), code("send_not_found"));
 });
 
+test("Send again: a finished email's content is gone once it's sent", async () => {
+  const row = { to_email: "ana@example.com", vars: {}, email_id: ROW.id, created_at: new Date().toISOString(), tx_extra: { finished: true, subject: "Hi" } };
+  await assert.rejects(sendAgain(fakeDb(row).db, "ws", MSG), (e: unknown) => e instanceof TxError && e.code === "data_deleted");
+});
+
 test("a send's hidden data is masked even while it waits", async () => {
   const row = { id: MSG, to_email: "ana@example.com", status: "queued", skip_reason: null, error: null, created_at: new Date().toISOString(), send_after: null, sent_at: null, delivered_at: null, first_open_at: null, first_click_at: null, bot_open: null, bounced: null, complained_at: null, provider_id: null, test: false, vars: { code: "482913" }, tx_extra: { hidden: true, subject: "Your code is 482913" }, emails: { slug: "sign-in", subject: "Your code" } };
   const chain: Record<string, unknown> = {};

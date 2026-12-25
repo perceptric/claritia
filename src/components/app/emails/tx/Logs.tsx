@@ -225,14 +225,20 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
                 </div>
               ) : null}
             </Group>
-            {d.mail && kits.data && data !== "deleted" ? (
+            {d.mail && kits.data && data !== "deleted" && data !== "finished" ? (
               <Group title={subjectOf(d.m, d.mail.subject)} side={d.mail.updated_at > d.m.created_at ? <Badge>Edited since</Badge> : undefined}>
                 <Mail row={d.mail} kits={kits.data} data={d.m.vars} title="The email" />
               </Group>
             ) : null}
-            <Group title="Data" side={data === "here" ? undefined : <Badge>{data === "hidden" ? "Hidden" : `Deleted after ${DATA_DAYS} days`}</Badge>}>
-              {data === "here" ? <CodeBox code={JSON.stringify(asWords(d.m.vars), null, JSON_INDENT)} label="JSON" /> : null}
-            </Group>
+            {data === "finished" ? (
+              <Group title={d.m.tx_extra?.subject ?? "Subject"} side={<Badge>Content deleted after sending</Badge>}>
+                {null}
+              </Group>
+            ) : (
+              <Group title="Data" side={data === "here" ? undefined : <Badge>{data === "hidden" ? "Hidden" : `Deleted after ${DATA_DAYS} days`}</Badge>}>
+                {data === "here" ? <CodeBox code={JSON.stringify(asWords(d.m.vars), null, JSON_INDENT)} label="JSON" /> : null}
+              </Group>
+            )}
           </>
         ) : null}
       </div>

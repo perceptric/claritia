@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readEmailDoc } from "../design/email/doc.ts";
+import { htmlToText } from "../design/email/html.ts";
 import { neededData } from "../workflows/merge.ts";
 import { isUuid } from "../uuid.ts";
 import { buildForSend } from "./server.ts";
@@ -138,6 +139,8 @@ const TEST_ONLY = /test_domain_only/;
 const DAILY = /daily_limit_exceeded:(\d+)/;
 const NOT_READY = /domain_not_verified:([^\s]+)/;
 const UNKNOWN_FIELD = /unknown_field:([^\s]+)/;
+const FULL = /Up to 200 transactional emails/;
+const BAD_ID = /email_id_invalid/;
 const KNOWN = /Check the to address|data must be an object|Email not found|scheduled_at can be up to 7 days ahead/;
 
 const DAY_S = 86_400;
@@ -159,6 +162,8 @@ export function fromDb(message: string): TxError {
   if (QUOTA.test(message)) return new TxError("You've reached this month's transactional email limit. Change your plan to send more.", TOO_MANY, undefined, { code: "transactional_quota_exceeded" });
   const field = UNKNOWN_FIELD.exec(message);
   if (field) return new TxError(`Unknown field: ${field[1]}.`, BAD, undefined, { code: "unknown_field", errors: [{ field: `fields.${field[1]}`, message: "Create this field in Audiences first." }] });
+  if (FULL.test(message)) return new TxError("This workspace has 200 transactional emails. Archive one, or send with the ID of one it has.", CONFLICT, undefined, { code: "too_many_emails" });
+  if (BAD_ID.test(message)) return new TxError("Use lowercase letters, digits and dashes for the email's ID.", BAD, undefined, { code: "invalid_fields", errors: [{ field: "email", message: "Lowercase letters, digits and dashes, up to 50." }] });
   const known = KNOWN.exec(message);
   if (known) return new TxError(`${known[0]}.`, known[0] === "Email not found" ? NOT_FOUND : BAD);
   return new TxError("Couldn't queue the email. Try again.", SERVER);
@@ -182,19 +187,32 @@ async function readEmail(db: SupabaseClient, ws: string, ref: string) {
   return { row, built, build };
 }
 
+/** A designed email, built, with every field it needs in the data. */
+async function designed(db: SupabaseClient, ws: string, input: TxSendInput, rate: RateAnswer | undefined): Promise<{ id: string; build: object | null }> {
+  const { row, built, build } = await readEmail(db, ws, input.email);
+  const missing = neededData(input.subject ?? row.subject, input.preheader ?? built.preheader, built.html, built.text).filter((k) => !input.data[k]);
+  if (missing.length)
+    throw new TxError(`Missing data: ${missing.join(", ")}.`, BAD, undefined, { code: "missing_data", errors: missing.map((k) => ({ field: `data.${k}`, message: "Required by the email." })), rate });
+  return { id: row.id, build };
+}
+
+/** The email a finished one goes under in Logs, with its From address. An ID the workspace doesn't have yet is made. */
+async function ownEmail(db: SupabaseClient, ws: string, ref: string): Promise<string> {
+  const { data, error } = await db.rpc("transactional_own", { p_ws: ws, p_ref: ref });
+  if (error) throw fromDb(error.message);
+  return data as string;
+}
+
 /** One checked send (txInput.ts parseSend). */
 export async function sendParsed(db: SupabaseClient, ws: string, input: TxSendInput, o: TxOpts = {}): Promise<TxResult> {
   const rate = o.rate === false ? undefined : await takeRate(db, ws, o.keyId);
-  const { row, built, build } = await readEmail(db, ws, input.email);
-  const subject = input.subject ?? row.subject;
-  const preheader = input.preheader ?? built.preheader;
-  const missing = neededData(subject, preheader, built.html, built.text).filter((k) => !input.data[k]);
-  if (missing.length)
-    throw new TxError(`Missing data: ${missing.join(", ")}.`, BAD, undefined, { code: "missing_data", errors: missing.map((k) => ({ field: `data.${k}`, message: "Required by the email." })), rate });
+  const { id, build } = input.html ? { id: await ownEmail(db, ws, input.email), build: null } : await designed(db, ws, input, rate);
   const { files, meta } = await readFiles(input.attachments, o.fetchFile ?? fetch);
   const opts = {
     subject: input.subject,
     preheader: input.preheader,
+    from_name: input.fromName,
+    body: input.html ? { html: input.html, text: input.text ?? htmlToText(input.html) } : undefined,
     fields: input.fields,
     add_contact: input.addContact ?? false,
     reply_to: input.replyTo,
@@ -209,7 +227,7 @@ export async function sendParsed(db: SupabaseClient, ws: string, input: TxSendIn
   };
   const { data: r, error } = await db.rpc("transactional_send_v2", {
     p_ws: ws,
-    p_email: row.id,
+    p_email: id,
     p_to: input.to,
     p_data: input.data,
     p_key: input.key,
@@ -245,9 +263,10 @@ export async function sendTests(db: SupabaseClient, ws: string, email: string, t
 export async function sendAgain(db: SupabaseClient, ws: string, id: string): Promise<TxResult> {
   const { data, error } = await db.from("email_messages").select("to_email, vars, tx_extra, email_id, created_at").eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
   if (error) throw new TxError("The send couldn't be loaded. Try again.", SERVER);
-  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; subject?: string; preheader?: string } | null; email_id: string; created_at: string } | null;
+  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; finished?: boolean; subject?: string; preheader?: string } | null; email_id: string; created_at: string } | null;
   if (!m) throw new TxError("Send not found.", NOT_FOUND, undefined, { code: "send_not_found" });
   if (m.tx_extra?.hidden) throw new TxError("This send's data is hidden, so it can't be resent. Send it from your app.", CONFLICT, undefined, { code: "data_hidden" });
+  if (m.tx_extra?.finished) throw new TxError("This email's content was deleted once it was sent. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
   if (Date.now() - Date.parse(m.created_at) > KEPT_DAYS * DAY_S * 1000) throw new TxError("This send's data was deleted after 30 days. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
   const { subject, preheader } = m.tx_extra ?? {};
   return sendParsed(db, ws, { email: m.email_id, to: m.to_email, data: m.vars ?? {}, key: `again:${id}:${Date.now()}`, subject, preheader });

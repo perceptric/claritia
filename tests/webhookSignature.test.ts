@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SIGNATURE_NODE } from "../src/lib/webhooks/snippets.ts";
-import { retryDelayS, signature } from "../src/lib/webhooks/endpoints.ts";
+import { checkEndpoint, retryDelayS, sampleBody, signature } from "../src/lib/webhooks/endpoints.ts";
 import { EVENT_GROUPS, eventName, WEBHOOK_EVENTS } from "../src/lib/webhooks/events.ts";
 
 // The Node code shown in Settings › Webhooks and /docs/api is run here against a real signature (T4), so it works.
@@ -36,4 +36,12 @@ test("every event is in exactly one group, with a label", () => {
   assert.deepEqual([...grouped].sort(), [...WEBHOOK_EVENTS].sort());
   assert.equal(new Set(grouped).size, grouped.length);
   assert.equal(eventName("person.created"), "Contacts: Added");
+  assert.equal(eventName("email.bounced"), "Transactional emails: Bounced");
+});
+
+test("an endpoint can ask for email events, and a test send looks like a real one", () => {
+  const r = checkEndpoint({ url: "https://app.example/hook", events: ["email.bounced", "newsletter.subscribed"] });
+  assert.deepEqual("events" in r && r.events, ["email.bounced"]);
+  const b = sampleBody("email.bounced", "ws");
+  assert.deepEqual([b.type, b.test, b.data.bounce, b.data.tags], ["email.bounced", true, "hard", [{ name: "order", value: "1042" }]]);
 });
