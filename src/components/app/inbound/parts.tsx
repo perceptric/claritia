@@ -64,7 +64,7 @@ export const TD = "border-b border-line px-4 py-2.5 align-middle";
 export function Who({ person, name, after, line, size = 28 }: { person?: Person | null; name: string; after?: React.ReactNode; line?: React.ReactNode; size?: number }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <PersonAvatar person={person} label={name} size={size} />
+      <PersonAvatar photo={person?.photo} label={name} size={size} />
       <span className="flex min-w-0 flex-col leading-[1.3]">
         <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-ink">
           <span className="truncate">{name}</span>

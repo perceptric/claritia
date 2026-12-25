@@ -361,7 +361,7 @@ export async function POST(request: Request) {
   // A campaign's chat opened elsewhere (the Chat page) is still about that campaign.
   const plan = planOf(b.planId) ?? chat?.plan_id ?? null;
   const place = pageOf(b.page);
-  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id };
+  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id, ...(plan ? { campaignId: plan } : {}) };
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
   const modelId = tiaModelOf(b.model);
   const deps: AgentDeps = {

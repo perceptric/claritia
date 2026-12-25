@@ -56,7 +56,8 @@ import { Logo } from "../Logo";
 import { HUE_TEXT, HueTile } from "./Hue";
 import { ChatsSidebar } from "./ChatsNav";
 import { Popover } from "./FilterBar";
-import { Avatar, type Route } from "./ui";
+import { PersonAvatar } from "./people";
+import { type Route } from "./ui";
 
 /** One icon per sidebar item, by its key. */
 export const NAV_ICONS: Record<string, React.ReactNode> = {
@@ -281,6 +282,8 @@ export type SidebarProps = {
   wsId?: string;
   onPickWorkspace?: (id: string) => void;
   email: string;
+  /** The photo of the account they sign in with. */
+  photo?: string | null;
   theme: "light" | "dark";
   onTheme: () => void;
   onSignOut: () => void;
@@ -492,7 +495,7 @@ export function Sidebar(p: SidebarProps) {
         <div
           className={`hidden items-center gap-1 px-1 pt-1 md:flex ${md("md:flex-col")}`}
         >
-          <Account email={p.email} theme={p.theme} onTheme={p.onTheme} onSignOut={p.onSignOut} rail={rail} />
+          <Account email={p.email} photo={p.photo} theme={p.theme} onTheme={p.onTheme} onSignOut={p.onSignOut} rail={rail} />
           {p.bell}
         </div>
       </aside>
@@ -521,7 +524,7 @@ function CollapseButton({ open, onClick }: { open: boolean; onClick: () => void 
 }
 
 /** The account at the foot: a click opens the email, the theme and Sign out. */
-function Account({ email, theme, onTheme, onSignOut, rail }: { email: string; theme: "light" | "dark"; onTheme: () => void; onSignOut: () => void; rail: boolean }) {
+function Account({ email, photo, theme, onTheme, onSignOut, rail }: { email: string; photo?: string | null; theme: "light" | "dark"; onTheme: () => void; onSignOut: () => void; rail: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
   const row = "mx-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none";
@@ -536,7 +539,7 @@ function Account({ email, theme, onTheme, onSignOut, rail }: { email: string; th
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
         className={`flex h-10 min-w-0 items-center gap-2.5 rounded-md px-1 text-[14px] font-medium text-body hover:bg-hover hover:text-ink ${rail ? "justify-center" : "flex-1"} ${anchor ? "bg-hover text-ink" : ""}`}
       >
-        <Avatar label={email} size={28} />
+        <PersonAvatar photo={photo} label={email} size={28} />
         {rail ? null : (
           <>
             <span className="flex-1 text-left">Account</span>

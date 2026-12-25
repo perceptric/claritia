@@ -5,6 +5,7 @@ import "server-only";
 
 import type { ApiCaller } from "../apiAuth.ts";
 import { ToolError, type Tool } from "../mcpProtocol.ts";
+import { PIECE_ARG, pieceOf } from "../campaigns/pieceLink.ts";
 import {
   addComment,
   addDoc,
@@ -619,6 +620,7 @@ const socialTools: Tool<ApiCaller>[] = [
       type: "object",
       properties: {
         campaign: { type: "string", description: "The campaign it's for." },
+        piece: PIECE_ARG,
         title: { type: "string", description: "A short name for the calendar, like 'LinkedIn thread'." },
         channel_ids: { type: "array", items: { type: "string" } },
         network: { type: "string", description: "The network, like linkedin or x, for the calendar." },
@@ -629,12 +631,14 @@ const socialTools: Tool<ApiCaller>[] = [
       required: ["channel_ids", "text", "publish_at"],
     },
     run: async (ctx, a) => {
+      const planned = await pieceOf(ctx, "social", a.piece, text(a.title));
+      if (planned?.ref) throw new ToolError(`${planned.title} is written already. Change that post instead.`);
       const thread = arr(a.thread).filter((t): t is string => typeof t === "string" && t.trim() !== "").map((t) => ({ text: t }));
       const post = { channel_ids: arr(a.channel_ids), text: text(a.text), publish_at: text(a.publish_at), mode: "draft", ...(thread.length ? { thread } : {}) };
       const r = await onApp(ctx, "capybaroar", "create_posts", { posts: [post] });
       const id = postIdOf(r.json);
       const title = text(a.title) || `${text(a.network) || "Social"} ${thread.length ? "thread" : "post"}`;
-      const i = await pieceFor(ctx, a.campaign, { kind: "social", app: "capybaroar", title, channel: text(a.network), goes_out: a.publish_at, status: "draft", ref: id });
+      const i = planned ? await updateItem(ctx.sb, ctx.workspaceId, planned.id, { app: "capybaroar", status: "draft", ref: id }, "tia", true) : await pieceFor(ctx, a.campaign, { kind: "social", app: "capybaroar", title, channel: text(a.network), goes_out: a.publish_at, status: "draft", ref: id });
       return { text: `Saved as a social draft${id ? ` (${id})` : ""}. Nothing is sent.`, data: { post: r.json, ...(i ? { piece: i, made: [madeItem("Made", i)] } : {}) } };
     },
   },

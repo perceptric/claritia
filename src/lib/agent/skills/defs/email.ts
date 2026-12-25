@@ -91,7 +91,7 @@ export const EMAIL: Def[] = [
 3. Look for the best true detail in what they said or in your notes: the dish, the date, what a customer asked for. That's what makes the email theirs.
 4. create_email with a full brief in about: the person's own words, the kind of email (offer, invite, letter), who gets it, the one step and where it goes, every date, price and code, the tone they like, and what's still unknown. For an email that exists, change_email with only the change they asked for.
 5. Read back what the writer says. Tell the person each blank to fill in, like [price].
-6. Inside a campaign, add_piece with kind email and the send time.
+6. Inside a campaign, pass piece: the id of the email on the plan. One that isn't planned gets add_piece with kind email, the send time and the email's id as ref.
 7. Offer a test to the person's own address, and to schedule it when they're happy.
 
 ## Hard calls

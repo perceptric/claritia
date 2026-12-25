@@ -4,6 +4,7 @@ import { BillingSettings } from "./BillingSettings";
 import { BrandSettings, BrandVoice } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
 import { useEffect, useState, type ComponentType } from "react";
+import { PersonAvatar, photoOf } from "../people";
 import {
   Target, Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, User, Users, Webhook } from "../../Icons";
 import { BusinessPage } from "../business/BusinessPage";
@@ -22,7 +23,6 @@ import { MailboxPanel } from "./MailboxPanel";
 import { WebhooksPage } from "./WebhooksPage";
 import { WorkspacePage } from "./WorkspacePage";
 import {
-  Avatar,
   Button,
   CardHead,
   ErrorNote,
@@ -220,7 +220,7 @@ export function SettingsView(props: ViewProps) {
         <Panel>
           <CardHead label="Account" />
           <div className="flex items-center gap-3 px-5 py-4">
-            <Avatar label={session.user.email ?? "?"} size={28} />
+            <PersonAvatar photo={photoOf(session.user)} label={session.user.email} size={28} />
             <span className="min-w-0 flex-1 truncate text-[14px]">
               {session.user.email}
             </span>

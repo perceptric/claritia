@@ -33,6 +33,7 @@ import {
   type ViewConfig,
   type ViewScope,
 } from "./shape.ts";
+import { byDate, unwritten } from "./pieces.ts";
 import { assigneeOf, cleanDocTitle, cleanTaskChange, docToText, isTiasTodo, looksLikeEmail, textToDoc, tiaJobKey, TIA_TASK_JOB, type TaskChange } from "./project.ts";
 
 const PLAN_COLS = "id, workspace_id, name, status, starts_on, ends_on, owner_id, goal, goal_count, brief, tag, audience, channels, made_by, created_at, updated_at";
@@ -119,6 +120,13 @@ export async function findItem(db: SupabaseClient, ws: string, id: unknown): Pro
   if (error) throw dbError(error);
   if (!data) throw new UserError("Piece not found. Call get_campaign to see them.");
   return data as Item;
+}
+
+/** A campaign's pieces, in no order. */
+export async function itemsOf(db: SupabaseClient, ws: string, planId: string): Promise<Item[]> {
+  const { data, error } = await db.from("campaign_items").select(ITEM_COLS).eq("plan_id", planId).eq("workspace_id", ws);
+  if (error) throw dbError(error);
+  return (data ?? []) as Item[];
 }
 
 /** Tia changes a piece; one a person changed last is left alone unless the person asked (`asked`). */
@@ -224,6 +232,30 @@ export async function addTask(db: SupabaseClient, ws: string, planId: string, in
   const task = data as TaskRec;
   await enqueueTiaTask(db, ws, task);
   return task;
+}
+
+const OPEN_FOR_TIA = ["todo", "doing", "blocked"];
+/**
+ * Tia writes these pieces: one task each, so each is done, shown and tried again on its own. A piece she already has a
+ * task for keeps it: one she's on is left alone, one she was blocked on goes back to her. Written pieces are skipped.
+ */
+export async function writePieces(db: SupabaseClient, ws: string, planId: string, ids: string[]): Promise<TaskRec[]> {
+  const items = (await itemsOf(db, ws, planId)).filter((i) => ids.includes(i.id) && unwritten(i)).sort(byDate);
+  const { data, error } = await db.from("campaign_tasks").select(TASK_COLS).eq("plan_id", planId).eq("workspace_id", ws).eq("assignee", "tia").in("status", OPEN_FOR_TIA);
+  if (error) throw dbError(error);
+  const open = (data ?? []) as TaskRec[];
+  const out: TaskRec[] = [];
+  // One after another: each task takes the next place in the list.
+  for (const i of items) {
+    const had = open.find((t) => t.item_id === i.id);
+    if (!had) out.push(await addTask(db, ws, planId, { text: `Write ${i.title}`, assignee: "tia", item_id: i.id }));
+    else if (had.status === "blocked") out.push(await updateTask(db, ws, had.id, { status: "todo" }));
+    else {
+      await enqueueTiaTask(db, ws, had);
+      out.push(had);
+    }
+  }
+  return out;
 }
 
 /** A rank after `a` (the last one), or the first rank when there's none or it can't be followed. */

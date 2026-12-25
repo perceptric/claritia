@@ -12,6 +12,9 @@ import { warmDays } from "./warm.ts";
 import { buildForSend, emailChatParts, emailChatTurn } from "./server.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
+import { draftIdFor, dropDraftId, emailAround, PIECE_ARG, pieceOf, pieceWritten } from "../campaigns/pieceLink.ts";
+import type { Item } from "../campaigns/shape.ts";
+import { placeInSeries } from "../design/email/series.ts";
 
 // Emails on the MCP server (docs/email-studio-plan.md Part 9), so ChatGPT, Claude and other agents can write a
 // campaign with Tia, test it, schedule it and read what it led to. The same rules as the app: drafts change, sent
@@ -40,7 +43,33 @@ async function findEmail(ctx: ApiCaller, ref: unknown): Promise<Draft> {
   return rows[0]!;
 }
 
+const DRAFT = "id, name, subject, status, doc";
+const DUPLICATE = "23505";
+/** A new empty draft, under `id` when a campaign's piece has already set one. */
+const addDraft = (ctx: ApiCaller, name: string, user: string, id?: string) =>
+  ctx.sb.from("emails").insert({ ...(id ? { id } : {}), workspace_id: ctx.workspaceId, name, kind: "broadcast", subject: "", preheader: "", html: "", text: "", doc: blank(), status: "draft", created_by: user }).select(DRAFT).single();
+
+/** The draft a piece of a campaign points at, made when it isn't there: a retry gets the one the first try made. */
+async function pieceDraft(ctx: ApiCaller, item: Item, name: string, user: string): Promise<Draft> {
+  const id = await draftIdFor(ctx.sb, ctx.workspaceId, item);
+  const read = async () => {
+    const { data, error } = await ctx.sb.from("emails").select(DRAFT).eq("id", id).eq("workspace_id", ctx.workspaceId).maybeSingle();
+    if (error) throw dbError(error);
+    return data as Draft | null;
+  };
+  const had = await read();
+  if (had) return had;
+  const { data, error } = await addDraft(ctx, name, user, id);
+  if (!error) return data as Draft;
+  const theirs = error.code === DUPLICATE ? await read() : null;
+  if (theirs) return theirs;
+  await dropDraftId(ctx.sb, ctx.workspaceId, item, id);
+  throw dbError(error);
+}
+
 const blank = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
+/** Somebody has started on it: a subject, or anything above the footer. */
+const begun = (d: Draft) => !!d.subject || readEmailDoc(d.doc ?? {}, { allowHtml: true }).sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type !== "footer")));
 const studio = (id: string) => `${APP_URL}/emails/campaigns/${id}`;
 
 /** One turn with Tia on a draft: the words change the email; the draft saves with the new subject. */
@@ -55,6 +84,7 @@ async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ 
   const name = d.name === "Untitled email" && subject ? subject.slice(0, 200) : d.name;
   const { error } = await ctx.sb.from("emails").update({ doc: r.doc, subject: subject.slice(0, 300), preheader: r.doc.settings.preheader ?? "", name, updated_at: new Date().toISOString() }).eq("id", d.id).eq("status", "draft");
   if (error) throw dbError(error);
+  await pieceWritten(ctx.sb, ctx.workspaceId, d.id);
   return { name, subject, reply: r.reply, lines: r.lines };
 }
 
@@ -98,16 +128,28 @@ export const emailTools: Tool<ApiCaller>[] = [
     name: "create_email",
     title: "Write an email",
     description: `Write a new campaign email with Tia, in the workspace's brand and voice, from what it's about: her email writer writes every word and lays it out. The writer sees only the brand and what you pass in about, so put everything the person said in there. It's saved as a draft; change it with change_email, then send_test and schedule_campaign.`,
-    inputSchema: { type: "object", properties: { about: { type: "string", description: "The whole brief, in the person's own words where you have them: the news, who gets it, the one step, dates, prices, codes, the form or page the button opens, and any wishes on tone or layout. Never add a fact they didn't give; say what's still unknown." }, name: { type: "string" } }, required: ["about"] },
+    inputSchema: { type: "object", properties: { about: { type: "string", description: "The whole brief, in the person's own words where you have them: the news, who gets it, the one step, dates, prices, codes, the form or page the button opens, and any wishes on tone or layout. Never add a fact or an address they didn't give; say what's still unknown." }, name: { type: "string" }, piece: PIECE_ARG }, required: ["about"] },
     async run(ctx, args) {
       const about = typeof args.about === "string" ? args.about.trim().slice(0, 4000) : "";
       if (about.length < 8) throw new ToolError("Say what the email is about in a sentence or two.");
       const person = await keyPerson(ctx);
-      const name = typeof args.name === "string" && args.name.trim() ? args.name.trim().slice(0, 200) : "Untitled email";
-      const { data, error } = await ctx.sb.from("emails").insert({ workspace_id: ctx.workspaceId, name, kind: "broadcast", subject: "", preheader: "", html: "", text: "", doc: blank(), status: "draft", created_by: person.user }).select("id, name, subject, status, doc").single();
-      if (error) throw dbError(error);
-      const d = data as Draft;
-      const r = await writeWithTia(ctx, d, about);
+      const asked = typeof args.name === "string" ? args.name.trim().slice(0, 200) : "";
+      const item = await pieceOf(ctx, "email", args.piece, asked);
+      const name = asked || item?.title || "Untitled email";
+      let d: Draft;
+      let brief = about;
+      if (item) {
+        d = await pieceDraft(ctx, item, name, person.user);
+        // Written already, by an earlier try or by a person: it stays as it is.
+        if (begun(d) || d.status !== "draft") return { text: `${item.title} is written already: ${d.name}. Change it with change_email.\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: d.subject, made: [emailMade("Made", d)] } };
+        const { titles, at } = await emailAround(ctx.sb, ctx.workspaceId, item);
+        if (titles.length > 1) brief = `${about}\n\nThis is email ${at + 1} of ${titles.length} in a campaign:\n${titles.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n${placeInSeries(at)}`;
+      } else {
+        const { data, error } = await addDraft(ctx, name, person.user);
+        if (error) throw dbError(error);
+        d = data as Draft;
+      }
+      const r = await writeWithTia(ctx, d, brief);
       return { text: `Wrote "${r.subject || name}". ${r.reply}\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: r.subject, changes: r.lines, made: [emailMade("Made", { id: d.id, name: r.name })] } };
     },
   },

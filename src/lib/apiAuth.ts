@@ -22,6 +22,8 @@ export type ApiCaller = {
   plan?: string;
   keyName?: string;
   keyPrefix?: string;
+  /** The campaign Tia is working on, when she is (pieceLink.ts). */
+  campaignId?: string;
 };
 
 /** How a refusal reads: the old `{ error }` (the default, for older routes and CLIs) or the v1 error shape (T1). */

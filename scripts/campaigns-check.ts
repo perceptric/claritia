@@ -8,13 +8,16 @@
 // errors and nothing spilling out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/campaigns-check.ts   (SHOTS=dir saves screenshots)
 
+import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
+import { composeEmail, readComposeSpec } from "../src/lib/design/email/compose.ts";
 import { seal } from "../src/lib/seal.ts";
+import { SAMPLES } from "./email-writer/samples.ts";
 import pw from "playwright-core";
 
 const failures: string[] = [];
@@ -236,7 +239,7 @@ try {
   ] as const;
   // The LinkedIn piece isn't made yet (no post), so it opens in the piece editor; the X thread is a post in Social.
   await inOrder([...pieces], async ([kind, app, title, days, status, by, ref]) => {
-    await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, now() + make_interval(days => $6), $7, $8, $9)`, [plan, ws, kind, app, title, days, status, by, ref ?? (app === "arrowsterr" ? "ext-1" : "")]);
+    await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, now() + make_interval(days => $6), $7, $8, $9)`, [plan, ws, kind, app, title, days, status, by, ref ?? (kind === "email" ? randomUUID() : app === "arrowsterr" ? "ext-1" : "")]);
   });
   await q(`insert into campaign_tasks (plan_id, workspace_id, text, done) values ($1, $2, 'Book the speaker', true), ($1, $2, 'Approve the invite email', false)`, [plan, ws]);
   const social = (await q(`select id from campaign_items where plan_id = $1 and title = 'LinkedIn announcement'`, [plan]))[0].id as string;
@@ -262,7 +265,7 @@ try {
       check((await page.getByRole("tab", { name: /Pieces/ }).count()) === 1 && (await page.getByRole("tab", { name: /Activity/ }).count()) === 1, "the campaign has its tabs");
       check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("meter", { name: "Goal progress" }).count()) > 0, "the goal bar counts tagged fills against the goal");
       check((await page.getByText("Where it stands").count()) === 0, "no summary panel");
-      check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the 4 drafts");
+      check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
       check((await page.locator(".doc-editor").count()) > 0, "the brief is a doc");
     },
@@ -328,6 +331,65 @@ try {
   check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");
   check(page.url().includes(`/campaigns/${plan}/piece/${social}`), "a piece opens in its editor");
   await shot("piece-light-1440");
+
+  // A campaign Tia is at work on (docs/tia-works-plan.md): one old task with three emails and a note full of marks, one
+  // she's on, one she's stuck on, and pieces nobody has written.
+  const audit = (await q(`insert into campaign_plans (workspace_id, name, status, starts_on, ends_on, goal, brief, tag, channels, made_by, owner_id) values ($1, 'Marketing audit offer', 'planning', current_date, current_date + 20, 'orders', $2, 'audit', '{email,linkedin}', 'tia', $3) returning id`, [ws, Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the brief: who the audit is for, what it costs and what they get.`).join("\n"), st.user.id]))[0].id as string;
+  await q(`insert into brand_kits (workspace_id, name, tokens) values ($1, 'Northline', $2)`, [ws, JSON.stringify({ text: "#111b33", muted: "#52607a", background: "#ffffff", accent: "#1f49d6", buttonBg: "#1f49d6", buttonText: "#ffffff" })]);
+  await q(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"picture":"https://photos.example/none.jpg"}' where id = $1`, [st.user.id]);
+  const auditPiece = async (kind: string, title: string, day: number, status = "idea", ref = "") => (await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, date_trunc('day', now()) + make_interval(days => $6, hours => 9), $7, 'tia', $8) returning id`, [audit, ws, kind, kind === "social" ? "capybaroar" : "claritia", title, day, status, ref]))[0].id as string;
+  const mails: { kind: string; name: string; href: string }[] = [];
+  await inOrder([["audit-offer", "Email 1: Marketing is your edge now", 4], ["audit-week", "Email 2: What happens in the week", 7], ["audit-choice", "Email 3: Do it yourself or hand it over", 11]] as [string, string, number][], async ([key, title, day]) => {
+    const spec = readComposeSpec(SAMPLES[key]!);
+    if ("error" in spec) throw new Error(spec.error);
+    const id = (await q(`insert into emails (workspace_id, name, subject, preheader, html, text, kind, status, doc) values ($1, $2, $3, '', '', '', 'broadcast', 'draft', $4) returning id`, [ws, title, SAMPLES[key]!.subject, JSON.stringify(composeEmail(spec))]))[0].id as string;
+    mails.push({ kind: "Email", name: title, href: `/emails/campaigns/${id}` });
+    await auditPiece("email", title, day, "draft", id);
+  });
+  await auditPiece("form", "Audit order form", 2);
+  const onIt = await auditPiece("email", "Email 4: Last call", 14);
+  const stuckOn = await auditPiece("social", "LinkedIn: The audit in one picture", 5);
+  await auditPiece("social", "LinkedIn: What we find most often", 9);
+  await auditPiece("social", "LinkedIn: Last week to order", 13);
+  const note = "I wrote three emails.\n\n- **Email 1 (Tue 29 Dec):** the offer\n\nCheck: the page the buttons open, northline.example/audit\nCheck: the price, $490\nMade: Email Email 1: Marketing is your edge now";
+  const tia = (text: string, status: string, note = "", made: unknown[] = [], piece: string | null = null) => q(`insert into campaign_tasks (plan_id, workspace_id, text, assignee, status, tia_note, tia_made, item_id) values ($1, $2, $3, 'tia', $4, $5, $6, $7)`, [audit, ws, text, status, note, JSON.stringify(made), piece]);
+  await tia("Write the three emails", "review", note, mails);
+  await tia("Write Email 4: Last call", "doing", "", [], onIt);
+  await tia("Write LinkedIn: The audit in one picture", "blocked", "I need a LinkedIn account connected in Social.", [], stuckOn);
+  // Everyone has their own photo: the one they sign in with.
+  await page.route("https://photos.example/**", (r) => r.fulfill({ path: "public/email/photos/designer-smiling-desk.jpg" }));
+  await everyView("tia-work", "Tia wrote 3 emails", async () => {
+    const work = page.getByRole("region", { name: "Work by Tia" });
+    await tried(() => work.locator("iframe").nth(2).waitFor({ timeout: PAGE_WAIT_MS }), "each email she wrote is drawn");
+    check((await work.getByRole("button", { name: "Approve", exact: true }).count()) === 3, "each has Approve");
+    check((await work.getByRole("list", { name: "To check" }).getByRole("listitem").count()) === 2, "what to check is a short list");
+    check((await page.getByText(/\*\*|Email Email|Made:/).count()) === 0, "no raw marks and no doubled word");
+    check((await page.locator("[data-piece]").filter({ hasText: "Email 1" }).count()) === 0, "a draft in her card isn't listed again");
+    check((await page.getByText("3 of 8 written").count()) === 1, "the count is of what's written");
+    check((await page.locator("[data-piece]").filter({ hasText: "Email 4" }).getByRole("status").innerText()).includes("Tia is writing"), "a piece she's on says so");
+    check((await page.locator("[data-piece]").filter({ hasText: "one picture" }).getByRole("button", { name: "Help Tia" }).count()) === 1, "a piece she's stuck on says what she needs");
+    check((await page.getByRole("button", { name: "Write all 3" }).count()) === 1, "Write all holds only what nobody is writing");
+    check((await page.getByRole("button", { name: "Show full brief" }).count()) === 1, "a long brief is folded");
+    check(await page.getByRole("group", { name: "Campaign details" }).locator("img").first().evaluate((i) => (i as HTMLImageElement).naturalWidth > 0), "the owner shows with their own photo");
+  }, audit);
+  await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
+  await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+  await open("Tia wrote 3 emails", audit);
+  const auditTasks = async (where: string) => (await q(`select count(*)::int n from campaign_tasks where plan_id = $1 and ${where}`, [audit]))[0].n as number;
+  await page.getByRole("button", { name: "Write all 3" }).click();
+  check(await tried(() => until(async () => (await auditTasks("assignee = 'tia' and item_id is not null and status = 'todo'")) === 3, PAGE_WAIT_MS, "her three tasks"), "Write all"), "Write all gives Tia one task per piece");
+  await tried(() => page.getByText("Tia is writing").nth(3).waitFor({ timeout: PAGE_WAIT_MS }), "all four say Tia is writing");
+  await page.getByRole("region", { name: "Work by Tia" }).getByRole("button", { name: "Approve all 3" }).click();
+  check(await tried(() => until(async () => (await auditTasks("text = 'Write the three emails' and status = 'done'")) === 1, PAGE_WAIT_MS, "the task to finish"), "Approve all"), "approving every draft finishes her task");
+  check((await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [audit]))[0].n === 3, "and the three pieces are ready");
+  await page.getByRole("region", { name: "Work by Tia" }).waitFor({ state: "detached", timeout: PAGE_WAIT_MS });
+  await shot("tia-work-after-light-1440");
+  await page.getByRole("button", { name: "Help Tia" }).click();
+  await page.getByRole("button", { name: "Try again" }).waitFor({ timeout: PAGE_WAIT_MS });
+  await page.waitForTimeout(SETTLE_MS);
+  await shot("tia-help-light-1440");
+  await page.getByRole("button", { name: "Try again" }).click();
+  check(await tried(() => until(async () => (await q(`select count(*)::int n from jobs where kind = 'campaign_task_tia' and payload->>'task_id' = (select id::text from campaign_tasks where plan_id = $1 and item_id = $2)`, [audit, stuckOn]))[0].n === 1, PAGE_WAIT_MS, "her job"), "Try again"), "Try again gives the task back to Tia");
 
   await everyView("notes", "300 sign-ups for each webinar", async () => {}, "notes");
 

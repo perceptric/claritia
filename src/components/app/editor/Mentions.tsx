@@ -5,7 +5,7 @@
 import Mention from "@tiptap/extension-mention";
 import { PluginKey } from "@tiptap/pm/state";
 import { AiAvatar } from "../Ai";
-import { Avatar } from "../ui";
+import { PersonAvatar } from "../people";
 import { FloatMenu, matches, MenuHead, MenuRow, suggestRender, useMenuKeys, type Bridge, type SuggestOpen } from "./menu";
 import type { EditorPerson } from "./types";
 
@@ -37,7 +37,7 @@ export function MentionMenu({ open, people, bridge }: { open: SuggestOpen; peopl
     <FloatMenu rect={open.rect} label="People">
       <MenuHead first>People</MenuHead>
       {rows.map((p, i) => (
-        <MenuRow key={p.id} icon={p.tia ? <AiAvatar size={AVATAR} /> : <Avatar label={p.label} size={AVATAR} />} label={p.label} tile={false} active={i === at} onPick={() => pick(i)} onHover={() => setAt(i)} />
+        <MenuRow key={p.id} icon={p.tia ? <AiAvatar size={AVATAR} /> : <PersonAvatar photo={p.photo} label={p.label} size={AVATAR} />} label={p.label} tile={false} active={i === at} onPick={() => pick(i)} onHover={() => setAt(i)} />
       ))}
       {rows.length ? null : <div className="px-2 py-2 text-muted">No results</div>}
     </FloatMenu>

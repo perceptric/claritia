@@ -90,6 +90,8 @@ export type TaskRow = {
   done_at: string | null;
   updated_at: string;
   tia_note: string;
+  /** What Tia made on it, for its card (tia_made, 245). */
+  tia_made?: { kind: string; name: string; href: string }[];
   subtasks: number;
   subtasks_done: number;
   comments: number;
@@ -133,7 +135,7 @@ export type PropKind = (typeof PROP_KINDS)[number];
 export type CampaignProp = { id: string; name: string; kind: PropKind; options: { value: string; color?: string }[]; position: string };
 export type Alert = { id: string; kind: "mention" | "assigned" | "approve" | "review" | "late"; title: string; href: string; actor: string | null; read: boolean; at: string };
 /** A teammate, from team(p_ws). */
-export type Teammate = { user_id: string; email: string };
+export type Teammate = { user_id: string; email: string; photo?: string | null };
 export type Note = { id: string; kind: NoteKind; text: string; made_by: MadeBy; created_at: string };
 /** One row of the Campaigns table (campaign_plans_overview). */
 export type PlanRow = Pick<Plan, "id" | "name" | "status" | "starts_on" | "ends_on" | "owner_id" | "goal" | "goal_count" | "tag" | "channels" | "made_by" | "updated_at"> & {

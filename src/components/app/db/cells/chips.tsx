@@ -5,7 +5,8 @@
 
 import { Check } from "../../../Icons";
 import { AiAvatar } from "../../Ai";
-import { Avatar, Badge } from "../../ui";
+import { PersonAvatar } from "../../people";
+import { Badge } from "../../ui";
 import { dayLabel, spanOf } from "@/lib/db/viewQuery";
 import type { Column, Option, Person } from "../types";
 
@@ -22,7 +23,7 @@ export function OptionChip({ option }: { option: Option }) {
 
 /** A person's avatar, or Tia's face. */
 export function PersonFace({ person, size = AVATAR }: { person: Person; size?: number }) {
-  return person.tia ? <AiAvatar size={size} /> : <Avatar label={person.label} size={size} />;
+  return person.tia ? <AiAvatar size={size} /> : <PersonAvatar photo={person.photo} label={person.label} size={size} />;
 }
 
 export function PersonChip({ person, size = AVATAR }: { person: Person; size?: number }) {

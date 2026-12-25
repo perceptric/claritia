@@ -431,7 +431,7 @@ function CopyTeam({ sb, ws, setup, saveSetup }: CampaignProps) {
             const name = p?.name ?? "Former team member";
             return (
               <span key={id} title={p?.email} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-card py-1 pr-1 pl-1 text-[13px] font-medium text-ink shadow-chip">
-                <PersonAvatar person={p} label={name} size={20} />
+                <PersonAvatar photo={p?.photo} label={name} size={20} />
                 <span className="min-w-0 break-words">{name}</span>
                 <button type="button" aria-label={`Remove ${name}`} onClick={() => saveSetup({ cc: cc.filter((x) => x !== id) })} className="press grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-45">
                   <X size={12} />

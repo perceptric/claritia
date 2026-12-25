@@ -3,7 +3,7 @@
 // Data only, so the browser, the server and the tests can load it.
 
 import { addDays, dayKey, parseDay, pieceStatus, weekStart, type Post } from "../social/shape.ts";
-import { KIND_LABEL, type Item, type ItemStatus, type Plan } from "./shape.ts";
+import { KIND_LABEL, type Item, type ItemKind, type ItemStatus, type Plan } from "./shape.ts";
 
 /** The networks a title or a channel can name, as people write them. */
 const NETWORKS: Record<string, string> = { linkedin: "LinkedIn", x: "X", twitter: "X", instagram: "Instagram", facebook: "Facebook", threads: "Threads", tiktok: "TikTok", youtube: "YouTube", pinterest: "Pinterest", bluesky: "Bluesky", mastodon: "Mastodon", reddit: "Reddit" };
@@ -41,6 +41,11 @@ export const isSocialPost = (i: Pick<Item, "app" | "ref">) => i.app === "capybar
 /** Pieces whose date is only a plan: nothing goes out by itself on that day yet, so changing it changes nothing else. */
 const PLANNED: ItemStatus[] = ["idea", "draft", "ready"];
 export const planned = (i: Pick<Item, "status">) => PLANNED.includes(i.status);
+
+/** Made here, so nothing is written until the piece has its draft. */
+const MADE_HERE: ItemKind[] = ["email", "form", "page"];
+/** A piece nobody has written yet: an idea, or one on the plan as a draft with no draft behind it. */
+export const unwritten = (i: Pick<Item, "kind" | "app" | "ref" | "status">) => i.status === "idea" || (i.status === "draft" && !i.ref && i.app === "claritia" && MADE_HERE.includes(i.kind));
 
 export type EmailTime = { id: string; status: string; send_at: string | null };
 const EMAIL_STATUS: Record<string, ItemStatus> = { scheduled: "scheduled", sending: "live", sent: "done" };

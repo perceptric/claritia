@@ -19,7 +19,7 @@ export const statusOptions: Option[] = TASK_STATUSES.map((s) => ({ value: s, lab
 const priorityOptions: Option[] = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], tone: PRIORITY_TONE[p] }));
 
 /** Tia first, then the team by name. */
-export const peopleOf = (team: Teammate[]): Person[] => [{ id: "tia", label: "Tia", tia: true }, ...team.map((m) => ({ id: m.user_id, label: shortName(m.email) }))];
+export const peopleOf = (team: Teammate[]): Person[] => [{ id: "tia", label: "Tia", tia: true }, ...team.map((m) => ({ id: m.user_id, label: shortName(m.email), photo: m.photo }))];
 
 type Set = (row: TaskRow, patch: TaskPatch) => void;
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -69,7 +69,10 @@ export function taskActions({ sb, session, ws, q, reloadAll }: { sb: SupabaseCli
         if (r.conflict) toast("Another user updated this task. Showing the latest version.");
         if (r.conflict || patch.status || patch.assignee !== undefined) q.reload();
         reloadAll?.();
-        if (patch.assignee === "tia" && row.assignee !== "tia" && (patch.status ?? row.status) !== "done") await askTia(row.id);
+        // Hers now, or back to her after she was stuck or done: either way she starts on it.
+        const given = patch.assignee === "tia" && row.assignee !== "tia" && (patch.status ?? row.status) !== "done";
+        const again = patch.status === "todo" && row.status !== "todo" && (patch.assignee ?? row.assignee) === "tia";
+        if (given || again) await askTia(row.id);
       } catch (e) {
         toast(errorText(e));
         q.reload();

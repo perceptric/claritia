@@ -76,11 +76,14 @@ export async function planSeries(model: Model, message: string, ctx: { group: st
 /** The emails of a series are written side by side, so each is told how to open: neighbors never look the same. */
 const OPENINGS = ["cover", "duo", "beside", "center", "plain"];
 
+/** One email's place among its neighbors: its own job, and an opening none of them has. */
+export const placeInSeries = (index: number) => `Do only this email's job: leave what the others cover to them, and don't repeat their openings. It should feel like the same sender as the rest. Open it with the ${OPENINGS[index % OPENINGS.length]} look, unless what it says clearly asks for another or it's a personal letter.`;
+
 /** What the chat is asked for one email of a plan. */
 export function buildMessage(items: PlanItem[], index: number, asked: string): string {
   const it = items[index]!;
   const others = items.map((x, i) => `${i + 1}. ${x.name}: ${x.subject}`).join("\n");
-  return `Write email ${index + 1} of ${items.length} in a new series. The person asked: "${asked.slice(0, 1000)}".\nThis email: ${it.name}. Subject: ${it.subject}. It says: ${it.brief}\nThe whole series:\n${others}\nWrite this one with compose_email, with this subject and a preview line that adds to it. Do only this email's job: leave what the others cover to them, and don't repeat their openings. It should feel like the same sender as the rest. Open it with the ${OPENINGS[index % OPENINGS.length]} look, unless what it says clearly asks for another or it's a personal letter.`;
+  return `Write email ${index + 1} of ${items.length} in a new series. The person asked: "${asked.slice(0, 1000)}".\nThis email: ${it.name}. Subject: ${it.subject}. It says: ${it.brief}\nThe whole series:\n${others}\nWrite this one with compose_email, with this subject and a preview line that adds to it. ${placeInSeries(index)}`;
 }
 
 /** The document a series email starts from: a footer only, with fixed ids so the same request replays from cache. */

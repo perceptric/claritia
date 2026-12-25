@@ -1,4 +1,5 @@
 import "server-only";
+import { draftIdFor, dropDraftId, PIECE_ARG, pieceOf, pieceWritten } from "../campaigns/pieceLink.ts";
 import type { ApiCaller } from "../apiAuth.ts";
 import { formMade } from "../agent/made.ts";
 import { ToolError, type Tool } from "../mcpProtocol.ts";
@@ -75,9 +76,15 @@ export const formTools: Tool<ApiCaller>[] = [
     name: "create_form",
     title: "Create a form",
     description: `Make a draft Form Studio form, blank or from a starting point: ${TEMPLATES.map((t) => t.key).join(", ")}. Change it with set_form_page (its HTML), then publish_form.`,
-    inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: TEMPLATES.map((t) => t.key) } }, required: ["name"] },
+    inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: TEMPLATES.map((t) => t.key) }, piece: PIECE_ARG }, required: ["name"] },
     async run(ctx, args) {
       const name = typeof args.name === "string" && args.name.trim() ? args.name.trim().slice(0, 120) : "Untitled form";
+      const item = await pieceOf(ctx, "form", args.piece, name);
+      const id = item ? await draftIdFor(ctx.sb, ctx.workspaceId, item) : null;
+      if (id) {
+        const { data: had } = await ctx.sb.from("forms").select("id, name").eq("id", id).eq("workspace_id", ctx.workspaceId).maybeSingle();
+        if (had) return { text: `${item!.title} is made already: ${had.name as string}. Change it with set_form_page.\n${APP_URL}/forms/${id}`, data: { id, made: [formMade("Made", { id, name: had.name as string })] } };
+      }
       const t = TEMPLATES.find((x) => x.key === args.template);
       // A studio page in the workspace's first brand (or the plain look), so it opens in the Studio like every form.
       const { data: kits } = await ctx.sb.from("brand_kits").select("id, studio_css, source_url").eq("workspace_id", ctx.workspaceId).order("created_at");
@@ -87,8 +94,12 @@ export const formTools: Tool<ApiCaller>[] = [
       const conv = formToPage(base.form);
       const made = checkForm(pageForm({ html: conv.html, css: conv.css, brand: kit?.studio_css ?? DEFAULT_BRAND_CSS, after: conv.after, title: name }).form);
       if ("errors" in made) throw new UserError(made.errors[0]);
-      const { data, error } = await ctx.sb.from("forms").insert({ workspace_id: ctx.workspaceId, name, draft: made.form, brand_kit_id: kit?.id ?? null, kind: "built" }).select("id").single();
-      if (error) throw dbError(error);
+      const { data, error } = await ctx.sb.from("forms").insert({ ...(id ? { id } : {}), workspace_id: ctx.workspaceId, name, draft: made.form, brand_kit_id: kit?.id ?? null, kind: "built" }).select("id").single();
+      if (error) {
+        if (item && id) await dropDraftId(ctx.sb, ctx.workspaceId, item, id);
+        throw dbError(error);
+      }
+      if (id) await pieceWritten(ctx.sb, ctx.workspaceId, id);
       return { text: `Made ${name}: ${APP_URL}/forms/${data.id}`, data: { id: data.id, made: [formMade("Made", { id: data.id as string, name })] } };
     },
   },

@@ -65,7 +65,7 @@ async function actingFor(db: SupabaseClient, ws: string, plan: { owner_id: strin
   return (data as { user_id: string } | null)?.user_id ?? null;
 }
 
-const madeLine = (made: Made[]) => (made.length ? `\nMade: ${made.slice(0, MADE_SHOWN).map((m) => `${m.kind} ${m.name}`).join(", ")}` : "");
+const madeLine = (made: Made[]) => (made.length ? `\nMade: ${made.slice(0, MADE_SHOWN).map((m) => (m.name.startsWith(m.kind) ? m.name : `${m.kind} ${m.name}`)).join(", ")}` : "");
 
 /** `resume`: this is a retry of a run that may already have taken the task. */
 export type TiaDeps = { model?: Model | null; modelId?: string; tools?: AgentDeps["tools"]; today?: string; resume?: boolean };
@@ -105,7 +105,7 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
     },
     today,
   );
-  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: owner };
+  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: owner, campaignId: plan.id };
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
   const [notes, business] = await Promise.all([memoryLines(ctx), businessContext(db, ws)]);
   const extra = [

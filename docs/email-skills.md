@@ -6,13 +6,15 @@ How Tia writes emails that look designed and sound like the team, and how we mak
 
 | Piece | Where | What it does |
 |---|---|---|
-| Parts | `src/lib/design/email/gallery/kit.ts`, `compose.ts` | 22 kinds of part, from a big opening to a chart. She picks parts and writes the words. The kit draws them in the brand's look, the same way it draws the 112 templates |
+| Parts | `src/lib/design/email/gallery/kit.ts`, `compose.ts` | 30 kinds of part, from a big opening to a chart. She picks parts and writes the words. The kit draws them in the brand's look, the same way it draws the 112 templates |
+| Finished emails | `shelf.ts` | The emails of the 28 ready workflows. She sees the list, and opens one with `read_finished_email` to borrow how it's built. A sentence copied from one goes back to her |
+| Recent layouts | `series.ts`, `chat.ts` | How this team's last six emails were laid out, so the next one looks different |
 | Email writing | `.claude/skills/email-writing/SKILL.md` | Subject, preview text, body, button, and what makes an email sound machine-made |
 | Series | `.claude/skills/email-writing/series.md` | What each email in a set is for, and how many |
 | Email design | `.claude/skills/email-design/SKILL.md` | Which parts suit which message, their order, titles and photos |
 | Playbooks | `.claude/skills/email-playbooks/*.md` | 21 short guides, one per kind of email or job (below) |
 | Warm writing | `.claude/skills/warm-writing/` | `moments.md` is Tia's 22nd playbook, `warmth`. `SKILL.md` and `examples.md` are the fuller version, for Claude Code |
-| Checks | `compose.ts`, `chat.ts`, `review.ts` | An outline that breaks a rule goes back to her with the reason. So do numbers and days nobody gave, stock phrases, and a subject that won't work in an inbox. Each is said once, only about words she wrote this turn. An email with a blank like `[price]` left in it can't be sent |
+| Checks | `compose.ts`, `chat.ts`, `review.ts` | An outline that breaks a rule goes back to her with the reason. So do numbers and days nobody gave, stock phrases, and a subject that won't work in an inbox. Each is said once, only about words she wrote this turn. A layout that's plain or the same as the last one goes back once. An image logo on a color gets a light plate, and a button with no link is named in her answer. An email with a blank like `[price]` left in it can't be sent |
 
 She reads the writing and design skills whenever she writes or changes an email. The brand's voice wins over both.
 
@@ -60,7 +62,7 @@ After changing a skill, run `node scripts/writing-skills.mjs`. `tests/writingSki
 3. **Fix one thing.** Words go in the writing skill, choices in the design skill, one kind of email in its playbook, looks in the kit, and anything that must never happen goes in a check in code.
 4. **Run it again** and keep the change if the score holds or goes up and the pictures look better.
 
-`--samples` draws and scores six emails written by hand. It needs no key and costs nothing.
+`--samples` draws and scores nine emails written by hand. It needs no key and costs nothing.
 
 ### The score
 Ten checks, 10 points each, worked out in code with no AI (`scripts/email-writer/score.ts`): the subject fits, the preview text adds something, nothing is made up, the real details are used, it reads like a person, the length suits it, there's one clear step, the title is short, the layout suits the message, and the design check passes. A score can't tell you an email is lovely, so look at the pictures too.
@@ -81,6 +83,8 @@ Ten checks, 10 points each, worked out in code with no AI (`scripts/email-writer
 Rounded corners show as square ones in Outlook on Windows. The emails still read fine there.
 
 ## Running cost
+
+The finished emails and richer parts are counted in `docs/tia-works-plan.md`.
 
 The instructions, skills, part list, photo list and playbook names add about 5,000 tokens to each call over the old writer. They're the same every time, so most calls read them from the cache. A new email also opens a playbook, which is one more short step of about 300 to 600 tokens. The conversation is cached between steps, which wins some of that back. With Sonnet 5.5 at $2 per million input tokens (check), that's $0.004 to $0.02 more for each thing someone asks Tia to do to an email.
 

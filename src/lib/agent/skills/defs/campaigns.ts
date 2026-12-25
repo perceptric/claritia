@@ -173,7 +173,7 @@ One line on what changed ("Added 6 tasks; 2 are yours, Sam"), or the short list 
 ## What you have
 - get_campaign: the plan, its pieces, their kind, status and dates.
 - create_form, create_email, social_draft: the drafts.
-- change_piece: ties a piece to what you made (its ref) and sets it to draft.
+- piece on each of those: the id of the piece it is, so the plan shows it as written.
 - add_task: for what you can't make.
 
 ## Steps
@@ -181,7 +181,7 @@ One line on what changed ("Added 6 tasks; 2 are yours, Sam"), or the short list 
 2. The form first (as Build a lead form), since emails and posts link to it.
 3. Each email (as Write an email), with links to the form carrying the campaign's tag.
 4. Each social post (as Write social posts), when social is connected.
-5. change_piece for each, so the plan points at the draft.
+5. Pass piece each time. A piece that comes back as written already is done: go on to the next.
 6. Reminders before an event live in a workflow: add a task for a teammate to set it up.
 
 ## Hard calls

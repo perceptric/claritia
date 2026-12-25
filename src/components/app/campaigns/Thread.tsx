@@ -9,7 +9,8 @@ import { activityKey, addComment, commentsKey, loadActivity, loadComments, remov
 import { TASK_STATUS_LABEL, type Activity, type Comment, type CommentTarget, type TaskStatus, type Teammate } from "@/lib/campaigns/shape";
 import { AiAvatar } from "../Ai";
 import { Check, Trash } from "../../Icons";
-import { Avatar, Button, ErrorNote, errorText, invalidate, timeAgo, useQuery } from "../ui";
+import { PersonAvatar } from "../people";
+import { Button, ErrorNote, errorText, invalidate, timeAgo, useQuery } from "../ui";
 
 const TIA = "tia";
 const MAX_LEN = 4000;
@@ -17,13 +18,14 @@ const PICKS = 6;
 const TEXT_ROWS = 2;
 const FACE = 22;
 
-type Who = { id: string; label: string };
+type Who = { id: string; label: string; photo?: string | null };
 /** "ana@juniper.io" → "ana". */
 export const shortName = (email: string) => email.split("@")[0] || email;
 
-function Face({ id, emails, size = FACE }: { id: string | null; emails: Record<string, string>; size?: number }) {
+function Face({ id, team, size = FACE }: { id: string | null; team: Teammate[]; size?: number }) {
   if (!id) return <AiAvatar size={size} />;
-  return <Avatar label={emails[id] ?? "?"} size={size} />;
+  const m = team.find((x) => x.user_id === id);
+  return <PersonAvatar photo={m?.photo} label={m && shortName(m.email)} size={size} />;
 }
 
 /** One comment box with @ for people. */
@@ -31,7 +33,7 @@ function Composer({ team, onSend, busy }: { team: Teammate[]; onSend: (text: str
   const [text, setText] = useState("");
   const [query, setQuery] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const people: Who[] = useMemo(() => [{ id: TIA, label: "Tia" }, ...team.map((m) => ({ id: m.user_id, label: shortName(m.email) }))], [team]);
+  const people: Who[] = useMemo(() => [{ id: TIA, label: "Tia" }, ...team.map((m) => ({ id: m.user_id, label: shortName(m.email), photo: m.photo }))], [team]);
   const picks = query === null ? [] : people.filter((p) => p.label.toLowerCase().startsWith(query.toLowerCase())).slice(0, PICKS);
   const onType = (v: string) => {
     setText(v);
@@ -75,7 +77,7 @@ function Composer({ team, onSend, busy }: { team: Teammate[]; onSend: (text: str
           {picks.map((p) => (
             <li key={p.id}>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(p); }} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-hover">
-                {p.id === TIA ? <AiAvatar size={18} /> : <Avatar label={p.label} size={18} />}
+                {p.id === TIA ? <AiAvatar size={18} /> : <PersonAvatar photo={p.photo} label={p.label} size={18} />}
                 <span className="min-w-0 break-words">{p.label}</span>
               </button>
             </li>
@@ -122,7 +124,7 @@ export function Comments({ sb, ws, plan, target, targetId, me, team, onTia }: { 
         <ul className="flex min-w-0 flex-col gap-3">
           {list.map((c) => (
             <li key={c.id} className={`flex min-w-0 gap-2.5 ${c.resolved_at ? "opacity-60" : ""}`}>
-              <Face id={c.author} emails={emails} />
+              <Face id={c.author} team={team} />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-[12px]">
                   <span className="font-medium text-ink">{c.author ? shortName(emails[c.author] ?? "A team member") : "Tia"}</span>
@@ -193,7 +195,7 @@ export function ActivityFeed({ sb, ws, plan, task, team }: { sb: SupabaseClient;
     <ul className="flex min-w-0 flex-col">
       {list.map((a) => (
         <li key={a.id} className="flex min-w-0 items-start gap-2.5 py-1.5">
-          <Face id={a.actor} emails={emails} size={18} />
+          <Face id={a.actor} team={team} size={18} />
           <span className="min-w-0 flex-1 text-[13px] break-words text-body">{activityLine(a, emails)}</span>
           <span className="shrink-0 text-[12px] text-faint">{timeAgo(a.at)}</span>
         </li>

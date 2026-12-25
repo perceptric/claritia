@@ -5,6 +5,7 @@
 // Pure, so tests/alertMail.test.ts and scripts/alert-previews.ts run it. The look is the getting-started emails'
 // (src/lib/mail/kit.ts).
 
+import { noteWords } from "./note.ts";
 import type { Made } from "../agent/made.ts";
 import { readEmailDoc, type Block } from "../design/email/doc.ts";
 import { blockText } from "../design/email/compile.ts";
@@ -87,17 +88,6 @@ export function sentences(text: string, max: number): string {
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf("! "));
   return end > 0 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
-
-/** Tia's note as plain words: no markdown, no addresses, and not her list of what she made (the email shows it). */
-export const noteWords = (note: string) =>
-  note
-    .replace(/\nMade: [^\n]*$/, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/\*\*|__|`/g, "")
-    .replace(/^\s*(?:#+|[-*])\s+/gm, "")
-    .replace(/\s*\(?https?:\/\/[^\s)]+\)?/g, "")
-    .replace(/[ \t]+/g, " ")
-    .trim();
 
 /** Shorter than this is a label, not a sentence. */
 const LINE_MIN = 25;

@@ -2,7 +2,8 @@
 // made, and one per person for the rest.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alertEmail, countWords, digestsOf, madeOf, noteWords, sentences, worksArgs, type AlertGroup, type AlertRow } from "../src/lib/campaigns/alertMail.ts";
+import { alertEmail, countWords, digestsOf, madeOf, sentences, worksArgs, type AlertGroup, type AlertRow } from "../src/lib/campaigns/alertMail.ts";
+import { noteWords } from "../src/lib/campaigns/note.ts";
 import { samples } from "../scripts/alert-previews.ts";
 
 const BASE = "https://app.tryclaritia.com/";

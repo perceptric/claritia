@@ -7,11 +7,13 @@ import { useState } from "react";
 import { Plus, Trash } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { toast } from "../Toaster";
-import { Avatar, Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, Panel, type Role, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
+import { PersonAvatar } from "../people";
+import { Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, Panel, type Role, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
 
 type Member = {
   user_id: string | null;
   email: string;
+  photo?: string | null;
   role: string;
   joined_at: string;
   pending: boolean;
@@ -95,7 +97,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
               <tr key={m.invite_id ?? m.user_id}>
                 <Td>
                   <span className="flex items-center gap-2.5">
-                    <Avatar label={m.email} size={28} />
+                    <PersonAvatar photo={m.photo} label={m.email} size={28} />
                     <span className="truncate">{m.email}</span>
                     {m.user_id === session.user.id ? <span className="text-[12px] text-faint">you</span> : null}
                   </span>

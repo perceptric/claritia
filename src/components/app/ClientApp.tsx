@@ -43,6 +43,7 @@ import {
   type ViewProps,
   type Workspace,
 } from "./ui";
+import { photoOf } from "./people";
 import { Throbber } from "./Throbber";
 import { ToastHost } from "./Toaster";
 import {
@@ -552,6 +553,7 @@ export function ClientApp({
         onNewChat={newChat}
         bell={<AlertBell sb={sb} ws={ws.id} navigate={navigate} />}
         email={email}
+        photo={photoOf(session.user)}
         theme={theme}
         onTheme={flip}
         onSignOut={() => void sb.auth.signOut()}

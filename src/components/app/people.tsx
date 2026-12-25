@@ -4,7 +4,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
-import { Avatar, must, useQuery } from "./ui";
+import { User } from "../Icons";
+import { must, useQuery } from "./ui";
 import { workspacePeople } from "./shared";
 
 /** How long the people list is kept. */
@@ -28,12 +29,25 @@ export function usePeople(sb: SupabaseClient, ws: string) {
   }, { staleMs: PEOPLE_STALE_MS });
 }
 
-/** A person's photo, or their initials. */
-export function PersonAvatar({ person, label, size = 24 }: { person?: Person | null; label?: string; size?: number }) {
-  if (person?.photo)
+/** The photo of the account someone signs in with, if it has one. */
+export const photoOf = (user: { user_metadata?: Record<string, unknown> }) => {
+  const p = user.user_metadata?.avatar_url ?? user.user_metadata?.picture;
+  return typeof p === "string" && p.startsWith("https://") ? p : null;
+};
+
+/** The share of the circle the plain figure takes. */
+const FIGURE = 0.62;
+/** A teammate's own photo, or a plain figure when they have none or it doesn't load. Never initials. */
+export function PersonAvatar({ photo, label = "Team member", size = 24 }: { photo?: string | null; label?: string; size?: number }) {
+  const [broken, setBroken] = useState("");
+  if (photo && broken !== photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.photo} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full object-cover ring-2 ring-paper" style={{ width: size, height: size }} />;
-  return <Avatar label={person?.name || person?.email || label || "?"} size={size} />;
+    return <img src={photo} alt={label} title={label} width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(photo)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
+  return (
+    <span role="img" aria-label={label} title={label} className="grid shrink-0 place-content-center rounded-full bg-paper-deep text-muted" style={{ width: size, height: size }}>
+      <User size={Math.round(size * FIGURE)} />
+    </span>
+  );
 }
 
 /** The time now, moving on each minute. */

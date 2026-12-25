@@ -14,7 +14,8 @@ import { FieldName } from "../fieldIcons";
 import { Popover } from "../FilterBar";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
-import { Avatar, Badge, Button, Field, Input, NumberField } from "../ui";
+import { PersonAvatar } from "../people";
+import { Badge, Button, Field, Input, NumberField } from "../ui";
 import { STATUS_TONE } from "./CampaignsView";
 import { shortName } from "./Thread";
 
@@ -48,7 +49,7 @@ export function Facts({ plan, signups, setPlan, people }: { plan: Plan; signups:
         value={plan.owner_id ?? ""}
         onChange={(v) => setPlan({ owner_id: v || null })}
         options={[{ value: "", label: "Unassigned" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]}
-        shown={<span className="inline-flex min-w-0 items-center gap-1.5">{owner ? <Avatar label={shortName(owner.email)} size={18} /> : <User size={14} className="text-muted" />}{owner ? shortName(owner.email) : "Unassigned"}</span>}
+        shown={<span className="flex min-w-0 items-center gap-1.5">{owner ? <PersonAvatar photo={owner.photo} label={shortName(owner.email)} size={18} /> : <User size={14} className="text-muted" />}{owner ? shortName(owner.email) : "Unassigned"}</span>}
         down
         className={FACT}
       />

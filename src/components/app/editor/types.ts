@@ -2,7 +2,7 @@
 // brief, its docs and a task's description. It keeps no data: it takes the saved JSON and hands back changes.
 import type { DocJson, ItemKind, TaskStatus } from "@/lib/campaigns/shape";
 
-export type EditorPerson = { id: string; label: string; tia?: boolean };
+export type EditorPerson = { id: string; label: string; tia?: boolean; photo?: string | null };
 /** Things the `/` menu can drop in as cards: a piece of the campaign or one of its tasks. */
 export type EditorCards = {
   pieces: { id: string; title: string; kind: ItemKind }[];

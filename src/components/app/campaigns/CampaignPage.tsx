@@ -5,15 +5,17 @@
 // Every tab shows a piece as the post or email it became really is. Tia is on the right in the campaign's own chat. Everything Tia made can be changed here by hand; a piece a person changed
 // is marked theirs, and Tia leaves it alone unless asked.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addTask, approveItem, homeKey, loadPage, loadTasks, loadTeam, loadViews, pageKey, planKey, savePlan, saveTemplate, sendBack, setApprover, starPlan, tasksKey, teamKey, viewsKey } from "@/lib/campaigns/client";
 import { docFromText } from "@/lib/campaigns/doc";
-import { byDate, isSocialPost, livePieces, pieceKind, pieceName, pieceTarget, planned, readSpan, type EmailTime } from "@/lib/campaigns/pieces";
+import { noteParts } from "@/lib/campaigns/note";
+import { byDate, isSocialPost, livePieces, pieceKind, pieceName, pieceTarget, planned, readSpan, unwritten, type EmailTime } from "@/lib/campaigns/pieces";
+import { finishedBy, handedBack, openFor, stuck, working } from "@/lib/campaigns/tiaWork";
 import { APP_OF, NEW_ITEM_KINDS, KIND_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
 import { PLAN_TABS, type PlanTab } from "@/lib/nav";
 import { rankBetween } from "@/lib/rank";
 import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, ListIcon, Megaphone, Plus, Star, Trash } from "../../Icons";
-import { AiAvatar, AiTag } from "../Ai";
+import { AiAvatar, AiMark, AiTag } from "../Ai";
 import { DbView } from "../db/DbView";
 import { askConfirm, askText } from "../Dialogs";
 import { DatePick, isoDay } from "../DatePick";
@@ -23,6 +25,7 @@ import { Select } from "../Select";
 import { isPostKey, usePostActions, usePosts } from "../social/parts";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
+import { PersonAvatar } from "../people";
 import { Agenda } from "./Agenda";
 import { fmtDay, fmtWhen, plansKey } from "./CampaignsView";
 import { Docs } from "./Docs";
@@ -32,7 +35,8 @@ import { PlanCalendar } from "./PlanCalendar";
 import { TaskPeek } from "./TaskPeek";
 import { peopleOf, taskActions, taskColumns } from "./tasks";
 import { ActivityFeed, Comments, shortName } from "./Thread";
-import { handTia, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
+import { TiaWork } from "./TiaWork";
+import { handTia, openHref, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 import { useViewConfig, ViewTabs } from "./ViewTabs";
 
 type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
@@ -48,6 +52,10 @@ const TAB_ICON: Record<PlanTab, React.ReactNode> = {
 };
 /** campaign_plans.brief holds at most 20,000 characters; the plain text of the brief doc goes there for Tia. */
 const BRIEF_MAX = 20_000;
+/** A brief taller than this folds. */
+const BRIEF_HEIGHT = 360;
+/** How often the page looks again while Tia is at work. */
+const WORKING_MS = 8000;
 /** A time's hour and minute on this computer's clock, "09:30". */
 const clockOf = (iso: string) => `${String(new Date(iso).getHours()).padStart(2, "0")}:${String(new Date(iso).getMinutes()).padStart(2, "0")}`;
 /** A property or table cell changed where it stands: plain text until the pointer is on it. */
@@ -94,6 +102,18 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const actions = taskActions({ sb, session, ws: ws.id, q: tq, reloadAll: () => page.reload() });
   const name = q.data?.plan.name ?? "Campaign";
   const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title: name, onChanged: reload }));
+  // While Tia is at work her drafts come in one by one, so the page looks again until she's done.
+  const busyTia = working(tq.data ?? []);
+  const look = useRef(reload);
+  useEffect(() => {
+    look.current = reload;
+  });
+  useEffect(() => {
+    if (!busyTia) return;
+    const t = setInterval(() => document.visibilityState === "visible" && look.current(), WORKING_MS);
+    return () => clearInterval(t);
+  }, [busyTia]);
+  const [asking, setAsking] = useState(false);
   const run = async (f: () => PromiseLike<{ error: { message: string } | null }>) => {
     setError("");
     const r = await f();
@@ -117,6 +137,8 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const items = livePieces(q.data.items, social.data?.posts ?? [], emails.data ?? [], new Map(social.data?.channels.map((c) => [c.id, c.network]))).sort(byDate);
   const tasks = tq.data ?? [];
   const people = team.data ?? [];
+  const handed = handedBack(tasks, items);
+  const shown = new Set(handed.flatMap((h) => h.drafts.flatMap((d) => (d.item ? [d.item.id] : []))));
   const setPlan = (patch: Partial<Plan> & Record<string, unknown>) => {
     q.set({ ...q.data!, plan: { ...plan, ...patch } });
     void tryRun(() => savePlan(sb, plan.id, patch));
@@ -125,6 +147,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   // An OK changes only the status: the words stay Tia's, so she may still polish them. A social post's OK schedules
   // it in Social, at its own time or the next free slot. A piece with an approver goes through its approval.
   const approve = (list: Item[]) => {
+    for (const t of finishedBy(handed, list)) actions.set(t, { status: "done" });
     const posts = list.filter(isSocialPost);
     const rest = list.filter((i) => !isSocialPost(i));
     q.set({ ...q.data!, items: q.data!.items.map((i) => (rest.some((x) => x.id === i.id) ? { ...i, status: "ready" } : i)) });
@@ -144,7 +167,12 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     const post = isSocialPost(i) ? social.data?.posts.find((p) => p.id === i.ref) : undefined;
     void (post && at ? act.move(post, at) : movePiece(sb, ws.id, i, at));
   };
-  const write = (i: Item) => void tia.t.ask(`Write "${i.title}".`);
+  /** Tia writes them, one task each, so each comes back on its own. */
+  const write = async (list: Item[]) => {
+    setAsking(true);
+    await tryRun(() => postJson(session, "/api/campaigns/tasks", { workspaceId: ws.id, planId, pieces: list.map((i) => i.id) }));
+    setAsking(false);
+  };
   const open = (i: Item) => {
     const t = pieceTarget(i);
     if (t) navigate(t.route, t.id);
@@ -173,23 +201,31 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const counts = pageData?.counts;
   const columns = taskColumns({ team: people, set: actions.set });
 
-  const waiting = pageData ? (
+  const askChanges = async (id: string) => {
+    const note = await askText("Describe what to change", { ok: "Request changes" });
+    if (note !== null) await tryRun(() => sendBack(sb, id, note));
+  };
+  const finish = (id: string) => {
+    const t = tasks.find((x) => x.id === id);
+    if (t) actions.set(t, { status: "done" });
+  };
+  const needs = pageData && {
+    review: pageData.needs.review.filter((t) => t.assignee !== "tia"),
+    approve: pageData.needs.approve.filter((i) => !shown.has(i.id) && !unwritten({ ...(items.find((x) => x.id === i.id) ?? { app: "claritia", ref: "x", status: "ready" }), kind: i.kind })),
+    late: pageData.needs.late,
+    stuck: stuck(tasks),
+  };
+  const waiting = needs ? (
     <WaitingRows
-      data={pageData}
+      needs={needs}
       people={people}
       me={me}
       items={items}
       openTask={openTask}
       open={open}
-      done={(id) => {
-        const t = tasks.find((x) => x.id === id);
-        if (t) actions.set(t, { status: "done" });
-      }}
+      done={finish}
       approve={(id) => void tryRun(() => approveItem(sb, id))}
-      sendBack={async (id) => {
-        const note = await askText("Describe what to change", { ok: "Request changes" });
-        if (note !== null) await tryRun(() => sendBack(sb, id, note));
-      }}
+      sendBack={(id) => void askChanges(id)}
     />
   ) : null;
   const overview = (
@@ -199,12 +235,32 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
           <Agenda
             items={items}
             waiting={waiting}
-            waitingCount={pageData ? pageData.needs.review.length + pageData.needs.approve.length + pageData.needs.late.length : 0}
-            busy={!!tia.t.busy}
+            waitingCount={needs ? needs.review.length + needs.approve.length + needs.late.length + needs.stuck.length : 0}
+            work={
+              handed.length ? (
+                <TiaWork
+                  sb={sb}
+                  ws={ws.id}
+                  handed={handed}
+                  me={me}
+                  who={(id) => shortName(people.find((m) => m.user_id === id)?.email ?? "a team member")}
+                  open={(d) => (d.item ? open(d.item) : openHref(navigate)(d.href))}
+                  openTask={openTask}
+                  change={(i) => handTia(tia, `Change "${i.title}": `)}
+                  sendBack={(id) => void askChanges(id)}
+                  approve={approve}
+                  done={finish}
+                />
+              ) : null
+            }
+            workCount={handed.length ? Math.max(1, shown.size) : 0}
+            shown={shown}
+            tia={openFor(tasks)}
+            busy={asking}
             open={open}
             change={(i) => handTia(tia, `Change "${i.title}": `)}
-            write={write}
-            writeAll={() => void tia.t.ask(IDEAS[0]!)}
+            write={(list) => void write(list)}
+            openTask={openTask}
             approve={approve}
             schedule={() => void tia.t.ask("Schedule every piece that's ready.")}
             social={() => navigate("social")}
@@ -213,7 +269,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
         <section aria-label="Brief" className="flex min-w-0 flex-1 flex-col gap-2 @[940px]:max-w-[440px] @[940px]:only:max-w-[760px]">
           <h2 className="flex min-h-8 items-center text-[16px] font-bold tracking-[-0.018em] text-ink">Brief</h2>
           {full ? (
-            <div className="-ml-[28px]">
+            <Brief>
               <DocEditor
                 docKey={plan.id}
                 value={full.doc ?? (plan.brief ? (docFromText(plan.brief) as DocJson) : null)}
@@ -224,7 +280,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
                 onMakeTask={makeTask}
                 placeholder="Audience, call to action, offer and key dates. Type / for blocks."
               />
-            </div>
+            </Brief>
           ) : (
             <Loading />
           )}
@@ -262,7 +318,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
         <AddPiece add={(kind, title) => run(() => sb.from("campaign_items").insert({ plan_id: plan.id, workspace_id: ws.id, kind, app: APP_OF[kind], title, made_by: "person", position: items.length }))} />
       </div>
     ),
-    calendar: <PlanCalendar {...props} plan={plan} items={items} busy={!!tia.t.busy} write={write} />,
+    calendar: <PlanCalendar {...props} plan={plan} items={items} busy={asking} write={(i) => void write([i])} />,
     docs: <Docs sb={sb} ws={ws.id} plan={planId} docId={props.docId ?? ""} me={me} team={people} cards={cards} open={(id) => navigate("campaigns", id ? `${planId}/doc/${id}` : `${planId}/docs`)} onOpenCard={openCard} onMakeTask={makeTask} write={(what) => void tia.t.ask(what)} busy={!!tia.t.busy} />,
     results: <Results plan={plan} signups={signups} />,
     activity: (
@@ -331,24 +387,68 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   }
 }
 
-/** What waits on someone besides pieces to write: tasks Tia handed back, pieces to approve, late tasks. */
-function WaitingRows({ data, people, me, items, openTask, open, done, approve, sendBack }: { data: PageData; people: Teammate[]; me: string; items: Item[]; openTask: (id: string) => void; open: (i: Item) => void; done: (id: string) => void; approve: (id: string) => void; sendBack: (id: string) => void }) {
-  const { review, approve: toApprove, late } = data.needs;
-  const who = (id: string) => (id === "tia" ? "Tia" : shortName(people.find((m) => m.user_id === id)?.email ?? ""));
+/** The brief, folded when it's long: the work beside it is what the page is for. Writing in it opens it. */
+function Brief({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  /** Where it folds: after the last whole line of the doc that fits, so no words are cut. 0 when it all fits. */
+  const [fold, setFold] = useState(0);
+  useEffect(() => {
+    const inner = box.current?.firstElementChild;
+    if (!inner) return;
+    const size = new ResizeObserver(() => {
+      if (inner.scrollHeight <= BRIEF_HEIGHT) return setFold(0);
+      const top = inner.getBoundingClientRect().top;
+      const ends = [...inner.querySelectorAll(".ProseMirror :is(p, h1, h2, h3, li, img, hr)")].map((c) => c.getBoundingClientRect().bottom - top).filter((y) => y <= BRIEF_HEIGHT);
+      setFold(Math.ceil(ends.at(-1) ?? BRIEF_HEIGHT));
+    });
+    size.observe(inner);
+    return () => size.disconnect();
+  }, []);
+  const folded = fold > 0 && !open;
+  return (
+    <>
+      <div ref={box} onFocusCapture={() => setOpen(true)} className={`-ml-[28px] min-w-0 ${folded ? "overflow-hidden" : ""}`} style={folded ? { maxHeight: fold } : undefined}>
+        {children}
+      </div>
+      {fold ? (
+        <Button variant="plain" size="sm" className="w-fit" icon={<FileText size={13} />} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Show less" : "Show full brief"}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+type Needs = PageData["needs"] & { stuck: TaskRow[] };
+/** What waits on someone besides pieces to write: a teammate's task to review, pieces to approve, late tasks, and what Tia is stuck on. */
+function WaitingRows({ needs, people, me, items, openTask, open, done, approve, sendBack }: { needs: Needs; people: Teammate[]; me: string; items: Item[]; openTask: (id: string) => void; open: (i: Item) => void; done: (id: string) => void; approve: (id: string) => void; sendBack: (id: string) => void }) {
+  const { review, approve: toApprove, late, stuck: blocked } = needs;
+  const person = (id: string) => people.find((m) => m.user_id === id);
+  const who = (id: string) => (id === "tia" ? "Tia" : shortName(person(id)?.email ?? ""));
   const line = ROW;
   return (
     <>
         {review.map((t) => (
           <li key={t.id} className={line}>
-            <AiAvatar size={18} />
+            <PersonAvatar photo={person(t.assignee)?.photo} label={who(t.assignee)} size={18} />
             <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
               <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
-              {t.tia_note ? <span className="block text-[13px] text-muted">{t.tia_note}</span> : null}
             </span>
             <span className="flex shrink-0 flex-wrap gap-1.5">
               <Button size="sm" variant="ghost" onClick={() => openTask(t.id)}>Review</Button>
               <Button size="sm" variant="ghost" icon={<Check size={13} />} onClick={() => done(t.id)}>Done</Button>
             </span>
+          </li>
+        ))}
+        {blocked.map((t) => (
+          <li key={t.id} className={line}>
+            <AiAvatar size={18} />
+            <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
+              <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
+              <span className="block text-[13px] text-muted">{noteParts(t.tia_note).summary}</span>
+            </span>
+            <Button size="sm" variant="ghost" icon={<AiMark size={13} />} onClick={() => openTask(t.id)}>Help Tia</Button>
           </li>
         ))}
         {toApprove.map((i) => {
@@ -358,7 +458,7 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
               <PieceMark piece={{ ...i, channel: item?.channel ?? "" }} />
               <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
                 {item && pieceTarget(item) ? <button type="button" onClick={() => open(item)} className="text-left font-medium hover:underline">{i.title}</button> : <span className="font-medium">{i.title}</span>}
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">Approval</Badge>{i.approver === me ? null : <WhoChip name={who(i.approver)} />}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">Approval</Badge>{i.approver === me ? null : <WhoChip name={who(i.approver)} photo={person(i.approver)?.photo} />}</span>
               </span>
               {i.approver === me ? (
                 <span className="flex shrink-0 flex-wrap gap-1.5">
@@ -378,7 +478,7 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
               <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-[12px] text-danger tabular-nums"><Clock size={11} />{fmtDay(t.due)}</span>
-                {t.assignee ? <WhoChip name={who(t.assignee)} /> : null}
+                {t.assignee ? <WhoChip name={who(t.assignee)} photo={person(t.assignee)?.photo} /> : null}
               </span>
             </span>
           </li>
@@ -390,12 +490,12 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
 const ROW = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0";
 
 /** A person as a small avatar and their name. */
-function WhoChip({ name }: { name: string }) {
+function WhoChip({ name, photo }: { name: string; photo?: string | null }) {
   return name === "Tia" ? (
     <span className="inline-flex items-center gap-1 text-[12px] text-muted"><AiAvatar size={14} />Tia</span>
   ) : (
     <span className="inline-flex items-center gap-1 text-[12px] text-muted">
-      <span className="flex size-3.5 items-center justify-center rounded-full bg-paper-deep text-[9px] font-semibold text-body uppercase">{name.slice(0, 1)}</span>
+      <PersonAvatar photo={photo} label={name} size={14} />
       {name}
     </span>
   );

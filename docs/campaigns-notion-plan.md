@@ -269,7 +269,7 @@ Left for later: keyboard moves in the table, dragging columns, dragging and zoom
 
 - One line of facts under the name (`Facts.tsx`): status, dates, owner, goal with its bar, audiences and the channels' logos. Status, dates and owner change in place; the rest opens one small form with the link tag to copy. It takes the place of the tall list of properties.
 - The page uses its whole width, from the left. Overview is the action items beside the brief, and stacks on a narrow window.
-- Action items are an agenda (`Agenda.tsx`): each day named once, the network's logo in place of its name, how many pieces are ready, and one black button for the step that comes first (Write all, then Approve all, then Schedule). What's set to go sits under Coming up.
+- Action items are an agenda (`Agenda.tsx`): each day named once, the network's logo in place of its name, how many pieces are written, and one black button for the step that comes first. What Tia handed back sits on top in one card, and a piece she's on says so (`docs/tia-works-plan.md`). What's set to go sits under Coming up.
 - Calendar is Social's own calendar (`PlanCalendar.tsx`, `docs/social-plan.md`, One calendar for both).
 - Pieces is in the order things go out, with real dates and statuses. The App and Created by columns are gone; Tia's mark sits beside what she made.
 - Docs with none yet offers New doc and three that Tia writes from the brief: Messaging guide, Launch checklist, Questions and answers.

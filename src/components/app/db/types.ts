@@ -7,7 +7,7 @@ import type { ViewConfig, ViewKind } from "@/lib/campaigns/shape";
 /** How a column's cell shows and edits its value. */
 export type ColumnKind = "title" | "text" | "status" | "select" | "multi" | "person" | "date" | "dates" | "number" | "checkbox" | "link" | "custom";
 export type Option = { value: string; label: string; tone?: "gray" | "brand" | "violet" | "green" | "amber" | "red" | "sky"; icon?: ReactNode };
-export type Person = { id: string; label: string; tia?: boolean };
+export type Person = { id: string; label: string; tia?: boolean; photo?: string | null };
 
 export type Column<R> = {
   key: string;

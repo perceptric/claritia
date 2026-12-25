@@ -139,11 +139,11 @@ export function tiaTaskPrompt(plan: PlanForTia, task: TaskForTia, today: string)
     plan.brief ? `Brief:\n${plan.brief.slice(0, BRIEF_FOR_TIA)}` : "No brief yet.",
     others.length ? `The campaign's tasks:\n${others.join("\n")}` : "",
     `Your task: ${task.text}${task.due ? ` (due ${task.due})` : ""}${task.priority ? `, priority ${task.priority}` : ""}${task.labels.length ? `, labels ${task.labels.join(", ")}` : ""}.`,
-    task.piece ? `It's for the piece ${task.piece.title} (${task.piece.kind}, ${task.piece.id}).` : "",
+    task.piece ? `It's for the piece ${task.piece.title} (${task.piece.kind}). Its id is ${task.piece.id}: pass it as piece when you write it, so the plan shows it as written.` : "",
     task.description ? `Details:\n${task.description.slice(0, BRIEF_FOR_TIA)}` : "",
     task.comments.length ? `Comments on the task:\n${task.comments.join("\n")}` : "",
     "Make drafts only: never send, schedule or publish. Don't change this task's status yourself, and don't mark anyone's task done.",
-    "When you're finished, reply with one short note for the team that starts with \"Done:\" and says what you made and what they should check.",
+    "When you're finished, reply with \"Done:\" and one plain sentence on what you did. Then, only for what a person has to look at or fill in before it goes out, a line each that starts with \"Check:\", three at most. No markdown and no list of what you made: the team sees each draft beside your note.",
     "If you can't do it (it needs a person, a decision, or access you don't have), reply starting with \"Blocked:\" and say in one line what a person must do.",
   ]
     .filter(Boolean)

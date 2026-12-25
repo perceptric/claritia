@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { loadTaskDoc, removeTask, saveTask } from "@/lib/campaigns/client";
 import { docText } from "@/lib/campaigns/doc";
+import { noteParts } from "@/lib/campaigns/note";
 import { KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type DocJson, type ItemKind, type Priority, type TaskRow, type TaskStatus, type Teammate } from "@/lib/campaigns/shape";
 import { CalendarIcon, CircleDot, Flag, Link, ListIcon, Tag, Trash, User } from "../../Icons";
 import { AiAvatar, AiMark } from "../Ai";
@@ -16,8 +17,10 @@ import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
-import { Avatar, Badge, Button, Checkbox, Input, useQuery } from "../ui";
+import { Badge, Button, Checkbox, Input, useQuery } from "../ui";
+import { PersonAvatar } from "../people";
 import { ActivityFeed, Comments } from "./Thread";
+import { Checks } from "./TiaWork";
 import { peopleOf, TASK_TONE, type taskActions } from "./tasks";
 
 type Actions = ReturnType<typeof taskActions>;
@@ -25,6 +28,19 @@ type Piece = { id: string; title: string; kind: ItemKind };
 const PEEK_WIDTH = 620;
 const ICON = 14;
 const NONE = "";
+
+/** Her note in plain words, with what she asks a person to check as a list. */
+function TiaNote({ note }: { note: string }) {
+  const { summary, more, checks } = noteParts(note);
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1 text-[13px] break-words text-body">
+      {[summary, ...more].filter(Boolean).map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+      <Checks list={checks} />
+    </div>
+  );
+}
 
 function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
@@ -97,10 +113,14 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
         {task.tia_note && (task.status === "review" || task.status === "blocked") ? (
           <div className="flex min-w-0 items-start gap-2.5 rounded-lg bg-paper px-3 py-2.5 shadow-chip">
             <AiAvatar size={20} />
-            <p className="min-w-0 flex-1 text-[13px] break-words whitespace-pre-wrap text-body">{task.tia_note}</p>
+            <TiaNote note={task.tia_note} />
             {task.status === "review" ? (
               <Button size="sm" variant="primary" onClick={() => set({ status: "done" })}>
                 Done
+              </Button>
+            ) : task.assignee === "tia" ? (
+              <Button size="sm" variant="primary" icon={<AiMark size={13} />} onClick={() => set({ status: "todo" })}>
+                Try again
               </Button>
             ) : null}
           </div>
@@ -119,7 +139,7 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
               shown={
                 task.assignee ? (
                   <span className="inline-flex items-center gap-1.5">
-                    {task.assignee === "tia" ? <AiAvatar size={18} /> : <Avatar label={person(task.assignee)?.label ?? "?"} size={18} />}
+                    {task.assignee === "tia" ? <AiAvatar size={18} /> : <PersonAvatar photo={person(task.assignee)?.photo} label={person(task.assignee)?.label} size={18} />}
                     {person(task.assignee)?.label ?? "A team member"}
                   </span>
                 ) : (
