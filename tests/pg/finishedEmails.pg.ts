@@ -1,4 +1,4 @@
-// Finished emails on a real database (240_finished_emails.sql): the body goes out as given and is deleted after, under
+// Finished emails on a real database (244_finished_emails.sql): the body goes out as given and is deleted after, under
 // the sender's name; an ID the workspace doesn't have is made once, however many ask at the same time; webhooks carry
 // the send's tags; every plan has its own rate; a designed email with a sender's name still goes as before; nobody signed in can read a body.
 import assert from "node:assert/strict";

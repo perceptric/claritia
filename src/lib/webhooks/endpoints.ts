@@ -172,7 +172,7 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
   return { status: "failed", code: res.status, error: `It answered ${res.status}: ${head.slice(0, ERROR_HEAD)}`.trim(), head };
 }
 
-/** An email as webhook_message_data (240) sends it. */
+/** An email as webhook_message_data (244) sends it. */
 const sampleEmail = (event: string, iso: string) => {
   const status = event.slice("email.".length);
   return {

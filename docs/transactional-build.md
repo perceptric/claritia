@@ -54,7 +54,7 @@ data field, and the canvas shows the email filled with its sample data.
 
 An app that makes its own emails sends the whole thing: `html` (and `text`), a `subject` and a `from_name`, under any
 `email` ID. An ID the workspace doesn't have yet is made the first time, and is only there to group Logs and hold the
-From address (`240_finished_emails.sql`).
+From address (`244_finished_emails.sql`).
 
 - It goes out exactly as given. `{{name}}` stays as it is, links aren't tracked, and no design is needed.
 - The body waits in `tx_bodies` and is deleted once the email goes. Logs keep the subject, the tags and what happened, so

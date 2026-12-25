@@ -40,7 +40,7 @@ export type Claimed = {
   headers?: Record<string, string> | null;
   tags?: { name: string; value: string }[] | null;
   attachments?: { filename: string; type: string | null; content: string }[] | null;
-  /** The app sent the whole email (240): it goes out as given, so a client's own words are never read as {{fields}}. */
+  /** The app sent the whole email (244): it goes out as given, so a client's own words are never read as {{fields}}. */
   finished?: boolean | null;
 };
 
