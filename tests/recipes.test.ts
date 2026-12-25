@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { checkEmailDesign } from "../src/lib/design/check.ts";
 import { compileEmail, emailText, MAX_EMAIL_BYTES } from "../src/lib/design/email/compile.ts";
 import { build } from "../src/lib/design/email/gallery/kit.ts";
+import { inboxNotes, tellsIn } from "../src/lib/design/email/review.ts";
 import { EMAIL_PHOTOS, emailPhotoUrl } from "../src/lib/design/email/photos.ts";
 import { PHOTO_SHAPES } from "../src/lib/design/email/gallery/photos.ts";
 import { DARK, emailTokens } from "../src/lib/design/email/look.ts";
@@ -114,6 +115,10 @@ for (const r of RECIPES) {
       assert.match(emailText(doc), /\{\{first_name\|there\}\}/, `${e.key} greets by name`);
       assert.doesNotMatch(words, /[—–]|\blorem\b|\bTODO\b|!/i, e.key);
       for (const b of doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks))) if (b.type === "heading") assert.doesNotMatch(b.text, /\?/, `${b.text} is a heading, not a question`);
+      // The tone (docs/b2b-workflows.md): how a person there would say it, with nothing a machine or a form letter gives away.
+      assert.deepEqual([...tellsIn(words), ...inboxNotes(e.subject, e.preheader)], [], e.key);
+      assert.doesNotMatch(words, /\b(?:[Ww]e|[Yy]ou|[Ii]t|[Tt]hey) will\b|\b(?:do|does|did|will|has|have|is|are|was) not\b|\bcannot\b|\bHello\b/, `${e.key} uses contractions`);
+      assert.doesNotMatch(words, /\bI noticed\b|final notice|no action is needed/i, `${e.key} claims or warns too much`);
       assert.match(layout, /act|close/, `${e.key} has a step to take`);
     }
     // Two emails in a row never look the same.

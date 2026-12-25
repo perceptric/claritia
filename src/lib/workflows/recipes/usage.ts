@@ -1,10 +1,10 @@
-import { act, foot, items, note, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { act, foot, items, note, parts, say, sign, steps } from "../../design/email/gallery/kit.ts";
 import { cover, half, mast, open, pull } from "../../design/email/gallery/scenes.ts";
 import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because your company is a customer.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = sitePhoto("woman-laptop-cup");
 
 /** For software companies: a customer whose team uses the product less, before the renewal date makes it urgent. */
@@ -27,30 +27,31 @@ export const USAGE: Recipe = {
     {
       key: "help",
       subject: "Help for your team, if work has changed",
-      preheader: "Three common reasons, and what we can do about each.",
+      preheader: "Three common reasons, and how we can help with each.",
       make: () =>
         parts(
-          half("A check on your setup", tallPhoto("woman-laptop-cup"), { tag: "Your account", lead: "30 minutes, with your own account on screen.", go: "Schedule a reset call" }),
-          say(`${HI} your team has been in the product less often this month. That can be perfectly normal, and it can also mean something is in the way.`),
+          half("A check on your setup", tallPhoto("woman-laptop-cup"), { tag: "Your account", lead: "30 minutes together, with your own account on screen.", go: "Schedule a reset call" }),
+          say(`${HI} your team has used the product less this month, which can be perfectly normal. If something is getting in the way, I'd like to help you clear it.`),
           items("Common reasons", [
-            ["users", "A change in the team", "We train whoever took over the work"],
-            ["swap", "A new process", "We adjust the setup to match it"],
-            ["clock", "Too many steps", "We show the shorter way, or build one"],
+            ["users", "A change in the team", "We'll train whoever took over the work"],
+            ["swap", "A new process", "We'll adjust the setup to match it"],
+            ["clock", "Too many steps", "We'll show you a shorter way"],
           ]),
+          sign("", "[Your name]", "[Your role]"),
           foot(WHY),
         ),
     },
     {
       key: "feedback",
-      subject: "Your feedback on the product",
-      preheader: "Two questions. A person on our team reads every answer.",
+      subject: "Two questions about the product",
+      preheader: "What works for you, and what you'd change.",
       to: "form",
       make: () =>
         parts(
           mast("Feedback"),
-          open("Two short", "questions", { lead: `${HI} the answers go straight to the product team.` }),
-          pull("The most useful thing you can send us is what you would change."),
-          note("What happens next", "[Feedback contact] replies within two business days, including when the answer is that we cannot change it."),
+          open("Your view", "of the product", { lead: `${HI} you use this in real work, so you see things we can't. Two short questions, and the answers go straight to the product team.` }),
+          pull("The most useful thing you can tell us is what you'd change."),
+          note("What happens next", "[Feedback contact] replies within two business days, even when the honest answer is that we can't change it."),
           act("Share your feedback"),
           foot(WHY),
         ),
@@ -61,12 +62,12 @@ export const USAGE: Recipe = {
       preheader: "One process, one owner and one date.",
       make: () =>
         parts(
-          cover("A reset in one session", { tag: "Your account", lead: "No new purchase and no long project.", photo: sitePhoto("people-working-laptops") }),
-          say(`${HI} accounts that go quiet usually come back through one process that works well. This is how we rebuild it.`),
+          cover("A reset in one session", { tag: "Your account", lead: "Nothing new to buy, and no long project.", photo: sitePhoto("people-working-laptops") }),
+          say(`${HI} if your account no longer matches the way you work, there's no need to fix all of it. One process that runs well is a good place to begin again. Here's how we'd do it with you.`),
           steps(null, [
-            ["Choose one process", "The one your team repeats most often."],
-            ["Remove what is unused", "Old views, fields and people who have left."],
-            ["Name one owner", "They keep it tidy, and we check in after two weeks."],
+            ["Choose one process", "The one your team repeats most, so the time saved shows quickly."],
+            ["Clear out the old", "Views, fields and people who've since left."],
+            ["Name one owner", "They keep it tidy, and we'll check in with them after two weeks."],
           ]),
           act("Schedule a reset call"),
           foot(WHY),
@@ -74,5 +75,5 @@ export const USAGE: Recipe = {
     },
   ],
   steps: [{ alert: "Customer usage has fallen: a personal call helps most" }, { mail: "help" }, { days: 5 }, { mail: "feedback" }, { days: 7 }, { mail: "reset" }],
-  blanks: { "Feedback contact": "Dana Reed, Head of Product," },
+  blanks: { "Your name": "Sam Ortiz", "Your role": "Customer Success Manager", "Feedback contact": "Dana Reed, Head of Product," },
 };

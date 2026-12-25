@@ -1,10 +1,10 @@
-import { act, checks, foot, note, parts, say } from "../../design/email/gallery/kit.ts";
+import { act, checks, foot, note, parts, say, sign } from "../../design/email/gallery/kit.ts";
 import { card, cover, half, mast, open, pull } from "../../design/email/gallery/scenes.ts";
 import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you considered working with us.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = sitePhoto("bright-quiet-room");
 
 /** For any B2B team: a deal that went elsewhere. Asked why once, then left alone until it is useful to write. */
@@ -27,15 +27,16 @@ export const LOST_DEAL: Recipe = {
     {
       key: "thanks",
       subject: "Thank you for considering us",
-      preheader: "One short interview, and no attempt to change your mind.",
+      preheader: "No attempt to change your mind. Only a few questions, if you're willing.",
       to: "form",
       make: () =>
         parts(
           mast("Your decision"),
-          open("Thank you", "for the time you gave us", { lead: `${HI} we respect your decision, and there is no attempt here to change your mind.` }),
-          pull("Your honest view of the process would help us improve it."),
-          note("Where your answers go", "Only to [Interview reader]. Nobody will call to argue."),
-          act("Share your view", "It takes about three minutes."),
+          open("Thank you", "for your time", { lead: `${HI} I'm grateful for the time you gave us. I respect your decision, and I won't try to change it.` }),
+          pull("Your honest view would help us do better for the next team."),
+          note("Where your answers go", "Only to [Interview reader]. We use them to improve, and you won't get a sales call."),
+          act("Share your view", "About three minutes. Skip any question you like."),
+          sign("", "[Your name]", "[Your role]"),
           foot(WHY),
         ),
     },
@@ -46,20 +47,20 @@ export const LOST_DEAL: Recipe = {
       make: () =>
         parts(
           cover("A two-month check", { tag: "Checklist", lead: "It works with any supplier, including the one you chose.", photo: PHOTO }),
-          say(`${HI} about two months in is a good time to see whether a new supplier delivers what was promised.`),
-          checks("Points to check", ["The result you were promised, in numbers", "Costs that were not in the quote", "How quickly problems are answered", "Whether your team uses it without help"]),
-          act("Compare notes with us"),
+          say(`${HI} the first two months usually show whether a new supplier delivers what was promised. We hope yours does. This list makes it easy to check.`),
+          checks("Points to check", ["The result you were promised, in numbers", "Costs that weren't in the quote", "How quickly problems are answered", "Whether your team uses it without help"]),
+          act("Compare notes with us", "Only if it helps. The list works without us."),
           foot(WHY),
         ),
     },
     {
       key: "again",
       subject: "Your options before the next renewal",
-      preheader: "What has changed here, and a comparison without pressure.",
+      preheader: "What's new here, in case the timing is right.",
       make: () =>
         parts(
-          half("A second look, if it helps", tallPhoto("people-looking-city"), { tag: "Four months on", lead: "What has changed here, without pressure." }),
-          say(`${HI} most agreements have a date when they can be changed. If yours is coming up, this is what is different on our side.`),
+          half("A second look, if it helps", tallPhoto("people-looking-city"), { tag: "Four months on", lead: "What's new here, in case the timing is right." }),
+          say(`${HI} if you're happy where you are, stay there. If your agreement is coming up for renewal and you'd like something to compare it with, here's what has changed on our side.`),
           card({
             bar: "New since we spoke",
             rows: [
@@ -69,13 +70,15 @@ export const LOST_DEAL: Recipe = {
             ],
             go: "Schedule a comparison call",
           }),
-          say("This is our last email about it."),
+          say("This is our last email about it. Thank you again for considering us."),
           foot(WHY),
         ),
     },
   ],
   steps: [{ days: 2 }, { mail: "thanks" }, { days: 58 }, { mail: "useful" }, { days: 60 }, { alert: "A lost deal is four months old: a good day for a personal call" }, { mail: "again" }],
   blanks: {
+    "Your name": "Sam Ortiz",
+    "Your role": "Account Executive",
     "Interview reader": "Dana Reed, who leads the sales team",
     "New offer": "A version for teams under 20 people",
     "New price terms": "Monthly billing, with no minimum",

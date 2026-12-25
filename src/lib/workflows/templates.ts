@@ -19,7 +19,7 @@ export const TEMPLATES: Template[] = [
       goals: [],
       entry: { mode: "repeat", gapDays: 1 },
       steps: [
-        s({ kind: "email", from: "owner", approved: false, email: email("We received your submission", ["Hi {{first_name|there}},", "Thank you for contacting us. We'll respond soon."]) }),
+        s({ kind: "email", from: "owner", approved: false, email: email("Thank you, we have your details", ["Hi {{first_name|there}},", "Thank you for getting in touch. Your details reached us, and someone on our team will reply soon.", "If you left something out, reply to this email and we'll add it."]) }),
         s({ kind: "slack", to: "owner", text: "New form submission received." }),
       ],
     }),
@@ -34,7 +34,7 @@ export const TEMPLATES: Template[] = [
       entry: { mode: "once", gapDays: 30 },
       steps: [
         s({ kind: "wait", days: 1, hours: 0 }),
-        s({ kind: "email", from: "owner", approved: false, email: email("Following up", ["Hi {{first_name|there}},", "Thank you for contacting us. Reply to this email if we can help with anything else."]) }),
+        s({ kind: "email", from: "owner", approved: false, email: email("Anything else we can help with", ["Hi {{first_name|there}},", "Thank you again for getting in touch. If another question has come up since, reply to this email and we'll answer it."]) }),
       ],
     }),
   },
@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
       steps: [
         s({ kind: "route" }),
         s({ kind: "wait", days: 1, hours: 0 }),
-        s({ kind: "email", from: "owner", approved: false, email: email("About your demo", ["Hi {{first_name|there}},", "Thank you for requesting a demo. Reply with your availability and we'll schedule a time."]) }),
+        s({ kind: "email", from: "owner", approved: false, email: email("A time for your demo", ["Hi {{first_name|there}},", "Thank you for asking about a demo. Reply with two or three times that suit you, and we'll set it up.", "If there's one thing you'd most like to see, tell us, and we'll start with it."]) }),
         s({ kind: "wait", days: 2, hours: 0 }),
         s({ kind: "slack", to: "owner", text: "A demo request is awaiting a reply." }),
       ],
@@ -64,10 +64,10 @@ export const TEMPLATES: Template[] = [
       goals: [],
       entry: { mode: "once", gapDays: 30 },
       steps: [
-        s({ kind: "email", from: "team", approved: false, email: email("Your registration is confirmed", ["Hi {{first_name|there}},", "You're registered for [event name]. We look forward to seeing you."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("Your registration is confirmed", ["Hi {{first_name|there}},", "Your place at [event name] is saved, and we look forward to seeing you. We'll send you a reminder the day before."]) }),
         // The date is the team's to pick: Publish waits for it, and for the words in brackets.
         s({ kind: "wait", days: 1, hours: 0, at: "09:00", date: "" }),
-        s({ kind: "email", from: "team", approved: false, email: email("Your event is tomorrow", ["Hi {{first_name|there}},", "This is a reminder that [event name] is tomorrow. It starts at [start time] at [location]."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("Your event is tomorrow", ["Hi {{first_name|there}},", "We'll see you tomorrow at [event name]. It starts at [start time] at [location].", "If your plans have changed, reply and tell us. It helps us plan for the right number."]) }),
       ],
     }),
   },
@@ -80,11 +80,11 @@ export const TEMPLATES: Template[] = [
       goals: [],
       entry: { mode: "once", gapDays: 30 },
       steps: [
-        s({ kind: "email", from: "team", approved: false, email: email("Welcome", ["Hi {{first_name|there}},", "Thank you for signing up. Here's how to get started."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("Welcome, and an easy first step", ["Hi {{first_name|there}},", "Thank you for signing up. The easiest way to begin is [first step].", "If you get stuck, reply to this email and we'll help."]) }),
         s({ kind: "wait", days: 4, hours: 0 }),
-        s({ kind: "email", from: "team", approved: false, email: email("Your recommended first step", ["Hi {{first_name|there}},", "Most teams begin with this step."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("A good next step", ["Hi {{first_name|there}},", "Now that you've had a few days, we'd suggest [next step]. It's useful because [what it helps with]."]) }),
         s({ kind: "wait", days: 10, hours: 0 }),
-        s({ kind: "email", from: "team", approved: false, email: email("Contact our team", ["Hi {{first_name|there}},", "Reply to this email to reach our team."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("Your questions, two weeks in", ["Hi {{first_name|there}},", "You've been with us for two weeks, and by now you may have a question or two. Reply to this email and our team will answer.", "If everything is going well, there's nothing you need to do."]) }),
       ],
     }),
   },

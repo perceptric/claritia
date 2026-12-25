@@ -32,4 +32,6 @@ Get the plain version right first: the answer, the date, the amount. Then change
 
 **Offering help.** Say what you'll do: "Reply and I'll set it up with you" beats "Tell us what happened".
 
+**Sent automatically?** Name only what the trigger proves. Don't praise answers nobody read.
+
 **Reads cold?** Put them first in the opening, add a reason to each request, turn "it was decided" into "we decided", and end on the next step. Two changed lines often do it.

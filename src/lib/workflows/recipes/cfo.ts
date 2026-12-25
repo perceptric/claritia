@@ -4,7 +4,7 @@ import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you asked us about a fractional CFO.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = sitePhoto("printed-reports-charts");
 
 /** For consulting firms: from a fractional CFO inquiry to an introductory call with numbers to hand. */
@@ -21,15 +21,15 @@ export const CFO: Recipe = {
     {
       key: "days",
       subject: "The first 30 days with a fractional CFO",
-      preheader: "Cash, the monthly close, reporting and priorities.",
+      preheader: "What changes in month one, week by week.",
       make: () =>
         parts(
-          cover("The first 30 days", { tag: "CFO inquiry", lead: "Cash, the monthly close, reporting and priorities.", go: "Reserve an introductory call", photo: PHOTO }),
-          say(`${HI} thank you for the details. A partner is reviewing them now. This is how the first month usually runs.`),
+          cover("The first 30 days", { tag: "CFO inquiry", lead: "What changes in month one, week by week.", go: "Reserve an introductory call", photo: PHOTO }),
+          say(`${HI} thank you for telling us about your numbers and your main challenge. A partner will read your answers before we speak. In the meantime, this is how a first month usually runs, so you know what you'd be saying yes to.`),
           timeline("Month one", [
             ["Week 1", "Cash position", "A 13-week cash forecast"],
             ["Week 2", "Monthly close", "Dates, owners and a checklist"],
-            ["Week 3", "Reporting", "One page of numbers for your leadership team"],
+            ["Week 3", "Reporting", "One page of numbers your whole leadership team can read"],
             ["Week 4", "Priorities", "The financial decisions for the next quarter"],
           ]),
           foot(WHY),
@@ -37,12 +37,12 @@ export const CFO: Recipe = {
     },
     {
       key: "numbers",
-      subject: "Five numbers to have ready for our call",
-      preheader: "Estimates are fine. They set the agenda.",
+      subject: "Five numbers that make our call more useful",
+      preheader: "Rough estimates are fine. Your bookkeeper may have most of them.",
       make: () =>
         parts(
           mast("Preparation"),
-          open("Five numbers", "for the call", { lead: `${HI} a first conversation goes further with these at hand. Estimates are fine, and your bookkeeper will have most of them.` }),
+          open("Five numbers", "for the call", { lead: `${HI} with these at hand, we can spend more of the call on your decisions and less on questions. Estimates are fine. If you don't have one of them, that's useful to know too.` }),
           items("Numbers to have ready", [
             ["coins", "Cash in the bank", "The balance today, across all accounts"],
             ["chart", "Monthly costs", "The average of the last three months"],
@@ -57,18 +57,18 @@ export const CFO: Recipe = {
     {
       key: "compare",
       subject: "Full-time or fractional: a fair comparison",
-      preheader: "Cost, time and the company each one suits.",
+      preheader: "Sometimes the answer is full-time, and we'll say so.",
       make: () =>
         parts(
           half("Full-time or fractional", tallPhoto("people-looking-city"), { tag: "Comparison", lead: "The same experience, every day or a few days a month." }),
-          say(`${HI} these points usually decide which of the two fits a company.`),
+          say(`${HI} you may be weighing this up against hiring someone. These are the points that usually decide it. If full-time suits you better, we'll tell you.`),
           compare("Full-time", "Fractional", [
             ["Cost", "A salary with benefits", "[CFO fee]"],
             ["Time", "Every working day", "The days you need"],
             ["Team", "A finance department to lead", "One bookkeeper to support"],
             ["Decisions", "Several each day", "A few important ones a month"],
           ]),
-          act("Reserve an introductory call"),
+          act("Reserve an introductory call", "We'll talk through both, for your company."),
           foot(WHY),
         ),
     },

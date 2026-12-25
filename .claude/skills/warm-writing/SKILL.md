@@ -45,6 +45,7 @@ These show the move. Never reuse their words: write the line this reader needs.
 - Closeness you haven't earned: nicknames, their name three times, "Hey friend", "we're a family".
 - Lines that perform care: "I'm always here for you", "this comes straight to me". Do something for them or stop.
 - Praise you can't back up, or a detail you made up. When you don't know one, be warm by being useful.
+- Personal claims in an automatic email: "I noticed", "thank you for being so honest", "I hope the switch went well". It knows only what started it.
 - Sorry again and again. Once, for the exact thing, then the fix.
 - Softening a clear message until it's unclear. "We may possibly need to look at the price" worries people more than the price.
 - Exclamation points and emoji doing the work of a kind sentence.

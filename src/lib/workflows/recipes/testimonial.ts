@@ -4,7 +4,7 @@ import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we completed a project together.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = "handshake" as const;
 /** The satisfaction score, 0 to 10, as Client NPS asks it. */
 const SCORE = "answer.q.how_likely_are_you_to";
@@ -28,44 +28,44 @@ export const TESTIMONIAL: Recipe = {
   emails: [
     {
       key: "score",
-      subject: "Your project is complete: a short review",
-      preheader: "One score and one comment. It takes a minute.",
+      subject: "Your project is complete, and thank you",
+      preheader: "One score and one comment, whenever you have a minute.",
       to: "form",
       make: () =>
         parts(
-          cover("Thank you for the work together", { tag: "Project complete", lead: "One score and one comment. It takes a minute.", go: "Rate the project", photo: PHOTO }),
-          say(`${HI} the project is finished, and we would like to know how it went from your side. A low score is as useful to us as a high one.`),
+          cover("Thank you for the work together", { tag: "Project complete", lead: "One score and one comment, whenever you have a minute.", go: "Rate the project", photo: PHOTO }),
+          say(`${HI} your project is finished, and it took your time and decisions as well as ours. Thank you. We'd like to know how it went from your side, and a low score helps us as much as a high one.`),
           note("Your handover", "[Handover details]"),
           foot(WHY),
         ),
     },
     {
       key: "quote",
-      subject: "A short quote about our work",
-      preheader: "Two sentences in a reply are enough.",
+      subject: "Two sentences from you, if you're willing",
+      preheader: "You approve every word before anyone sees it.",
       make: () =>
         parts(
           mast("Client story"),
-          open("Your words,", "on our website", { lead: `${HI} thank you for the high score. New clients trust the people who have worked with us more than anything we write.` }),
+          open("Your words,", "on our website", { lead: `${HI} thank you for the high score. If you're willing, a few words from you would help someone who is deciding whether to work with us.` }),
           steps("Three points to choose from", [
-            ["The situation before", "What was slow, costly or unclear."],
+            ["The situation before", "What was slow, costly or unclear before."],
             ["The result", "A number helps, if you can share one."],
             ["The way we worked", "What you would tell a colleague about us."],
           ]),
-          beside(tallPhoto("designer-smiling-desk"), "Two sentences", "A reply to this email is enough. You approve every word before it appears.", true),
-          act("Record it on a short call"),
+          beside(tallPhoto("designer-smiling-desk"), "Two sentences", "A reply is enough, and we'll tidy it up. You approve every word before it appears. If you'd rather not, that's completely fine.", true),
+          act("Tell us on a short call", "If it's easier to say than to write, we'll take notes and send you a draft."),
           foot(WHY),
         ),
     },
     {
       key: "review",
       subject: "A closing review of your project",
-      preheader: "What went well, what did not and what is still open.",
+      preheader: "What went well, what didn't and what's still open.",
       make: () =>
         parts(
-          half("Anything left to settle", tallPhoto("people-talking-coffee"), { tag: "Closing review", lead: "Twenty minutes before we file the project away.", go: "Schedule the review" }),
-          say(`${HI} we would like to hear what you expected and did not get. A reply to this email works just as well.`),
-          checks("Covered in 20 minutes", ["Open points from the handover", "What we should have done differently", "Questions from people who joined late"]),
+          half("Anything left to settle", tallPhoto("people-talking-coffee"), { tag: "Closing review", lead: "Twenty minutes to put right anything that's still open.", go: "Schedule the review" }),
+          say(`${HI} before we close the project, we'd like to know what you expected and didn't get. If you'd rather not have a call, a reply works just as well.`),
+          checks("Covered in 20 minutes", ["Open points from the handover", "What we should do differently next time", "Questions from people who joined late"]),
           foot(WHY),
         ),
     },
@@ -76,14 +76,14 @@ export const TESTIMONIAL: Recipe = {
       make: () =>
         parts(
           mast("Six weeks on"),
-          open("Results", "since the handover", { lead: `${HI} by now the work has been in use long enough to show what it changed. We would like to look at the numbers with you.` }),
+          open("Results", "since the handover", { lead: `${HI} the work has now been in use for about six weeks, long enough to show what it changed for you. We'd like to look at the numbers together and make sure it's still earning its place.` }),
           framed(sitePhoto("printed-charts-phones"), "wide"),
           timeline("A short results call", [
             ["First", "Results", "Before and after, side by side"],
-            ["Then", "Upkeep", "What needs attention, and who does it"],
-            ["Last", "Next priorities", "What would make the largest difference now"],
+            ["Then", "Upkeep", "What needs attention, and who looks after it"],
+            ["Last", "Next priorities", "What would help you most now"],
           ]),
-          act("Schedule a results call"),
+          act("Schedule a results call", "If all is well and you're busy, a one-line reply is just as good."),
           foot(WHY),
         ),
     },

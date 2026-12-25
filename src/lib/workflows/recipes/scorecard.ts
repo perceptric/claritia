@@ -4,7 +4,7 @@ import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you completed our scorecard.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = sitePhoto("presenter-talking-group");
 
 /** For consulting firms: a scorecard result, the one change that fits their answers, and a review of it. */
@@ -21,14 +21,14 @@ export const SCORECARD: Recipe = {
     {
       key: "meaning",
       subject: "Your scorecard result, explained",
-      preheader: "The five areas behind your score, and what each one shows.",
+      preheader: "What your score is made of, and where it can change.",
       make: () =>
         parts(
           cover("The five areas behind your score", { tag: "Scorecard result", lead: "A higher score means the company runs with less help from its founder.", go: "Reserve a results review", photo: PHOTO }),
-          say(`${HI} thank you for completing the scorecard. These are the areas it measured.`),
+          say(`${HI} thank you for completing the scorecard. A low score in any of these areas is a place to start, and nothing to worry about.`),
           items("Areas measured", [
             ["coins", "Spending approval", "Who can say yes to a cost"],
-            ["users", "Largest customer", "Who holds the relationship"],
+            ["users", "Largest customer", "Who they call first"],
             ["chart", "New sales", "What happens while the founder is away"],
             ["page", "Written processes", "What a new person could follow"],
             ["calendar", "Time away", "The longest absence in the past year"],
@@ -43,13 +43,13 @@ export const SCORECARD: Recipe = {
       make: () =>
         parts(
           mast("First change"),
-          open("Your largest customer,", "shared", { lead: `${HI} you told us this relationship depends on the founder alone. It is the first thing we would change.` }),
+          open("Your largest customer,", "shared", { lead: `${HI} you told us this relationship rests with the founder alone. That trust is worth protecting, so this is where we'd start: by sharing it with one more person, slowly.` }),
           steps("Three steps", [
             ["Choose the manager", "Someone the customer has already met, or will meet soon."],
             ["Hold two meetings together", "The founder opens the first. The manager leads the second."],
             ["Move the daily contact", "Requests go to the manager, and the founder joins once a quarter."],
           ]),
-          beside(tallPhoto("people-shaking-hands"), "Nothing lost", "The customer gains a contact, and keeps every one they have today."),
+          beside(tallPhoto("people-shaking-hands"), "Nothing lost", "The customer gains a second person to call, and keeps the one they trust."),
           act("Reserve a results review"),
           foot(WHY),
         ),
@@ -57,13 +57,13 @@ export const SCORECARD: Recipe = {
     {
       key: "process",
       subject: "A first change: one written process",
-      preheader: "One critical task, documented well enough to hand over.",
+      preheader: "One task, written down well enough to hand over.",
       make: () =>
         parts(
           mast("First change"),
-          open("One task,", "written down", { lead: `${HI} your answers show relationships that are already shared. The next step is a task only the founder performs today.` }),
+          open("One task,", "written down", { lead: `${HI} good news in your answers: your largest customer already knows more than one of you. The next step is a task that only the founder does today.` }),
           framed(sitePhoto("handwritten-notes-beside"), "wide"),
-          checks("Parts of a finished process", ["One named owner, who is not the founder", "Each step in the order it happens", "The limits for a decision without approval", "A date for the first run without the founder"]),
+          checks("Parts of a finished process", ["One named owner, other than the founder", "Each step in the order it happens", "What someone can decide without asking", "A date for the first run without the founder"]),
           act("Reserve a results review"),
           foot(WHY),
         ),
@@ -74,8 +74,8 @@ export const SCORECARD: Recipe = {
       preheader: "Your result, the first change and a plan for 90 days.",
       make: () =>
         parts(
-          half("A plan from your result", tallPhoto("team-talking-around"), { tag: "Results review", lead: "The score, turned into a list of changes in the right order." }),
-          say(`${HI} a short review with the founder and one manager is enough to agree on the first change.`),
+          half("A plan from your result", tallPhoto("team-talking-around"), { tag: "Results review", lead: "Your score, turned into a short list in the right order." }),
+          say(`${HI} you don't have to fix five areas at once. Half an hour with the founder and one manager is enough to agree on the first change, and to leave the rest for later.`),
           card({
             bar: "Results review",
             status: "Open for booking",

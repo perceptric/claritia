@@ -106,6 +106,23 @@ By Slack when it's connected; the checklist offers it to owners. Without Slack, 
 notification, so nobody gets two for one answer. A workflow with no form sends the alert email itself, once, also after a
 worker dies halfway or the mail provider says not now (`tests/pg/recipeStarts.pg.ts`).
 
+## Email tone
+
+Warm and professional, by `.claude/skills/warm-writing`. Audited 25 December 2026: all 75 emails, and the five simple
+workflow templates (`src/lib/workflows/templates.ts`).
+
+- **Start on the reader's side**: a thank-you for the exact thing, or what they get, before what we want.
+- **A reason beside each request**, and an easy no. "A one-number reply is enough, and any of the three is fine."
+- **Contractions**, "Hi", and no form-letter lines: no "Final notice", "no action is needed" or "we will close your request".
+- **Only what the trigger proves.** No "I noticed", no praise for answers nobody has read, no guess about where they went.
+- **A name on a hard moment.** Falling usage, a cancellation, the last note on a proposal and a lost deal are signed
+  `[Your name]`, `[Your role]`: one blank each in the checklist.
+
+Two blind readers compared the old and new version of every email. New was warmer in 72 and 70 of 75, with the rest ties, and clearer
+in 19 and 21, with 3 and 4 for the old. The lines they marked, and the emails where the old was clearer, were rewritten after.
+`tests/recipes.test.ts` holds every email to the tone, along with the word check Tia uses (`review.ts`). The words add nothing to the
+monthly bill, at Beta or at Growth.
+
 ## Email design
 
 Each email is built from two sets of parts, all made of ordinary blocks that stay editable and wear the brand's own colors:

@@ -4,7 +4,7 @@ import { tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we met at an event.";
-const HI = "Hello {{first_name|there}},";
+const HI = "Hi {{first_name|there}},";
 const PHOTO = "lecture-room" as const;
 
 /** For any B2B team: the people met at a stand, answered by how soon they plan to buy. */
@@ -21,11 +21,11 @@ export const TRADESHOW: Recipe = {
     {
       key: "met",
       subject: "Good to meet you at our stand",
-      preheader: "Who you met, and what we promised to send.",
+      preheader: "Who you met, and an easy way to pick up where we left off.",
       make: () =>
         parts(
-          cover("Good to meet you", { tag: "Our conversation", lead: "Thank you for stopping by our stand.", go: "Choose a time to continue", photo: PHOTO }),
-          say(`${HI} you will have a full inbox after the event, so this is short. Reply with anything we promised to send.`),
+          cover("Good to meet you", { tag: "Our conversation", lead: "Thank you for stopping by our stand and taking the time to talk.", go: "Choose a time to continue", photo: PHOTO }),
+          say(`${HI} you'll have a full inbox after the event, so this is short. If we promised to send you something, reply and tell us, and it's on its way.`),
           card({
             bar: "For your notes",
             rows: [
@@ -40,17 +40,17 @@ export const TRADESHOW: Recipe = {
     {
       key: "buyers",
       subject: "The demo we discussed, in more detail",
-      preheader: "A full session, with the people who could not travel.",
+      preheader: "Your own case, and the colleagues who couldn't travel.",
       make: () =>
         parts(
           mast("Your demo"),
-          open("A full demo", "for your team", { lead: `${HI} you mentioned plans for this quarter, so we would suggest a proper session with your colleagues.` }),
+          open("A full demo", "for your team", { lead: `${HI} you mentioned plans for this quarter. A full session with your colleagues would answer everyone's questions at once, so you can decide in good time.` }),
           timeline("One session", [
             ["First", "Your situation", "Ten minutes on what you use today"],
-            ["Then", "The demo", "Only the parts that matter for your case"],
+            ["Then", "The demo", "Only the parts that matter to you"],
             ["Same day", "Price and dates", "A written quote, ready to share"],
           ]),
-          beside(tallPhoto("presenter-talking-group"), "Colleagues who stayed home", "A stand is a noisy place to choose a supplier. This time, everyone can ask."),
+          beside(tallPhoto("presenter-talking-group"), "Colleagues who stayed home", "A stand is a noisy place to choose a supplier. Here, everyone can hear and everyone can ask."),
           act("Reserve a demo"),
           foot(WHY),
         ),
@@ -62,8 +62,8 @@ export const TRADESHOW: Recipe = {
       make: () =>
         parts(
           half("Points to compare", tallPhoto("handwritten-notes-beside"), { tag: "Checklist", lead: "Useful with any supplier, including our competitors." }),
-          say(`${HI} you are still early, so there is no need for a demo yet. Keep this for when the project becomes real.`),
-          checks("Before you choose", ["The full cost for the first year", "The time your own team must spend", "Two customers you can call", "What happens to your data if you leave", "Who answers when something fails", "The contract length, and how it ends"]),
+          say(`${HI} you're still early, so you don't need a demo from us yet. We thought this would be more useful: the questions we'd ask any supplier, us included.`),
+          checks("Before you choose", ["The full cost for the first year", "The time your own team will need to give", "Two customers you can call", "What happens to your data if you leave", "Who answers when something fails", "The contract length, and how it ends"]),
           act("Ask us any of these"),
           foot(WHY),
         ),
@@ -71,15 +71,15 @@ export const TRADESHOW: Recipe = {
     {
       key: "last",
       subject: "After the event: one last note",
-      preheader: "Three ways to continue, including not at all.",
+      preheader: "Our last email about the event, and three ways to reach us.",
       make: () =>
         parts(
           mast("After the event"),
-          open("The next step", "is yours", { lead: `${HI} this is our last email about the event. If the subject comes back later, any of these will reach us.` }),
+          open("The next step", "is yours", { lead: `${HI} this is our last email about the event. If the subject comes back in a month or a year, any of these will reach us.` }),
           items("Ways to continue", [
             ["calendar", "A short call", "15 minutes, with no slides"],
             ["chat", "A reply", "One question is enough"],
-            ["users", "An introduction", "The colleague who should have been there"],
+            ["users", "An introduction", "The colleague this matters to most"],
           ]),
           finish("Whenever it suits", "The calendar stays open after this email.", "Choose a time"),
           foot(WHY),
