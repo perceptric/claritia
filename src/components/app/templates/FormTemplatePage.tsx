@@ -6,6 +6,7 @@
 // Tia's box takes what to change first: the form opens with that request already sent to her (firstAsk.ts).
 
 import { useMemo, useRef, useState } from "react";
+import { OWN_LOOK } from "@/lib/brandStart";
 import { industryLabel, questionCount, templateTheme } from "@/lib/forms/gallery/catalog";
 import { kitWorkflows } from "@/lib/forms/gallery/kit";
 import { withPages, type PagesMode } from "@/lib/forms/gallery/pages";
@@ -141,7 +142,7 @@ export function FormTemplatePage({
   session,
   navigate,
   onClose,
-}: ViewProps & { t: FormTemplate; pages: PagesMode; setPages: (m: PagesMode) => void; /** Another style than its own, from the website or the menu; the address keeps it. */ style: string | null; setStyle: (id: string | null) => void; onClose: () => void }) {
+}: ViewProps & { t: FormTemplate; pages: PagesMode; setPages: (m: PagesMode) => void; /** Another style than its own (or "own", their brand), from the website or the menu; the address keeps it. */ style: string | null; setStyle: (id: string | null) => void; onClose: () => void }) {
   const kits = useBrandKits(sb, ws.id);
   const [other, setOther] = useState<Look | null>(null);
   const [busy, setBusy] = useState(false);
@@ -149,7 +150,9 @@ export function FormTemplatePage({
   const [ask, setAsk] = useState("");
   // The set the template's own style is from comes first in the menu.
   const styles = themeById(templateTheme(t)).b2b ? [...B2B_THEMES, ...OTHER_THEMES] : [...OTHER_THEMES, ...B2B_THEMES];
-  const look: Look = other ?? { kind: "style", id: style ?? templateTheme(t) };
+  // Their own brand, asked for on the website: the template's own style until it's read, or when there's none.
+  const own = style === OWN_LOOK ? kits.find((k) => k.studio_css) : undefined;
+  const look: Look = other ?? (own ? { kind: "kit", id: own.id } : { kind: "style", id: style && style !== OWN_LOOK ? style : templateTheme(t) });
   const kit = look.kind === "kit" ? kits.find((k) => k.id === look.id) : undefined;
   // The page the template becomes, on one page or in pages, in that look's stylesheet, as Use template makes it.
   const shown = useMemo(() => withPages(t, pages), [t, pages]);

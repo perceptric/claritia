@@ -16,6 +16,7 @@ import { inSeason, kitById, KITS, type Kit } from "@/lib/forms/gallery/kits";
 import { isPagesMode, pagesOf, type PagesMode } from "@/lib/forms/gallery/pages";
 import { pickedPages } from "@/lib/forms/gallery/pagesPick";
 import type { Family } from "@/lib/forms/gallery/taxonomy";
+import { OWN_LOOK } from "@/lib/brandStart";
 import { isTheme } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { Box, ChevronRight, Grid, Sun } from "../../Icons";
@@ -185,7 +186,7 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
   // The style picked on the website (?theme=), for the template it was picked for; the rest open in their own.
   const [style, setStyle] = useState<string | null>(() => {
     const q = query().get("theme");
-    return isTheme(q) ? q : null;
+    return isTheme(q) || q === OWN_LOOK ? q : null;
   });
   // One page or multi-page, for every card and the one that's open: the address's (from the website), the way a
   // template linked to on its own comes, or the last pick on this computer.

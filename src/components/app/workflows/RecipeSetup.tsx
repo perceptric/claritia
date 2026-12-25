@@ -7,6 +7,8 @@
 // checklist (Checklist.tsx).
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { OWN_LOOK as OWN } from "@/lib/brandStart";
+import { hasLook } from "@/lib/design/email/look";
 import { templateById } from "@/lib/forms/gallery/catalog";
 import { B2B_THEMES, themeById, type Theme } from "@/lib/forms/gallery/themes";
 import { CALENDAR_CSS, calendarName, drawCalendars, readCalendar, reportsBooking, wantsCalendar } from "@/lib/studio/calendar";
@@ -19,13 +21,13 @@ import { Ban, Bell, Branch, Check, Code, FormIcon, ListIcon, Mail, User } from "
 import { BoxIcon, FieldName } from "../fieldIcons";
 import { brandHtml, useTemplateBrand, type TemplateBrand } from "../emails/templates/brand";
 import { FormPreview } from "../forms/shared";
+import { ScaledMail } from "../ScaledMail";
 import { Select } from "../Select";
 import { formsChanged, useBrandKits } from "../templates/formParts";
 import { Button, ErrorNote, errorText, Input, invalidate, postJson, useQuery, type ViewProps } from "../ui";
 import { Choice, SELECT, Wizard } from "../Wizard";
 import { loadNames } from "./data";
 
-const OWN = "own";
 /** Styles shown before All styles: three rows, so Continue is in view. */
 const FIRST_STYLES = 9;
 
@@ -45,37 +47,6 @@ function StyleCard({ theme, on, onPick }: { theme: Theme; on: boolean; onPick: (
         {on ? <Check size={13} className="shrink-0 text-ink" /> : null}
       </span>
     </button>
-  );
-}
-
-/** How wide an email is drawn: on a computer, so it looks the same however narrow the stage is. */
-const MAIL_WIDTH = 640;
-const FIRST_HEIGHT = 900;
-
-/** One email as it arrives on a computer, scaled to the room there is and as tall as it is. */
-function ScaledMail({ html, title }: { html: string; title: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  const [height, setHeight] = useState(FIRST_HEIGHT);
-  useEffect(() => {
-    if (!box.current) return;
-    const watch = new ResizeObserver(([e]) => e && setScale(Math.min(1, e.contentRect.width / MAIL_WIDTH)));
-    watch.observe(box.current);
-    return () => watch.disconnect();
-  }, []);
-  // No scripts run in it; same-origin only lets its height be read.
-  return (
-    <div ref={box} className="w-full overflow-hidden" style={{ height: height * scale }}>
-      <iframe
-        title={title}
-        srcDoc={html}
-        sandbox="allow-same-origin"
-        tabIndex={-1}
-        onLoad={(e) => setHeight(e.currentTarget.contentDocument?.body?.scrollHeight || FIRST_HEIGHT)}
-        className="pointer-events-none block origin-top-left border-0 bg-white"
-        style={{ width: MAIL_WIDTH, height, transform: `scale(${scale})` }}
-      />
-    </div>
   );
 }
 
@@ -107,7 +78,7 @@ function MailPage({ mail, style, brand }: { mail: Recipe["emails"][number]; styl
 }
 
 /** Its forms and every email, one at a time, exactly as they'll be made. */
-function MadeStage({ recipe, style, brand, start, linked, logo }: { recipe: Recipe; style: string | null; brand: TemplateBrand | null; start: Draft | null; linked: Draft | null; logo: string | null }) {
+function MadeStage({ recipe, style, brand, start, linked, logo, ready }: { recipe: Recipe; /** Their brand's stylesheet has come: the form is drawn again in it. */ ready: boolean; style: string | null; brand: TemplateBrand | null; start: Draft | null; linked: Draft | null; logo: string | null }) {
   const pages = [
     ...(start ? [{ label: "Form", form: start }] : []),
     ...recipe.emails.map((mail, i) => ({ label: `Email ${i + 1}`, mail })),
@@ -129,7 +100,7 @@ function MadeStage({ recipe, style, brand, start, linked, logo }: { recipe: Reci
         <MailPage mail={page.mail} style={style} brand={brand} />
       ) : (
         <div className={`${PAGE} overflow-y-auto [scrollbar-width:thin]`}>
-          <FormPreview key={`${style ?? OWN}${page.label}`} form={page.form} logo={logo} />
+          <FormPreview key={`${style ?? OWN}${page.label}${ready}`} form={page.form} logo={logo} />
         </div>
       )}
     </div>
@@ -169,14 +140,18 @@ function PlanRow({ icon, day, label, at = 0, last = false }: { icon: React.React
 
 type Stage = "style" | "start" | "links" | "owner";
 
-export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me, navigate, onClose }: Pick<ViewProps, "sb" | "ws" | "session" | "navigate"> & { recipe: Recipe; /** Another style than its own, from the address. */ start: string | null; folder: string | null; /** The person setting it up: the first choice for the alerts. */ me: string; onClose: () => void }) {
+export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me, navigate, onClose }: Pick<ViewProps, "sb" | "ws" | "session" | "navigate"> & { recipe: Recipe; /** Another style than its own, or their brand, from the address. */ start: string | null; folder: string | null; /** The person setting it up: the first choice for the alerts. */ me: string; onClose: () => void }) {
   const brand = useTemplateBrand(sb, ws.id, ws.name);
   const kits = useBrandKits(sb, ws.id);
   const starts = startsOf(recipe);
   const stages: Stage[] = ["style", ...(starts.length > 1 ? (["start"] as const) : []), "links", "owner"];
   const [step, setStep] = useState(1);
   const stage = stages[step - 1]!;
-  const [look, setLook] = useState<string>(asked ?? recipe.style);
+  const kit = brand?.kit ?? null;
+  // Asked for in their own brand (the website's Build it in your brand): the workflow's own style when no brand was read.
+  const first = asked === OWN && brand && !hasLook(kit?.tokens) ? recipe.style : (asked ?? recipe.style);
+  const [picked, setLook] = useState<string | null>(null);
+  const look = picked ?? first;
   const [startKind, setStartKind] = useState(starts[0]!.kind);
   const start = starts.find((s) => s.kind === startKind)!;
   const [pasted, setPasted] = useState("");
@@ -191,14 +166,13 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
   // The workflow's own style first. A style picked elsewhere shows with the first ones.
   const [all, setAll] = useState(false);
   const styles = useMemo(() => {
-    const first = [...new Set([recipe.style, asked ?? recipe.style])];
-    const list = [...first.map(themeById), ...B2B_THEMES.filter((t) => !first.includes(t.id))];
+    const top = [...new Set([recipe.style, asked && asked !== OWN ? asked : recipe.style])];
+    const list = [...top.map(themeById), ...B2B_THEMES.filter((t) => !top.includes(t.id))];
     return all ? list : list.slice(0, FIRST_STYLES);
   }, [recipe.style, asked, all]);
 
   const own = look === OWN;
   const style = own ? null : look;
-  const kit = brand?.kit ?? null;
   const logo = own ? (kit?.logo_url ?? null) : null;
   const css = own ? (kits.find((k) => k.id === kit?.id)?.studio_css ?? "") : styleCssById(look);
   const [form, linked] = useMemo(() => [recipe.form, recipe.linked].map((id) => (id ? templateDraft(templateById(id)!, css) : null)), [recipe.form, recipe.linked, css]) as [Draft | null, Draft | null];
@@ -228,7 +202,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
 
   if (stage === "style")
     return (
-      <Wizard {...same} title="Style" sub={recipe.form ? "The form and every email share one design." : linked ? "Every email and its form share one design." : "Every email shares one design."} stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} start={form} linked={linked} logo={logo} />} footer={<Button onClick={next}>Continue</Button>}>
+      <Wizard {...same} title="Style" sub={recipe.form ? "The form and every email share one design." : linked ? "Every email and its form share one design." : "Every email shares one design."} stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} start={form} linked={linked} logo={logo} ready={!!css} />} footer={<Button onClick={next}>Continue</Button>}>
         <div role="radiogroup" aria-label="Style" className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
           {kit ? (
             <button type="button" role="radio" aria-checked={own} onClick={() => setLook(OWN)} className={`press col-span-full flex min-h-14 items-center gap-3 rounded-xl px-4 text-left ${own ? "bg-paper shadow-field-focus" : "shadow-outline hover:bg-hover"}`}>

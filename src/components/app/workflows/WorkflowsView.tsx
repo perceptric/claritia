@@ -6,6 +6,7 @@
 // starts a form template on that form).
 
 import { useCallback, useEffect, useState } from "react";
+import { OWN_LOOK } from "@/lib/brandStart";
 import { isTheme } from "@/lib/forms/gallery/themes";
 import { lastDay, NICHES, RECIPES, recipeByKey, startsOf, type Recipe } from "@/lib/workflows/recipes";
 import { photoSrc } from "@/lib/workflows/recipes/photos";
@@ -27,8 +28,8 @@ export function WorkflowsView(p: ViewProps & { describe?: (done: () => void, tx:
 function NewPage(p: ViewProps) {
   const asked = () => {
     const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
-    const style = q?.get("style");
-    return { use: recipeByKey(q?.get("use")) ?? null, style: isTheme(style) ? style : null, folder: q?.get("folder") ?? null };
+    const style = q?.get("style") ?? null;
+    return { use: recipeByKey(q?.get("use")) ?? null, style: isTheme(style) || style === OWN_LOOK ? style : null, folder: q?.get("folder") ?? null };
   };
   const [at, setAt] = useState(asked);
   useEffect(() => {

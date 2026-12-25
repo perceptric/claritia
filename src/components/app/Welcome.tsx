@@ -8,7 +8,10 @@
 // beside a picture of what it makes, in the name being typed and, once their website is read, their logo.
 
 import { AiMark } from "./Ai";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { BrandStart, StartKind } from "@/lib/brandStart";
+import { tokenFonts } from "@/lib/design/fonts";
+import { DEFAULT_TOKENS, type Tokens } from "@/lib/forms/brand";
 import { PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { catOf } from "@/lib/sources/appGroups";
@@ -17,8 +20,9 @@ import { Check, Search } from "../Icons";
 import { RequestApp } from "./views/RequestApp";
 import { Records } from "./views/DnsRecords";
 import { Logo } from "../Logo";
+import { dropStart, readStart } from "./AuthScreen";
 import { BrandLogo } from "./BrandLogo";
-import { BrandHead, brandLookChanged, BrandLookProvider, useSiteHint } from "./BrandLook";
+import { BrandHead, brandLookChanged, BrandLookProvider, useBrandLook, useSiteHint } from "./BrandLook";
 import { PageLookProvider, type PageLook } from "./Hue";
 import { WizardFrame, WizardScreen } from "./Wizard";
 import { BrowserPicture, ConnectPicture, MailPicture, PeoplePicture } from "./WizardPictures";
@@ -64,17 +68,17 @@ const LOOKS: Record<SetupStep, PageLook> = {
   invite: { hue: "teal", icon: null },
 };
 
-type PageProps = { step: SetupStep; email: string; onSignOut: () => void; title: string; sub?: string; stage: React.ReactNode; foot?: React.ReactNode; wide?: boolean; children: React.ReactNode };
+type PageProps = { /** This page is the whole setup: no steps on top. */ alone?: boolean; step: SetupStep; email: string; onSignOut: () => void; title: string; sub?: string; stage: React.ReactNode; foot?: React.ReactNode; wide?: boolean; children: React.ReactNode };
 
 /** One step's page. Signed in with the wrong account: sign out on top, before anything is set up under it. */
-function StepPage({ step, email, onSignOut, title, sub, stage, foot, wide = false, children }: PageProps) {
+function StepPage({ alone = false, step, email, onSignOut, title, sub, stage, foot, wide = false, children }: PageProps) {
   return (
     <main className="h-dvh bg-card">
       <PageLookProvider look={LOOKS[step]}>
         <WizardFrame
           mark={<Logo />}
           step={SETUP_STEPS.indexOf(step) + 1}
-          of={SETUP_STEPS.length}
+          of={alone ? 1 : SETUP_STEPS.length}
           size={wide ? "lg" : "md"}
           stage={stage}
           stepKey={step}
@@ -120,7 +124,22 @@ export function Welcome(props: Props) {
     record("done", form ? { form } : {});
     go(null);
     if (to) navigate(to[0], to[1]);
+    else if (start && !form) openStart(start);
     else navigate("forms", form ?? "");
+  };
+  // From a template on the website: its brand is the whole setup, then the template opens.
+  const [start] = useState(readStart);
+  const openStart = (s: BrandStart) => {
+    dropStart();
+    if (window.location.pathname + window.location.search === s.path) return;
+    window.history.replaceState(null, "", s.path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  const finishStart = (s: BrandStart, site: string) => {
+    record("team");
+    record("done", { template: s.kind, site: !!site });
+    openStart(s);
+    go(null);
   };
   const next = (skipped = false) => {
     record(skipped ? `${step}.skip` : step);
@@ -135,7 +154,8 @@ export function Welcome(props: Props) {
 
   return (
     <BrandLookProvider sb={sb} ws={ws.id} name={typing?.name ?? ws.name} site={typing ? typedHost(typing.site) : undefined}>
-      {step === "team" ? <TeamStep {...shared} onTyping={setTyping} /> : null}
+      {step === "team" && start ? <BrandStep {...shared} start={start} onTyping={setTyping} onDone={(site) => finishStart(start, site)} /> : null}
+      {step === "team" && !start ? <TeamStep {...shared} onTyping={setTyping} /> : null}
       {step === "tools" ? <ToolsStep {...shared} /> : null}
       {step === "domain" ? <DomainStep {...shared} /> : null}
       {step === "form" ? <FormStep {...shared} finish={finish} /> : null}
@@ -216,6 +236,144 @@ function TeamStep({ sb, session, ws, onNamed, next, page, onTyping }: StepProps 
         <Field label="Website">
           <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="acme.com" inputMode="url" autoCapitalize="none" spellCheck={false} />
         </Field>
+        <ErrorNote message={error} />
+      </form>
+    </StepPage>
+  );
+}
+
+type Scan = { kitId?: string; tokens?: Partial<Tokens>; logo?: string };
+const StartPreview = lazy(() => import("./StartPreview").then((m) => ({ default: m.StartPreview })));
+const OPENS: Record<StartKind, string> = { workflow: "Open the workflow", form: "Open the form", email: "Open the email" };
+const SWATCHES = ["buttonBg", "accent", "text", "background"] as const;
+
+/** What was read from the website: its colors, its type and its button, as they are. */
+function BrandFound({ tokens }: { tokens: Partial<Tokens> }) {
+  const t = { ...DEFAULT_TOKENS, ...tokens };
+  const colors = [...new Set(SWATCHES.flatMap((k) => (tokens[k] ? [tokens[k]!.toLowerCase()] : [])))];
+  const family = tokenFonts({ font: t.headingFont || t.font })[0];
+  const rows: [string, React.ReactNode][] = [
+    ...(colors.length ? [["Colors", <span key="c" className="flex gap-1.5">{colors.map((c) => <i key={c} className="size-7 rounded-sm shadow-chip" style={{ background: c }} />)}</span>] as [string, React.ReactNode]] : []),
+    ...(family ? [["Type", <span key="t" className="min-w-0 text-[18px] font-semibold wrap-anywhere text-ink" style={{ fontFamily: t.headingFont || t.font }}>{family}</span>] as [string, React.ReactNode]] : []),
+    ...(tokens.buttonBg ? [["Buttons", <span key="b" className="px-4 py-1.5 text-[13px]" style={{ background: t.buttonBg, color: t.buttonText, borderRadius: t.buttonRadius, fontWeight: t.buttonWeight, fontFamily: t.font }}>Continue</span>] as [string, React.ReactNode]] : []),
+  ];
+  return (
+    <dl aria-label="Imported brand" className="flex flex-col gap-2">
+      {rows.map(([label, value], i) => (
+        <div key={label} className="anim-rise-sm flex min-h-14 min-w-0 items-center justify-between gap-4 rounded-md px-4 py-2 shadow-outline" style={{ animationDelay: `${i * 120}ms` }}>
+          <dt className="text-[13px] text-muted">{label}</dt>
+          <dd className="flex min-w-0 justify-end">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The one screen of someone who came from a template on the website: their brand, read from the address they typed
+ * there, then the template opens in it. */
+function BrandStep({ sb, session, ws, onNamed, page, onTyping, start, onDone }: StepProps & { onTyping: (t: { name: string; site: string } | null) => void; start: BrandStart; onDone: (site: string) => void }) {
+  const [name, setName] = useState(() => (ws.named === false ? guessTeam(start.site ? `team@${start.site}` : (session.user.email ?? "")).name : ws.name));
+  const [site, setSite] = useState(() => start.site || guessTeam(session.user.email ?? "").site);
+  const [found, setFound] = useState<{ site: string; tokens: Partial<Tokens> | null; logo: string | null } | null>(null);
+  const [busy, setBusy] = useState<"" | "name" | "site">("");
+  const [error, setError] = useState("");
+  const host = typedHost(site);
+  useEffect(() => {
+    onTyping({ name, site });
+  }, [onTyping, name, site]);
+
+  const read = async (url: string) => {
+    setBusy("site");
+    setError("");
+    try {
+      // The same address again (a reload) reads into the same brand. Another address is a brand of its own, so nothing of
+      // the first one's look or logo stays on it.
+      const kept = readSetup(ws.id, ":kit");
+      const same = kept && readSetup(ws.id, ":site") === url ? kept : null;
+      const r = await retry(() => postJson<Scan>(session, "/api/forms/scan", { workspaceId: ws.id, url, ...(same ? { kitId: same } : {}) }));
+      if (r.kitId) {
+        keep(ws.id, r.kitId, ":kit");
+        keep(ws.id, url, ":site");
+        if (kept && !same) await retry(async () => must(await sb.rpc("workspace_brand_set", { p_ws: ws.id, p_kit: r.kitId })));
+      }
+      brandLookChanged(ws.id);
+      setFound({ site: url, tokens: r.tokens ?? null, logo: r.logo ?? null });
+    } catch (e) {
+      const text = errorText(e);
+      // A wrong address is fixed here; any other site is read again later in Settings › Brand.
+      if (/address|private network/i.test(text)) setError(text);
+      else setFound({ site: url, tokens: null, logo: null });
+    }
+    setBusy("");
+  };
+  // The address typed on the website is read at once.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !start.site) return;
+    asked.current = true;
+    void read(start.site);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
+  }, []);
+
+  // Their logo, once it's read.
+  const look = useBrandLook();
+  const url = site.trim();
+  const fresh = !!url && found?.site !== url;
+  async function save() {
+    if (fresh) return read(url);
+    const n = name.trim();
+    if (!n) return setError("Enter your team name.");
+    setError("");
+    setBusy("name");
+    try {
+      await retry(async () => must(await sb.rpc("workspace_name_set", { p_ws: ws.id, p_name: n })));
+      onNamed(n);
+      onDone(url);
+    } catch (e) {
+      setError(errorText(e));
+      setBusy("");
+    }
+  }
+
+  const sketch = <BrowserPicture url={host || "yourcompany.com"} blank={!host} head={<BrandHead look={look} />} />;
+  return (
+    <StepPage
+      {...page}
+      alone
+      title="Your brand"
+      sub={`Applied to your ${start.kind}, and to everything you make next.`}
+      stage={
+        found?.tokens && !fresh ? (
+          <Suspense fallback={sketch}>
+            <StartPreview start={start} name={name.trim() || host} tokens={found.tokens} logo={found.logo}>
+              {sketch}
+            </StartPreview>
+          </Suspense>
+        ) : (
+          sketch
+        )
+      }
+      foot={
+        <Button type="submit" form={FORM} disabled={!!busy} busy={!!busy}>
+          {busy === "site" ? "Importing your brand…" : busy ? "Saving…" : fresh ? "Import brand" : OPENS[start.kind]}
+        </Button>
+      }
+    >
+      <form
+        id={FORM}
+        className="flex min-w-0 flex-col gap-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Field label="Website">
+          <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="acme.com" inputMode="url" autoCapitalize="none" spellCheck={false} disabled={busy === "site"} />
+        </Field>
+        <Field label="Team name">
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme" maxLength={80} />
+        </Field>
+        {found && !fresh ? found.tokens ? <BrandFound tokens={found.tokens} /> : <p role="status" className="text-[13px] text-muted">The brand couldn&apos;t be read from {found.site}. Set it in Settings › Brand.</p> : null}
         <ErrorNote message={error} />
       </form>
     </StepPage>

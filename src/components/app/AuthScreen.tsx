@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SupaConfig } from "@/lib/supa";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authMessage, linkLine } from "@/lib/authLimits";
+import { brandStart, type BrandStart } from "@/lib/brandStart";
 import { suggestEmail } from "@/lib/emailTypos";
+import { Check } from "../Icons";
 import { Logo } from "../Logo";
 import { AgentMap } from "./AgentMap";
 import { tokenSoon } from "@/lib/tokenSoon";
@@ -32,6 +34,25 @@ export function takeNext(): string {
   return next;
 }
 
+/** The template the website sent them for: in the address, or kept for after signing in. */
+export function readStart(): BrandStart | null {
+  if (typeof window === "undefined") return null;
+  const { pathname, search } = window.location;
+  const here = brandStart(pathname + search);
+  if (here) return here;
+  try {
+    return brandStart(sessionStorage.getItem(NEXT_KEY) ?? "");
+  } catch {
+    return null;
+  }
+}
+/** Forgets it, once it has opened. */
+export function dropStart() {
+  try {
+    sessionStorage.removeItem(NEXT_KEY);
+  } catch {}
+}
+
 const appUrl = () => {
   if (/^\/(oauth|claim)\//.test(window.location.pathname)) return window.location.href;
   let next = "/forms";
@@ -54,7 +75,7 @@ function useAuthAddress(): "signin" | "signup" {
       } catch {}
     }
     // From the website (a template's "Use this form template", say): a new account is the likely ask.
-    const fromSite = /^https:\/\/(www\.)?tryclaritia\.com\//.test(document.referrer);
+    const fromSite = /^https:\/\/(www\.)?tryclaritia\.com\//.test(document.referrer) || !!brandStart(pathname + search)?.site;
     const onPop = () => setMode(window.location.pathname === "/signup" ? "signup" : "signin");
     window.addEventListener("popstate", onPop);
     if (!isAuthPath(pathname)) {
@@ -233,6 +254,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 /** One screen for everyone: Google or Microsoft first, an email link as the backup. New people get an account on first sign-in. */
 export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: SupabaseClient; config?: SupaConfig; turnstileSiteKey?: string | null }) {
   const mode = useAuthAddress();
+  const [start] = useState(readStart);
   const [email, setEmail] = useState(emailFromAddress);
   const invite = useInvite(useCallback((i: Invite) => setEmail((e) => e || i.email), []));
   const [last] = useState(readLast);
@@ -456,6 +478,14 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
           </h1>
         )}
         {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for 30 days. No credit card required.</p> : null}
+        {start && mode === "signup" && !invite ? (
+          <p className="mt-4 mb-2 flex items-start gap-2 rounded-lg bg-signal-pale px-3.5 py-2.5 text-[13px] text-signal-text">
+            <Check size={14} className="mt-0.5 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">
+              Your {start.kind} is saved{start.site ? <>, with the brand of <span className="font-medium">{start.site}</span></> : null}.
+            </span>
+          </p>
+        ) : null}
         <p className={`mt-1 text-sm text-muted ${invite ? "hidden" : ""}`}>
           {mode === "signup" ? "Already have an account? " : "New to Claritia? "}
           <button type="button" onClick={() => go(mode === "signup" ? "signin" : "signup")} className="font-medium text-ink underline-offset-4 hover:underline">
