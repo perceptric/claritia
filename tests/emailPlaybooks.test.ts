@@ -1,6 +1,7 @@
 // Tia's playbooks and the last look at her words (docs/email-skills.md): each playbook is short and offered to her by
 // name, opening one changes nothing, templates bring the right one, and what's off in her words goes back to her once.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM } from "../src/lib/agent/agent.ts";
@@ -17,8 +18,8 @@ import { AUTOMATION_SYSTEM } from "../src/lib/workflows/fromWords.ts";
 
 const books = Object.entries(EMAIL_PLAYBOOKS);
 
-test("21 playbooks, each short, offered with when to use it, and free of what they warn about", () => {
-  assert.equal(books.length, 21);
+test("22 playbooks, each short, offered with when to use it, and free of what they warn about", () => {
+  assert.equal(books.length, 22);
   const tool = EMAIL_CHAT_TOOLS.find((t) => t.name === "read_playbook")!;
   for (const [k, b] of books) {
     assert.ok(b.text.startsWith("# ") && b.text.length < 2200, `${k}: ${b.text.length}`);
@@ -26,7 +27,7 @@ test("21 playbooks, each short, offered with when to use it, and free of what th
     assert.doesNotMatch(b.text, /[\u2013\u2014]/, k);
     assert.ok(tool.description!.includes(`${k}: ${b.when}`), k);
   }
-  for (const k of ["editing", "restyling", "subject-lines", "languages", "screenshot", "careful-topics"]) assert.ok(EMAIL_CHAT_SYSTEM.includes(k), k);
+  for (const k of ["editing", "restyling", "subject-lines", "languages", "screenshot", "careful-topics", "warmth"]) assert.ok(EMAIL_CHAT_SYSTEM.includes(k), k);
 });
 
 test("a playbook that says how to build the email only names parts that exist", () => {
@@ -109,4 +110,23 @@ test("the chat, the writer and workflows are told the same things about facts an
   assert.match(SYSTEM, /\[price\]/);
   assert.match(EMAIL_CHAT_SYSTEM, /can't be sent/);
   assert.ok(AUTOMATION_SYSTEM.includes(EMAIL_WRITING) && AUTOMATION_SYSTEM.includes(EMAIL_SERIES));
+});
+
+test("cold stock lines go back to her; the same words doing real work don't", () => {
+  for (const cold of ["Please be advised that we're closed.", "We apologize for any inconvenience.", "Dear valued customers,", "Don\u2019t hesitate to call.", "Per our policy, no refunds.", "Failure to pay ends the plan."]) assert.match(tellsIn(cold)[0] ?? "", /is a cold stock line/, cold);
+  for (const fine of ["Heart failure to watch for", "We value every customer.", "Our refund policy is on the site.", "I'm sorry you lost a morning to this.", "Please reply by Friday."]) assert.deepEqual(tellsIn(fine), [], fine);
+  assert.deepEqual(tellsIn("We apologize for any inconvenience.", "add: we apologize for any inconvenience"), []);
+});
+
+test("the warm writing skill passes its own check, wherever it shows good words", () => {
+  const skill = readFileSync(new URL("../.claude/skills/warm-writing/SKILL.md", import.meta.url), "utf8");
+  const warm = [...skill.matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)].slice(1).filter((m) => !m[1]!.startsWith("---"));
+  assert.ok(warm.length >= 6);
+  for (const [, , good] of warm) assert.deepEqual(tellsIn(good!), [], good);
+  const said = [...EMAIL_PLAYBOOKS.warmth.text.matchAll(/^"(.+)"$/gm)].map((m) => m[1]!);
+  assert.equal(said.length, 8);
+  for (const s of said) assert.deepEqual(tellsIn(s), [], s);
+  const after = [...readFileSync(new URL("../.claude/skills/warm-writing/examples.md", import.meta.url), "utf8").matchAll(/\*\*After\*\*\n((?:>.*\n)+)/g)].map((m) => m[1]!.replace(/^> ?/gm, ""));
+  assert.equal(after.length, 3);
+  for (const s of after) assert.deepEqual(tellsIn(s), [], s);
 });

@@ -57,21 +57,21 @@ const EMAIL_SKILLS = {
   EMAIL_DESIGN: "email-design/SKILL.md",
 };
 /** One playbook per kind of email or job: the line that says when it fits, and its words. Tia opens the ones she needs. */
-const folder = new URL("../.claude/skills/email-playbooks/", import.meta.url);
-const playbooks = Object.fromEntries(
-  readdirSync(folder)
+const skills = new URL("../.claude/skills/", import.meta.url);
+const files = [
+  ...readdirSync(new URL("email-playbooks/", skills))
     .filter((f) => f.endsWith(".md") && f !== "SKILL.md")
-    .sort()
-    .map((f) => {
-      const when = /^description: (".*")$/m.exec(
-        readFileSync(new URL(f, folder), "utf8"),
-      );
-      if (!when) throw new Error(`${f} has no description`);
-      return [
-        f.slice(0, -3),
-        { when: JSON.parse(when[1]), text: read(`email-playbooks/${f}`) },
-      ];
-    }),
+    .map((f) => [f.slice(0, -3), `email-playbooks/${f}`]),
+  ["warmth", "warm-writing/moments.md"],
+].sort(([a], [b]) => (a < b ? -1 : 1));
+const playbooks = Object.fromEntries(
+  files.map(([key, f]) => {
+    const when = /^description: (".*")$/m.exec(
+      readFileSync(new URL(f, skills), "utf8"),
+    );
+    if (!when) throw new Error(`${f} has no description`);
+    return [key, { when: JSON.parse(when[1]), text: read(f) }];
+  }),
 );
 writeFileSync(
   new URL("../src/lib/design/email/skillText.ts", import.meta.url),

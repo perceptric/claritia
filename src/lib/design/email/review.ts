@@ -2,12 +2,13 @@
 // machine away, and a subject or preview text that won't work in an inbox. What it finds goes back to her once
 // (chat.ts, gallery/rewrite.ts), and scripts/email-writer scores with the same list.
 
-/** What gives a machine away (.claude/skills/email-writing), and what to do about each. */
+/** What gives a machine away (.claude/skills/email-writing and warm-writing), and what to do about each. */
 export const TELLS: [RegExp, string][] = [
   [/\b(?:it|this|that|we)(?:'s| is|'re| are) not (?:just |only )?[^.!?\n]{2,60}[,;.] (?:it|this|that|we)(?:'s| is|'re| are)\b/i, "sets something up to knock it down; say the second half, with its reason"],
   [/\bno [^,.\n]{2,24}, no [^,.\n]{2,24}(?:,|\.| and| or) (?:just|no)\b/i, "lists what's missing; say what does happen"],
   [/\bthe (?:best part|result|catch|good news)\?/i, "asks and answers itself; say the answer"],
   [/\b(?:excited|thrilled|delighted) to (?:announce|share|introduce)|say goodbye to|next level|look no further|whether you're|hope this (?:email |message )?finds you|just checking in|don't miss out/i, "is a stock line; say the real thing"],
+  [/\b(?:please be advised|at your earliest convenience|(?:any|the) inconvenience|regret to inform|valued (?:customer|client|member|partner)s?|(?:do not|don't) hesitate to|per (?:our|company) policy|failure to (?:pay|respond|reply|comply|complete))\b/i, "is a cold stock line; say it the way you would to their face, with the reason"],
   [/\b(?:delve|seamless(?:ly)?|elevate|unlock|unleash|curated|game-chang\w+|nestled|leverage|robust|supercharge|effortless(?:ly)?)\b/i, "is a big word in place of a fact"],
   [/[^\s\u2013\u2014]*(?:\u2014|\s\u2013|\u2013\s)\s?[^\s\u2013\u2014]*/, "has a long dash; use a comma, a colon or two sentences"],
   [/!!|![^!\n]*![^!\n]*!/, "has too many exclamation points"],
