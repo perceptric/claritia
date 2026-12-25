@@ -1,5 +1,6 @@
-import { act, band, checks, foot, framed, note, say, parts, sign, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, checks, foot, framed, note, parts, say, sign } from "../../design/email/gallery/kit.ts";
+import { beside, cover, half, mast, pull } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we have worked together before.";
@@ -25,12 +26,11 @@ export const PAST: Recipe = {
       preheader: "A short note from your former project team.",
       make: () =>
         parts(
-          top(),
+          mast("A personal note"),
+          say(`${HI} some time has passed since our project ended.`),
+          pull("I would like to know how the results have held up."),
           framed(PHOTO, "wide"),
-          say(
-            `${HI} some time has passed since our project ended, and I would like to know how the results have held up.`,
-            "If something has changed that we should have planned for, please tell me. A line or two is plenty, and my calendar is open if a conversation is easier.",
-          ),
+          say("If something has changed that we should have planned for, please tell me. A line or two is plenty, and my calendar is open if a conversation is easier."),
           act("Choose a time to talk"),
           sign("", "[Your name]", "[Your role]"),
           foot(WHY),
@@ -42,9 +42,10 @@ export const PAST: Recipe = {
       preheader: "Six points to go through on your own, in an hour.",
       make: () =>
         parts(
-          band("A quarterly review, in an hour", { left: true, lead: "Your team can run it without us." }),
+          cover("A quarterly review, in an hour", { tag: "Checklist", lead: "Your team can run it without us." }),
           say(`${HI} this is the list we use with clients at the start of a quarter. Please keep it and share it.`),
           checks("Quarterly review", ["Results against last quarter's plan", "The three largest costs, and what changed", "Customers gained, lost and at risk", "Work that has stopped, and the reason", "One process to improve this quarter", "One owner and one date for each decision"]),
+          beside(tallPhoto("presenter-talking-group"), "A second opinion", "Send us what you find, and we will tell you what we would look at first."),
           act("Discuss your results"),
           foot(WHY),
         ),
@@ -56,10 +57,9 @@ export const PAST: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Referral"),
-          title("A company we could help", `${HI} much of our work begins with an introduction from a client. If a company comes to mind, we would be glad to hear about it.`),
-          note("A good fit", "We do our best work with [Ideal client]."),
-          act("Refer a company", "We mention your name only if you agree."),
+          half("A company we could help", tallPhoto("designer-smiling-desk"), { tag: "Referral", lead: "One name is enough. We write to them with care.", go: "Refer a company" }),
+          say(`${HI} much of our work begins with an introduction from a client. If a company comes to mind, we would be glad to hear about it.`),
+          note("A good fit", "We do our best work with [Ideal client]. We mention your name only if you agree."),
           foot(WHY),
         ),
     },

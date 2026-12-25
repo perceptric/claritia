@@ -1,5 +1,6 @@
-import { act, band, close, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { card, cover, finish, half, mast, open, plans, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you asked us about a monthly retainer.";
@@ -23,15 +24,13 @@ export const RETAINER: Recipe = {
       preheader: "Planning, delivery and a report, week by week.",
       make: () =>
         parts(
-          top("Retainer inquiry"),
-          title("One month of work, week by week", `${HI} thank you for the details. We are preparing a fixed-price plan around the hours and priorities you gave us.`),
-          framed(PHOTO, "wide"),
-          items("A typical month", [
-            ["calendar", "Planning", "Priorities and hours, agreed before work starts", "Week 1"],
-            ["list", "Delivery", "Finished work, shared for your review", "Weeks 2, 3"],
-            ["chart", "Report", "Hours used, results and the next priorities", "Week 4"],
+          cover("One month of work, week by week", { tag: "Retainer inquiry", lead: "Planning, delivery and a report, at a fixed price.", go: "Reserve a planning call", photo: PHOTO }),
+          say(`${HI} thank you for the details. We are preparing a plan around the hours and priorities you gave us.`),
+          timeline("A typical month", [
+            ["Week 1", "Planning", "Priorities and hours, agreed before work starts"],
+            ["Weeks 2, 3", "Delivery", "Finished work, shared for your review"],
+            ["Week 4", "Report", "Hours used, results and the next priorities"],
           ]),
-          act("Reserve a planning call"),
           foot(WHY),
         ),
     },
@@ -41,15 +40,19 @@ export const RETAINER: Recipe = {
       preheader: "The starting point, the work and the result.",
       make: () =>
         parts(
-          band("A comparable client", { left: true, lead: "The starting point, the work and the result." }),
-          say(`${HI} this client came to us with a request close to yours.`),
-          details("Client summary", [
-            ["Client", "[Client sector]"],
-            ["Starting point", "[Client starting point]"],
-            ["Work delivered", "[Work delivered]"],
-            ["Result", "[Client result]"],
-          ]),
-          act("Reserve a planning call"),
+          mast("Client summary"),
+          open("A client", "close to your request", { lead: `${HI} this is where they started, what we did and what changed.` }),
+          card({
+            bar: "Client summary",
+            status: "Result",
+            big: "[Client result]",
+            rows: [
+              ["Client", "[Client sector]"],
+              ["Starting point", "[Client starting point]"],
+              ["Work delivered", "[Work delivered]"],
+            ],
+            go: "Reserve a planning call",
+          }),
           foot(WHY),
         ),
     },
@@ -59,12 +62,12 @@ export const RETAINER: Recipe = {
       preheader: "What each one covers, and its monthly price.",
       make: () =>
         parts(
-          top("Scope options"),
-          title("Three scopes, three prices", `${HI} most retainers start with one of these. You can move between them with a month's notice.`),
-          details("Monthly scopes", [
-            ["Focused: one service", "[Focused price]"],
-            ["Combined: two or three services", "[Combined price]"],
-            ["Full team: from planning to delivery", "[Full team price]"],
+          half("Three scopes, three prices", tallPhoto("team-meeting-around"), { tag: "Scope options", lead: "You can move between them with a month's notice." }),
+          say(`${HI} most retainers start with one of these.`),
+          plans([
+            ["Focused", "One service", "[Focused price]"],
+            ["Combined", "Two or three services", "[Combined price]"],
+            ["Full team", "From planning to delivery", "[Full team price]"],
           ]),
           act("Reserve a planning call", "We confirm the scope and the start date on the call."),
           foot(WHY),
@@ -76,14 +79,14 @@ export const RETAINER: Recipe = {
       preheader: "One reply is enough. Here are the usual three.",
       make: () =>
         parts(
-          top("Your inquiry"),
-          title("The status of your inquiry", `${HI} we have not agreed on a time yet, and that is fine. Reply with a number, and we will take it from there.`),
+          mast("Your inquiry"),
+          open("The status", "of your inquiry", { lead: `${HI} we have not agreed on a time yet, and that is fine. Reply with a number, and we will take it from there.` }),
           steps("Three possible replies", [
             ["The start date has moved", "Tell us the month, and we will write to you then."],
             ["The scope has changed", "Tell us what is different, and we will adjust the plan."],
             ["We chose another agency", "We will close your inquiry and stop writing."],
           ]),
-          close("Questions from your team", "We are glad to answer them on a short call.", "Reserve a planning call"),
+          finish("Questions from your team", "We are glad to answer them on a short call.", "Reserve a planning call"),
           foot(WHY),
         ),
     },

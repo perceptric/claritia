@@ -1,5 +1,6 @@
-import { act, band, close, foot, framed, items, note, parts, say, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, finish, half, mast, open } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because your company was a customer.";
@@ -30,10 +31,9 @@ export const CANCELED: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Cancellation"),
-          title("Thank you for your time with us", `${HI} your cancellation is complete, and there is nothing else to do. If you have two minutes, please tell us the reason.`),
-          note("Your data", "[Data after canceling]"),
-          act("Share the reason", "It will not start a sales conversation."),
+          mast("Cancellation"),
+          open("Thank you", "for your time with us", { lead: `${HI} if you have two minutes, please tell us the reason. It will not start a sales conversation.` }),
+          card({ bar: "Your account", status: "Cancellation complete", big: "Nothing else to do", sub: "[Data after canceling]", go: "Share the reason" }),
           foot(WHY),
         ),
     },
@@ -43,14 +43,16 @@ export const CANCELED: Recipe = {
       preheader: "Three improvements, and nothing else in this email.",
       make: () =>
         parts(
-          band("Changes since you left", { left: true, lead: "Built from the reasons customers gave us." }),
-          say(`${HI} a month has passed, and we would like to show you what we did with the feedback.`),
-          framed(PHOTO, "wide"),
-          items("New this month", [
-            ["target", "Product", "[Product improvement]"],
-            ["clock", "Support", "[Support improvement]"],
-            ["coins", "Plans", "[Plan improvement]"],
-          ]),
+          cover("Changes since you left", { tag: "One month later", lead: "Built from the reasons customers gave us.", photo: PHOTO }),
+          say(`${HI} we would like to show you what we did with the feedback.`),
+          card({
+            bar: "New this month",
+            rows: [
+              ["Product", "[Product improvement]"],
+              ["Support", "[Support improvement]"],
+              ["Plans", "[Plan improvement]"],
+            ],
+          }),
           act("See the changes on a short call"),
           foot(WHY),
         ),
@@ -61,14 +63,14 @@ export const CANCELED: Recipe = {
       preheader: "Your old setup, a clear price and no new contract to study.",
       make: () =>
         parts(
-          top("Your former account"),
-          title("Your account, ready again", `${HI} plans change, and sometimes a replacement does not work out. If that is the case, returning is simple.`),
+          half("Your account, ready again", tallPhoto("bright-quiet-room"), { tag: "Your former account", lead: "A clear price, and no new contract to study." }),
+          say(`${HI} plans change, and sometimes a replacement does not work out. If that is the case, returning is simple.`),
           items("Included when you return", [
             ["swap", "Your setup", "Restored where we still hold the data"],
             ["users", "Your team", "Invited again, with the same access"],
             ["coins", "Your price", "[Return offer]"],
           ]),
-          close("A 20-minute conversation", "We look at what went wrong before we discuss a plan.", "Choose a time"),
+          finish("A 20-minute conversation", "We look at what went wrong before we discuss a plan.", "Choose a time"),
           foot(WHY),
         ),
     },

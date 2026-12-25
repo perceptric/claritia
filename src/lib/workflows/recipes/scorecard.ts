@@ -1,5 +1,6 @@
-import { act, band, checks, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, checks, foot, framed, items, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { beside, card, cover, half, mast, open } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you completed our scorecard.";
@@ -23,9 +24,8 @@ export const SCORECARD: Recipe = {
       preheader: "The five areas behind your score, and what each one shows.",
       make: () =>
         parts(
-          top("Scorecard result"),
-          title("The five areas behind your score", `${HI} thank you for completing the scorecard. A higher score means the company runs with less help from its founder.`),
-          framed(PHOTO, "wide"),
+          cover("The five areas behind your score", { tag: "Scorecard result", lead: "A higher score means the company runs with less help from its founder.", go: "Reserve a results review", photo: PHOTO }),
+          say(`${HI} thank you for completing the scorecard. These are the areas it measured.`),
           items("Areas measured", [
             ["coins", "Spending approval", "Who can say yes to a cost"],
             ["users", "Largest customer", "Who holds the relationship"],
@@ -33,7 +33,6 @@ export const SCORECARD: Recipe = {
             ["page", "Written processes", "What a new person could follow"],
             ["calendar", "Time away", "The longest absence in the past year"],
           ]),
-          act("Reserve a results review"),
           foot(WHY),
         ),
     },
@@ -43,13 +42,14 @@ export const SCORECARD: Recipe = {
       preheader: "Three steps to share the relationship with a manager.",
       make: () =>
         parts(
-          band("Your largest customer", { left: true, lead: "You told us this relationship depends on the founder alone. It is the first thing we would change." }),
-          say(`${HI} the customer should gain a contact, and lose nothing. Three steps are usually enough.`),
-          steps(null, [
+          mast("First change"),
+          open("Your largest customer,", "shared", { lead: `${HI} you told us this relationship depends on the founder alone. It is the first thing we would change.` }),
+          steps("Three steps", [
             ["Choose the manager", "Someone the customer has already met, or will meet soon."],
             ["Hold two meetings together", "The founder opens the first. The manager leads the second."],
             ["Move the daily contact", "Requests go to the manager, and the founder joins once a quarter."],
           ]),
+          beside(tallPhoto("people-shaking-hands"), "Nothing lost", "The customer gains a contact, and keeps every one they have today."),
           act("Reserve a results review"),
           foot(WHY),
         ),
@@ -60,8 +60,9 @@ export const SCORECARD: Recipe = {
       preheader: "One critical task, documented well enough to hand over.",
       make: () =>
         parts(
-          top("First change"),
-          title("One task, written down", `${HI} your answers show relationships that are already shared. The next step is a task only the founder performs today.`),
+          mast("First change"),
+          open("One task,", "written down", { lead: `${HI} your answers show relationships that are already shared. The next step is a task only the founder performs today.` }),
+          framed(sitePhoto("handwritten-notes-beside"), "wide"),
           checks("Parts of a finished process", ["One named owner, who is not the founder", "Each step in the order it happens", "The limits for a decision without approval", "A date for the first run without the founder"]),
           act("Reserve a results review"),
           foot(WHY),
@@ -73,14 +74,19 @@ export const SCORECARD: Recipe = {
       preheader: "Your result, the first change and a plan for 90 days.",
       make: () =>
         parts(
-          top("Results review"),
-          title("A plan from your result", `${HI} a short review turns the score into a list of changes, in the right order.`),
-          details("The review", [
-            ["Length", "30 minutes"],
-            ["Who attends", "The founder and one manager"],
-            ["What you receive", "[Review deliverable]"],
-          ]),
-          act("Reserve a results review"),
+          half("A plan from your result", tallPhoto("team-talking-around"), { tag: "Results review", lead: "The score, turned into a list of changes in the right order." }),
+          say(`${HI} a short review with the founder and one manager is enough to agree on the first change.`),
+          card({
+            bar: "Results review",
+            status: "Open for booking",
+            big: "30 minutes",
+            sub: "One session",
+            rows: [
+              ["Who attends", "The founder and one manager"],
+              ["What you receive", "[Review deliverable]"],
+            ],
+            go: "Reserve a results review",
+          }),
           foot(WHY),
         ),
     },

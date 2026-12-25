@@ -10,7 +10,7 @@ import { GALLERY_PHOTOS, galleryPhotoUrl, SHAPES, type GalleryPhotoName, type Ph
 import { iconUrl, type IconName } from "./icons.ts";
 import type { EmailTemplate } from "./types.ts";
 
-type Decls = Record<string, string>;
+export type Decls = Record<string, string>;
 type Rules = { base?: Decls; "base:dark"?: Decls; phone?: Decls };
 
 // What the email being made has collected so far; `build` starts it fresh.
@@ -24,21 +24,21 @@ let listLook: ListLook = "line";
 // Ids count up from the seed, so the same template always makes the same email, and each email Tia writes has its own.
 const id = () => `${seed}${(++count).toString(36)}`;
 
-const put = (el: string, part: keyof EmailStyles, r: Rules) => {
+export const put = (el: string, part: keyof EmailStyles, r: Rules) => {
   const was = (styles[el] ??= {})[part] ?? {};
   styles[el]![part] = { ...was, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { ...was[k as keyof Rules], ...v }])) };
 };
 const px = (o: Record<string, number>): Decls => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `${v}px`]));
-const pad = (t: number, r = t, b = t, l = r): Decls => px({ "padding-top": t, "padding-right": r, "padding-bottom": b, "padding-left": l });
-const round = (r: number): Decls => px({ "border-top-left-radius": r, "border-top-right-radius": r, "border-bottom-left-radius": r, "border-bottom-right-radius": r });
-const edge = (side: "top" | "right" | "bottom" | "left", color = "$border", w = 1): Decls => ({ [`border-${side}-width`]: `${w}px`, [`border-${side}-style`]: "solid", [`border-${side}-color`]: color });
+export const pad = (t: number, r = t, b = t, l = r): Decls => px({ "padding-top": t, "padding-right": r, "padding-bottom": b, "padding-left": l });
+export const round = (r: number): Decls => px({ "border-top-left-radius": r, "border-top-right-radius": r, "border-bottom-left-radius": r, "border-bottom-right-radius": r });
+export const edge = (side: "top" | "right" | "bottom" | "left", color = "$border", w = 1): Decls => ({ [`border-${side}-width`]: `${w}px`, [`border-${side}-style`]: "solid", [`border-${side}-color`]: color });
 const box = (color: string, w: number): Decls => ({ ...edge("top", color, w), ...edge("right", color, w), ...edge("bottom", color, w), ...edge("left", color, w) });
 /** Corners as round as the brand's own (square for a brand with square corners). */
-const SOFT: Decls = { "border-top-left-radius": "$radius", "border-top-right-radius": "$radius", "border-bottom-left-radius": "$radius", "border-bottom-right-radius": "$radius" };
-const CENTER: Decls = { "text-align": "center" };
-const RIGHT: Decls = { "text-align": "right" };
+export const SOFT: Decls = { "border-top-left-radius": "$radius", "border-top-right-radius": "$radius", "border-bottom-left-radius": "$radius", "border-bottom-right-radius": "$radius" };
+export const CENTER: Decls = { "text-align": "center" };
+export const RIGHT: Decls = { "text-align": "right" };
 /** Words on the brand's button color. */
-const ON: Decls = { color: "$button-text" };
+export const ON: Decls = { color: "$button-text" };
 
 /** A link to fill in: opens nothing until the team adds theirs. */
 const TODO_URL = "https://";
@@ -46,17 +46,17 @@ const linked = (label: string) => `<a href="${TODO_URL}">${label}</a>`;
 
 // Blocks ---------------------------------------------------------------------------------------------------------------
 
-type Look = { s?: Decls; dark?: Decls; phone?: Decls };
+export type Look = { s?: Decls; dark?: Decls; phone?: Decls };
 const TITLE_DARK = { color: DARK.title };
 
 /** A title's last two words stay together, so a line never ends with one alone. */
 const together = (s: string) => (s.split(" ").length > 3 ? s.replace(/ (\S{1,12})$/, "\u00a0$1") : s);
 
 /** How big a title can go: short ones fill the space, and the longest word always fits a phone. */
-const fit = (words: string, most = 56) => Math.min(most, words.length <= 20 ? 56 : words.length <= 34 ? 48 : words.length <= 48 ? 42 : 38);
+export const fit = (words: string, most = 56) => Math.min(most, words.length <= 20 ? 56 : words.length <= 34 ? 48 : words.length <= 48 ? 42 : 38);
 const longest = (words: string) => Math.max(...words.split(/\s+/).map((w) => w.length));
 
-function heading(text: string, size: number, level: 1 | 2 | 3, o: Look = {}): Block {
+export function heading(text: string, size: number, level: 1 | 2 | 3, o: Look = {}): Block {
   const b: Block = { id: id(), type: "heading", text: size >= 28 ? together(text) : text, level };
   const big = size >= 34;
   put(b.id, "heading", {
@@ -66,27 +66,27 @@ function heading(text: string, size: number, level: 1 | 2 | 3, o: Look = {}): Bl
   });
   return b;
 }
-function text(html: string | string[], o: Look = {}): Block {
+export function text(html: string | string[], o: Look = {}): Block {
   const b: Block = { id: id(), type: "text", html: (Array.isArray(html) ? html : [html]).map((p) => `<p>${p}</p>`).join("") };
   put(b.id, "text", { base: { "font-size": "16px", "line-height": "1.65", ...o.s }, "base:dark": o.dark ?? { color: DARK.text }, ...(o.phone ? { phone: o.phone } : {}) });
   put(b.id, "link", { base: { color: "$accent", "font-weight": "600" }, "base:dark": { color: "$accent-dark" } });
   return b;
 }
-const small = (html: string, o: Look = {}) => text(html, { ...o, s: { "font-size": "14px", "line-height": "1.5", color: "$muted", ...o.s }, dark: o.dark ?? { color: DARK.muted } });
-const onBand = (html: string | string[], s: Decls = {}) => {
+export const small = (html: string, o: Look = {}) => text(html, { ...o, s: { "font-size": "14px", "line-height": "1.5", color: "$muted", ...o.s }, dark: o.dark ?? { color: DARK.muted } });
+export const onBand = (html: string | string[], s: Decls = {}) => {
   const b = text(html, { s: { ...ON, ...s }, dark: ON });
   put(b.id, "link", { base: ON, "base:dark": ON });
   return b;
 };
 /** A gallery photo by name, or any picture with words for what it shows. */
 export type Pic = GalleryPhotoName | { src: string; alt: string };
-function picture(photo: Pic, shape: PhotoShape, width: number, s: Decls = {}): Block {
+export function picture(photo: Pic, shape: PhotoShape, width: number, s: Decls = {}): Block {
   const b: Block = { id: id(), type: "image", ...(typeof photo === "string" ? { src: galleryPhotoUrl(photo, shape), alt: GALLERY_PHOTOS[photo].alt } : { src: photo.src, alt: photo.alt }), width, align: "center" };
   // A photo beside words is small on a computer and fills the screen's width on a phone.
   put(b.id, "image", { ...(Object.keys(s).length ? { base: s } : {}), ...(width < 300 ? { phone: { "max-width": "100%" } } : {}) });
   return b;
 }
-function button(label: string, o: { band?: boolean; align?: Align } = {}): Block {
+export function button(label: string, o: { band?: boolean; align?: Align } = {}): Block {
   const b: Block = { id: id(), type: "button", label, url: TODO_URL, align: o.align ?? "left" };
   put(b.id, "button", {
     base: { ...pad(15, 28), "font-weight": "600", ...(o.band ? { "background-color": "$button-text", color: "$button-bg" } : {}) },
@@ -94,8 +94,8 @@ function button(label: string, o: { band?: boolean; align?: Align } = {}): Block
   });
   return b;
 }
-const gap = (height: number): Block => ({ id: id(), type: "spacer", height });
-const wordmark = (align: Align = "left", band = false): Block => {
+export const gap = (height: number): Block => ({ id: id(), type: "spacer", height });
+export const wordmark = (align: Align = "left", band = false): Block => {
   const b: Block = { id: id(), type: "logo", alt: "Logo", width: 130, align };
   put(b.id, "image", { base: band ? ON : { color: "$text" }, "base:dark": band ? ON : TITLE_DARK });
   return b;
@@ -103,26 +103,26 @@ const wordmark = (align: Align = "left", band = false): Block => {
 
 // Sections -------------------------------------------------------------------------------------------------------------
 
-const col = (width: number, ...blocks: Block[]): Column => ({ id: id(), width, blocks });
+export const col = (width: number, ...blocks: Block[]): Column => ({ id: id(), width, blocks });
 /** `keep` holds columns side by side on a phone. */
-function section(s: Decls, columns: Column[], o: { keep?: boolean; dark?: Decls; phone?: Decls } = {}): Section {
+export function section(s: Decls, columns: Column[], o: { keep?: boolean; dark?: Decls; phone?: Decls } = {}): Section {
   const out: Section = { id: id(), columns, stackOnPhone: !o.keep };
   const base = { ...pad(0, 40), ...s };
   put(out.id, "section", { base, ...(o.dark ? { "base:dark": o.dark } : {}), phone: { "padding-left": base["padding-left"] === "0px" ? "0px" : "24px", "padding-right": base["padding-right"] === "0px" ? "0px" : "24px", ...o.phone } });
   return out;
 }
-const one = (s: Decls, blocks: Block[], o: Parameters<typeof section>[2] = {}) => section(s, [col(100, ...blocks)], o);
+export const one = (s: Decls, blocks: Block[], o: Parameters<typeof section>[2] = {}) => section(s, [col(100, ...blocks)], o);
 const BLEED = pad(0, 0);
-const BAND: Decls = { "background-color": "$button-bg" };
-const TINT: Decls = { "background-color": "$tint" };
-const TINT_DARK: Decls = { "background-color": "$tint-dark" };
+export const BAND: Decls = { "background-color": "$button-bg" };
+export const TINT: Decls = { "background-color": "$tint" };
+export const TINT_DARK: Decls = { "background-color": "$tint-dark" };
 /** The brand's color behind a few characters: a step's number, a tick. */
 const dot = (word: string, size: number, font: number): Block => {
   const b = text(word, { s: { ...BAND, ...ON, ...CENTER, ...round(size / 2), width: `${size}px`, "font-size": `${font}px`, "line-height": `${size}px`, "font-weight": "700" }, dark: { "background-color": "$button-bg-dark", color: "$button-text-dark" } });
   return b;
 };
 /** Sections as one panel with room around it and the brand's corners. */
-const panel = (...s: Section[]): Section[] => {
+export const panel = (...s: Section[]): Section[] => {
   s.forEach((x, i) => {
     const up = i === 0 ? "$radius" : "0px", down = i === s.length - 1 ? "$radius" : "0px";
     put(x.id, "section", {
@@ -132,7 +132,7 @@ const panel = (...s: Section[]): Section[] => {
   });
   return s;
 };
-const part = (name: string, ...s: Section[]): Section[] => (trail.push(name), s);
+export const part = (name: string, ...s: Section[]): Section[] => (trail.push(name), s);
 
 // Parts ----------------------------------------------------------------------------------------------------------------
 

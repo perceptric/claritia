@@ -366,7 +366,7 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
   const colsHtml = (() => {
     if (s.columns.length === 1) {
       const c = s.columns[0]!;
-      return `<div${mark(c.id)}>${blocksOf(c, avail)}</div>`;
+      return `<div${mark(c.id)} style="word-break:break-word">${blocksOf(c, avail)}</div>`;
     }
     const parts: string[] = ['<!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->'];
     for (const c of s.columns) {

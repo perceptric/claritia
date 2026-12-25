@@ -1,4 +1,6 @@
-import { act, band, checks, foot, framed, items, note, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
+import { act, checks, foot, framed, note, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { beside, cover, half, mast, open, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we completed a project together.";
@@ -31,11 +33,9 @@ export const TESTIMONIAL: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Project complete"),
-          title("Thank you for the work together", `${HI} the project is finished, and we would like to know how it went from your side. A low score is as useful to us as a high one.`),
-          framed(PHOTO, "wide"),
+          cover("Thank you for the work together", { tag: "Project complete", lead: "One score and one comment. It takes a minute.", go: "Rate the project", photo: PHOTO }),
+          say(`${HI} the project is finished, and we would like to know how it went from your side. A low score is as useful to us as a high one.`),
           note("Your handover", "[Handover details]"),
-          act("Rate the project"),
           foot(WHY),
         ),
     },
@@ -45,14 +45,15 @@ export const TESTIMONIAL: Recipe = {
       preheader: "Two sentences in a reply are enough.",
       make: () =>
         parts(
-          band("Your words, on our website", { left: true, lead: "Thank you for the high score." }),
-          say(`${HI} new clients trust the people who have worked with us more than anything we write. Two sentences in a reply to this email would mean a lot.`),
+          mast("Client story"),
+          open("Your words,", "on our website", { lead: `${HI} thank you for the high score. New clients trust the people who have worked with us more than anything we write.` }),
           steps("Three points to choose from", [
             ["The situation before", "What was slow, costly or unclear."],
             ["The result", "A number helps, if you can share one."],
             ["The way we worked", "What you would tell a colleague about us."],
           ]),
-          act("Record it on a short call", "We write it up, and you approve every word before it appears."),
+          beside(tallPhoto("designer-smiling-desk"), "Two sentences", "A reply to this email is enough. You approve every word before it appears.", true),
+          act("Record it on a short call"),
           foot(WHY),
         ),
     },
@@ -62,10 +63,9 @@ export const TESTIMONIAL: Recipe = {
       preheader: "What went well, what did not and what is still open.",
       make: () =>
         parts(
-          top("Closing review"),
-          title("Anything left to settle", `${HI} before we file the project away, we would like to hear what you expected and did not get.`),
+          half("Anything left to settle", tallPhoto("people-talking-coffee"), { tag: "Closing review", lead: "Twenty minutes before we file the project away.", go: "Schedule the review" }),
+          say(`${HI} we would like to hear what you expected and did not get. A reply to this email works just as well.`),
           checks("Covered in 20 minutes", ["Open points from the handover", "What we should have done differently", "Questions from people who joined late"]),
-          act("Schedule the closing review", "A reply to this email works just as well."),
           foot(WHY),
         ),
     },
@@ -75,12 +75,13 @@ export const TESTIMONIAL: Recipe = {
       preheader: "A short look at the numbers, six weeks on.",
       make: () =>
         parts(
-          top("Six weeks on"),
-          title("Results since the handover", `${HI} by now the work has been in use long enough to show what it changed. We would like to look at the numbers with you.`),
-          items("Points to look at", [
-            ["chart", "Results", "Before and after, side by side"],
-            ["list", "Upkeep", "What needs attention, and who does it"],
-            ["flag", "Next priorities", "What would make the largest difference now"],
+          mast("Six weeks on"),
+          open("Results", "since the handover", { lead: `${HI} by now the work has been in use long enough to show what it changed. We would like to look at the numbers with you.` }),
+          framed(sitePhoto("printed-charts-phones"), "wide"),
+          timeline("A short results call", [
+            ["First", "Results", "Before and after, side by side"],
+            ["Then", "Upkeep", "What needs attention, and who does it"],
+            ["Last", "Next priorities", "What would make the largest difference now"],
           ]),
           act("Schedule a results call"),
           foot(WHY),

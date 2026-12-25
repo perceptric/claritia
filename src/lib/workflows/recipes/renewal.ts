@@ -1,5 +1,6 @@
-import { act, band, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, half, mast, open, stages, tiles } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because your company has a contract with us.";
@@ -31,16 +32,14 @@ export const RENEWAL: Recipe = {
       preheader: "A 25-minute review, well before your renewal date.",
       make: () =>
         parts(
-          top("Contract renewal"),
-          title("A review of your year with us", `${HI} your contract renews in about 90 days. We would like to look at the past year with you before you decide on the next one.`),
-          framed(PHOTO, "wide"),
+          cover("A review of your year with us", { tag: "Contract renewal", lead: "25 minutes, well before your renewal date.", go: "Schedule the review", photo: PHOTO }),
+          say(`${HI} your contract renews in about 90 days. We would like to look at the past year with you before you decide on the next one.`),
           items("Review agenda", [
             ["chart", "Use across your team", "Who works in the product, and how often", "5 min"],
             ["target", "Results", "What has changed since the contract began", "10 min"],
             ["list", "Open requests", "What you asked for, and where it stands", "5 min"],
             ["flag", "The year ahead", "Your plans, and what they need from us", "5 min"],
           ]),
-          act("Schedule the review"),
           foot(WHY),
         ),
     },
@@ -51,13 +50,14 @@ export const RENEWAL: Recipe = {
       to: "form",
       make: () =>
         parts(
-          band("Your renewal options", { left: true, lead: "Your answers decide which proposal we prepare." }),
-          say(`${HI} there are four ways to go from here. A short check-in is enough for us to prepare the right one.`),
-          steps(null, [
-            ["Renew as it is", "The same plan, seats and terms for another year."],
-            ["Add seats", "For a team that has grown since last year."],
-            ["Reduce seats", "For seats that are no longer in use."],
-            ["Undecided", "Tell us what you need to see before you decide."],
+          mast("Contract renewal"),
+          stages(["Year review", "Options", "Contract", "Renewal"], 1),
+          open("Your options", "for the next year", { lead: `${HI} there are four ways to go from here. A short check-in is enough for us to prepare the right proposal.` }),
+          tiles("Four ways to go", [
+            ["page", "Renew as it is", "The same plan, seats and terms for another year"],
+            ["users", "Add seats", "For a team that has grown since last year"],
+            ["swap", "Reduce seats", "For seats that are no longer in use"],
+            ["chat", "Undecided", "Tell us what you need to see first"],
           ]),
           act("Complete the renewal check-in", "It takes about three minutes."),
           foot(WHY),
@@ -69,14 +69,19 @@ export const RENEWAL: Recipe = {
       preheader: "The price, the documents and the notice period.",
       make: () =>
         parts(
-          top("Renewal documents"),
-          title("Final steps before renewal", `${HI} your contract renews in about 30 days. Reply with the name of the person who signs, and we will send the documents to them.`),
-          details("Renewal summary", [
-            ["Renewal price", "[Renewal price]"],
-            ["Documents", "[Renewal documents]"],
-            ["Notice period", "[Notice period]"],
-          ]),
-          act("Schedule a short call", "For questions from finance or legal."),
+          half("Final steps before renewal", tallPhoto("handwritten-notes-beside"), { tag: "Renewal documents", lead: "Your contract renews in about 30 days." }),
+          say(`${HI} reply with the name of the person who signs, and we will send the documents to them.`),
+          card({
+            bar: "Renewal summary",
+            status: "Ready to sign",
+            big: "[Renewal price]",
+            sub: "Renewal price",
+            rows: [
+              ["Documents", "[Renewal documents]"],
+              ["Notice period", "[Notice period]"],
+            ],
+            go: "Schedule a short call",
+          }),
           foot(WHY),
         ),
     },

@@ -1,5 +1,6 @@
-import { act, band, details, foot, framed, items, parts, say, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, compare, half, mast, open, stages } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because of a payment on your account.";
@@ -30,15 +31,19 @@ export const PAYMENT: Recipe = {
       to: "product",
       make: () =>
         parts(
-          top("Billing"),
-          title("A payment to update", `${HI} the last payment for your account was declined. Nothing has changed in your account, and your team can keep working.`),
-          framed(PHOTO, "wide"),
-          details("Your account", [
-            ["Access", "Active, with no changes"],
-            ["Next attempt", "[Next payment attempt]"],
-            ["Billing contact", "[Billing contact]"],
-          ]),
-          act("Update payment method"),
+          mast("Billing"),
+          open("A payment", "to update", { lead: `${HI} the last payment for your account was declined. Nothing has changed in your account, and your team can keep working.` }),
+          card({
+            bar: "Billing",
+            status: "Payment declined",
+            big: "Your account is active",
+            sub: "Your team keeps full access while this is open.",
+            rows: [
+              ["Next attempt", "[Next payment attempt]"],
+              ["Contact", "[Billing contact]"],
+            ],
+            go: "Update payment method",
+          }),
           foot(WHY),
         ),
     },
@@ -48,7 +53,7 @@ export const PAYMENT: Recipe = {
       preheader: "Most are settled in a few minutes, by you or your bank.",
       make: () =>
         parts(
-          band("The usual reasons", { left: true, lead: "Most declined payments have nothing to do with the balance." }),
+          half("The usual reasons", tallPhoto("printed-charts-phones"), { tag: "Open payment", lead: "Most declined payments have nothing to do with the balance." }),
           say(`${HI} the payment is still open. One of these is the cause in most cases.`),
           items("Reasons and answers", [
             ["calendar", "An expired card", "Add the new date in your billing settings"],
@@ -66,11 +71,12 @@ export const PAYMENT: Recipe = {
       to: "product",
       make: () =>
         parts(
-          top("Final notice"),
-          title("Your access after this week", `${HI} the payment is still open after several attempts. This is what happens next, so that nothing comes as a surprise.`),
-          details("Without a payment", [
-            ["Access", "[Access after the notice]"],
-            ["Your data", "[Data after the notice]"],
+          mast("Final notice"),
+          stages(["Payment declined", "New attempts", "Final notice", "Access change"], 2),
+          open("Your access", "after this week", { lead: `${HI} the payment is still open after several attempts. This is what happens next, so that nothing comes as a surprise.` }),
+          compare("With a payment", "Without one", [
+            ["Access", "No change", "[Access after the notice]"],
+            ["Your data", "No change", "[Data after the notice]"],
           ]),
           act("Update payment method", "Reply to this email if you have already paid."),
           foot(WHY),

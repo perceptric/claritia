@@ -1,5 +1,6 @@
-import { act, band, foot, framed, items, note, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, note, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { cover, half, mast, open, pull } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because your company is a customer.";
@@ -29,15 +30,13 @@ export const USAGE: Recipe = {
       preheader: "Three common reasons, and what we can do about each.",
       make: () =>
         parts(
-          top("Your account"),
-          title("A check on your setup", `${HI} your team has been in the product less often this month. That can be perfectly normal, and it can also mean something is in the way.`),
-          framed(PHOTO, "wide"),
+          half("A check on your setup", tallPhoto("woman-laptop-cup"), { tag: "Your account", lead: "30 minutes, with your own account on screen.", go: "Schedule a reset call" }),
+          say(`${HI} your team has been in the product less often this month. That can be perfectly normal, and it can also mean something is in the way.`),
           items("Common reasons", [
             ["users", "A change in the team", "We train whoever took over the work"],
             ["swap", "A new process", "We adjust the setup to match it"],
             ["clock", "Too many steps", "We show the shorter way, or build one"],
           ]),
-          act("Schedule a reset call", "30 minutes, with your own account on screen."),
           foot(WHY),
         ),
     },
@@ -48,8 +47,9 @@ export const USAGE: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Feedback"),
-          title("Two short questions", `${HI} the most useful thing you can send us is what you would change. The answers go straight to the product team.`),
+          mast("Feedback"),
+          open("Two short", "questions", { lead: `${HI} the answers go straight to the product team.` }),
+          pull("The most useful thing you can send us is what you would change."),
           note("What happens next", "[Feedback contact] replies within two business days, including when the answer is that we cannot change it."),
           act("Share your feedback"),
           foot(WHY),
@@ -61,7 +61,7 @@ export const USAGE: Recipe = {
       preheader: "One process, one owner and one date.",
       make: () =>
         parts(
-          band("A reset in one session", { left: true, lead: "No new purchase and no long project." }),
+          cover("A reset in one session", { tag: "Your account", lead: "No new purchase and no long project.", photo: sitePhoto("people-working-laptops") }),
           say(`${HI} accounts that go quiet usually come back through one process that works well. This is how we rebuild it.`),
           steps(null, [
             ["Choose one process", "The one your team repeats most often."],

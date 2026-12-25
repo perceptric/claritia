@@ -1,5 +1,6 @@
-import { act, band, foot, framed, items, note, say, parts, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { compare, cover, half, mast, open, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you asked us about a fractional CFO.";
@@ -23,16 +24,14 @@ export const CFO: Recipe = {
       preheader: "Cash, the monthly close, reporting and priorities.",
       make: () =>
         parts(
-          top("CFO inquiry"),
-          title("The first 30 days", `${HI} thank you for the details. A partner is reviewing them now. This is how the first month usually runs.`),
-          framed(PHOTO, "wide"),
-          items("Month one", [
-            ["coins", "Cash position", "A 13-week cash forecast", "Week 1"],
-            ["calendar", "Monthly close", "Dates, owners and a checklist", "Week 2"],
-            ["chart", "Reporting", "One page of numbers for your leadership team", "Week 3"],
-            ["flag", "Priorities", "The financial decisions for the next quarter", "Week 4"],
+          cover("The first 30 days", { tag: "CFO inquiry", lead: "Cash, the monthly close, reporting and priorities.", go: "Reserve an introductory call", photo: PHOTO }),
+          say(`${HI} thank you for the details. A partner is reviewing them now. This is how the first month usually runs.`),
+          timeline("Month one", [
+            ["Week 1", "Cash position", "A 13-week cash forecast"],
+            ["Week 2", "Monthly close", "Dates, owners and a checklist"],
+            ["Week 3", "Reporting", "One page of numbers for your leadership team"],
+            ["Week 4", "Priorities", "The financial decisions for the next quarter"],
           ]),
-          act("Reserve an introductory call"),
           foot(WHY),
         ),
     },
@@ -42,8 +41,8 @@ export const CFO: Recipe = {
       preheader: "Estimates are fine. They set the agenda.",
       make: () =>
         parts(
-          band("Five numbers for the call", { left: true, lead: "Estimates are fine. They set the agenda." }),
-          say(`${HI} a first conversation goes further with these at hand. Your bookkeeper will have most of them.`),
+          mast("Preparation"),
+          open("Five numbers", "for the call", { lead: `${HI} a first conversation goes further with these at hand. Estimates are fine, and your bookkeeper will have most of them.` }),
           items("Numbers to have ready", [
             ["coins", "Cash in the bank", "The balance today, across all accounts"],
             ["chart", "Monthly costs", "The average of the last three months"],
@@ -61,15 +60,14 @@ export const CFO: Recipe = {
       preheader: "Cost, time and the company each one suits.",
       make: () =>
         parts(
-          top("Comparison"),
-          title("Full-time or fractional", `${HI} some companies need a CFO every day. Others need the same experience a few days a month. These points usually decide it.`),
-          items("Points to compare", [
-            ["coins", "Cost", "A salary with benefits, or a monthly fee"],
-            ["calendar", "Time", "Every working day, or the days you need"],
-            ["users", "Team", "A finance department to lead, or one bookkeeper to support"],
-            ["flag", "Decisions", "Financial decisions daily, or a few important ones a month"],
+          half("Full-time or fractional", tallPhoto("people-looking-city"), { tag: "Comparison", lead: "The same experience, every day or a few days a month." }),
+          say(`${HI} these points usually decide which of the two fits a company.`),
+          compare("Full-time", "Fractional", [
+            ["Cost", "A salary with benefits", "[CFO fee]"],
+            ["Time", "Every working day", "The days you need"],
+            ["Team", "A finance department to lead", "One bookkeeper to support"],
+            ["Decisions", "Several each day", "A few important ones a month"],
           ]),
-          note("Our fee", "A fractional CFO from our firm is [CFO fee]."),
           act("Reserve an introductory call"),
           foot(WHY),
         ),

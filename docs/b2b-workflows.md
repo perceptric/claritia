@@ -106,6 +106,21 @@ By Slack when it's connected; the checklist offers it to owners. Without Slack, 
 notification, so nobody gets two for one answer. A workflow with no form sends the alert email itself, once, also after a
 worker dies halfway or the mail provider says not now (`tests/pg/recipeStarts.pg.ts`).
 
+## Email design
+
+Each email is built from two sets of parts, all made of ordinary blocks that stay editable and wear the brand's own colors:
+`src/lib/design/email/gallery/kit.ts` (shared with the 112 email templates) and `scenes.ts` beside it, for these workflows:
+
+- **Openings**: `cover` (the brand's color, the step and a wide photo), `half` (the color beside a tall photo) and `mast`
+  with `open` (a plain page and a headline in two colors). Emails in a row never open the same way.
+- **Bodies**: `card` (a small window with a status, one large value and its lines), `tiles`, `timeline`, `compare`,
+  `plans`, `beside` (a photo with words), `pull` (one large sentence) and `stages` (where the person is on the way).
+- **Ending**: `finish`, the brand's color again with the step.
+
+Tall photos are cut from Tia's own photos, 440 by 520, in `public/email/photos`, and served by the app (`tallPhoto` in
+`recipes/photos.ts`). Never call someone in a photo the team's contact. Columns take no margins on phones, so the room
+between a photo and its words is a narrow column with a spacer.
+
 ## Adding one
 
 A recipe is a file in `src/lib/workflows/recipes` (`types.ts` says what it holds) and a line in `index.ts`.

@@ -1,5 +1,6 @@
-import { act, band, checks, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, checks, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, finish, half, mast, open, stages, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you requested a quote.";
@@ -23,15 +24,20 @@ export const RFQ: Recipe = {
       preheader: "The review, the quote and the details that save time.",
       make: () =>
         parts(
-          top("Quote request"),
-          title("Your parts are under review", `${HI} thank you for the request. An engineer is reading your drawings now, before anyone puts a price on them.`),
-          framed(PHOTO, "wide"),
-          details("Your quote", [
-            ["Quote ready", "[Quote time]"],
-            ["Usual lead time", "[Lead time]"],
-            ["Minimum order", "[Minimum order]"],
-          ]),
-          act("Schedule an engineering call", "Useful for tight tolerances and new materials."),
+          cover("Your parts are under review", { tag: "Quote request", lead: "An engineer reads your drawings before anyone puts a price on them.", photo: PHOTO }),
+          stages(["Drawings", "Quote", "Approval", "First order"], 0),
+          say(`${HI} thank you for the request. This is what to expect.`),
+          card({
+            bar: "Your quote",
+            status: "In engineering review",
+            big: "[Quote time]",
+            sub: "Quote delivery",
+            rows: [
+              ["Lead time", "[Lead time]"],
+              ["Minimum order", "[Minimum order]"],
+            ],
+            go: "Schedule an engineering call",
+          }),
           foot(WHY),
         ),
     },
@@ -41,9 +47,9 @@ export const RFQ: Recipe = {
       preheader: "Reply with any that are missing from your drawings.",
       make: () =>
         parts(
-          band("Details that hold up a quote", { left: true, lead: "With all five, the first price is usually the final one." }),
-          say(`${HI} if one of these is not in your files yet, a reply to this email is enough.`),
-          checks(null, ["Material and grade", "Tolerances on the critical dimensions", "Surface finish or coating", "Quantity for the first order, and for the year", "Certificates you need with delivery"]),
+          mast("Quote request"),
+          open("Five details", "that hold up a quote", { lead: `${HI} with all five, the first price is usually the final one. If one is not in your files yet, reply with it.` }),
+          checks("In your drawings", ["Material and grade", "Tolerances on the critical dimensions", "Surface finish or coating", "Quantity for the first order, and for the year", "Certificates you need with delivery"]),
           act("Schedule an engineering call"),
           foot(WHY),
         ),
@@ -54,15 +60,15 @@ export const RFQ: Recipe = {
       preheader: "What your purchasing and quality teams will ask for.",
       make: () =>
         parts(
-          top("Quality"),
-          title("Documents for approval", `${HI} a new supplier has to pass your own checks first. These are ready whenever your quality team wants them.`),
+          half("Documents for approval", tallPhoto("building-plans-tools"), { tag: "Quality", lead: "Ready whenever your quality team wants them." }),
+          say(`${HI} a new supplier has to pass your own checks first. Reply with the documents you need.`),
           items("Ready to send", [
             ["shield", "Certifications", "[Certifications]"],
             ["page", "Inspection reports", "First article and final inspection, with each order"],
             ["list", "Material certificates", "Traceable to the batch"],
             ["globe", "Shipping terms", "[Shipping terms]"],
           ]),
-          act("Review the quote together", "Reply with the documents you need."),
+          act("Review the quote together"),
           foot(WHY),
         ),
     },
@@ -72,14 +78,15 @@ export const RFQ: Recipe = {
       preheader: "A way to check the parts before you commit to volume.",
       make: () =>
         parts(
-          top("First order"),
-          title("A first order without the risk", `${HI} most of our customers begin with a small run and approve it before the full quantity.`),
-          steps("From sample to volume", [
-            ["First article", "We make one part and measure every dimension."],
-            ["Your approval", "You test it, and nothing else is made until you agree."],
-            ["The full run", "Produced to the approved part, with delivery dates in writing."],
+          mast("First order"),
+          stages(["Drawings", "Quote", "Approval", "First order"], 3),
+          open("A first order,", "without the risk", { lead: `${HI} most of our customers begin with a small run and approve it before the full quantity.` }),
+          timeline("From sample to volume", [
+            ["First", "First article", "We make one part and measure every dimension"],
+            ["Then", "Your approval", "You test it, and nothing else is made until you agree"],
+            ["Last", "The full run", "Produced to the approved part, with delivery dates in writing"],
           ]),
-          act("Plan the first order"),
+          finish("Your first article", "Tell us the part and the date you need it.", "Plan the first order"),
           foot(WHY),
         ),
     },

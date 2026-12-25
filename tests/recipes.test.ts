@@ -2,6 +2,7 @@
 // part fails before anyone can use it. Its form exists and asks what the steps read, its emails pass the design check
 // in all 24 styles and in a plain brand, light and dark, it says what starts it and what ends it, and with its blanks filled in it can go live.
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
 import { test } from "node:test";
 import { checkEmailDesign } from "../src/lib/design/check.ts";
 import { compileEmail, emailText, MAX_EMAIL_BYTES } from "../src/lib/design/email/compile.ts";
@@ -197,8 +198,15 @@ test("a blank's words are escaped, and one answer fills every email", () => {
   const body = recipeBody(RECIPES[0]!, setup(RECIPES[0]!, { style: "signal" }));
   const filled = fillBlanks(body, { Price: '$48 & up <b onclick="x">' });
   const text = JSON.stringify(filled);
-  assert.ok(text.includes("$48 &amp; up &lt;b"));
-  assert.doesNotMatch(text, /<b onclick/);
+  assert.ok(text.includes("$48 & up <b"), "a headline holds the words as typed");
+  // Headlines are plain words until the email is built, and other words are HTML already: both come out escaped.
+  for (const r of RECIPES) {
+    const wild = fillBlanks(recipeBody(r, setup(r)), Object.fromEntries(Object.keys(r.blanks).map((k) => [k, '$48 & up <b onclick="x">'])));
+    for (const s of emailSteps(wild)) {
+      const html = compileEmail(readSystem({}, emailTokens(null)), s.email.doc!, { tokens: emailTokens(null) }).html;
+      assert.doesNotMatch(html, /<b onclick/, `${r.key} ${s.email.subject}`);
+    }
+  }
   assert.equal(fillBlanks(body, { Price: "  " }), body);
 });
 
@@ -266,4 +274,11 @@ test("columns of an outlined section leave room for its border, so none drops un
   assert.equal(boxed.length, 4, "the first email has a list with four rows of three columns");
   // 600 wide, 40 of margin and 28 of padding on each side, a border of 1.
   for (const w of boxed) assert.ok(w.reduce((a, b) => a + b, 0) <= 600 - 80 - 56 - 2, w.join(" + "));
+});
+
+test("every tall photo and icon an email shows is a file the app serves, and small enough for an inbox", () => {
+  const seen = new Set<string>();
+  for (const r of RECIPES) for (const e of r.emails) for (const s of build(e).doc.sections) for (const c of s.columns) for (const b of c.blocks) if (b.type === "image" && b.src.startsWith("https://app.tryclaritia.com/")) seen.add(new URL(b.src).pathname);
+  assert.ok([...seen].some((p) => p.startsWith("/email/photos/")));
+  for (const p of seen) assert.ok(statSync(new URL(`../public${p}`, import.meta.url)).size < 80_000, p);
 });

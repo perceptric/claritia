@@ -1,5 +1,6 @@
-import { act, band, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, half, mast, open, stages, tiles } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you asked us about SOC 2.";
@@ -23,16 +24,15 @@ export const SOC2: Recipe = {
       preheader: "Four stages, and what your team does in each.",
       make: () =>
         parts(
-          top("SOC 2 inquiry"),
-          title("The path to your report", `${HI} thank you for the details. We are preparing a monthly plan that works back from your report date. These are its four stages.`),
-          framed(PHOTO, "wide"),
+          cover("The path to your report", { tag: "SOC 2 inquiry", lead: "Four stages, planned back from your report date.", go: "Schedule a scoping call", photo: PHOTO }),
+          stages(["Scope", "Gap review", "Controls", "Audit"], 0),
+          say(`${HI} thank you for the details. We are preparing a monthly plan, and scope is where it begins.`),
           items("Stages", [
             ["list", "Scope", "The systems and people the report covers", "Stage 1"],
             ["target", "Gap review", "Your controls today, against the criteria", "Stage 2"],
             ["shield", "Controls", "Policies, access and monitoring in place", "Stage 3"],
             ["page", "Audit", "Evidence collected for an independent auditor", "Stage 4"],
           ]),
-          act("Schedule a scoping call"),
           foot(WHY),
         ),
     },
@@ -42,13 +42,14 @@ export const SOC2: Recipe = {
       preheader: "Each one takes time to close, so it helps to start early.",
       make: () =>
         parts(
-          band("Four gaps to check first", { left: true, lead: "Each one takes time to close, so it helps to start early." }),
-          say(`${HI} your team can check these before we speak, with no new software.`),
-          steps(null, [
-            ["Access reviews", "A record of who has access to each system, checked on a schedule."],
-            ["Leavers", "Accounts closed on the last working day, with proof."],
-            ["Suppliers", "A list of every vendor that handles customer data."],
-            ["Incident plan", "A written plan, with names, tested at least once."],
+          mast("Gap review"),
+          stages(["Scope", "Gap review", "Controls", "Audit"], 1),
+          open("Four gaps", "to check first", { lead: `${HI} each one takes time to close, so it helps to start early. Your team can check them before we speak, with no new software.` }),
+          tiles("This week", [
+            ["key", "Access reviews", "A record of who has access to each system, checked on a schedule"],
+            ["users", "Leavers", "Accounts closed on the last working day, with proof"],
+            ["globe", "Suppliers", "Every vendor that handles customer data"],
+            ["flag", "Incident plan", "Written, with names, and tested at least once"],
           ]),
           act("Schedule a scoping call"),
           foot(WHY),
@@ -60,14 +61,19 @@ export const SOC2: Recipe = {
       preheader: "One session, a list of gaps and an owner for each.",
       make: () =>
         parts(
-          top("Readiness review"),
-          title("Your gaps, before the auditor sees them", `${HI} a readiness review shows what is missing while there is still time to fix it.`),
-          details("The review", [
-            ["Length", "60 minutes"],
-            ["Who attends", "Engineering and operations leads"],
-            ["What you receive", "[Readiness deliverable]"],
-          ]),
-          act("Schedule the readiness review", "Bring the contract or customer request that asks for the report."),
+          half("Your gaps, before the auditor sees them", tallPhoto("colleagues-working-laptops"), { tag: "Readiness review", lead: "What is missing, while there is still time to fix it." }),
+          say(`${HI} bring the contract or customer request that asks for the report, and we will plan around its date.`),
+          card({
+            bar: "Readiness review",
+            status: "Open for booking",
+            big: "60 minutes",
+            sub: "One session",
+            rows: [
+              ["Who attends", "Engineering and operations leads"],
+              ["What you receive", "[Readiness deliverable]"],
+            ],
+            go: "Schedule the readiness review",
+          }),
           foot(WHY),
         ),
     },

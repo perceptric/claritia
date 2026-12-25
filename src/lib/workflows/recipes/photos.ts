@@ -14,3 +14,11 @@ export function sitePhoto(id: string): Pic {
 /** Its address, wide. */
 export const photoSrc = (p: Pic): string => (typeof p === "string" ? galleryPhotoUrl(p, "wide") : p.src);
 export const photoAlt = (p: Pic): string => (typeof p === "string" ? GALLERY_PHOTOS[p].alt : p.alt);
+
+/** The same photo cut tall, to stand beside words. These are served by the app (public/email/photos). */
+const TALL_BASE = "https://app.tryclaritia.com/email/photos/";
+export function tallPhoto(id: string): Pic {
+  const p = EMAIL_PHOTOS[id];
+  if (!p) throw new Error(`No photo ${id}`);
+  return { src: `${TALL_BASE}${id}.jpg`, alt: p.alt };
+}

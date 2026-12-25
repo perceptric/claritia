@@ -1,5 +1,6 @@
-import { act, band, checks, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, checks, foot, parts, say, steps } from "../../design/email/gallery/kit.ts";
+import { beside, card, cover, finish, half, mast, open, stages, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because your company is a customer.";
@@ -29,15 +30,17 @@ export const ONBOARDING: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Welcome"),
-          title("Your first 60 days", `${HI} thank you for choosing us. A short survey tells us what a good result looks like for your team, and we plan the setup around it.`),
-          framed(PHOTO, "wide"),
-          details("Your contacts", [
-            ["Customer success", "[Success contact]"],
-            ["Technical help", "[Help contact]"],
-            ["Setup guide", "[Setup guide link]"],
-          ]),
-          act("Set your goals", "It takes about five minutes."),
+          cover("Your first 60 days", { tag: "Welcome", lead: "A short survey, so your setup fits the work you do.", go: "Set your goals", photo: PHOTO }),
+          stages(["Goals", "Rollout", "Results", "Review"], 0),
+          say(`${HI} thank you for choosing us. Your answers tell us what a good result looks like for your team, and we plan the setup around it.`),
+          card({
+            bar: "Your contacts",
+            rows: [
+              ["Success", "[Success contact]"],
+              ["Technical help", "[Help contact]"],
+              ["Setup guide", "[Setup guide link]"],
+            ],
+          }),
           foot(WHY),
         ),
     },
@@ -47,14 +50,16 @@ export const ONBOARDING: Recipe = {
       preheader: "A small group first, then everyone else.",
       make: () =>
         parts(
-          band("A rollout in three steps", { left: true, lead: "Teams that begin with a small group settle in with fewer questions." }),
-          say(`${HI} with the setup in place, the next step is the people who will use it every day.`),
+          mast("Team rollout"),
+          stages(["Goals", "Rollout", "Results", "Review"], 1),
+          open("Your rollout,", "in three steps", { lead: `${HI} with the setup in place, the next step is the people who will use it every day. Begin with a small group.` }),
           steps(null, [
             ["A first group", "Three to five people who do the work most often."],
             ["One shared process", "The group moves one real process over, from start to finish."],
             ["The full team", "The first group shows the others how it works."],
           ]),
-          act("Schedule a team training", "We lead the session with your own data."),
+          beside(tallPhoto("presenter-talking-group"), "A training with your data", "We lead the session in your own account, so people learn on work they know."),
+          act("Schedule a team training"),
           foot(WHY),
         ),
     },
@@ -64,10 +69,9 @@ export const ONBOARDING: Recipe = {
       preheader: "Four signs to look for, and help with any that are missing.",
       make: () =>
         parts(
-          top("One month"),
-          title("Signs of a good start", `${HI} these four show that the product has become part of the work. If one is missing, a short call usually settles it.`),
+          half("Signs of a good start", tallPhoto("colleagues-working-laptops"), { tag: "One month in", lead: "Four signs that the product has become part of the work.", go: "Schedule a session" }),
+          say(`${HI} if one of these is missing, a short working session usually settles it.`),
           checks("After one month", ["Everyone invited has signed in", "One process runs fully in the product", "The old spreadsheet or tool is no longer updated", "One person answers questions inside your team"]),
-          act("Schedule a working session"),
           foot(WHY),
         ),
     },
@@ -77,14 +81,15 @@ export const ONBOARDING: Recipe = {
       preheader: "Results against your goals, and a plan for the next quarter.",
       make: () =>
         parts(
-          top("60-day review"),
-          title("Your first results", `${HI} two months is enough to compare results with the goals you set. We bring the numbers, and you bring the open questions.`),
-          items("Review agenda", [
-            ["target", "Goals", "What you planned, and where it stands", "10 min"],
-            ["chart", "Use", "Who works in the product, and how often", "10 min"],
-            ["flag", "Next quarter", "The next process to move over", "10 min"],
+          mast("60-day review"),
+          stages(["Goals", "Rollout", "Results", "Review"], 3),
+          open("Your first results,", "against your goals", { lead: `${HI} two months is enough to compare. We bring the numbers, and you bring the open questions.` }),
+          timeline("Review agenda", [
+            ["10 min", "Goals", "What you planned, and where it stands"],
+            ["10 min", "Use", "Who works in the product, and how often"],
+            ["10 min", "Next quarter", "The next process to move over"],
           ]),
-          act("Schedule the review"),
+          finish("60 days, in 30 minutes", "Invite anyone who set the goals with you.", "Schedule the review"),
           foot(WHY),
         ),
     },

@@ -1,5 +1,6 @@
-import { act, band, foot, framed, items, note, parts, say, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, items, note, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, half, mast, open } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we had a meeting planned.";
@@ -28,10 +29,18 @@ export const MISSED: Recipe = {
       preheader: "Days fill up. Choose any time that suits you better.",
       make: () =>
         parts(
-          top("Our meeting"),
-          title("A new time, whenever it suits", `${HI} we missed each other, and that happens to everyone. Any open time in the calendar is yours.`),
-          framed(PHOTO, "wide"),
-          act("Choose a new time", "Shorter is fine: 15 minutes covers the essentials."),
+          half("A new time, whenever it suits", tallPhoto("woman-desk-phone"), { tag: "Our meeting", lead: "15 minutes covers the essentials." }),
+          say(`${HI} we missed each other, and that happens to everyone. Any open time in the calendar is yours.`),
+          card({
+            bar: "Our meeting",
+            status: "New time needed",
+            big: "Any open time is yours",
+            rows: [
+              ["Length", "15 or 30 minutes"],
+              ["Who joins", "You, or a colleague in your place"],
+            ],
+            go: "Choose a new time",
+          }),
           foot(WHY),
         ),
     },
@@ -41,8 +50,8 @@ export const MISSED: Recipe = {
       preheader: "The agenda, in case a colleague should join instead.",
       make: () =>
         parts(
-          band("The agenda we prepared", { left: true, lead: "It is still ready, and so are we." }),
-          say(`${HI} if someone else is the better person for this, please forward them the agenda.`),
+          mast("Our meeting"),
+          open("The agenda", "we prepared", { lead: `${HI} it is still ready, and so are we. If someone else is the better person for this, please forward it to them.` }),
           items("Meeting agenda", [
             ["chat", "Your situation", "What you have today, and what should change"],
             ["target", "Our suggestion", "[Meeting topic]"],
@@ -58,8 +67,8 @@ export const MISSED: Recipe = {
       preheader: "If a meeting is not the right way, a reply works too.",
       make: () =>
         parts(
-          top("In writing"),
-          title("Answers without a meeting", `${HI} not everything needs a call. Reply with your main question, and [Meeting host] will answer it in writing.`),
+          cover("Answers without a meeting", { tag: "In writing", lead: "Not everything needs a call." }),
+          say(`${HI} reply with your main question, and [Meeting host] will answer it in writing.`),
           note("Our last note", "We will not write about this meeting again. The calendar stays open."),
           act("Choose a new time"),
           foot(WHY),

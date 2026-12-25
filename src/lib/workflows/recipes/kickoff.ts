@@ -1,5 +1,6 @@
-import { act, band, checks, details, foot, framed, items, note, parts, say, title, top } from "../../design/email/gallery/kit.ts";
-import { sitePhoto } from "./photos.ts";
+import { act, foot, note, parts, say } from "../../design/email/gallery/kit.ts";
+import { card, cover, half, mast, open, stages, tiles, timeline } from "../../design/email/gallery/scenes.ts";
+import { sitePhoto, tallPhoto } from "./photos.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because we are starting a project together.";
@@ -28,15 +29,16 @@ export const KICKOFF: Recipe = {
       preheader: "Who you will work with, and the first date to agree on.",
       make: () =>
         parts(
-          top("Welcome"),
-          title("Your team and the first step", `${HI} we are glad to be working with you. The first step is a kickoff call with everyone who approves work on your side.`),
-          framed(PHOTO, "wide"),
-          details("Your team", [
-            ["Account lead", "[Account lead]"],
-            ["Project lead", "[Project lead]"],
-            ["Daily contact", "[Daily contact]"],
-          ]),
-          act("Schedule the kickoff call"),
+          cover("Your team and the first step", { tag: "Welcome", lead: "A kickoff call with everyone who approves work on your side.", go: "Schedule the kickoff call", photo: PHOTO }),
+          say(`${HI} we are glad to be working with you. These are the people you will hear from.`),
+          card({
+            bar: "Your team",
+            rows: [
+              ["Account lead", "[Account lead]"],
+              ["Project lead", "[Project lead]"],
+              ["Daily contact", "[Daily contact]"],
+            ],
+          }),
           foot(WHY),
         ),
     },
@@ -47,9 +49,15 @@ export const KICKOFF: Recipe = {
       to: "form",
       make: () =>
         parts(
-          band("Preparation for the kickoff", { left: true, lead: "One form collects everything we need to begin." }),
-          say(`${HI} with these four in place, work can start on the day of the call.`),
-          checks(null, ["Brand guidelines, logos and fonts", "Access to the website, analytics and ad accounts", "The people who approve work", "Key dates in the next six months"]),
+          mast("Kickoff"),
+          stages(["Welcome", "Access", "Kickoff call", "First month"], 1),
+          open("Preparation", "for the kickoff", { lead: `${HI} with these four in place, work can start on the day of the call. One form collects them all.` }),
+          tiles("Four things to send", [
+            ["page", "Brand files", "Guidelines, logos and fonts"],
+            ["key", "Access", "Website, analytics and ad accounts"],
+            ["users", "Approvers", "The people who approve work"],
+            ["calendar", "Key dates", "The next six months"],
+          ]),
           act("Open the intake form", "You can leave out anything you do not have yet."),
           foot(WHY),
         ),
@@ -61,10 +69,9 @@ export const KICKOFF: Recipe = {
       to: "form",
       make: () =>
         parts(
-          top("Reminder"),
-          title("Your open intake form", `${HI} your answers set the plan for the first month. If you have already sent the form, thank you, and no action is needed.`),
-          note("Partial answers", "They are enough to begin. Send what you have today, and we will collect the rest on the kickoff call."),
-          act("Open the intake form"),
+          half("Your open intake form", tallPhoto("person-working-laptop"), { tag: "Reminder", lead: "Partial answers are enough for us to begin.", go: "Open the intake form" }),
+          say(`${HI} your answers set the plan for the first month. If you have already sent the form, thank you, and no action is needed.`),
+          note("Partial answers", "Send what you have today, and we will collect the rest on the kickoff call."),
           foot(WHY),
         ),
     },
@@ -74,12 +81,13 @@ export const KICKOFF: Recipe = {
       preheader: "What went well, what to change and the next priorities.",
       make: () =>
         parts(
-          top("First month"),
-          title("A review of the first month", `${HI} one month in is a good time to adjust how we work together.`),
-          items("Review agenda", [
-            ["chart", "Work delivered", "What was planned, and what is finished", "10 min"],
-            ["chat", "Working together", "Meetings, updates and approvals", "10 min"],
-            ["flag", "Next priorities", "The plan for the coming month", "10 min"],
+          mast("First month"),
+          stages(["Welcome", "Access", "Kickoff call", "First month"], 3),
+          open("A review", "of the first month", { lead: `${HI} one month in is a good time to adjust how we work together.` }),
+          timeline("Review agenda", [
+            ["10 min", "Work delivered", "What was planned, and what is finished"],
+            ["10 min", "Working together", "Meetings, updates and approvals"],
+            ["10 min", "Next priorities", "The plan for the coming month"],
           ]),
           act("Schedule the review", "Or reply with one thing we should change."),
           foot(WHY),
