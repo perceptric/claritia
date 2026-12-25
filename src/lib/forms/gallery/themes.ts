@@ -283,11 +283,15 @@ const jobStyles = (industry: string): string[] => {
 };
 
 /** Each template's own style: the industry's styles in turn, in the order its templates appear. */
-export function defaultThemes(all: { id: string; industry: string; phi?: boolean; job?: true }[]): Record<string, string> {
+export function defaultThemes(all: { id: string; industry: string; phi?: boolean; job?: true; theme?: string }[]): Record<string, string> {
   const jobs: Record<string, string> = {};
   const at: Record<string, number> = {};
   const before: Record<string, string> = {};
   for (const x of all.filter((t) => t.job)) {
+    if (x.theme) {
+      jobs[x.id] = before[x.industry] = x.theme;
+      continue;
+    }
     const list = x.phi ? CLINIC_TRADE : jobStyles(x.industry);
     let n = at[x.industry] ?? 0;
     while (list[n % list.length] === before[x.industry]) n++;

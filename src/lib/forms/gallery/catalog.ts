@@ -39,6 +39,9 @@ import { WAVE6_SAAS, WAVE6_IT, WAVE6_HR, WAVE6_AGENCY, WAVE6_CONSULTING } from "
 import { WAVE6_MANUFACTURING, WAVE6_LOGISTICS, WAVE6_AUTOMOTIVE, WAVE6_AGRICULTURE, WAVE6_ECOMMERCE, WAVE6_RETAIL } from "./templates/wave6-trade.ts";
 import { WAVE6_EDUCATION, WAVE6_FAITH, WAVE6_NONPROFIT, WAVE6_PERSONAL, WAVE6_SPORTS, WAVE6_PETS, WAVE6_GOVERNMENT } from "./templates/wave6-community.ts";
 import { WAVE6_EVENTS, WAVE6_HOSPITALITY, WAVE6_FOOD, WAVE6_CREATIVE, WAVE6_MEDIA, WAVE6_COACHING } from "./templates/wave6-host.ts";
+import { WAVE7_SAAS } from "./templates/wave7-saas.ts";
+import { WAVE7_AGENCY, WAVE7_CONSULTING } from "./templates/wave7-services.ts";
+import { WAVE7_IT } from "./templates/wave7-it.ts";
 import { defaultThemes } from "./themes.ts";
 import { INDUSTRIES, type FormTemplate, type Industry, type UseCase } from "./types.ts";
 
@@ -138,6 +141,11 @@ const RAW: FormTemplate[] = [
   ...WAVE6_CREATIVE,
   ...WAVE6_MEDIA,
   ...WAVE6_COACHING,
+  // Wave 7 (docs/b2b-forms.md): 98 forms B2B teams win customers with.
+  ...WAVE7_SAAS,
+  ...WAVE7_AGENCY,
+  ...WAVE7_CONSULTING,
+  ...WAVE7_IT,
 ];
 
 /** A template with its menus: the first 150 take theirs from tags.ts unless they set their own. */

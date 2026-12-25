@@ -156,6 +156,8 @@ export type FormField = {
   /** calc: other answers as {key}, with + - * / ( ) min max round if; how the result shows; false keeps it out of sight. */
   formula?: string;
   format?: "number" | "money" | "percent";
+  /** calc: money shown with no cents. */
+  whole?: boolean;
   visible?: boolean;
   /** payment: a fixed amount, or the key of the calc to charge. */
   amount?: number;
@@ -348,6 +350,8 @@ export type FormTemplate = {
   added?: string;
   /** Made for one very specific job (docs/specific-forms.md): wears its trade's own styles. */
   job?: true;
+  /** The style a form made for one job wears, when one suits it better than its industry's next in turn (themes.ts). */
+  theme?: string;
   /** The kind of form, for a template that could be two (kinds.ts works out the rest). */
   kind?: TemplateKind;
   /** A one-page template's pages when it's used multi-page: each one's name, then the key of the question it starts on. */

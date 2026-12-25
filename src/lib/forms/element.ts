@@ -15,6 +15,7 @@ import { allFields, isContent, nextStep, numOf, optionsFor, pickOutcome, product
 import { checkAnswers, isBlank, OTHER, stepPath, type Answers } from "./values.ts";
 import { answerFrom } from "../share/emailForm.ts";
 import { VIA } from "../share/channels.ts";
+import { drawCalendars } from "../studio/calendar.ts";
 import { ACCESS_CSS, BADGE_CSS, badgeRow, pageValues, runPage, sendSpot, shownValues, showsByIf, type PageRun, type Vals } from "../studio/runtime.ts";
 import type { XCtx } from "./extras.ts";
 import { isUuid } from "../uuid.ts";
@@ -1072,8 +1073,20 @@ export class ClaritiaForm extends Base {
     if (Object.keys(this.errors).length) run.errors(Object.fromEntries(Object.entries(this.errors).filter(([id]) => names[id]).map(([id, m]) => [names[id]!, m])));
     if (!this.done) return;
     run.done();
-    // The PDF of what they sent, under the thank-you, when the form gives a copy.
     const thanks = wrap.querySelector<HTMLElement>("[data-cl-thanks]");
+    // The team's own calendar, with their name and email filled in. Another language of the page shows the same one.
+    if (thanks && !this.quiet && !this.pay && !this.waiting) {
+      const kept = thanks.querySelector("[data-cl-calendar]") ? "" : (/data-cl-calendar="([^"]+)"/.exec(p.html)?.[1] ?? "").replace(/&amp;/g, "&");
+      if (kept) thanks.append(el("div", { "data-cl-calendar": kept }));
+      const said = (key: string) => {
+        const id = allFields(form).find((f) => f.key === key)?.id;
+        const v = id ? this.answers[id] : "";
+        return typeof v === "string" ? v.trim() : "";
+      };
+      const [first, ...rest] = said("name").split(/\s+/);
+      drawCalendars(thanks, { first: said("first_name") || first, last: said("last_name") || rest.join(" "), email: said("email") });
+    }
+    // The PDF of what they sent, under the thank-you, when the form gives a copy.
     if (this.copy && thanks && !thanks.querySelector(".cl-copy")) thanks.append(el("a", { class: "btn-secondary cl-copy", href: `${this.base}${this.copy}`, target: "_blank", rel: "noopener", text: "Download a copy" }));
     // A page to open, a payment or a wait: the form's own end, under the page's thank-you.
     if (this.waiting || this.pay || form.after.end.kind === "redirect") {

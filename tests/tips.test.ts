@@ -127,7 +127,7 @@ test("the emails carry the workspace's real numbers and escape what people typed
   assert.match(all.welcome.html, /Welcome, Ana\. Your setup steps are below\./);
   assert.match(all.welcome.html, /1 of 2 completed/);
   assert.match(all.welcome.text, /\[x\] Set up your workspace/);
-  assert.match(all.form.html, /all 1,444 templates/);
+  assert.match(all.form.html, /all 1,542 templates/);
   assert.equal(all.responses.subject, "You received your first submission");
   assert.match(all.responses.text, /- Demo request, Tue 3:12 PM/);
   assert.match(all.limit.subject, /212 of 250 responses in your free trial/);

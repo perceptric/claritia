@@ -5,6 +5,7 @@
 // form changes and the server runs it again on Publish. The Studio adds its layout measure (studio.ts, layoutIssues).
 // Runs in the browser and on the server: no DOM.
 
+import { cleanCalendar } from "./calendar.ts";
 import { languageName } from "./industries.ts";
 import { cleanPage, type PageAfter, type PageQuestion } from "./page.ts";
 import { AGE_IF, clausesOf } from "./showIf.ts";
@@ -155,7 +156,9 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   if (!thanks.length) add("warning", "no-thanks", "There's no thank-you message after submission.", "after");
 
   // A button on the thank-you goes somewhere: with no link the live form leaves it out.
-  for (const n of all(tree, (x) => "data-cl-cta" in x.attrs)) if (inThanks(n) && !n.attrs.href) add("warning", "thanks-button", `The "${textOf(n).trim() || "thank-you"}" button has no link and won't be displayed. Add a link or remove the button text.`, "after");
+  // A calendar does the button's job.
+  const hasCalendar = all(tree, (x) => !!cleanCalendar(x.attrs["data-cl-calendar"] ?? "")).length > 0;
+  for (const n of all(tree, (x) => "data-cl-cta" in x.attrs)) if (inThanks(n) && !n.attrs.href && !hasCalendar) add("warning", "thanks-button", `The "${textOf(n).trim() || "thank-you"}" button has no link and won't be displayed. Add a calendar or a link, or remove the button text.`, "after");
 
   // Conditions point at real questions and real answers.
   const pageAt = (n: Node): IssueGo => { const i = steps.findIndex((st) => st === n || inside(n, (x) => x === st)); return inThanks(n) ? "after" : `page:${Math.max(0, i)}`; };

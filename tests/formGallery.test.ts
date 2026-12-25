@@ -181,12 +181,12 @@ test("filters: two values in a menu widen, two menus narrow, counts match the re
   assert.deepEqual(picksFromQuery(new URLSearchParams(`${q}&team=hr,nope&x=1`)), { category: ["waiver", "consent"], team: ["hr"] });
 });
 
-// The rules a catalog of 1,444 keeps, so it stays diverse (docs/diverse-forms-plan.md, Part 4).
+// The rules a catalog of 1,542 keeps, so it stays diverse (docs/diverse-forms-plan.md, Part 4).
 const APART = new Set(["statement", "terms", "hidden", "payment"]);
 const asked = (t: FormTemplate) => t.schema.pages.flatMap((p) => p.fields).filter((f) => !APART.has(f.kind) && !(f.kind === "calc" && f.visible === false));
 
-test("1,444 templates: every kind has at least 40, every category at least 4 kinds", () => {
-  assert.equal(TEMPLATES.length, 1444);
+test("1,542 templates: every kind has at least 40, every category at least 4 kinds", () => {
+  assert.equal(TEMPLATES.length, 1542);
   for (const k of TEMPLATE_KINDS) assert.ok(TEMPLATES.filter((t) => kindOf(t) === k.id).length >= 40, `${k.id} has 40`);
   const kinds = new Map<string, Set<string>>();
   for (const t of TEMPLATES) for (const c of t.categories ?? []) kinds.set(c, (kinds.get(c) ?? new Set()).add(kindOf(t)));

@@ -7,7 +7,7 @@ first, and can be finished later. Checks: `tests/formNextStep.test.ts`, `scripts
 
 | Part | What it does | Where |
 |---|---|---|
-| Book a time | A button on the thank-you of demo, quote, estimate, consultation and appointment templates. The team adds its own booking page in the Studio (Ending, Button and Button link) | `src/lib/forms/gallery/nextStep.ts`, `data-cl-cta`, `renderAfter` in `studio.ts` |
+| Book a time | A button on the thank-you of demo, quote, estimate, consultation and appointment templates. It says "Book a demo" on wave 6 and 7 templates that are demo requests first. The team adds its own booking page in the Studio (Ending, Button and Button link), or its calendar right on the page (`docs/forms-calendar.md`) | `src/lib/forms/gallery/nextStep.ts`, `data-cl-cta`, `renderAfter` in `studio.ts` |
 | Save and finish later | Works on Studio pages: a link by email opens the same page with every answer back in place. A switch in Settings, on for 44 long templates | `pageLater` and `comeBack` in `src/lib/forms/element.ts`, `open` in `src/lib/studio/runtime.ts` |
 | Send buttons | 343 templates said Submit, Send, Continue or Request. Each says what the person gets now ("Get my quote") | the templates; a test stops the old words |
 | A time in the thank-you | Lead forms that have the team call back say "within one business day". The team can change it | the templates |

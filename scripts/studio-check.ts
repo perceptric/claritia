@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { build } from "esbuild";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
+import { THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { styleCssById } from "../src/lib/studio/styleCss.ts";
 import pw from "playwright-core";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
@@ -663,7 +664,7 @@ try {
   await $("#designBtn").click();
   check((await $("#designBtn").getAttribute("aria-selected")) === "true" && (await $("#pscroll #themeCard").count()) === 1, "Design opens in the right panel, with the looks on top");
   const cardText = (await $("#themeCard").textContent()) ?? "";
-  check(cardText.includes("Finch") && (await $("#themeCard .lkt").count()) === 6 && (await $("#themeCard .lkt").first().getAttribute("aria-pressed")) === "true" && (await $("#themeChange").textContent()) === "All 36", "Look shows your brand first and selected, five styles, and All 36");
+  check(cardText.includes("Finch") && (await $("#themeCard .lkt").count()) === 6 && (await $("#themeCard .lkt").first().getAttribute("aria-pressed")) === "true" && (await $("#themeChange").textContent()) === `All ${THEMES.length}`, "Look shows your brand first and selected, five styles, and the count of every style");
   check((await $("#pscroll h4").filter({ hasText: /^Design$/ }).count()) === 0 && !((await $("#pscroll").textContent()) ?? "").includes("Open theme gallery") && (await $("#pscroll .brandbtn").count()) === 0, "no second Design heading, no Theme row, no style menu: the looks are the one place");
   check(((await $("#themeProfile").textContent()) ?? "").startsWith("Hospitality and events"), "the industry sits under the looks");
   if (shots) await p.screenshot({ path: `${shots}/2d0-theme-card.png` });
@@ -672,7 +673,7 @@ try {
   const basic = (await $("#pscroll .dsec").textContent())!;
   check(["Button color", "Font", "Corners", "Submit button", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two images, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
-  check((await $("#themeDlg .tcard").count()) >= 36 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 36 opens one gallery: your brands, then every style");
+  check((await $("#themeDlg .tcard").count()) >= THEMES.length && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "it opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
   const styleBefore = await p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).map((c) => c.body?.style ?? "").join(","));
   await $("#themeDlg .tcard").filter({ hasText: "Midnight" }).click();
@@ -807,6 +808,25 @@ try {
   await box("Button text").fill("");
   await box("Button text").press("Tab");
   check((await form.locator("#thanks a[data-cl-cta]").count()) === 0, "no words, no button");
+  // The team's own calendar (docs/forms-calendar.md), from a pasted link or embed code. Its page is a stand-in here.
+  await p.route(/calendly\.com|tidycal\.com/, (r) => r.fulfill({ contentType: "text/html", body: "<h1 style='font-family:sans-serif;text-align:center'>Select a time</h1>" }));
+  const calendar = form.locator("#thanks [data-cl-calendar]");
+  await box("Calendar").fill('<div class="calendly-inline-widget" data-url="https://calendly.com/acme/demo"></div><script src="https://assets.calendly.com/assets/external/widget.js" async></script>');
+  await box("Calendar").press("Tab");
+  check((await calendar.locator("iframe").count()) === 1 && (await box("Calendar").inputValue()) === "https://calendly.com/acme/demo", "a pasted Calendly embed shows the calendar on the canvas, and the box keeps only its link");
+  check((await calendar.locator("iframe").evaluate((f) => getComputedStyle(f).pointerEvents)) === "none", "the canvas only shows it: a click picks it");
+  if (shots) await p.screenshot({ path: `${shots}/4b-calendar.png` });
+  await box("Calendar").fill("not a link");
+  await box("Calendar").press("Tab");
+  check((await box("Calendar").inputValue()) === "https://calendly.com/acme/demo" && (await calendar.count()) === 1, "words that aren't a calendar keep the last good one");
+  await box("Calendar").fill("");
+  await box("Calendar").press("Tab");
+  check((await calendar.count()) === 0, "an empty box takes the calendar off");
+  await box("Calendar").fill("https://tidycal.com/acme/demo");
+  await box("Calendar").press("Tab");
+  check((await calendar.count()) === 0 && (await form.locator("#thanks a[data-cl-cta]").getAttribute("href")) === "https://tidycal.com/acme/demo", "a calendar that can't sit in a form opens from the button");
+  await box("Button text").fill("");
+  await box("Button text").press("Tab");
   await $("#pscroll button[aria-label='Show confetti']").click();
   // It's drawn on the next frame, so wait for it: a busy machine can be asked before it's there.
   await form.locator(".cl-conf i").nth(20).waitFor({ state: "attached", timeout: 3000 }).catch(() => {});

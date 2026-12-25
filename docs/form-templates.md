@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 1,444 ready forms for 38 industries, each one of twelve kinds of form in one of 54 styles, with menus to find them, starter kits, and
+A gallery of 1,542 ready forms for 38 industries, each one of twelve kinds of form in one of 54 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `perceptric/claritia-site`) and in the app (Templates › Forms). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -26,6 +26,8 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   (`docs/specific-forms.md`), in `wave6-*.ts` by group of industries. `jobKit.ts` keeps them short: `*` at the end of a
   label means required and `~` half width, `pick` gives each choice its points, `order` is a list of items with its
   total, and three or more parts come in pages. Each is marked `job`, which picks its style.
+- Wave 7 (98 more) is for B2B teams: software, agencies, consulting and IT (`docs/b2b-forms.md`), in `wave7-*.ts`, with
+  a style named on each (`theme`) and a button for the team's own calendar.
 - `parts` names a template's pages beside their questions: `parts: [["Your order", products(…)], ["Your details",
   fullName()]]`. It comes on one page unless `comes: "multi"`, and its other version uses the same names.
 - **What the catalog holds to** (`tests/formGallery.test.ts`): every kind has at least 40 templates and every category
@@ -110,7 +112,7 @@ first question, or on a welcome screen with its own words (22 of them). Style dr
 
 ## Pages: one page or multi-page
 
-Every one of the 1,444 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
+Every one of the 1,542 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
 Multi-page** switch over the cards picks for the whole gallery, in the Studio's Start from a template, in Forms ›
 Templates and on the website:
 

@@ -81,12 +81,12 @@ try {
   // Two pages in, then saved.
   await go(1);
   check(await later.isVisible(), "a long form offers Save and finish later");
-  await f.getByLabel(/Drivers/).first().fill("2");
+  await f.getByLabel(/Number of drivers/).first().fill("2");
   await f.getByLabel("Married", { exact: true }).check({ force: true }).catch(async () => f.locator("input[type=radio][name^=marital]").first().check({ force: true }));
   const married = await f.locator("input[type=radio]:checked").first().getAttribute("value");
   await next();
   await f.getByLabel(/Year, make and model/).first().fill("2019 Honda Civic");
-  check((await title()) === "Cars", "on the second page");
+  check((await title()) === "Vehicles", "on the second page");
   await later.click();
   await shot(page, "later-ask");
   const mail = f.getByLabel("Your email", { exact: true });
@@ -114,24 +114,24 @@ try {
   // Back from the email.
   const link = `?clr_resume=${"t".repeat(32)}`;
   await go(1, link);
-  check((await title()) === "Cars", "the link opens the page they stopped on");
+  check((await title()) === "Vehicles", "the link opens the page they stopped on");
   check((await f.getByLabel(/Year, make and model/).first().inputValue()) === "2019 Honda Civic", "with what they typed");
   await f.locator("[data-cl-step]:not([hidden]) [data-cl-back]").click();
-  check((await f.getByLabel(/Drivers/).first().inputValue()) === "2" && (await f.locator("input[type=radio]:checked").first().getAttribute("value")) === married, "and what they picked a page earlier");
+  check((await f.getByLabel(/Number of drivers/).first().inputValue()) === "2" && (await f.locator("input[type=radio]:checked").first().getAttribute("value")) === married, "and what they picked a page earlier");
 
   // A page number the form no longer has.
   saved.set("t".repeat(32), { ...kept, step: 60 });
   await go(1, link);
   check(!!(await title()) && (await f.locator("[data-cl-step]:not([hidden])").count()) === 1, "a page the form no longer has opens the nearest one");
   // A page these answers skip (Claims, with no claims).
-  const claims = Object.entries(FORMS[id(1)]!.page!.ids).find(([n]) => /any_claims/.test(n))![1];
+  const claims = FORMS[id(1)]!.steps.flatMap((s) => s.fields).find((x) => /claims or accidents in/.test(x.label))!.id;
   saved.set("t".repeat(32), { ...kept, step: 2, answers: { ...kept.answers, [claims]: "No" } });
   await go(1, link);
-  check((await title()) === "Cars", "a page these answers skip opens the one before it");
+  check((await title()) === "Vehicles", "a page these answers skip opens the one before it");
 
   // A link that has run out.
   await go(1, `?clr_resume=${"z".repeat(32)}`);
-  check((await title()) === "Drivers" && (await f.getByLabel(/Drivers/).first().inputValue()) === "", "a link that has run out opens the form from the start");
+  check((await title()) === "Drivers" && (await f.getByLabel(/Number of drivers/).first().inputValue()) === "", "a link that has run out opens the form from the start");
 
   // Blocks: a date of birth, on a form with a welcome screen.
   const camp = FORMS[id(6)]!;

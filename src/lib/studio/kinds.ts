@@ -72,9 +72,10 @@ form>.say+.fields{margin-block-start:26px}
 .page .k-tap .choice{width:auto;min-height:104px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:15px 16px;font-size:17px;font-weight:600;line-height:1.25;text-align:start;overflow-wrap:anywhere}
 .page .k-tap .choice input:not([style]){margin-block-end:auto}`,
   ratings: `
-.page .k-ratings .fields{row-gap:0}
-.k-ratings .fields>*{padding-block:16px}
-.k-ratings .fields>*+.row,.k-ratings .fields>.row+*{border-top:1px solid var(--brand-line)}
+.page .k-ratings .fields:has(>.row){row-gap:0}
+.k-ratings .fields:has(>.row)>*{padding-block:16px}
+.k-ratings .fields>*+.row,.k-ratings .fields>.row+*:not(fieldset){border-top:1px solid var(--brand-line)}
+.page .k-ratings .fields>.row+fieldset{margin-top:14px}
 .k-ratings .row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 24px;align-items:center}
 .k-ratings .row>[data-cl-field],.k-ratings .row .fl{display:contents}
 .k-ratings .row .error,.k-ratings .row .help{grid-column:1/-1}

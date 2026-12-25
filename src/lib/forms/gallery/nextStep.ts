@@ -6,6 +6,8 @@ import { facetsOf } from "./taxonomy.ts";
 import type { FormTemplate } from "./types.ts";
 
 export const BOOK = "Book a time";
+/** The same button on a form that asks for a demo first of all, made since the calendar (docs/forms-calendar.md). */
+export const BOOK_DEMO = "Book a demo";
 
 /** What people are asking for when the next thing to happen is a talk or a visit. */
 const TALK = new Set(["demo-request", "consultation", "quote", "estimate", "appointment"]);
@@ -13,5 +15,7 @@ const TALK = new Set(["demo-request", "consultation", "quote", "estimate", "appo
 /** The button's words, or null for a form whose thank-you is the end of it. A patient's form keeps to its message. */
 export function nextStep(t: FormTemplate): string | null {
   if (t.phi || t.internal || t.schema.end.redirect) return null;
-  return facetsOf(t).categories.some((c) => TALK.has(c)) ? BOOK : null;
+  const cats = facetsOf(t).categories;
+  if (t.job && cats[0] === "demo-request") return BOOK_DEMO;
+  return cats.some((c) => TALK.has(c)) ? BOOK : null;
 }

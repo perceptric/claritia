@@ -11,12 +11,15 @@ import { calc } from "./calcKit.ts";
 
 export * from "./build.ts";
 export { calc } from "./calcKit.ts";
+/** A worked-out sum of money in whole dollars: a yearly cost reads better, and fits its box, without its cents. */
+export const sum = (label: string, key: string, formula: string): Draft => ({ ...calc(label, key, formula), whole: true });
 
 type Draft = ReturnType<typeof fullName>;
 type Part = [name: string, ...fields: (Draft | Draft[])[]];
-type More = Omit<Partial<Parameters<typeof tpl>[5]>, "end" | "parts" | "submit" | "cats" | "teams"> & { bands?: [number, string, string][]; tags?: UseCase[] };
+type More = Omit<Partial<Parameters<typeof tpl>[5]>, "end" | "parts" | "submit" | "cats" | "teams"> & { bands?: [number, string, string][]; tags?: UseCase[]; theme?: string };
 
 export const WAVE6 = "2026-12-24";
+export const WAVE7 = "2026-12-25";
 
 const TAGS: Record<string, UseCase[]> = { leads: ["request"], booking: ["booking"], money: ["order"], apply: ["application"], events: ["registration"], feedback: ["feedback"], quizzes: ["survey"], intake: ["intake"], operations: ["request"], legal: ["request"] };
 
@@ -43,8 +46,8 @@ export const office = (): Draft[] => [fullName(), company("Company*"), email()];
 type Make = (name: string, blurb: string, intro: string, cats: string, teams: string, parts: Part[], submit: string, end: [string, string], more?: More) => FormTemplate;
 
 /** Templates for one job each, in one industry: `const j = jobs("legal")`, then `j("Slip and fall claim", …)`. */
-export const jobs = (industry: Industry): Make => (name, blurb, intro, cats, teams, parts, submit, end, more = {}) => {
-  const { bands, tags, ...rest } = more;
+export const jobs = (industry: Industry, added = WAVE6): Make => (name, blurb, intro, cats, teams, parts, submit, end, more = {}) => {
+  const { bands, tags, theme, ...rest } = more;
   const fields = parts.map(([title, ...list]) => [title, ...list.flat().map(marked)] as [string, ...Draft[]]);
   const asked = fields.flatMap(([, ...list]) => list as Draft[]);
   const family = categoryFamily(cats.split(" ")[0]!) ?? "operations";
@@ -54,12 +57,12 @@ export const jobs = (industry: Industry): Make => (name, blurb, intro, cats, tea
     cats,
     teams,
     intro,
-    added: WAVE6,
+    added,
     parts: fields,
     submit,
     end: { title: end[0], text: end[1], ...(bands ? { score: bands.map(([min, title, text]) => ({ min, title, text })) } : {}) },
     ...(parts.length > 2 ? { comes: "multi" as const } : {}),
     ...rest,
   });
-  return { ...t, job: true };
+  return { ...t, job: true, ...(theme ? { theme } : {}) };
 };

@@ -10,6 +10,7 @@ import { cleanPage, pageForm } from "../../../../lib/studio/page";
 import { guardSheet } from "../../../../lib/studio/guard";
 import { guardCss } from "../../../../lib/studio/guardCss";
 import { allowedFonts, brandFonts, readableCssText, readBlock, writeBlock } from "../../../../lib/studio/readable";
+import { calendarName, drawCalendars, readCalendar } from "../../../../lib/studio/calendar";
 import { AT_REST, measureWidth } from "../../../../lib/studio/measure";
 import { pageNumbers } from "../../../../lib/studio/numbers";
 import { freshStyle, styleCssById, styleCssThen, styleName } from "../../../../lib/studio/styleCss";
@@ -1209,6 +1210,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         wrap.querySelector("[data-cl-thanks]")?.before(h("div", { class: "cl-divider", text: "Ending" }));
       }
     }
+    // The team's calendar, as visitors see it. Edit only shows it: a click picks it.
+    if (S.mode === "edit" && (S.view === "thanks" || S.view === "all")) drawCalendars(wrap, {}, true);
     run(wrap);
     // A Redirect ending has no page of its own: the Ending says where people go.
     if (S.mode === "edit" && S.view === "thanks" && body().after?.kind === "page") wrap.replaceChildren(redirectBox());
@@ -1217,6 +1220,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     runCheck();
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
+  const calName = (x) => calendarName(x.getAttribute("data-cl-calendar") || "") || "Calendar";
   const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Point allocation", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video response", crop: "Image with crop", video: "Video", birth: "Date of birth" };
   // The live form draws its own questions here (ClaritiaForm.still), so Edit and Preview show what visitors get: Edit
   // only picks them, Preview answers them. A few are drawn below: what's worked out or shown, and what needs the
@@ -1353,6 +1357,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function afterSend(w) {
     const a = body().after;
     if (a.kind === "page") w.replaceChildren(redirectBox());
+    else {
+      const th = w.querySelector("[data-cl-thanks]");
+      const kept = src.querySelector("[data-cl-thanks] [data-cl-calendar]");
+      if (th && kept && !th.querySelector("[data-cl-calendar]")) th.append(kept.cloneNode());
+      if (th) drawCalendars(th);
+    }
   }
   // Redirect: the page people land on, fetched by the server without its scripts and drawn in a frame that runs
   // nothing, at the device's width (docs/ending-plan.md Part 3). Kept per address while the Studio is open.
@@ -1392,7 +1402,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // ── Edit on the form: hover tags, pick, type in place, the floating bar ─────────────────────────────────
   const NAMES = { H1: "Heading", H2: "Heading", H3: "Heading", H4: "Heading", P: "Text", SPAN: "Text", LABEL: "Label", BUTTON: "Button", INPUT: "Input", TEXTAREA: "Text box", SELECT: "Dropdown", IMG: "Logo", FORM: "Form", SECTION: "Step", DIV: "Box", I: "Fill", B: "Text", STRONG: "Text", EM: "Text", A: "Link", UL: "List", LI: "Item", FIELDSET: "Group", LEGEND: "Heading" };
-  const nameOf = (el) => { if (!el) return ""; const qk = questionKind(el); if (qk) return qk; if (el.hasAttribute?.("data-cl-field")) return BLOCK_NAMES[el.getAttribute("data-cl-field")] || "Block"; if (el.matches?.("label.choice,label.check")) return "Choice"; if (el.hasAttribute?.("data-cl-step")) return "Page"; if (el.matches?.("label.choice span,label.check span")) return "Choice"; if (el.matches?.(CONTROLS)) { const q = qOf(el); const k = q && questionKind(q); if (k) return k; } if (el.hasAttribute?.("data-cl-thanks")) return "Thanks"; if (el.hasAttribute?.("data-cl-book")) return "Booking"; return NAMES[el.tagName] || "Box"; };
+  const nameOf = (el) => { if (!el) return ""; const qk = questionKind(el); if (qk) return qk; if (el.hasAttribute?.("data-cl-calendar")) return calName(el); if (el.hasAttribute?.("data-cl-field")) return BLOCK_NAMES[el.getAttribute("data-cl-field")] || "Block"; if (el.matches?.("label.choice,label.check")) return "Choice"; if (el.hasAttribute?.("data-cl-step")) return "Page"; if (el.matches?.("label.choice span,label.check span")) return "Choice"; if (el.matches?.(CONTROLS)) { const q = qOf(el); const k = q && questionKind(q); if (k) return k; } if (el.hasAttribute?.("data-cl-thanks")) return "Thanks"; if (el.hasAttribute?.("data-cl-book")) return "Booking"; return NAMES[el.tagName] || "Box"; };
   // "Logo" → "logos", "Box" → "boxes", "Text" → "texts".
   const plural = (n) => { const w = String(n || "item").toLowerCase(); return /(s|x|ch|sh)$/.test(w) ? `${w}es` : `${w}s`; };
   const leaf = (el) => el && !el.children.length && !["INPUT", "IMG", "TEXTAREA", "SELECT", "BR", "HR"].includes(el.tagName) && el.textContent.trim();
@@ -2768,7 +2778,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** A setting with its name over it, full width (the question's words, its type). */
   /** The icon beside each stacked heading. */
-  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Field type": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Submit button": P.send, "Help text": P.bulb, "Display condition": P.branch, "Field key": P.layers, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page URL": P.link, "Button text": P.block, "Button link": P.link };
+  const STACK_ICON = { Calendar: P.cal, Question: P.qtext, Text: P.qtext, "Field type": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Submit button": P.send, "Help text": P.bulb, "Display condition": P.branch, "Field key": P.layers, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page URL": P.link, "Button text": P.block, "Button link": P.link };
   const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
@@ -3817,6 +3827,22 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const cta = tk.querySelector("[data-cl-cta]");
       const ctaBox = (label, value, hint, write) => { const i = h("input", { class: "in", "aria-label": label, placeholder: hint, style: "height:34px" }); i.value = value; i.addEventListener("change", () => { if (write(i.value.trim()) === false) i.value = value; else { commit(); endUi(); } }); return i; };
       const newCta = (words) => { const b = document.createElement("a"); b.className = "btn"; b.setAttribute("data-cl-cta", ""); b.textContent = words; (msg || head || tk.lastElementChild)?.after(b); if (!b.parentNode) tk.append(b); return b; };
+      // The team's own calendar, from a pasted link or embed code (docs/forms-calendar.md). One Claritia can't hold in a
+      // form becomes the button's link, so what's pasted always does something.
+      const cal = tk.querySelector("[data-cl-calendar]");
+      const kept = cal?.getAttribute("data-cl-calendar") || "";
+      c1.append(stackRow("Calendar", ctaBox("Calendar", kept, "Calendly or Cal.com link or embed code", (v) => {
+        if (!v) { if (!cal) return false; snap(); cal.remove(); return; }
+        const got = readCalendar(v);
+        if (!got) { toast("Enter a calendar link or embed code, such as https://calendly.com/yourcompany/demo"); return false; }
+        snap();
+        if ("link" in got) { (cta || newCta("Book a time")).setAttribute("href", got.link); toast("This calendar opens from the button"); return; }
+        const box = cal || h("div", {});
+        box.setAttribute("data-cl-calendar", got.calendar);
+        if (!cal) (tk.querySelector("[data-cl-cta]") || msg || head || tk.lastElementChild)?.after(box);
+        if (!box.parentNode) tk.append(box);
+        toast(`${got.name} added`);
+      })));
       c1.append(stackRow("Button text", ctaBox("Button text", cta ? cta.textContent.trim() : "", "Book a time", (v) => { if (!v && !cta) return false; snap(); if (!v) cta.remove(); else if (cta) cta.textContent = v; else newCta(v); })));
       c1.append(stackRow("Button link", ctaBox("Button link", cta?.getAttribute("href") || "", "https://yourcompany.com/book", (v) => {
         if (!v) { if (!cta) return false; snap(); cta.removeAttribute("href"); return; }

@@ -4,6 +4,7 @@
 // routing work as for every form), and the page rides along on the form as `page`.
 // The same code runs in the browser and on the server: no DOM, a small tokenizer.
 
+import { cleanCalendar } from "./calendar.ts";
 import { CONTACT_KEYS, DEFAULT_CONSENT, LIMITS, type FieldKey, type FieldType } from "../forms/schema.ts";
 
 /**
@@ -483,6 +484,12 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       if (k.startsWith("on") || k === "srcdoc" || k === "formaction" || k === "action") continue;
       if (k === "style") {
         if (v && v.length <= 1000 && !/url\s*\(|expression|javascript:|behavior|binding|@import|[<>\\]/i.test(v)) kept.push(`style="${esc(v)}"`);
+        continue;
+      }
+      // A team's own calendar: only one we know, kept as its plain address (calendar.ts).
+      if (k === "data-cl-calendar") {
+        const c = cleanCalendar(v);
+        if (c) kept.push(`${k}="${esc(c)}"`);
         continue;
       }
       if (k.startsWith("data-cl-")) {

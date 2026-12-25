@@ -92,4 +92,4 @@ export function sentSteps(log: { step: string; period: string; sent_at: string |
 }
 
 /** The form templates in Forms › Templates (src/lib/forms/gallery/catalog.ts; tests/tips.test.ts keeps it true). */
-export const TEMPLATE_COUNT = 1444;
+export const TEMPLATE_COUNT = 1542;
