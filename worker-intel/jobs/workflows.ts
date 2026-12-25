@@ -285,7 +285,7 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
   // `late: "skip"` it goes on past the email worded for that day (the step it goes on at).
   const tooLate = async (s: Extract<Step, { kind: "wait" }>, steps: Step[]): Promise<string | null> => {
     const next = s.late === "skip" && s.date ? afterMissed(steps, s.id) : null;
-    const end = s.late === "skip" && s.date ? null : "too late for the event date";
+    const end = s.late === "skip" && s.date ? undefined : "too late for the event date";
     const live = await done(s.id, "skipped", { why: "the event date was too close" }, next, null, null, next ? "active" : end ? "exited" : "done", end);
     return live ? next : null;
   };
