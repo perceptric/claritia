@@ -2,6 +2,7 @@
 # Leak tests: builds a throwaway database from every migration, then checks
 # that no one sees data they shouldn't. Needs a local Postgres you can reach as a superuser.
 #   DATABASE_URL=postgres://postgres@localhost/postgres npm run test:db
+# PG_TESTS picks the tests/pg files to run (all by default). Checks runs madeOnce on every push (.github/workflows/checks.yml).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ADMIN="${DATABASE_URL:-postgres://postgres@localhost/postgres}"
@@ -13,7 +14,8 @@ psql "$URL" -qX -v ON_ERROR_STOP=1 -f tests/db/supabase_stub.sql
 for f in supabase/migrations/*.sql; do psql "$URL" -qX -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>&1 || { echo "FAILED: $f"; psql "$URL" -qX -v ON_ERROR_STOP=1 -f "$f"; exit 1; }; done
 psql "$URL" -qX -v ON_ERROR_STOP=1 -f tests/db/leaks.sql
 psql "$URL" -qX -v ON_ERROR_STOP=1 -f tests/db/jobs.sql
-PG_URL="$URL" node --test tests/pg/*.ts
+# shellcheck disable=SC2086
+PG_URL="$URL" node --test ${PG_TESTS:-tests/pg/*.ts}
 if [ -n "${CHROMIUM_PATH:-}" ]; then
   PG_URL="$URL" node scripts/forms-check.ts
   PG_URL="$URL" node scripts/forms-qa-check.ts
