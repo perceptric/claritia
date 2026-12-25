@@ -63,6 +63,20 @@ From address (`244_finished_emails.sql`).
   `email.delivered`, `email.bounced`, `email.complained`, `email.suppressed` (a blocked address, nothing sent) and
   `email.failed`. They're about transactional emails only.
 
+## Our own products
+
+A product of ours that sends through Claritia gets a workspace of its own, so its bounces never pause another one's
+emails. Its setup on the server makes everything with `worker-intel/product.ts`, inside the `claritia-intel` container:
+
+    docker exec <claritia-intel> node worker-intel/product.ts connect <name> <owner's email> <from address>
+    docker exec <claritia-intel> node worker-intel/product.ts keys <name> <owner's email> <webhook address>
+
+- `connect` makes the workspace, puts it on Scale without billing, sets its sender, adds the domain, and lists the DNS
+  records with their state. Run it again to see how the domain is doing. A plan someone pays for stays.
+- `keys` works once the domain is ready. It makes an API key that can only send, and a webhook for emails that didn't
+  arrive, and ends the ones it made before. It prints secrets, so its output goes into the product's settings only.
+- Only someone with Docker on the server can run it. It works as the owner, through the functions the app uses.
+
 ## Private data
 
 - **Hide data in Logs** (one email's Settings) masks the values once the email has gone. Send again isn't offered for it.
