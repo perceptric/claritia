@@ -6,6 +6,7 @@ import { emailText } from "../design/email/compile.ts";
 import { placeholdersIn } from "../emails/sendCheck.ts";
 import { linkAll } from "./recipes/make.ts";
 import { emailSteps } from "./stepEmails.ts";
+import { walk } from "./tree.ts";
 import type { Body, EmailBody, Step } from "./types.ts";
 
 export type Blank = { /** "Price", as its brackets hold it. */ name: string; /** How many emails have it. */ emails: number };
@@ -33,11 +34,36 @@ function mapEmails(body: Body, fn: (e: EmailBody) => EmailBody): Body {
   return { ...body, steps: go(body.steps) };
 }
 
+/** The blank for an event's date: picked once with the date of the workflow's waits, never typed. */
+export const EVENT_DATE = "Event date";
+/** "Thursday, March 4". */
+export const dateWords = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+/** The date its waits count back from, "" while there's none, or null for a workflow with no such wait. */
+export function eventDate(body: Body): string | null {
+  let date: string | null = null;
+  walk(body.steps, (s) => {
+    if (s.kind === "wait" && s.date !== undefined) date ??= s.date;
+  });
+  return date;
+}
+/** The workflow moved to another date: its waits, and the words for it in every email. */
+export function setEventDate(body: Body, iso: string): Body {
+  const was = eventDate(body);
+  const next = JSON.parse(JSON.stringify(body)) as Body;
+  walk(next.steps, (s) => {
+    if (s.kind === "wait" && s.date !== undefined) s.date = iso;
+  });
+  return swapWords(next, [[`[${EVENT_DATE}]`, dateWords(iso)], ...(was ? [[dateWords(was), dateWords(iso)] as [string, string]] : [])]);
+}
+
 /** The workflow with these blanks filled in everywhere. An empty value leaves its blank. */
 export function fillBlanks(body: Body, values: Record<string, string>): Body {
   const filled = Object.entries(values).filter(([, v]) => v.trim());
-  if (!filled.length) return body;
-  const put = (s: string, html = false) => filled.reduce((t, [k, v]) => t.split(`[${k}]`).join(html ? escape(v.trim()) : v.trim()), s);
+  return filled.length ? swapWords(body, filled.map(([k, v]) => [`[${k}]`, v.trim()])) : body;
+}
+
+function swapWords(body: Body, pairs: [from: string, to: string][]): Body {
+  const put = (s: string, html = false) => pairs.reduce((t, [from, to]) => t.split(from).join(html ? escape(to) : to), s);
   /** Every word of a block, wherever its type keeps it. */
   const block = (b: Block): Block =>
     Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === "string" && !["id", "type", "url", "src"].includes(k) ? put(v, k === "html") : Array.isArray(v) ? v.map((x) => (typeof x === "string" ? put(x) : x)) : v])) as unknown as Block;

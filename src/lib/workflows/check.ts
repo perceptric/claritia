@@ -294,7 +294,7 @@ function cleanStep(x: unknown, depth: number): Step | null {
       return { id, kind: "team", to: cleanTo(s.to), subject: str(s.subject, 200) || DEFAULT_NOTIFY.subject, answers: s.answers !== false };
     case "wait":
       // A saved "before the meeting" wait (Scheduling was removed) waits its days and hours from the step before.
-      return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}), ...(isDate(s.date) ? { date: s.date } : {}) };
+      return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}), ...(isDate(s.date) ? { date: s.date, ...(s.late === "skip" ? { late: "skip" as const } : {}) } : {}) };
     case "wait_until":
       return {
         id,

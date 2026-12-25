@@ -18,8 +18,9 @@ import { contrast } from "../src/lib/forms/brand.ts";
 import { templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { B2B_THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { allFields } from "../src/lib/forms/schema.ts";
+import { checkAnswers } from "../src/lib/forms/values.ts";
 import { templateDraft } from "../src/lib/studio/templatePage.ts";
-import { blanksIn, fillBlanks, fillLinks, openLinks } from "../src/lib/workflows/blanks.ts";
+import { blanksIn, dateWords, eventDate, fillBlanks, fillLinks, openLinks, setEventDate } from "../src/lib/workflows/blanks.ts";
 import { cleanBody, problems } from "../src/lib/workflows/check.ts";
 import { formUrl, linkedForms } from "../src/lib/workflows/formLinks.ts";
 import { waitUntil } from "../src/lib/workflows/engine.ts";
@@ -43,6 +44,8 @@ const setup = (r: Recipe, o: Partial<Setup> = {}, nth = 0): Setup => {
 /** The longest a workflow for leads runs; one for the team's own clients can span a quarter. */
 const LEAD_DAYS = 14;
 const CLIENT_DAYS = 120;
+/** An event a month from now. */
+const SOON = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 const STYLES = B2B_THEMES.map((t) => t.id);
 const every = (steps: RecipeStep[], see: (s: RecipeStep) => void): void =>
   steps.forEach((s) => {
@@ -52,9 +55,9 @@ const every = (steps: RecipeStep[], see: (s: RecipeStep) => void): void =>
     if ("when" in s) (every(s.yes, see), every(s.no, see));
   });
 
-test("22 for six kinds of team, in the filter's order, each with its own start, style and photo", () => {
-  assert.equal(RECIPES.length, 22);
-  assert.deepEqual(NICHES, ["Software companies", "Agencies", "Consulting firms", "IT and security providers", "Manufacturers", "Any B2B team"]);
+test("28 for seven kinds of team, in the filter's order, each with its own start, style and photo", () => {
+  assert.equal(RECIPES.length, 28);
+  assert.deepEqual(NICHES, ["Software companies", "Agencies", "Consulting firms", "IT and security providers", "Manufacturers", "Recruiting firms", "Any B2B team"]);
   // One kind of team's workflows sit together.
   assert.equal(RECIPES.filter((r, i) => r.who !== RECIPES[i - 1]?.who).length, NICHES.length);
   for (const pick of ["key", "name", "style"] as const) assert.equal(new Set(RECIPES.map((r) => r[pick])).size, RECIPES.length, pick);
@@ -66,6 +69,37 @@ test("a typed product link is a web address, and nothing else", () => {
   assert.equal(readLink("app.acme.com"), "https://app.acme.com/");
   assert.equal(readLink(" https://app.acme.com/login?x=1 "), "https://app.acme.com/login?x=1");
   for (const bad of ["", "  ", "acme", "http://acme.com", "javascript:alert(1)", "https://a b.com", "https://user:pw@acme.com", null, 4]) assert.equal(readLink(bad), null, String(bad));
+});
+
+test("the calculator's total reaches the workflow as a number, worked out by the server", () => {
+  const r = RECIPES.find((x) => x.key === "calculator-to-quote")!;
+  const form = templateDraft(templateById(r.form!)!, "");
+  const by = new Map(allFields(form).map((f) => [f.key as string, f]));
+  const id = (key: string) => by.get(key)!.id;
+  const pick = (key: string, n: number) => by.get(key)!.options![n]!.value;
+  const total = (pages: number, design: number) =>
+    checkAnswers(form, { [id("q.pages")]: String(pages), [id("q.design")]: pick("q.design", design), [id("q.seo")]: pick("q.seo", 1), [id("q.total")]: 999_999 }).values["q.total"];
+  assert.equal(total(5, 0), 1875, "whatever the browser sends as the total is left out");
+  assert.equal(total(40, 2), 24_000);
+  const cut = r.steps.flatMap((s) => ("when" in s ? s.when : [])).find((c) => c.field === "answer.q.total")!;
+  assert.ok((total(5, 0) as number) < Number(cut.value) && (total(40, 2) as number) > Number(cut.value), "one falls on each side of the larger estimate");
+});
+
+test("a branch looks for answers its form really offers", () => {
+  let seen = 0;
+  for (const r of RECIPES) {
+    if (!r.form) continue;
+    const by = new Map(allFields(templateDraft(templateById(r.form)!, "")).map((f) => [f.key as string, f]));
+    every(r.steps, (s) => {
+      if (!("when" in s)) return;
+      for (const c of s.when) {
+        const offered = by.get(c.field.slice(7))?.options?.map((o) => o.value);
+        if (!offered || c.value === undefined || c.op === "gt" || c.op === "lt") continue;
+        for (const v of [c.value].flat()) (assert.ok(offered.includes(String(v)), `${r.key}: ${String(v)} isn't an answer to ${c.field}`), seen++);
+      }
+    });
+  }
+  assert.ok(seen >= 3);
 });
 
 for (const r of RECIPES) {
@@ -100,7 +134,7 @@ for (const r of RECIPES) {
     assert.deepEqual([...used].sort(), r.emails.map((e) => e.key).sort(), "every email is sent, and every send has its email");
     assert.ok(r.emails.length >= 3 && r.emails.length <= 5);
     assert.ok(r.emails.some((e) => !e.to), "the setup shows an email that opens the calendar");
-    assert.ok(!r.productHint || asksProduct(r));
+    assert.ok(!r.address || asksProduct(r));
     assert.ok(alerts >= 1, "someone hears about them");
     assert.ok(lastDay(r.steps) >= 5 && lastDay(r.steps) <= (r.clients ? CLIENT_DAYS : LEAD_DAYS));
   });
@@ -167,7 +201,9 @@ for (const r of RECIPES) {
       assert.equal(openLinks(raw), r.emails.filter((e) => !e.to).length);
       assert.deepEqual(linkedForms(raw), r.linked ? [LINKED] : []);
       assert.ok(problems(raw).length, "not before");
-      const body = fillLinks(fillBlanks(raw, r.blanks), CAL);
+      const filled = fillLinks(fillBlanks(raw, r.blanks), CAL);
+      const body = eventDate(filled) === null ? filled : setEventDate(filled, SOON);
+      if (body !== filled) assert.deepEqual(problems(filled).length > 0, true, "not without its date");
       assert.deepEqual(blanksIn(body), []);
       assert.equal(openLinks(body), 0);
       assert.deepEqual(problems(body), []);
@@ -179,7 +215,7 @@ for (const r of RECIPES) {
       walk(back.steps, (s) => {
         if (s.kind === "slack") assert.equal(s.to, rules ? "owner" : lead);
         if (s.kind === "email") assert.equal(s.from, rules ? "owner" : "team");
-        if (s.kind === "wait") assert.equal(!!s.weekday?.length, r.key !== "trial-to-paid", "a trial's days are exact");
+        if (s.kind === "wait" && s.date === undefined) assert.equal(!!s.weekday?.length, r.key !== "trial-to-paid", "a trial's days are exact");
       });
     }
   });
@@ -195,8 +231,31 @@ test("a contact gets no more than the workspace's three marketing emails in any 
 });
 
 test("a team's own product is asked for once, and only by the workflow that opens it", () => {
-  assert.deepEqual(RECIPES.filter(asksProduct).map((r) => r.key), ["trial-to-paid", "failed-payment"]);
+  assert.deepEqual(RECIPES.filter(asksProduct).map((r) => r.key), ["trial-to-paid", "failed-payment", "webinar-to-meeting", "guide-to-call", "overdue-invoice"]);
   assert.deepEqual(linkedForms(recipeBody(RECIPES[0]!, setup(RECIPES[0]!))), []);
+});
+
+test("an event's date is picked once, and moves its reminder and its words together", () => {
+  const dated = RECIPES.filter((r) => eventDate(recipeBody(r, setup(r))) !== null);
+  assert.deepEqual(dated.map((r) => r.key), ["webinar-to-meeting"]);
+  for (const r of dated) {
+    const raw = recipeBody(r, setup(r));
+    const words = (b: typeof raw) => JSON.stringify(emailSteps(b).map((s) => s.email.doc));
+    const a = setEventDate(raw, "2027-03-04");
+    assert.equal(dateWords("2027-03-04"), "Thursday, March 4");
+    assert.ok(words(a).includes("Thursday, March 4") && !words(a).includes("[Event date]"));
+    const b = setEventDate(a, "2027-03-10");
+    assert.equal(eventDate(b), "2027-03-10");
+    assert.ok(words(b).includes("Wednesday, March 10") && !words(b).includes("March 4"), "the old date is gone from every email");
+    // Whoever signs up late misses the reminder alone, also once saved.
+    const kinds: string[] = [];
+    walk(cleanBody(JSON.parse(JSON.stringify(b))).steps, (s) => void (s.kind === "wait" && s.date && kinds.push(s.late ?? "end")));
+    assert.deepEqual(kinds, ["skip"]);
+    // Drawn from the sign-up, then from the event.
+    assert.deepEqual([...new Set(moments(r).map((m) => m.when ?? `Day ${m.day}`))], ["Day 0", "1 day before", "1 day after", "5 days after"]);
+    // The date comes before any other wait, so the days drawn add up.
+    assert.ok(!r.steps.slice(0, r.steps.findIndex((s) => "before" in s)).some((s) => "days" in s || "clickWithin" in s || "formWithin" in s));
+  }
 });
 
 test("a blank's words are escaped, and one answer fills every email", () => {

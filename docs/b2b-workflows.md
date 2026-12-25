@@ -1,6 +1,6 @@
 # Complete B2B workflows
 
-**25 December 2026.** Built: 22, for five industries and for any B2B team. A team picks a workflow, sets a style, a
+**25 December 2026.** Built: 28, for six kinds of company and for any B2B team. A team picks a workflow, sets a style, a
 calendar and an owner, and gets every form and email as drafts, with a checklist to go live.
 
 | Workflow | For | Starts with | Emails | Ends on |
@@ -16,6 +16,7 @@ calendar and an owner, and gets every form and email as drafts, with a checklist
 | Retainer inquiry to proposal | Agencies | Monthly retainer inquiry (form) | 4 | A booking |
 | New client kickoff | Agencies | List "New clients", or the API event `client.signed` | 4 | Its last step |
 | Finished project to testimonial | Agencies | List "Finished projects", or the API event `project.completed` | 4, 3 to each person | Its last step |
+| Price calculator to quote | Agencies | Website cost calculator (form) | 3 | A booking |
 | Fractional CFO inquiry | Consulting firms | Fractional CFO inquiry (form) | 3 | A booking |
 | Scorecard results to a call | Consulting firms | Founder dependency scorecard (form) | 4, 3 to each person | A booking |
 | Past client check-in | Consulting firms | List "Past clients" | 3 | A booking |
@@ -24,9 +25,14 @@ calendar and an owner, and gets every form and email as drafts, with a checklist
 | SOC 2 preparation | IT and security providers | SOC 2 preparation inquiry (form) | 3 | A booking |
 | Downtime cost to assessment | IT and security providers | Downtime cost calculator (form) | 3 | A booking |
 | Quote request to first order | Manufacturers | Request for quote (form) | 4 | A booking |
+| Placement check-ins | Recruiting firms | List "New placements", or the API event `placement.started` | 4 | Its last step |
+| Webinar sign-up to meeting | Any B2B team | Product webinar registration (form) | 5, 4 to each person | A booking |
+| Guide download to first call | Any B2B team | Content download (form) | 5, 4 to each person | A booking |
 | Trade show leads | Any B2B team | Trade show lead capture (form) | 4, 3 to each person | A booking |
+| After the sales call | Any B2B team | List "Sales calls", or the API event `call.completed` | 4 | A booking |
 | Missed meeting rebooking | Any B2B team | List "Missed meetings", or the API event `meeting.missed` | 3 | A booking |
 | Lost deal return | Any B2B team | List "Lost deals", or the API event `deal.lost` | 3 | A booking |
+| Overdue invoice | Any B2B team | List "Overdue invoices", or the API event `invoice.overdue` | 4 | A Stripe payment |
 
 Nine of them open a second form from an email: the trial results review, the renewal check-in, the client intake, the
 client referral, the onboarding survey, the product feedback, the churn survey, the client score and the win and loss
@@ -35,11 +41,12 @@ interview.
 ## What the person does
 
 1. **Emails › Workflows › New workflow › Complete workflows**, with a filter by industry. Up to four steps (`RecipeSetup.tsx`), each with a live picture:
-   - **Style**: one of 24, or their own brand. The form and the emails wear the same one.
+   - **Style**: one of 54, or their own brand. The form and the emails wear the same one.
    - **Start**: a contact list or an API event, on the workflows that offer both.
    - **Booking calendar**: a link or an embed code, or nothing for now. It goes on the form's thank-you and behind every
-     calendar button in the emails. Trial to paid also asks for the product's address, and Failed payment recovery for
-     the page where a payment method is changed. Neither can do without it.
+     calendar button in the emails. Some also ask for one page of the team's own, named for what it is (`address` in the recipe): Trial to paid for
+     the product, Failed payment recovery for billing, Webinar for the page people join on, Guide for the file, and
+     Overdue invoice for the payment page. They can't do without it.
    - **Lead owner**: a team member, or the routing rules when there are any. They get the alerts.
 2. **Create workflow** makes the draft forms, the list if there's none by that name, and a draft workflow
    (`/api/workflows/recipe`). If any part fails, the parts already made are removed. Nothing sends.
@@ -62,7 +69,8 @@ interview.
 - **Trial to paid starts from the trial form, not from a sign-up in Clerk, Auth0 or Supabase**: those carry no consent,
   so most of the emails would never go.
 - Most of the list and event ones can start again for the same contact: a missed meeting after 14 days, a failed payment
-  after 20, a proposal after 30, a finished project after 60, falling usage after 90, a cancellation or a lost deal after
+  after 20, a webinar after 14, an overdue invoice after 25, a proposal, a sales call or a
+  guide after 30, a finished project after 60, falling usage after 90, a placement after 90, a cancellation or a lost deal after
   180, a renewal after 300.
 - **Claritia doesn't notice a failed payment, a cancellation, falling usage or a missed meeting on its own.** The team's
   system sends the event, or someone adds the contact to the list.
@@ -93,9 +101,22 @@ interview.
 - An alert comes before the first email in every recipe. Someone who books at once gets no email, and the lead owner
   still hears (a test holds every recipe to this).
 
+## Around an event's date
+
+Webinar sign-up to meeting counts from the day of the webinar, not from the sign-up. The checklist's **Event date** sets
+every wait and every email's wording at once (`setEventDate`, `blanks.ts`), and it can't be published without one.
+
+- The reminder goes at 9:00 AM the day before. Someone who signs up after that, or whose run was held past it, misses the
+  reminder and still gets everything after it, once (`late: "skip"` on the wait, `tooLate` in
+  `worker-intel/jobs/workflows.ts`, `tests/pg/workflows.pg.ts`).
+- A wait set by hand for an event can do either, under **Late contacts**: End the workflow, or Skip the next email.
+- One workflow is one event. For the next webinar, copy it and pick the new date.
+
 ## Branches on an answer
 
-Trade show leads reads how soon the visitor plans to buy. Finished project to testimonial starts from a list, so it reads
+A guide that buyers ask for gets a comparison checklist in place of a customer story. A website estimate over $20,000 has
+its own alert; the server works the total out from the answers and never reads the one the browser sends. Someone who's
+already a customer gets a way to use what the webinar showed, not a sales call. Trade show leads reads how soon the visitor plans to buy. Finished project to testimonial starts from a list, so it reads
 the contact's latest answers, which its own first email asks for: 9 or 10 gets the request for a quote, 6 or below brings
 an alert, and everyone from 0 to 8 or with no score gets the closing review (`tests/pg/recipeStarts.pg.ts`). A different
 form filled in between, without a score, counts as no score.
@@ -108,8 +129,9 @@ worker dies halfway or the mail provider says not now (`tests/pg/recipeStarts.pg
 
 ## Email tone
 
-Warm and professional, by `.claude/skills/warm-writing`. Audited 25 December 2026: all 75 emails, and the five simple
-workflow templates (`src/lib/workflows/templates.ts`).
+Warm and professional, by `.claude/skills/warm-writing`. Audited 25 December 2026: the 75 emails there were then, and the
+five simple workflow templates (`src/lib/workflows/templates.ts`). The 25 since were written to the same rules, and the two
+blind readers below haven't read them.
 
 - **Start on the reader's side**: a thank-you for the exact thing, or what they get, before what we want.
 - **A reason beside each request**, and an easy no. "A one-number reply is enough, and any of the three is fine."
@@ -172,15 +194,15 @@ same emails, however close their date: a condition can't compare dates.
 
 ## What it costs to run
 
-At two workflows for each team, 50 people a month through each: 4 emails for each person at most, and one or two alerts
-to the team. None stop early.
+At three workflows for each team, 50 people a month through each: 4 emails for each person at most, and one or two alerts
+to the team. None stop early. More workflows to pick from cost nothing until a team uses one.
 
 | | Beta (50 teams) | Growth (500 teams) |
 |---|---|---|
-| Emails: up to 30,000 and 300,000 a month at $0.90 per 1,000 (check) | about $27 | about $270 |
+| Emails: up to 45,000 and 450,000 a month at $0.90 per 1,000 (check) | about $41 | about $405 |
 | Database: a few rows for each person | under $1 | under $5 |
 | Claude: using one calls no model | $0 | $0 |
 | Slack, Stripe, and each team's own calendar | $0 | $0 |
-| **Total** | **under $28 a month** | **under $275 a month** |
+| **Total** | **under $42 a month** | **under $410 a month** |
 
 The emails count toward each team's plan, like any other.

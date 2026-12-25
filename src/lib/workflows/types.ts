@@ -56,9 +56,10 @@ export type Step =
   | { id: string; kind: "team"; to: string[]; subject: string; answers: boolean }
   /**
    * `date` (YYYY-MM-DD, "" until it's picked): the wait is over `days` before that date, not `days` after the step before,
-   * and someone who gets here too late for it stops here (dateMissed in times.ts).
+   * and someone who gets here too late for it stops here (dateMissed in times.ts). With `late: "skip"` they miss only
+   * the next step when it's an email, the one worded for that day, and go on (afterMissed in tree.ts).
    */
-  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string; date?: string }
+  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string; date?: string; late?: "skip" }
   | { id: string; kind: "wait_until"; event: WaitEvent; days: number; yes: Step[]; no: Step[] }
   | { id: string; kind: "branch"; match: "all" | "any"; conds: Cond[]; yes: Step[]; no: Step[] }
   | { id: string; kind: "split"; percent: number; a: Step[]; b: Step[] }

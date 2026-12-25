@@ -14,7 +14,7 @@ import { B2B_THEMES, themeById, type Theme } from "@/lib/forms/gallery/themes";
 import { CALENDAR_CSS, calendarName, drawCalendars, readCalendar, reportsBooking, wantsCalendar } from "@/lib/studio/calendar";
 import { styleCssById } from "@/lib/studio/styleCss";
 import { templateDraft } from "@/lib/studio/templatePage";
-import { asksProduct, moments, readLink, startsOf, startWords, type Recipe, type Start } from "@/lib/workflows/recipes";
+import { addressOf, asksProduct, moments, readLink, startsOf, startWords, type Recipe, type Start } from "@/lib/workflows/recipes";
 import { recipeEmail } from "@/lib/workflows/recipes/make";
 import { withFooter } from "@/lib/workflows/stepEmails";
 import { Ban, Bell, Branch, Check, Code, FormIcon, ListIcon, Mail, User } from "../../Icons";
@@ -119,7 +119,7 @@ function PlanPicture({ recipe, start, to, calendar }: { recipe: Recipe; start: S
     <div className="m-auto flex w-[min(420px,88%)] flex-col gap-1 rounded-2xl bg-card p-5 shadow-hover">
       <PlanRow icon={<Icon size={16} />} day="Day 0" label={startWords(start)} />
       {rows.map((m, i) => (
-        <PlanRow key={`${m.kind}${i}`} at={i + 1} icon={m.kind === "mail" ? <Mail size={16} /> : <Bell size={16} />} day={`Day ${m.day}`} label={m.kind === "alert" ? (to ? `${m.label} to ${to}` : m.label) : m.label} />
+        <PlanRow key={`${m.kind}${i}`} at={i + 1} icon={m.kind === "mail" ? <Mail size={16} /> : <Bell size={16} />} day={m.when ?? `Day ${m.day}`} label={m.kind === "alert" ? (to ? `${m.label} to ${to}` : m.label) : m.label} />
       ))}
       <PlanRow at={rows.length + 1} icon={<Ban size={16} />} day="Any day" label={endWords(recipe, calendar)} last />
     </div>
@@ -182,6 +182,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
   const calendar = useMemo(() => readCalendar(pasted), [pasted]);
   const booked = !!calendar && "calendar" in calendar && reportsBooking(calendar.calendar);
   const needsProduct = asksProduct(recipe);
+  const address = addressOf(recipe);
   const who = lead === "rules" ? "the lead owner" : (people.data?.find((p) => p.id === lead)?.name ?? null);
 
   const create = async () => {
@@ -243,7 +244,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
     return (
       <Wizard
         {...same}
-        title={needsProduct ? "Product and calendar" : "Booking calendar"}
+        title={needsProduct ? `${address.name} and calendar` : "Booking calendar"}
         sub={thanks === form && form ? "Appears after the form, and behind every button in the emails." : "Behind the buttons in the emails."}
         stage={
           <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
@@ -265,11 +266,11 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
       >
         {needsProduct ? (
           <label className="mb-5 flex flex-col gap-1.5">
-            <FieldName>Product link</FieldName>
-            <BoxIcon label="Product link">
-              <Input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="https://app.yourcompany.com" aria-label="Product link" className="h-11 w-full pl-10" autoFocus />
+            <FieldName>{`${address.name} link`}</FieldName>
+            <BoxIcon label={`${address.name} link`}>
+              <Input value={product} onChange={(e) => setProduct(e.target.value)} placeholder={address.example} aria-label={`${address.name} link`} className="h-11 w-full pl-10" autoFocus />
             </BoxIcon>
-            <span className="text-[13px] text-muted">{recipe.productHint ?? "Where your customers sign in."}</span>
+            <span className="text-[13px] text-muted">{address.hint}</span>
           </label>
         ) : null}
         <label className="flex flex-col gap-1.5">

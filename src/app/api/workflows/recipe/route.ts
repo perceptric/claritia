@@ -13,7 +13,7 @@ import { templateDraft } from "@/lib/studio/templatePage";
 import { isUuid } from "@/lib/uuid";
 import { formUrl } from "@/lib/workflows/formLinks";
 import type { Body } from "@/lib/workflows/types";
-import { asksProduct, readLink, recipeByKey, startsOf } from "@/lib/workflows/recipes";
+import { addressOf, asksProduct, readLink, recipeByKey, startsOf } from "@/lib/workflows/recipes";
 import { recipeBody, type Setup } from "@/lib/workflows/recipes/make";
 
 // Use a complete workflow (docs/b2b-workflows.md): POST { workspaceId, recipe, style, kitId?, calendar?, product?,
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const calendar = typed ? readCalendar(typed) : null;
   if (typed && !calendar) return bad("Enter a calendar link or embed code, such as https://calendly.com/yourcompany/demo");
   const product = asksProduct(r) ? readLink(b.product) : "";
-  if (product === null) return bad("Enter the address your customers sign in at, such as https://app.yourcompany.com");
+  if (product === null) return bad(r.address ? `Enter the ${r.address.name.toLowerCase()} link, such as ${addressOf(r).example}` : "Enter the address your customers sign in at, such as https://app.yourcompany.com");
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const lead = (b.lead === "rules" && !r.clients) || (typeof b.lead === "string" && isUuid(b.lead)) ? (b.lead as string) : null;

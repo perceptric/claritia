@@ -19,7 +19,7 @@ export const PAYMENT: Recipe = {
   ],
   clients: true,
   again: 20,
-  productHint: "Where your customers update their payment method.",
+  address: { name: "Billing", hint: "Where your customers update their payment method.", example: "https://app.yourcompany.com/billing" },
   stops: ["paid"],
   style: "vector",
   photo: PHOTO,

@@ -23,6 +23,8 @@ export type RecipeStep =
   | { alert: string }
   /** The next working morning at least this many days on. `exact`: to the hour, for a trial that ends on its day. */
   | { days: number; exact?: true }
+  /** Until this many days before the event's date, which the team picks in the checklist. Whoever comes later skips the next email. */
+  | { before: number }
   /** Up to this many days for a click in the last email; `clicked` and `quiet` are the two paths. */
   | { clickWithin: number; clicked: RecipeStep[]; quiet: RecipeStep[] }
   /** Up to this many days for the linked form. */
@@ -46,8 +48,8 @@ export type Recipe = {
   starts?: Exclude<Start, { kind: "form" }>[];
   /** Its people are the team's clients already: their owner stays theirs, so routing rules aren't offered. */
   clients?: true;
-  /** Under the product link in the setup, when it isn't where the team's customers sign in. */
-  productHint?: string;
+  /** What its `to: "product"` emails open, when it isn't where the team's customers sign in: "Webinar", with a line on it. */
+  address?: { name: string; hint: string; example: string };
   /** The same contact can start it again after this many days. */
   again?: number;
   /** What ends it before its last email. */

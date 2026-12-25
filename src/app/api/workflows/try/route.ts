@@ -40,6 +40,12 @@ export async function POST(request: Request) {
   const ends = new Map<string, number>();
   for (const [i, l] of t.lines.entries()) {
     if (l.step.kind !== "wait") continue;
+    // Late, and only the email worded for that day is missed: the rest goes on.
+    if (l.step.late === "skip" && l.step.date && dateMissed(l.step, clock, f.tz)) {
+      l.note = "too late";
+      if (t.lines[i + 1]?.step.kind === "email") t.lines.splice(i + 1, 1);
+      continue;
+    }
     // Too late for a date: the run ends there, so the steps after it aren't reached.
     if (dateMissed(l.step, clock, f.tz)) {
       l.note = l.step.date ? "too late" : "no date";

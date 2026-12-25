@@ -12,7 +12,7 @@ import { designFonts, fontUrl, tokenFonts } from "../src/lib/design/fonts.ts";
 import { readSystem } from "../src/lib/design/model.ts";
 import { themeById } from "../src/lib/forms/gallery/themes.ts";
 import { fillBlanks } from "../src/lib/workflows/blanks.ts";
-import { asksProduct, lastDay, moments, RECIPES, startsOf, type Recipe, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
+import { addressOf, asksProduct, lastDay, moments, RECIPES, startsOf, type Recipe, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
 import { recipeBody } from "../src/lib/workflows/recipes/make.ts";
 import { emailSteps, withFooter } from "../src/lib/workflows/stepEmails.ts";
 
@@ -27,13 +27,13 @@ mkdirSync(looks, { recursive: true });
 /** Styles to show beside a workflow's own: four that look nothing like each other, or like it. */
 const OTHERS = ["ultraviolet", "meadow", "ember", "corporate", "citron", "orchid", "cobalt"];
 const NEAR: Record<string, string[]> = {
-  ultraviolet: ["prism", "orbit", "dusk", "orchid"],
-  meadow: ["terrace", "lagoon"],
-  ember: ["saffron", "fieldnotes"],
-  corporate: ["advisory", "slate", "cobalt"],
+  ultraviolet: ["prism", "orbit", "dusk", "orchid", "glacier"],
+  meadow: ["terrace", "lagoon", "canopy", "vault", "sprint"],
+  ember: ["saffron", "fieldnotes", "sundown"],
+  corporate: ["advisory", "slate", "cobalt", "meridian"],
   citron: ["fieldnotes"],
   orchid: ["ultraviolet", "prism", "orbit", "dusk"],
-  cobalt: ["corporate", "dusk", "prism", "orbit"],
+  cobalt: ["corporate", "dusk", "prism", "orbit", "meridian"],
 };
 const othersOf = (own: string) => {
   const out: string[] = [];
@@ -44,7 +44,7 @@ const othersOf = (own: string) => {
 const alertsIn = (steps: RecipeStep[]): string[] =>
   steps.flatMap((s) => ("alert" in s ? [s.alert] : "when" in s ? [...alertsIn(s.no), ...alertsIn(s.yes)] : "clicked" in s ? [...alertsIn(s.clicked), ...alertsIn(s.quiet)] : "sent" in s ? [...alertsIn(s.sent), ...alertsIn(s.late)] : []));
 
-const SENDER: Record<string, string> = { "Software companies": "Acme Software", Agencies: "Acme Studio", "Consulting firms": "Acme Advisory", "IT and security providers": "Acme IT", Manufacturers: "Acme Industrial" };
+const SENDER: Record<string, string> = { "Software companies": "Acme Software", Agencies: "Acme Studio", "Consulting firms": "Acme Advisory", "IT and security providers": "Acme IT", Manufacturers: "Acme Industrial", "Recruiting firms": "Acme Talent" };
 const senderOf = (r: Recipe) => SENDER[r.who] ?? "Acme";
 const ADDRESS = "100 Example Street, Springfield";
 /** Merge tags as a reader sees them. */
@@ -84,6 +84,7 @@ const workflows = RECIPES.map((r) => {
     line: r.line,
     clients: !!r.clients,
     product: asksProduct(r),
+    address: asksProduct(r) ? addressOf(r).name : null,
     starts: startsOf(r),
     stops: r.stops,
     style: picked(r.style),

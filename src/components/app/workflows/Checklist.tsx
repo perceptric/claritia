@@ -10,7 +10,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import type { ViewProps } from "../ui";
 import { readCalendar, wantsCalendar, withCalendar } from "@/lib/studio/calendar";
-import { blanksIn, fillBlanks, fillLinks, openLinks } from "@/lib/workflows/blanks";
+import { blanksIn, dateWords, EVENT_DATE, eventDate, fillBlanks, fillLinks, openLinks, setEventDate } from "@/lib/workflows/blanks";
 import { leftOutWords } from "@/lib/emails/campaignRule";
 import { linkedForms } from "@/lib/workflows/formLinks";
 import { RECIPES } from "@/lib/workflows/recipes";
@@ -18,6 +18,7 @@ import { emailSteps, withFooter } from "@/lib/workflows/stepEmails";
 import { walk } from "@/lib/workflows/tree";
 import type { Body } from "@/lib/workflows/types";
 import { Check } from "../../Icons";
+import { DatePick, isoDay } from "../DatePick";
 import { BoxIcon, FieldName } from "../fieldIcons";
 import { formsChanged } from "../templates/formParts";
 import { Button, ErrorNote, errorText, Input, must, postJson, useQuery } from "../ui";
@@ -59,7 +60,9 @@ export function Checklist({ sb, session, ws, role, workflowId, body, names, live
   const [busy, setBusy] = useState<string | null>(null);
   const [tested, setTested] = useState(0);
 
-  const blanks = blanksIn(body);
+  const date = eventDate(body);
+  // The date has its own line: it moves the waits as well as the words.
+  const blanks = blanksIn(body).filter((b) => date === null || b.name !== EVENT_DATE);
   const links = openLinks(body);
   // The line stays after it's settled, with its check.
   const [had] = useState({ blanks: blanks.length > 0, links: links > 0 });
@@ -93,7 +96,7 @@ export function Checklist({ sb, session, ws, role, workflowId, body, names, live
   const filled = Object.values(values).some((v) => v.trim());
   const calendar = readCalendar(link);
 
-  const needed = [blanks.length === 0, links === 0, ...(formIds.length ? [!!forms.data && !draftForm] : []), !!sender];
+  const needed = [...(date === null ? [] : [!!date]), blanks.length === 0, links === 0, ...(formIds.length ? [!!forms.data && !draftForm] : []), !!sender];
   const left = needed.filter((x) => !x).length;
 
   return (
@@ -109,6 +112,11 @@ export function Checklist({ sb, session, ws, role, workflowId, body, names, live
       </div>
       <ErrorNote message={error || (ready.error ? ready.error : "")} className="mt-3" onClose={error ? () => setError("") : undefined} />
       <ul className="flex flex-col">
+        {date !== null ? (
+          <Item done={!!date} title="Event date" line={date ? `${dateWords(date)}, in every email and reminder.` : "Used in every email and reminder."}>
+            <DatePick label="Event date" value={date} min={isoDay(new Date())} onChange={(d) => d && onChange(setEventDate(body, d))} />
+          </Item>
+        ) : null}
         {had.blanks || blanks.length ? (
           <Item done={!blanks.length} title="Your details" line={blanks.length ? "Filled in once, used in every email." : "Used in every email."}>
             {blanks.length ? (

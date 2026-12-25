@@ -59,6 +59,12 @@ export function nextAfter(steps: Step[], id: string): string | null {
   return w.parent ? nextAfter(steps, w.parent.step.id) : null;
 }
 
+/** Where someone goes on from a Wait before a date they were too late for: past it, and past the email worded for that day. */
+export function afterMissed(steps: Step[], id: string): string | null {
+  const next = nextAfter(steps, id);
+  return next && find(steps, next)?.step.kind === "email" ? nextAfter(steps, next) : next;
+}
+
 /** The first step on a container's path, or the step after the container when the path is empty. */
 export function enterPath(steps: Step[], container: Step, path: PathName): string | null {
   const list = pathsOf(container).find(([p]) => p === path)?.[1] ?? [];

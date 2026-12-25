@@ -56,6 +56,7 @@ export function recipeBody(r: Recipe, o: Setup): Body {
     const id = newStepId();
     if ("mail" in s) return { id, kind: "email", from: rules ? "owner" : "team", approved: false, email: recipeEmail(mails.get(s.mail)!, o.style, o) };
     if ("alert" in s) return { id, kind: "slack", to: rules ? "owner" : o.lead, text: s.alert };
+    if ("before" in s) return { id, kind: "wait", days: s.before, hours: 0, at: MORNING, date: "", late: "skip" };
     if ("days" in s) return { id, kind: "wait", days: s.days, hours: 0, ...(s.exact ? {} : { weekday: WORKDAYS, at: MORNING }) };
     if ("clickWithin" in s) return { id, kind: "wait_until", event: "email.clicked", days: s.clickWithin, yes: s.clicked.map(step), no: s.quiet.map(step) };
     if ("formWithin" in s) return { id, kind: "wait_until", event: "form.submitted", days: s.formWithin, yes: s.sent.map(step), no: s.late.map(step) };

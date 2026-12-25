@@ -763,7 +763,7 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
         <Segmented
           value={s.date === undefined ? "after" : "before"}
           options={[{ value: "after", label: "Duration" }, { value: "before", label: "Before a date" }]}
-          onChange={(v) => p.onPatch((v === "before" ? { date: "", days: 1, hours: 0, at: s.at ?? MORNING, weekday: undefined } : { date: undefined }) as Partial<Step>)}
+          onChange={(v) => p.onPatch((v === "before" ? { date: "", days: 1, hours: 0, at: s.at ?? MORNING, weekday: undefined } : { date: undefined, late: undefined }) as Partial<Step>)}
         />
       ) : null}
       {s.kind === "wait" && s.date !== undefined ? (
@@ -778,6 +778,9 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
           </Group>
           <Group name="At">
             <Select value={s.at ?? MORNING} options={timeOptions(uses12h(), s.at)} onChange={(at) => p.onPatch({ at } as Partial<Step>)} ariaLabel="At" className="h-9 w-40" disabled={p.readOnly} />
+          </Group>
+          <Group name="Late contacts">
+            <Select value={s.late ?? "end"} options={[{ value: "end", label: "End the workflow" }, { value: "skip", label: "Skip the next email" }]} onChange={(v) => p.onPatch({ late: v === "skip" ? "skip" : undefined } as Partial<Step>)} ariaLabel="Late contacts" className="h-9 w-full" disabled={p.readOnly} />
           </Group>
         </>
       ) : null}

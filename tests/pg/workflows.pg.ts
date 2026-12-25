@@ -213,6 +213,47 @@ test("a reminder before a date goes once the day before, and never to someone wh
   assert.deepEqual([(await run(r3)).status, await ledger(r3)], ["exited", { w: "skipped" }]);
 });
 
+test("late for a date with skip: the reminder is missed and everything after it still goes, once", async () => {
+  const { ws, user } = await workspace();
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const steps = (n: number): Step[] => [email("e0"), { id: "w", kind: "wait", days: 1, hours: 0, at: "00:00", date: day(n), late: "skip" }, email("e1"), { id: "w2", kind: "wait", days: 2, hours: 0 }, email("e2")];
+  const mails = async (id: string) => (await q(`select step_id from workflow_steps_done where run_id = $1 and status = 'done' and step_id like 'e%' order by step_id`, [id])).map((x) => x.step_id);
+
+  // Signed up after the event: the confirmation, no reminder, then the follow-up two days later.
+  const over = await live(ws, user, manual(steps(-2)));
+  const r1 = await start(ws, over, await contact(ws, { owner: user }));
+  await runAll(ws);
+  assert.deepEqual([(await run(r1)).status, (await run(r1)).at_step, await mails(r1), (await ledger(r1)).w], ["waiting", "w2", ["e0"], "skipped"]);
+  await due(r1);
+  await runAll(ws, { now: () => Date.now() + 2 * 86_400_000 + 60_000 });
+  assert.deepEqual([(await run(r1)).status, await mails(r1)], ["done", ["e0", "e2"]]);
+
+  // In time, then paused past the event: the same.
+  const soon = await live(ws, user, manual(steps(5)));
+  const r2 = await start(ws, soon, await contact(ws, { owner: user }));
+  await runAll(ws);
+  assert.equal((await run(r2)).at_step, "w");
+  await due(r2);
+  const later = () => Date.parse(`${day(9)}T12:00:00Z`);
+  await runAll(ws, { now: later });
+  await runAll(ws, { now: later });
+  assert.deepEqual([(await run(r2)).at_step, await mails(r2)], ["w2", ["e0"]]);
+
+  // In time: all three.
+  const r3 = await start(ws, soon, await contact(ws, { owner: user }));
+  await runAll(ws);
+  await due(r3);
+  await runAll(ws, { now: () => Date.parse(`${day(4)}T18:00:00Z`) });
+  assert.deepEqual(await mails(r3), ["e0", "e1"]);
+
+  // Nothing after the reminder: the run is simply done.
+  const short = await live(ws, user, manual(steps(-2).slice(0, 3)));
+  const r4 = await start(ws, short, await contact(ws, { owner: user }));
+  await runAll(ws);
+  await runAll(ws);
+  assert.deepEqual([(await run(r4)).status, await mails(r4)], ["done", ["e0"]]);
+});
+
 test("two contacts merged mid-run leave one run; a suppressed contact skips the email and goes on", async () => {
   const { ws, user } = await workspace();
   const wf = await live(ws, user, manual([{ id: "w", kind: "wait", days: 1, hours: 0 }, email("e1"), task("t1")]));
