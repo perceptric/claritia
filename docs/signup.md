@@ -30,7 +30,7 @@ How people get into Claritia, and the setup it needs.
    - An invite email links to `/signup?invite=<id>&email=<address>`. The page says "Join Acme on Claritia", who
      invited, and which address to use, with the email filled in (`/api/auth/invite`, which answers only for an open
      invite). A closed or unknown invite shows plain sign-up.
-3. First sign-in makes a workspace named after the email (`ensure_workspace`, 133). Its owner gets the guided setup
+3. First sign-in makes a workspace named after the email (`ensure_workspace`, 239: once per person, even with two tabs open, held by `workspaces.starter_for`). Its owner gets the guided setup
    (`src/components/app/Welcome.tsx`, `src/lib/setup.ts`), the way Omniscient and Arrowsterr start a new account:
    - **Set up your team**: the team's name and website, guessed from a work email (none for Gmail and other free
      mail). The website's brand is read into a brand kit (`/api/forms/scan`), so the first form and the booking page
