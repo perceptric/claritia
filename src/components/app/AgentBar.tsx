@@ -24,6 +24,7 @@ import {
   X,
 } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
+import { Reply } from "./Markdown";
 import { Select } from "./Select";
 import {
   SkillGlyph,
@@ -433,23 +434,19 @@ export function TiaThread({
               {m.role === "assistant" ? (
                 <AiAvatar size={big ? 24 : 22} />
               ) : null}
-              {m.role === "assistant" && (m.made?.length || m.skill) ? (
+              {m.role === "assistant" ? (
                 <div className={`min-w-0 flex-1 ${big ? "pt-0.5" : ""}`}>
                   {m.skill ? (
                     <UsedSkill skill={m.skill} onOpen={onOpen} />
                   ) : null}
-                  <p
-                    className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[14px]"}`}
-                  >
-                    {m.text}
-                  </p>
+                  <Reply text={m.text} onOpen={onOpen} />
                   {m.made?.length ? (
                     <MadeLinks made={m.made} onOpen={onOpen} />
                   ) : null}
                 </div>
               ) : (
                 <p
-                  className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[14px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}
+                  className={`min-w-0 text-[14px] leading-relaxed break-words whitespace-pre-wrap text-ink ${big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 shadow-chip"}`}
                 >
                   {m.text}
                 </p>
