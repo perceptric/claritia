@@ -29,4 +29,5 @@ Open the one file that fits the job, or two when the email does two things (a ho
 | screenshot.md | Building an email from a picture the person attached. |
 | languages.md | Writing in, or translating to, any language other than English. |
 | careful-topics.md | Health, legal, money, housing, jobs, children, or a claim that has to hold up. |
+| ../warm-writing/moments.md | Saying no, sorry, thanks or goodbye, chasing a reply or a payment, asking a favor, or an email that reads cold. |
 | inbox-rules.md | Questions about spam, unsubscribing, consent or access, and emails to people who didn't sign up. |

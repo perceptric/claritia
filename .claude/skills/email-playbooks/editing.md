@@ -10,7 +10,7 @@ The email is theirs. Change what they asked for and keep every fact, link and de
 - "Shorter": cut whole sentences and parts before trimming words. Aim for about a third less. Keep the facts, the button and the line with the most life in it.
 - "More fun": swap flat words for specific ones and let one line smile. Jokes come from true details. No emoji or extra exclamation points.
 - "More professional": calmer and more exact. Keep contractions and warmth; stiff isn't professional.
-- "Friendlier" or "less salesy": talk to one person, move the help before the ask, soften the button.
+- "Friendlier" or "less salesy": talk to one person, move the help before the ask, soften the button. Read warmth when it needs more than that.
 - "Clearer": the point goes in the first line. One idea a paragraph.
 - "Make it sound like us": use the brand's voice and copy the habits in the words they wrote themselves.
 - "Better", with nothing else: find the weakest thing (usually the title, the opening or the button), fix up to three, and say which.

@@ -11,6 +11,7 @@ How Tia writes emails that look designed and sound like the team, and how we mak
 | Series | `.claude/skills/email-writing/series.md` | What each email in a set is for, and how many |
 | Email design | `.claude/skills/email-design/SKILL.md` | Which parts suit which message, their order, titles and photos |
 | Playbooks | `.claude/skills/email-playbooks/*.md` | 21 short guides, one per kind of email or job (below) |
+| Warm writing | `.claude/skills/warm-writing/` | `moments.md` is Tia's 22nd playbook, `warmth`. `SKILL.md` and `examples.md` are the fuller version, for Claude Code |
 | Checks | `compose.ts`, `chat.ts`, `review.ts` | An outline that breaks a rule goes back to her with the reason. So do numbers and days nobody gave, stock phrases, and a subject that won't work in an inbox. Each is said once, only about words she wrote this turn. An email with a blank like `[price]` left in it can't be sent |
 
 She reads the writing and design skills whenever she writes or changes an email. The brand's voice wins over both.
@@ -19,9 +20,21 @@ She reads the writing and design skills whenever she writes or changes an email.
 She opens the one or two that fit with `read_playbook`, so a small change like a new time doesn't carry them all.
 
 - **Kinds of email:** newsletter, launch, welcome, follow-up, offer, order, booking, event, thanks, feedback, win-back, season, hard-news, giving.
-- **Jobs:** subject-lines, editing, restyling, screenshot, languages, careful-topics (health, legal, money, housing, jobs, children), inbox-rules.
+- **Jobs:** subject-lines, editing, restyling, screenshot, languages, careful-topics (health, legal, money, housing, jobs, children), inbox-rules, warmth (no, sorry, thanks, goodbye, a favor, a late payment, or an email that reads cold).
 
 A template brings its own playbook when she rewrites it (`playbooksFor` in `gallery/rewrite.ts`). To add one, put a file with a `description` line in the folder and run the script below. She's offered it by that description.
+
+### Warm writing
+Tia opens `warmth` when an email says no, sorry, thanks or goodbye, asks a favor or chases someone, and when someone asks for a warmer version. Cold stock lines ("please be advised", "any inconvenience", "valued customer") go back to her through `review.ts`, unless the person typed them.
+
+We tested it in December 2026 by having a model write the same emails with and without it, and two blind readers compare them:
+
+| Version | Emails | Warmer | Clearer |
+|---|---|---|---|
+| The whole skill in every prompt | 8 everyday and hard ones, two readers | 6 to 6, 4 ties | 4 to 4, 8 ties |
+| The short playbook, opened when needed | 8 hard moments, two readers | 7 to 2, 7 ties | 5 to 1, 10 ties |
+
+So it isn't in every prompt. The test is small, it covers words only, and it ran outside the app. One line about silence that would hurt the reader was added after it.
 
 ## Her instructions
 
@@ -77,5 +90,7 @@ At 40 of those a team each month (an estimate):
 |---|---|---|
 | Beta | 50 | about $8 to $40 |
 | Growth | 500 | about $80 to $400 |
+
+The `warmth` playbook is about 520 tokens, so it adds about $0.001 to $0.002 to an email that opens it (check). Even if every ask opened it, that's at most $4 a month at Beta and $40 at Growth. Most won't.
 
 A full run of the writer check is 10 emails, about $1 (check). Nothing runs it on its own.
