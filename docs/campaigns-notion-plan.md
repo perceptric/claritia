@@ -264,3 +264,15 @@ Tia's work goes through the step cache, so a task she already did doesn't call t
 - N6: Tia's task tools and the `project` skill; the `campaign_task_tia` job, which asks the app to run Tia through `/api/campaigns/tasks/run` (the worker image can't run Tia's tools); `alerts_email` every 15 minutes; `campaign_daily` at 7:40 in the workspace's time zone; `scripts/campaigns-check.ts` covers the new screens.
 
 Left for later: keyboard moves in the table, dragging columns, dragging and zooming on the timeline, or-filters, links in the editor's toolbar, live editing (N7), and campaign tools in the MCP server (it has none today). An alert email that fails to send is not tried again; the alert stays in the bell.
+
+## The campaign page, tidied (December 2026)
+
+- One line of facts under the name (`Facts.tsx`): status, dates, owner, goal with its bar, audiences and the channels' logos. Status, dates and owner change in place; the rest opens one small form with the link tag to copy. It takes the place of the tall list of properties.
+- The page uses its whole width, from the left. Overview is the action items beside the brief, and stacks on a narrow window.
+- Action items are an agenda (`Agenda.tsx`): each day named once, the network's logo in place of its name, how many pieces are ready, and one black button for the step that comes first (Write all, then Approve all, then Schedule). What's set to go sits under Coming up.
+- Calendar is Social's own calendar (`PlanCalendar.tsx`, `docs/social-plan.md`, One calendar for both).
+- Pieces is in the order things go out, with real dates and statuses. The App and Created by columns are gone; Tia's mark sits beside what she made.
+- Docs with none yet offers New doc and three that Tia writes from the brief: Messaging guide, Launch checklist, Questions and answers.
+- A brief Tia wrote as "The offer: …" shows the words before the colon in bold (`docFromText`).
+
+Running cost: $0 more at Beta (50 teams) and at Growth (500 teams). No new service, server or AI call; the three docs are ordinary Tia chats, already counted.

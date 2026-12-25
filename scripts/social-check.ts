@@ -127,6 +127,10 @@ try {
   await q(`insert into source_secrets (source_id, sealed) values ($1, $2)`, [src, seal(JSON.stringify({ type: "key", values: { api_key: "cbr_brand_test", brand_id: "brand_1" } }), SECRET)]);
   const plan = (await q(`insert into campaign_plans (workspace_id, name, status, tag, made_by) values ($1, 'Winter weddings', 'planning', 'winter-weddings', 'person') returning id`, [ws]))[0].id as string;
   for (const p of state.posts.filter((x) => x.campaign === "wed")) await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, status, made_by, ref) values ($1, $2, 'social', 'capybaroar', $3, 'draft', $4, $5)`, [plan, ws, p.text.slice(0, 60), p.tia ? "tia" : "person", p.id]);
+  // Two ideas nobody has written yet, on the same campaign.
+  const SOON = 2;
+  const ideaAt = `${plus(SOON)}T15:00`;
+  for (const [kind, app, title] of [["social", "capybaroar", "LinkedIn: The barn in the snow"], ["email", "claritia", "Email 1: Come and see it"]]) await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, status, goes_out, made_by) values ($1, $2, $3, $4, $5, 'idea', $6, 'tia')`, [plan, ws, kind, app, title, new Date(ideaAt).toISOString()]);
   const form = (await q(`insert into forms (workspace_id, name, status, version) values ($1, 'Book a visit', 'live', 1) returning id`, [ws]))[0].id as string;
   await q(`insert into submissions (workspace_id, form_id, form_version, idem_key, hidden, created_at) select $1, $2, 1, gen_random_uuid()::text, jsonb_build_object('utm_source', s), now() - interval '3 days' from unnest(array['instagram','instagram','instagram','instagram','linkedin']) s`, [ws, form]);
 
@@ -139,6 +143,28 @@ try {
   const hall = byText("Planning the first away day");
 
   // The Calendar, on the month that holds the post being moved.
+  // The campaign's own Calendar is the same one: its posts are Social's, so a post dragged here moves there.
+  await part("the campaign's Calendar", async ({ page }) => {
+    await page.goto(`${base}/campaigns/${plan}/calendar`);
+    const post = state.posts.find((p) => p.campaign === "wed" && p.status === "draft" && dayOf(p.publish_at!) > plus(1)) as StandPost;
+    const chip = page.locator(`[data-post="${post.id}"]`);
+    await chip.waitFor();
+    const cell = (d: string) => page.getByRole("group", { name: longDay(d), exact: true });
+    check((await page.getByText("Come and see it").count()) > 0, "it holds the campaign's emails beside its posts");
+    const to = plus(1);
+    const was = post.publish_at!;
+    await drag(page, chip, cell(to));
+    await comes(() => dayOf(post.publish_at!) === to, "a post dragged in its campaign moves in Social");
+    await comes(async () => (await cell(to).locator(`[data-post="${post.id}"]`).count()) === 1, "and shows on its new day");
+    await page.getByRole("button", { name: "Undo" }).last().click();
+    await comes(async () => post.publish_at === was && (await cell(dayOf(was)).locator(`[data-post="${post.id}"]`).count()) === 1, "Undo puts it back in both");
+    const others = page.getByRole("switch", { name: "Other posts" });
+    const before = await page.locator("[data-post]").count();
+    await others.click();
+    await comes(async () => (await page.locator("[data-post]").count()) > before, "Other posts shows the rest of Social beside it");
+    await shot(page, "campaign-calendar");
+  });
+
   await part("calendar", async ({ page }) => {
     const day = dayOf(walk.publish_at!);
     const was = walk.publish_at!;
@@ -154,6 +180,18 @@ try {
     await page.getByRole("button", { name: "Undo" }).click();
     await comes(() => byText("Boxing Day walk").publish_at === was, "Undo puts it back");
     await comes(async () => (await cell(day).locator(`[data-post="${walk.id}"]`).count()) === 1, "and the Calendar shows it back");
+
+    // A campaign's social ideas are on the Calendar too, and its emails aren't. Dragged, an idea moves in its campaign.
+    const idea = page.locator("[data-post]", { hasText: "The barn in the snow" });
+    const planned = async () => dayOf(((await q(`select goes_out from campaign_items where title = 'LinkedIn: The barn in the snow'`))[0].goes_out as Date).toISOString());
+    if (await cell(plus(SOON)).count()) {
+      await idea.first().waitFor();
+      check((await page.getByText("Come and see it").count()) === 0, "an email of the campaign isn't on Social's Calendar");
+      await drag(page, idea.first(), cell(plus(1)));
+      await comes(async () => (await planned()) === plus(1), "a campaign idea dragged on Social's Calendar moves in its campaign");
+      await page.getByRole("button", { name: "Undo" }).last().click();
+      await comes(async () => (await planned()) === plus(SOON), "and Undo puts it back");
+    }
 
     // Dropped on a day gone by, it stays where it was.
     if (await cell(plus(-1)).count()) {

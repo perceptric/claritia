@@ -5,33 +5,29 @@
 // moves it. The view and its date are in the address (?view=week&date=2026-12-21; an old ?week= link still opens).
 
 import { useEffect, useState } from "react";
-import { addDays, approvable, dayKey, isoAhead, monthDays, monthOf, parseDay, timeOn, weekDays, weekStart, type Insights, type Post } from "@/lib/social/shape";
-import { AlignLeft, CalendarIcon, ChevronLeft, ChevronRight, Columns, Eye, Funnel, Plus } from "../../Icons";
+import { networkOf } from "@/lib/campaigns/pieces";
+import { addDays, approvable, asPost, dayKey, isoAhead, parseDay, timeOn, type Insights, type Post, type PostChannel } from "@/lib/social/shape";
+import { Eye, Funnel, Plus } from "../../Icons";
 import { AiMark } from "../Ai";
+import { movePiece } from "../campaigns/pieceParts";
 import { askOpens, type TiaHandle } from "../campaigns/TiaPanel";
 import { FieldName } from "../fieldIcons";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
-import { Button, ErrorNote, getJson, IconButton, Loading, Page, Segmented, Toggle, useKept, useQuery, type ViewProps } from "../ui";
+import { Button, ErrorNote, getJson, IconButton, Loading, Page, Toggle, useKept, useQuery, type ViewProps } from "../ui";
+import { CalendarBar, daysOf, NARROW, stepTo, titleOf, VIEWS, type View } from "./CalendarBar";
 import { ListGrid, MonthGrid, SmallMonth, WeekGrid, type GridProps, type Show } from "./CalendarGrid";
 import { accountOn, AccountToggles, NoAccounts, noAccounts, pickDay, useAccounts, useAhead, useKeys, usePostActions, usePosts, useWidth } from "./parts";
+import { PlannedPeek } from "./PlannedPeek";
 import { PostPeek } from "./PostPeek";
 
-type View = "month" | "week" | "list";
-const WEEK = 7;
-/** Below this the month is dots and the picked day, as on a phone. */
-const NARROW = 640;
 /** Below this the toolbar's words go and its icons stay. */
 const TIGHT = 900;
 const TIMES_STALE_MS = 3_600_000;
 const SHOW_KEY = "claritia:social-show";
-const SHOW: Show = { pictures: true, dates: true, best: true };
-const VIEWS = [
-  { value: "month" as const, label: "Month", icon: <CalendarIcon /> },
-  { value: "week" as const, label: "Week", icon: <Columns /> },
-  { value: "list" as const, label: "List", icon: <AlignLeft /> },
-];
+type Shown = Show & { ideas: boolean };
+const SHOW: Shown = { pictures: true, dates: true, best: true, ideas: true };
 const STATUSES = [
   { value: "", label: "All statuses" },
   { value: "draft", label: "Drafts" },
@@ -48,6 +44,12 @@ type Filters = { off: string[]; status: string; plan: string; by: string };
 const NO_FILTERS: Filters = { off: [], status: "", plan: "", by: "" };
 const inStatus = (p: Post, s: string) => !s || p.status === s || (s === "draft" && p.status === "review") || (s === "published" && p.status === "partial") || (s === "scheduled" && p.status === "publishing");
 
+/** An idea hides with its network's accounts; one for a network with no account here always shows. */
+const networkShown = (network: string, channels: PostChannel[], off: string[]) => {
+  const on = channels.filter((c) => c.network === network);
+  return !on.length || on.some((c) => !off.includes(c.id));
+};
+
 type At = { view: View; day: string };
 /** Where the Calendar was left, so coming back from a post opens the same month. */
 let left: At | null = null;
@@ -60,9 +62,9 @@ function fromAddress(): At {
   if (day || view) return { view: view === "week" || view === "list" ? view : "month", day: dayKey(day ?? new Date()) };
   return left ?? { view: "month", day: dayKey(new Date()) };
 }
-function savedShow(): Show {
+function savedShow(): Shown {
   try {
-    return { ...SHOW, ...(JSON.parse(localStorage.getItem(SHOW_KEY) ?? "{}") as Partial<Show>) };
+    return { ...SHOW, ...(JSON.parse(localStorage.getItem(SHOW_KEY) ?? "{}") as Partial<Shown>) };
   } catch {
     return SHOW;
   }
@@ -72,7 +74,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
   const { session, ws, navigate } = props;
   const [at, setAt] = useState(fromAddress);
   const date = parseDay(at.day) ?? new Date();
-  const days = at.view === "week" ? weekDays(weekStart(date)) : at.view === "list" ? monthDays(date).filter((d) => d.getMonth() === date.getMonth()) : monthDays(date);
+  const days = daysOf(at.view, date);
   const q = usePosts(props, days[0]!, addDays(days.at(-1)!, 1));
   const accounts = useAccounts(props);
   const none = noAccounts(accounts);
@@ -102,12 +104,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
     setPeek(null);
     setAt({ ...at, day: dayKey(day) });
   };
-  const step = (n: number) => {
-    if (at.view === "week") return go(addDays(date, n * WEEK));
-    const first = monthOf(date, n);
-    const now = new Date();
-    go(first.getMonth() === now.getMonth() && first.getFullYear() === now.getFullYear() ? now : first);
-  };
+  const step = (n: number) => go(stepTo(at.view, date, n));
   const setView = (view: View) => {
     setPeek(null);
     setAt({ ...at, view });
@@ -116,7 +113,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
     pickDay(time);
     navigate("social", "post/new");
   };
-  const setShow = (next: Show) => {
+  const setShow = (next: Shown) => {
     setShowing(next);
     try {
       localStorage.setItem(SHOW_KEY, JSON.stringify(next));
@@ -133,10 +130,16 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
   const view = q.data;
   const posts = (view?.posts ?? []).filter((p) => p.publish_at && p.status !== "deleted").map((p) => (moved[p.id] ? { ...p, publish_at: moved[p.id]! } : p));
   const shown = posts.filter((p) => accountOn(p, f.off) && inStatus(p, f.status) && (!f.plan || view!.pieces[p.id]?.plan === f.plan) && (!f.by || (view!.pieces[p.id]?.made_by ?? "person") === f.by));
+  // The campaigns' posts nobody has written yet, on their days beside the real ones.
+  const ideas = (show.ideas && !f.status ? (view?.planned ?? []) : [])
+    .map((p) => (moved[p.id] ? { ...p, goes_out: moved[p.id]! } : p))
+    .filter((p) => (!f.plan || p.plan_id === f.plan) && (!f.by || p.made_by === f.by) && networkShown(networkOf(p), view!.channels, f.off));
+  const marks = new Map(ideas.map((p) => [p.id, p]));
   const waiting = approvable(ahead.data?.posts ?? []);
-  const plans = [...new Map(Object.values(view?.pieces ?? {}).map((x) => [x.plan, x.plan_name])).entries()];
+  const plans = [...new Map([...Object.values(view?.pieces ?? {}).map((x) => [x.plan, x.plan_name] as const), ...(view?.planned ?? []).map((x) => [x.plan_id, x.plan_name] as const)]).entries()];
   const filters = [f.status, f.plan, f.by].filter(Boolean).length;
   const peeked = peek ? posts.find((p) => p.id === peek.id) : undefined;
+  const idea = peek ? marks.get(peek.id) : undefined;
 
   const drop = async (p: Post, day: string, time?: string) => {
     const minutes = String(new Date(p.publish_at!).getMinutes()).padStart(2, "0");
@@ -145,13 +148,10 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
     if (!isoAhead(to)) return toast({ text: "Select a time that hasn't passed.", tone: "error" });
     setPeek(null);
     setMoved((m) => ({ ...m, [p.id]: to }));
-    if (!(await act.move(p, to))) setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== p.id)));
+    const planned = marks.get(p.id);
+    if (!(await (planned ? movePiece(props.sb, ws.id, planned, to) : act.move(p, to)))) setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== p.id)));
   };
 
-  const title =
-    at.view === "week"
-      ? `${days[0]!.toLocaleDateString([], { month: "short", day: "numeric" })} to ${days.at(-1)!.toLocaleDateString([], { month: "short", day: "numeric" })}`
-      : date.toLocaleDateString([], { month: "long", year: "numeric" });
   const tight = width > 0 && width < TIGHT;
   const narrow = width > 0 && width < NARROW;
 
@@ -159,7 +159,8 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
     if (!view) return null;
     const g: GridProps = {
       days,
-      posts: shown,
+      posts: [...shown, ...ideas.map(asPost)],
+      marks,
       channels: new Map(view.channels.map((c) => [c.id, c])),
       media: view.media,
       pieces: view.pieces,
@@ -201,20 +202,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
         <NoAccounts q={accounts} navigate={navigate} drawing="calendar" title="No posts scheduled" />
       ) : (
         <div ref={box} className="flex h-full min-h-0 min-w-0 flex-col">
-          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-2 md:px-5">
-            <IconButton label={at.view === "week" ? "Previous week" : "Previous month"} onClick={() => step(-1)}>
-              <ChevronLeft size={16} />
-            </IconButton>
-            <IconButton label={at.view === "week" ? "Next week" : "Next month"} onClick={() => step(1)}>
-              <ChevronRight size={16} />
-            </IconButton>
-            <h2 aria-live="polite" className="mr-1 text-[16px] font-bold tracking-[-0.018em] text-ink tabular-nums">
-              {title}
-            </h2>
-            <Button size="sm" variant="ghost" icon={tight ? false : <CalendarIcon size={13} />} onClick={() => go(new Date())}>
-              Today
-            </Button>
-            <span className="flex-1" />
+          <CalendarBar title={titleOf(at.view, date, days)} unit={at.view === "week" ? "week" : "month"} step={step} today={() => go(new Date())} view={at.view} views={VIEWS} setView={setView} tight={tight}>
             {view ? <AccountToggles channels={view.channels} off={f.off} onChange={(off) => setF({ ...f, off })} /> : null}
             <PopButton label="Filter" count={filters} icon={<Funnel size={13} />} tight={tight}>
               <Pick label="Status" value={f.status} options={STATUSES} onChange={(status) => setF({ ...f, status })} />
@@ -228,6 +216,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
             </PopButton>
             <PopButton label="Show" icon={<Eye size={13} />} tight={tight}>
               <Switch label="Pictures" on={show.pictures} onChange={(pictures) => setShow({ ...show, pictures })} />
+              <Switch label="Campaign ideas" on={show.ideas} onChange={(v) => setShow({ ...show, ideas: v })} />
               <Switch label="Key dates" on={show.dates} onChange={(dates) => setShow({ ...show, dates })} />
               <Switch label="Best times" on={show.best} onChange={(v) => setShow({ ...show, best: v })} />
             </PopButton>
@@ -240,8 +229,7 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
                 Fill with Tia
               </Button>
             )}
-            <Segmented size="sm" label="View" value={at.view} onChange={setView} options={VIEWS} />
-          </div>
+          </CalendarBar>
           {act.error || q.error ? (
             <div className="shrink-0 px-3 pt-3 md:px-5">
               <ErrorNote message={act.error || q.error} onClose={act.error ? act.clearError : undefined} onRetry={q.error && !act.error ? q.reload : undefined} />
@@ -258,6 +246,21 @@ export function CalendarPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) 
         </div>
       )}
       {peek && peeked && view ? <PostPeek key={`${peeked.id}:${peeked.publish_at}`} post={peeked} view={view} anchor={peek.anchor} act={act} navigate={navigate} onClose={() => setPeek(null)} /> : null}
+      {peek && idea ? (
+        <PlannedPeek
+          key={`${idea.id}:${idea.goes_out}`}
+          piece={idea}
+          anchor={peek.anchor}
+          busy={!!tia.t.busy}
+          write={() => {
+            setPeek(null);
+            void askOpens(tia).ask(`Write "${idea.title}" for the campaign ${idea.plan_name}`);
+          }}
+          move={(to) => movePiece(props.sb, ws.id, idea, to)}
+          navigate={navigate}
+          onClose={() => setPeek(null)}
+        />
+      ) : null}
     </Page>
   );
 }

@@ -91,7 +91,7 @@ export function PlanShelf({ plan, interval, owner, busy, onPick }: { plan: PlanI
               <span className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-sm bg-paper-deep text-body" title={`On ${p.name}`}>
                 <Lock size={12} />
               </span>
-              <Drawing kind={k.drawing} size={SHELF_DRAWING} hue={k.hue} />
+              <Drawing kind={k.drawing} size={SHELF_DRAWING} hue={k.hue} play={false} />
               <h3 className="mt-3 text-[14px] font-semibold break-words text-ink">{k.title}</h3>
               <p className="mt-1 max-w-[36ch] text-[13px] leading-[1.5] text-pretty break-words text-body">{k.line}</p>
             </li>

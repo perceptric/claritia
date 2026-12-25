@@ -135,6 +135,7 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 | `Toggle`, `Checkbox` | Black (`brand`) when on. |
 | `Th`, `Td` | 40px gray 13px headers over a strong underline; 52px rows of 14px text on hairlines, the name in semibold, no column lines. |
 | `Page` | The white page with a 64px header (title in full, actions on the right). `well` puts a report on `paper`. |
+| `Loading` | A page, panel or list that loads: the mark's six slots as Hairline blocks, lifting in a wave in the middle, each lid lit in the section's hue as it rises (`Throbber.tsx`, `src/lib/hairline/wave.ts`). No gray bars. It fades in after 120ms, so a quick load shows nothing, and it carries on in step when a page's code is in and its data loads. The app opens on it too, larger. Inside a button or a row, `Spinner`. |
 | `Empty`, `ToolIntro` | With `drawing`, a Hairline drawing (`Drawing.tsx`): `ToolIntro` on a tool's first screen, `Empty drawing="nomatch"` when a search or filter finds nothing. |
 
 ### Setup pages (`src/components/app/Wizard.tsx`)
@@ -199,8 +200,9 @@ children are indented with no guide line, and only the chats hang from their gro
 - **Drawings:** Hairline's line figures (github.com/lucasmarkes/hairline, MIT; the engine and eleven figures are in
   `src/lib/hairline`, with its notice). `src/components/app/drawings.ts` names the one for each screen: a dish for
   Domains, a belt for Transactional, a cabinet for the Inbox, a padlock for API keys, a plug for no account, a chart
-  for no numbers, a magnifier for no matches, and Claritia's own skill figures for the rest. They rest still and answer
-  the pointer; the lit part wears the section's hue. They go on a tool's first screen (`ToolIntro drawing=`) and on a
+  for no numbers, a magnifier for no matches, and Claritia's own skill figures for the rest. They move on their own until
+  a pointer arrives, then answer it (`play={false}` where several stand together, like the plan shelf), rest off screen
+  and stand still under reduced motion; the lit part wears the section's hue. They go on a tool's first screen (`ToolIntro drawing=`) and on a
   search or filter with no results (`Empty drawing="nomatch"`). A part that's empty on a screen with other content gets
   one short line and its button, never a drawing. A feature on a higher plan also gets one (`PlanLock.tsx`), in the
   hue of the part of the app it belongs to. The 3D pictures in `src/components/sketches` are no longer used.

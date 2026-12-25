@@ -248,7 +248,7 @@ try {
 
   await everyView("list", "Attribution Webinar", async () => {
     check((await page.getByText("Planning").count()) > 0, "the table shows the status");
-    check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Goal progress" }).count()) > 0, "the table shows the way toward the goal");
+    check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("meter", { name: "Goal progress" }).count()) > 0, "the table shows the way toward the goal");
     check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Action items send social drafts to Social");
     check((await page.getByRole("tablist", { name: "Views" }).count()) === 1, "the home has saved views");
     check((await page.getByRole("button", { name: "All tasks" }).count()) === 1, "the home opens All tasks");
@@ -258,14 +258,13 @@ try {
     "campaign",
     "Action items",
     async () => {
-      check((await page.locator('input[value="Newsletter subscribers, Trial sign-ups"]').count()) + (await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
+      check((await page.getByRole("button", { name: "2 audiences" }).count()) === 1, "the facts line counts the audiences");
       check((await page.getByRole("tab", { name: /Pieces/ }).count()) === 1 && (await page.getByRole("tab", { name: /Activity/ }).count()) === 1, "the campaign has its tabs");
-      check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("progressbar", { name: "Goal progress" }).count()) > 0, "the goal bar counts tagged fills against the goal");
+      check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("meter", { name: "Goal progress" }).count()) > 0, "the goal bar counts tagged fills against the goal");
       check((await page.getByText("Where it stands").count()) === 0, "no summary panel");
       check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the 4 drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
       check((await page.locator(".doc-editor").count()) > 0, "the brief is a doc");
-      check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "Tia's reply shows what she made as a link");
     },
     plan,
   );
@@ -273,8 +272,15 @@ try {
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
   await open("Action items", plan);
+  await page.getByRole("button", { name: "2 audiences" }).click();
+  check((await page.getByRole("textbox", { name: "Audience" }).inputValue()) === "Newsletter subscribers, Trial sign-ups", "the facts line opens the audiences by name");
+  await page.getByRole("group", { name: "Channels" }).getByRole("button", { name: "Threads" }).click();
+  await shot("campaign-details-light-1440");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await until(async () => ((await q(`select channels from campaign_plans where id = $1`, [plan]))[0].channels as string[]).includes("threads"), PAGE_WAIT_MS, "the channels to save");
   await page.getByRole("button", { name: "Change", exact: true }).first().click();
   check((await page.getByRole("textbox", { name: "Ask Tia" }).inputValue()).startsWith('Change "'), "Change hands the piece to Tia");
+  check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "her chat opens, and her reply shows what she made as a link");
   await page.getByRole("button", { name: "Approve", exact: true }).first().click();
   await page.getByRole("button", { name: "Approve all 3" }).waitFor({ timeout: PAGE_WAIT_MS });
   const readyCount = async () => (await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [plan]))[0].n as number;
@@ -299,11 +305,12 @@ try {
   await page.getByRole("tab", { name: /Calendar/ }).click();
   await page.waitForTimeout(SETTLE_MS);
   check((await page.getByRole("button", { name: /Which emails bring in leads/ }).count()) > 0, "the calendar shows the pieces on their days");
+  check((await page.getByRole("tab", { name: "Campaign", exact: true }).count()) + (await page.getByRole("radio", { name: "Campaign", exact: true }).count()) + (await page.getByRole("button", { name: "Campaign", exact: true }).count()) > 0, "it opens on the campaign's own weeks");
   check(errors.length === 0, `the calendar has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await shot("calendar-light-1440");
   await page.getByRole("tab", { name: /Overview/ }).click();
   await page.waitForTimeout(SETTLE_MS);
-  await page.getByRole("button", { name: /^Alerts/ }).click();
+  await page.getByRole("button", { name: /^Notifications/ }).click();
   await page.waitForTimeout(SETTLE_MS);
   check(errors.length === 0, `the alerts bell opens without errors${errors.length ? `: ${errors[0]}` : ""}`);
   await shot("alerts-light-1440");
@@ -316,10 +323,10 @@ try {
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
   await open("Action items", plan);
-  await page.getByRole("link", { name: /LinkedIn announcement/ }).first().click();
+  await page.getByRole("button", { name: "LinkedIn announcement" }).first().click();
   await page.getByText("Connect your social accounts in Social › Accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");
-  check(page.url().includes(`/campaigns/${plan}/piece/${social}`), "a made link opens the piece in its editor");
+  check(page.url().includes(`/campaigns/${plan}/piece/${social}`), "a piece opens in its editor");
   await shot("piece-light-1440");
 
   await everyView("notes", "300 sign-ups for each webinar", async () => {}, "notes");
@@ -367,7 +374,7 @@ try {
   // Tia's chat box: the Claude model picker, attach and send.
   await everyView("chat", "Assign a task to Tia", async () => {
     check((await page.getByRole("button", { name: "Attach a file" }).count()) === 1, "the chat box can attach a file");
-    check((await page.getByRole("button", { name: "Send" }).isDisabled()), "Send waits for words");
+    check((await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), "Send waits for words");
     await page.getByRole("button", { name: "Model" }).click();
     await page.waitForTimeout(SETTLE_MS);
     const names = await page.getByRole("option").allTextContents();

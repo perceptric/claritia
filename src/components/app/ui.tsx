@@ -648,21 +648,23 @@ function TitleInput({
     else setText(value);
   };
   return (
-    <input
+    // A text area, so a long name wraps in full on a narrow window.
+    <textarea
       aria-label="Name"
       value={text}
       maxLength={120}
-      onChange={(e) => setText(e.target.value)}
+      rows={1}
+      onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
       onBlur={done}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") {
           setText(value);
-          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+          requestAnimationFrame(() => (e.target as HTMLTextAreaElement).blur());
         }
       }}
-      size={Math.max(6, text.length)}
-      className="[field-sizing:content] h-[34px] max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
+      cols={Math.max(6, text.length)}
+      className="block resize-none py-[2px] leading-[28px] [field-sizing:content] min-h-[34px] max-w-[min(60vw,100%)] max-md:max-w-full min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
     />
   );
 }
@@ -878,18 +880,11 @@ export function Spinner({
   );
 }
 
-/** Loading: the throbber (the mark's slots, booked in turn) over soft rows that shimmer. */
+/** A page, a panel or a list that loads: blocks lifting in a wave, in the middle of its room (.loading in globals.css). */
 export function Loading() {
   return (
-    <div className="space-y-2.5 p-5">
-      <Throbber className="mb-1.5 ml-1" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div
-          key={i}
-          className="anim-shimmer h-10 rounded-md bg-paper-deep"
-          style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }}
-        />
-      ))}
+    <div className="loading">
+      <Throbber />
     </div>
   );
 }

@@ -4,15 +4,14 @@
 // be done to it, beside the chip that opened it. Move sets a new day and time, for a keyboard or a phone.
 
 import { useState } from "react";
-import { approvable, isoAhead, movable, type Post, type PostsView } from "@/lib/social/shape";
+import { approvable, movable, type Post, type PostsView } from "@/lib/social/shape";
 import { Check, Clock, ExternalLink, Pencil, Warn } from "../../Icons";
 import { AiTag } from "../Ai";
-import { DatePick } from "../DatePick";
 import { Popover } from "../FilterBar";
-import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
-import { Badge, Button, type ViewProps } from "../ui";
-import { clock, dayName, isoOf, localParts, Logos, mediaOfPost, PostPicture, PostStatusTag, TIMES, type PostActions } from "./parts";
+import { Button, type ViewProps } from "../ui";
+import { MoveForm } from "./MoveForm";
+import { clock, dayName, Logos, mediaOfPost, PostPicture, PostStatusTag, type PostActions } from "./parts";
 
 const WIDTH = 340;
 
@@ -21,16 +20,10 @@ export function PostPeek({ post, view, anchor, act, navigate, onClose }: { post:
   const piece = view.pieces[post.id];
   const media = mediaOfPost(post, view.media);
   const [moving, setMoving] = useState(false);
-  const [day, setDay] = useState(localParts(post.publish_at).day);
-  const [time, setTime] = useState(localParts(post.publish_at).time);
   const ready = approvable([post]).length > 0;
   const signedOut = post.channels.map((c) => chans.get(c.channel_id)).find((c) => c?.status === "reconnect");
   const links = post.channels.filter((c) => c.url);
-  const to = isoOf(day, time);
   const edit = () => navigate("social", `post/${post.id}`);
-  const move = async () => {
-    if (to && (await act.move(post, to))) onClose();
-  };
   return (
     <Popover anchor={anchor} onClose={onClose} width={WIDTH}>
       <div role="group" aria-label="Post" className="flex min-w-0 flex-col">
@@ -46,7 +39,11 @@ export function PostPeek({ post, view, anchor, act, navigate, onClose }: { post:
           </p>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <PostStatusTag status={post.status} />
-            {piece ? <Badge>{piece.plan_name}</Badge> : null}
+            {piece ? (
+              <button type="button" title="Open campaign" onClick={() => navigate("campaigns", piece.plan)} className="press min-h-[22px] rounded-sm bg-paper-deep px-2 py-0.5 text-left text-[12px] font-medium break-words text-body hover:text-ink hover:underline focus-visible:shadow-focus">
+                {piece.plan_name}
+              </button>
+            ) : null}
             {piece?.made_by === "tia" ? <AiTag /> : null}
           </div>
           {post.status === "failed" || post.status === "partial" ? (
@@ -57,16 +54,8 @@ export function PostPeek({ post, view, anchor, act, navigate, onClose }: { post:
           ) : null}
         </div>
         {moving ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line p-3">
-            <DatePick label="Day" value={day} min={localParts(new Date().toISOString()).day} onChange={setDay} />
-            <Select ariaLabel="Time" value={time} onChange={setTime} options={TIMES} down />
-            <span className="basis-full" />
-            <Button size="sm" variant="ghost" onClick={() => setMoving(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" busy={act.busy === `move:${post.id}`} disabled={!isoAhead(to)} icon={<Clock size={13} />} onClick={() => void move()}>
-              Move
-            </Button>
+          <div className="border-t border-line p-3">
+            <MoveForm at={post.publish_at} move={(to) => act.move(post, to)} onDone={onClose} onCancel={() => setMoving(false)} />
           </div>
         ) : (
           <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line p-3">

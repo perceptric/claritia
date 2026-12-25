@@ -36,7 +36,7 @@ export function ClaimForm({ session, pick }: { session: Session; pick: (id: stri
             </Link>
           </>
         ) : (
-          <Throbber size={28} />
+          <div className="flex justify-center"><Throbber /></div>
         )}
       </div>
     </main>

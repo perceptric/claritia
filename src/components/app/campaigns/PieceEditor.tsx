@@ -5,13 +5,13 @@
 // chat; a piece saved here is a person's, so she leaves it alone unless asked.
 
 import { useEffect, useState } from "react";
+import { planKey } from "@/lib/campaigns/client";
 import type { Item } from "@/lib/campaigns/shape";
 import { Plus, Trash } from "../../Icons";
 import { DatePick } from "../DatePick";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, getJson, IconButton, Input, invalidate, Loading, must, Page, postJson, useQuery, type ViewProps } from "../ui";
-import { planKey } from "./CampaignPage";
 import { TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 
 type Channel = { id: string; name: string; network: string; character_limit: number; thread: boolean };
