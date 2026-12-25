@@ -1,16 +1,18 @@
 "use client";
 
-// Chats in the main sidebar (docs/tia-everywhere.md), laid out like Arrowsterr's: New chat at the top with the search at
-// the end of its row, Skills under it, and every chat below the pages in groups by what it's about, each hanging from its
-// group on a thin line. Tia names a chat for its goal (src/lib/agent/chatName.ts). Its menu pins, renames and deletes it.
+// The chats' own sidebar (docs/tia-everywhere.md), beside the main one on Chat and Skills: New chat at the top with the
+// search at the end of its row, Skills under it, then every chat in groups by what it's about, each hanging from its
+// group on a thin line. The top stays put while the chats scroll. Tia names a chat for its goal
+// (src/lib/agent/chatName.ts). Its menu pins, renames and deletes it.
 
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { groupChats } from "@/lib/agent/chats";
 import type { Route } from "@/lib/nav";
-import { BookOpen, ChevronDown, Clock, FormIcon, Mail, Megaphone, Message, Pencil, Pin, Search, Users, X } from "../Icons";
+import { BookOpen, ChevronDown, Clock, FormIcon, Mail, Megaphone, Message, Pencil, Pin, Search, Users, Wand, X } from "../Icons";
 import { nameChats, useOpenChatId } from "./AgentBar";
 import { useChatList, type ChatRow } from "./ChatRecents";
+import { useSkills } from "./skills/parts";
 import { MoreMenu } from "./StatCards";
 
 type GroupKey = ReturnType<typeof groupChats>[number]["key"];
@@ -26,20 +28,58 @@ const GROUP_ICON: Record<GroupKey, React.ReactNode> = {
 };
 /** A new chat's address, for opening one in a new tab. */
 const CHAT: string = "/chat";
+const SKILLS: string = "/skills";
 /** Chats a group shows before Show more. */
 const SHOWN = 5;
 /** Chats named in one go: what /api/agent takes. */
 const BATCH = 10;
 
 /** A plain click opens in the app; a modified one is the browser's (a new tab). */
-export const plainClick = (e: React.MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button);
+const plainClick = (e: React.MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button);
 
 const ROW = "flex h-[32px] items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms]";
 const LIT = "bg-tile font-semibold text-ink shadow-tile";
 const UNLIT = "font-medium text-body hover:bg-hover hover:text-ink";
 
+/** The second sidebar: New chat, Skills and the chats. Phones have the Chat header's Chats menu in its place. */
+export function ChatsSidebar({ session, ws, route, navigate, onNew, onPreload }: { session: Session; ws: string; route: Route; navigate: (to: Route, id?: string) => void; onNew: () => void; onPreload?: (r: Route) => void }) {
+  const [q, setQ] = useState("");
+  const skills = useSkills(session, ws).data?.length;
+  const preload = onPreload ? () => onPreload("skills") : undefined;
+  const on = route === "skills";
+  return (
+    <aside aria-label="Chats sidebar" className="hidden w-60 shrink-0 flex-col border-l border-line md:flex md:h-full">
+      <h2 className="px-5 pt-5 pb-3 text-[16px] leading-6 font-bold text-ink">Chats</h2>
+      <div className="flex flex-col gap-0.5 px-3">
+        <NewChat ws={ws} route={route} q={q} onQ={setQ} onNew={onNew} />
+        <a
+          href={SKILLS}
+          aria-current={on ? "page" : undefined}
+          onClick={(e) => {
+            if (!plainClick(e)) return;
+            e.preventDefault();
+            navigate("skills");
+          }}
+          onPointerEnter={preload}
+          onFocus={preload}
+          className={`${ROW} ${on ? LIT : UNLIT}`}
+        >
+          <span aria-hidden="true" className="flex size-[20px] shrink-0 items-center justify-center text-ink">
+            <Wand size={15} />
+          </span>
+          <span className="flex-1 whitespace-nowrap">Skills</span>
+          {skills ? <span className="px-1 text-[12px] font-normal tabular-nums text-muted">{skills}</span> : null}
+        </a>
+      </div>
+      <div className="mt-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-2">
+        <ChatsTree session={session} ws={ws} route={route} q={q} navigate={navigate} name />
+      </div>
+    </aside>
+  );
+}
+
 /** New chat, with the search over the chats at its end; the box takes the row's place while it's in use. */
-export function NewChat({ ws, route, rail, q, onQ, onNew }: { ws: string; route: Route; rail: boolean; q: string; onQ: (q: string) => void; onNew: () => void }) {
+function NewChat({ ws, route, q, onQ, onNew }: { ws: string; route: Route; q: string; onQ: (q: string) => void; onNew: () => void }) {
   const [searching, setSearching] = useState(false);
   const open = useOpenChatId(ws);
   const box = useRef<HTMLInputElement>(null);
@@ -50,7 +90,7 @@ export function NewChat({ ws, route, rail, q, onQ, onNew }: { ws: string; route:
     onQ("");
     setSearching(false);
   };
-  if (searching && !rail)
+  if (searching)
     return (
       <label className="flex h-[32px] min-w-0 items-center gap-2.5 rounded-md bg-card px-2 text-muted shadow-input">
         <span className="flex size-[20px] shrink-0 items-center justify-center">
@@ -83,18 +123,16 @@ export function NewChat({ ws, route, rail, q, onQ, onNew }: { ws: string; route:
           e.preventDefault();
           onNew();
         }}
-        className={`${ROW} min-w-0 flex-1 ${rail ? "justify-center" : ""} ${on ? LIT : UNLIT}`}
+        className={`${ROW} min-w-0 flex-1 ${on ? LIT : UNLIT}`}
       >
         <span aria-hidden="true" className="flex size-[20px] shrink-0 items-center justify-center text-ink">
           <Pencil size={15} />
         </span>
-        <span className={rail ? "sr-only" : "whitespace-nowrap"}>New chat</span>
+        <span className="whitespace-nowrap">New chat</span>
       </a>
-      {rail ? null : (
-        <button type="button" aria-label="Search chats" title="Search chats" onClick={() => setSearching(true)} className="press grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-ink">
-          <Search size={15} />
-        </button>
-      )}
+      <button type="button" aria-label="Search chats" title="Search chats" onClick={() => setSearching(true)} className="press grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-ink">
+        <Search size={15} />
+      </button>
     </div>
   );
 }

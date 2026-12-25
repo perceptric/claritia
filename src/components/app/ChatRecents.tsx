@@ -1,6 +1,6 @@
 "use client";
 
-// Chats with Tia (docs/tia-everywhere.md): every one in the main sidebar, in groups (ChatsNav.tsx), and in Search (⌘K),
+// Chats with Tia (docs/tia-everywhere.md): every one in the chats' sidebar, in groups (ChatsNav.tsx), and in Search (⌘K),
 // with Rename and Delete there and in the open chat's header. One list, read once and
 // shared through the query cache, so the sidebar, Search and the Chat page always agree.
 

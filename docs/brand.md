@@ -182,8 +182,9 @@ One answer, a confirm or a message (`Dialogs.tsx`): a 400px card (480px for seve
 The soft gray shell (`shell`) holds the sidebar and the page, one white raised panel. Each page has a 64px header: the
 title, actions on the right; the work area under it is white too, and reports sit on a `paper` well. Ask Tia's
 box has a foot of its own under the page, so it never covers a row. The sidebar
-follows `src/lib/nav.ts`: New chat and Skills, the Marketing pages, the chats in groups, then Apps, Settings and the
-account at the bottom. The email, the theme and Sign out are in the account's menu, never loose icons. A row with pages
+follows `src/lib/nav.ts`: Chats, the Marketing pages, then Apps, Settings and the account at the bottom. On Chat and
+Skills a second one, the same width behind a hairline, holds New chat, Skills and the chats in groups. Neither ever
+opens over the page. The email, the theme and Sign out are in the account's menu, never loose icons. A row with pages
 of its own shows them beside it on hover and under it on a click. The open link is a white tile with bold text; section
 children are indented with no guide line, and only the chats hang from their group on one.
 
