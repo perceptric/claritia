@@ -50,10 +50,11 @@ const every = (steps: RecipeStep[], see: (s: RecipeStep) => void): void =>
     if ("when" in s) (every(s.yes, see), every(s.no, see));
   });
 
-test("twelve, three for each kind of team, each with its own start, style and photo", () => {
-  assert.equal(RECIPES.length, 12);
-  for (const who of NICHES) assert.equal(RECIPES.filter((r) => r.who === who).length, 3, who);
-  assert.equal(NICHES.length, 4);
+test("22 for six kinds of team, in the filter's order, each with its own start, style and photo", () => {
+  assert.equal(RECIPES.length, 22);
+  assert.deepEqual(NICHES, ["Software companies", "Agencies", "Consulting firms", "IT and security providers", "Manufacturers", "Any B2B team"]);
+  // One kind of team's workflows sit together.
+  assert.equal(RECIPES.filter((r, i) => r.who !== RECIPES[i - 1]?.who).length, NICHES.length);
   for (const pick of ["key", "name", "style"] as const) assert.equal(new Set(RECIPES.map((r) => r[pick])).size, RECIPES.length, pick);
   assert.equal(new Set(RECIPES.map((r) => photoSrc(r.photo))).size, RECIPES.length, "photo");
   assert.equal(new Set(RECIPES.map((r) => startWords(startsOf(r)[0]!) + (r.form ?? ""))).size, RECIPES.length, "start");
@@ -78,7 +79,8 @@ for (const r of RECIPES) {
       assert.ok(t, `${id} is in the gallery`);
       return new Set(allFields(templateDraft(t!, "")).map((f) => f.key));
     };
-    const fields = r.form ? asked(r.form) : new Set<string>();
+    // A workflow with no form reads the contact's latest answer, which its linked form asks for.
+    const fields = r.form ? asked(r.form) : r.linked ? asked(r.linked) : new Set<string>();
     if (r.form) assert.ok(fields.has("email") && fields.has("first_name") && fields.has("company"));
     // The linked form's answer finds its contact by their email.
     if (r.linked) assert.ok(asked(r.linked).has("email"));
@@ -95,6 +97,8 @@ for (const r of RECIPES) {
     });
     assert.deepEqual([...used].sort(), r.emails.map((e) => e.key).sort(), "every email is sent, and every send has its email");
     assert.ok(r.emails.length >= 3 && r.emails.length <= 5);
+    assert.ok(r.emails.some((e) => !e.to), "the setup shows an email that opens the calendar");
+    assert.ok(!r.productHint || asksProduct(r));
     assert.ok(alerts >= 1, "someone hears about them");
     assert.ok(lastDay(r.steps) >= 5 && lastDay(r.steps) <= (r.clients ? CLIENT_DAYS : LEAD_DAYS));
   });
@@ -185,7 +189,7 @@ test("a contact gets no more than the workspace's three marketing emails in any 
 });
 
 test("a team's own product is asked for once, and only by the workflow that opens it", () => {
-  assert.deepEqual(RECIPES.filter(asksProduct).map((r) => r.key), ["trial-to-paid"]);
+  assert.deepEqual(RECIPES.filter(asksProduct).map((r) => r.key), ["trial-to-paid", "failed-payment"]);
   assert.deepEqual(linkedForms(recipeBody(RECIPES[0]!, setup(RECIPES[0]!))), []);
 });
 

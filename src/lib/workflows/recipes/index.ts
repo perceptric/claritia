@@ -1,22 +1,39 @@
 // The complete workflows a team can use (docs/b2b-workflows.md), in the order the picker shows them.
 
 import { AUDIT } from "./audit.ts";
+import { CANCELED } from "./canceled.ts";
 import { CFO } from "./cfo.ts";
 import { DEMO } from "./demo.ts";
 import { DOWNTIME } from "./downtime.ts";
 import { IT_SWITCH } from "./it.ts";
 import { KICKOFF } from "./kickoff.ts";
+import { LOST_DEAL } from "./lostdeal.ts";
+import { MISSED } from "./missed.ts";
+import { ONBOARDING } from "./onboarding.ts";
 import { PAST } from "./past.ts";
+import { PAYMENT } from "./payment.ts";
+import { PROPOSAL } from "./proposal.ts";
 import { RENEWAL } from "./renewal.ts";
 import { RETAINER } from "./retainer.ts";
+import { RFQ } from "./rfq.ts";
 import { SCORECARD } from "./scorecard.ts";
 import { SOC2 } from "./soc2.ts";
+import { TESTIMONIAL } from "./testimonial.ts";
+import { TRADESHOW } from "./tradeshow.ts";
 import { TRIAL } from "./trial.ts";
+import { USAGE } from "./usage.ts";
 import type { Recipe, RecipeStep, Start } from "./types.ts";
 
 export type { Recipe, RecipeEmail, RecipeStep, Start } from "./types.ts";
 
-export const RECIPES: Recipe[] = [DEMO, TRIAL, RENEWAL, AUDIT, RETAINER, KICKOFF, CFO, SCORECARD, PAST, IT_SWITCH, SOC2, DOWNTIME];
+export const RECIPES: Recipe[] = [
+  ...[DEMO, TRIAL, ONBOARDING, USAGE, PAYMENT, RENEWAL, CANCELED], // Software companies
+  ...[AUDIT, RETAINER, KICKOFF, TESTIMONIAL], // Agencies
+  ...[CFO, SCORECARD, PROPOSAL, PAST], // Consulting firms
+  ...[IT_SWITCH, SOC2, DOWNTIME], // IT and security providers
+  RFQ, // Manufacturers
+  ...[TRADESHOW, MISSED, LOST_DEAL], // Any B2B team
+];
 export const recipeByKey = (key: string | null | undefined): Recipe | undefined => RECIPES.find((r) => r.key === key);
 /** Who they're for, each once, in the picker's order. */
 export const NICHES: string[] = [...new Set(RECIPES.map((r) => r.who))];

@@ -46,6 +46,8 @@ export type Recipe = {
   starts?: Exclude<Start, { kind: "form" }>[];
   /** Its people are the team's clients already: their owner stays theirs, so routing rules aren't offered. */
   clients?: true;
+  /** Under the product link in the setup, when it isn't where the team's customers sign in. */
+  productHint?: string;
   /** The same contact can start it again after this many days. */
   again?: number;
   /** What ends it before its last email. */

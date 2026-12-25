@@ -11,6 +11,8 @@ import type { Job } from "../../src/lib/jobs.ts";
 import { stepEmail } from "../../src/lib/nurture/email.ts";
 import { KICKOFF } from "../../src/lib/workflows/recipes/kickoff.ts";
 import { recipeBody } from "../../src/lib/workflows/recipes/make.ts";
+import { PAYMENT } from "../../src/lib/workflows/recipes/payment.ts";
+import { TESTIMONIAL } from "../../src/lib/workflows/recipes/testimonial.ts";
 import { walk } from "../../src/lib/workflows/tree.ts";
 import { emptyBody, type Body, type Step } from "../../src/lib/workflows/types.ts";
 import { workflowRun, type WorkflowDeps } from "../../worker-intel/jobs/workflows.ts";
@@ -220,4 +222,77 @@ test("New client kickoff from start to end: added to the list, the form sent or 
   await step(); // the first-month review
   assert.deepEqual([await sent(of(quick)), await sent(of(slow))], [3, 4]);
   assert.deepEqual([(await run(of(quick))).status, (await run(of(slow))).status], ["done", "done"]);
+});
+
+/** The subjects a run has queued, in order. */
+const subjects = async (id: string) => (await q(`select e.subject from email_messages m join emails e on e.id = m.email_id where m.dedupe like $1 order by m.created_at`, [`wf:${id}:%`])).map((r) => r.subject as string);
+
+test("Finished project to testimonial: only a client who scored 9 or 10 is asked for a quote, and a low score brings a person", async () => {
+  const { ws, user } = await workspace();
+  const list = (await q(`insert into lists (workspace_id, name) values ($1, 'Finished projects') returning id`, [ws]))[0].id as string;
+  const form = (await q(`insert into forms (workspace_id, name) values ($1, 'Client NPS') returning id`, [ws]))[0].id as string;
+  const wf = await live(ws, user, recipeBody(TESTIMONIAL, { start: { kind: "list", id: list }, style: null, lead: user, calendar: "https://calendly.com/acme/review", form: `https://app.example.com/f/${form}` }));
+  // 8 is polite, not happy. The silent one never opens the form, and the last answered something else.
+  const scores: [string, unknown][] = [["ten", 10], ["nine as text", "9"], ["eight", 8], ["three", 3], ["silent", undefined], ["another form", null]];
+  const who = new Map<string, string>();
+  for (const [name] of scores) who.set(await contact(ws), name);
+  await q(`insert into list_members (list_id, contact_id, workspace_id) select $1, c, $2 from unnest($3::uuid[]) c`, [list, ws, [...who.keys()]]);
+  await q(`select workflow_scan()`);
+  const runs = (await q(`select id, contact_id from workflow_runs where workflow_id = $1`, [wf])).map((r) => ({ id: r.id as string, contact: r.contact_id as string, name: who.get(r.contact_id)! }));
+  assert.equal(runs.length, scores.length);
+  const k = mailer();
+  await go(ws, k);
+  for (const r of runs) {
+    const score = new Map(scores).get(r.name);
+    if (score === undefined) continue;
+    const values = score === null ? { "q.topic": "Billing" } : { "q.how_likely_are_you_to": score };
+    await q(`insert into submissions (workspace_id, form_id, form_version, contact_id, idem_key, "values") values ($1, $2, 1, $3, $4, $5)`, [ws, form, r.contact, randomUUID(), values]);
+    await q(`insert into contact_events (workspace_id, contact_id, kind, data, source) values ($1, $2, 'form.submitted', '{}', 'form')`, [ws, r.contact]);
+  }
+  for (let i = 0; i < 3; i++) {
+    await q(`update workflow_runs set wait = jsonb_set(wait, '{until}', to_jsonb(now() - interval '1 minute')) where workflow_id = $1 and wait ? 'until'`, [wf]);
+    for (const r of runs) await due(r.id);
+    await go(ws, k);
+  }
+  const [first, quote, review, next] = TESTIMONIAL.emails.map((e) => e.subject);
+  for (const r of runs) {
+    const happy = r.name === "ten" || r.name === "nine as text";
+    assert.deepEqual(await subjects(r.id), [first, happy ? quote : review, next], r.name);
+  }
+  assert.equal(k.mails.length, 1, "one alert, for the client who scored 3");
+  assert.match(words(k.mails[0]!.raw), /Low satisfaction score/);
+});
+
+test("Failed payment recovery: a payment ends it before the next notice, and the next failure starts it again only after 20 days", async () => {
+  const { ws, user } = await workspace();
+  const b = recipeBody(PAYMENT, { start: { kind: "event", name: "payment.failed" }, style: null, lead: user, calendar: "https://calendly.com/acme/billing", product: "https://app.acme.com/billing" });
+  const wf = await live(ws, user, b);
+  const [pays, owes] = [await contact(ws), await contact(ws)];
+  // The event as POST /api/v1/events adds it.
+  const failed = async (c: string) => {
+    const { email_clean } = (await q(`select email_clean from contacts where id = $1`, [c]))[0];
+    await q(`select api_event_add($1, 'payment.failed', $2, '{}', '{}', false, $3)`, [ws, email_clean, randomUUID()]);
+    await q(`select workflow_scan()`);
+  };
+  const runsOf = async (c: string) => await q(`select id, status, exit_reason from workflow_runs where workflow_id = $1 and contact_id = $2 order by started_at`, [wf, c]);
+  for (const c of [pays, owes]) await failed(c);
+  const k = mailer();
+  await go(ws, k);
+  await paid(ws, pays, 48);
+  const [a, o] = [(await runsOf(pays))[0], (await runsOf(owes))[0]];
+  for (let i = 0; i < 3; i++) {
+    for (const r of [a, o]) await due(r.id);
+    await go(ws, k);
+  }
+  assert.deepEqual(await subjects(a.id), [PAYMENT.emails[0]!.subject]);
+  assert.deepEqual([(await run(a.id)).status, (await run(a.id)).exit_reason], ["exited", "payment received"]);
+  assert.deepEqual(await subjects(o.id), PAYMENT.emails.map((e) => e.subject));
+  assert.equal((await run(o.id)).status, "done");
+  assert.equal(k.mails.length, 1, "the team hears about the one still open");
+  // Another try on the same card a few days later isn't a new failure; next month's is.
+  await failed(pays);
+  assert.equal((await runsOf(pays)).length, 1);
+  await q(`update workflow_runs set started_at = started_at - interval '21 days', ended_at = ended_at - interval '21 days' where id = $1`, [a.id]);
+  await failed(pays);
+  assert.equal((await runsOf(pays)).length, 2);
 });

@@ -228,7 +228,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
 
   if (stage === "style")
     return (
-      <Wizard {...same} title="Style" sub={recipe.form ? "The form and every email share one design." : "Every email and its form share one design."} stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} start={form} linked={linked} logo={logo} />} footer={<Button onClick={next}>Continue</Button>}>
+      <Wizard {...same} title="Style" sub={recipe.form ? "The form and every email share one design." : linked ? "Every email and its form share one design." : "Every email shares one design."} stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} start={form} linked={linked} logo={logo} />} footer={<Button onClick={next}>Continue</Button>}>
         <div role="radiogroup" aria-label="Style" className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
           {kit ? (
             <button type="button" role="radio" aria-checked={own} onClick={() => setLook(OWN)} className={`press col-span-full flex min-h-14 items-center gap-3 rounded-xl px-4 text-left ${own ? "bg-paper shadow-field-focus" : "shadow-outline hover:bg-hover"}`}>
@@ -252,11 +252,11 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
 
   if (stage === "start")
     return (
-      <Wizard {...same} title="Start" sub="What starts the workflow for a client." stage={<PlanPicture recipe={recipe} start={start} to={null} calendar={false} />} footer={<Button onClick={next}>Continue</Button>}>
+      <Wizard {...same} title="Start" sub="What starts the workflow for a contact." stage={<PlanPicture recipe={recipe} start={start} to={null} calendar={false} />} footer={<Button onClick={next}>Continue</Button>}>
         <div role="radiogroup" aria-label="Start" className="flex flex-col gap-2.5">
           {starts.map((s) =>
             s.kind === "list" ? (
-              <Choice key={s.kind} on={start === s} onPick={() => setStartKind(s.kind)} icon={<ListIcon size={18} />} title="Contact list" sub={`Each client you add to ${s.name}`} />
+              <Choice key={s.kind} on={start === s} onPick={() => setStartKind(s.kind)} icon={<ListIcon size={18} />} title="Contact list" sub={`Each contact you add to ${s.name}`} />
             ) : s.kind === "event" ? (
               <Choice key={s.kind} on={start === s} onPick={() => setStartKind(s.kind)} icon={<Code size={18} />} title="API event" sub={`Your own system sends ${s.name}`} />
             ) : null,
@@ -295,7 +295,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
             <BoxIcon label="Product link">
               <Input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="https://app.yourcompany.com" aria-label="Product link" className="h-11 w-full pl-10" autoFocus />
             </BoxIcon>
-            <span className="text-[13px] text-muted">Where your customers sign in.</span>
+            <span className="text-[13px] text-muted">{recipe.productHint ?? "Where your customers sign in."}</span>
           </label>
         ) : null}
         <label className="flex flex-col gap-1.5">
@@ -326,7 +326,7 @@ export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me,
     <Wizard
       {...same}
       title={title}
-      sub={recipe.clients ? "Receives every alert about a client." : "Receives an alert for every new lead."}
+      sub={recipe.clients ? "Receives every alert." : "Receives an alert for every new lead."}
       stage={<PlanPicture recipe={recipe} start={start} to={who} calendar={booked} />}
       footer={
         <Button onClick={() => void create()} busy={busy}>

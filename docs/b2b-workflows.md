@@ -1,6 +1,6 @@
 # Complete B2B workflows
 
-**25 December 2026.** Built: twelve, three for each of four industries. A team picks a workflow, sets a style, a
+**25 December 2026.** Built: 22, for five industries and for any B2B team. A team picks a workflow, sets a style, a
 calendar and an owner, and gets every form and email as drafts, with a checklist to go live.
 
 | Workflow | For | Starts with | Emails | Ends on |
@@ -8,18 +8,29 @@ calendar and an owner, and gets every form and email as drafts, with a checklist
 | Demo for a buying committee | Software companies | Demo for a buying committee (form) | 4 | A booking |
 | Trial to paid | Software companies | Free trial sign-up (form) | 4 | A Stripe payment |
 | Contract renewal | Software companies | List "Renewals in 90 days", or the API event `renewal.due` | 3 | A booking |
+| First 60 days as a customer | Software companies | List "New customers", or the API event `customer.created` | 4 | Its last step |
+| Falling usage recovery | Software companies | The API event `usage.dropped`, or list "Falling usage" | 3 | A booking |
+| Failed payment recovery | Software companies | The API event `payment.failed`, or list "Failed payments" | 3 | A Stripe payment |
+| Canceled customer return | Software companies | The API event `subscription.canceled`, or list "Canceled customers" | 3 | A booking or a payment |
 | Audit request | Agencies | LinkedIn ads audit request (form) | 3 | A booking |
 | Retainer inquiry to proposal | Agencies | Monthly retainer inquiry (form) | 4 | A booking |
 | New client kickoff | Agencies | List "New clients", or the API event `client.signed` | 4 | Its last step |
+| Finished project to testimonial | Agencies | List "Finished projects", or the API event `project.completed` | 4, 3 to each person | Its last step |
 | Fractional CFO inquiry | Consulting firms | Fractional CFO inquiry (form) | 3 | A booking |
 | Scorecard results to a call | Consulting firms | Founder dependency scorecard (form) | 4, 3 to each person | A booking |
 | Past client check-in | Consulting firms | List "Past clients" | 3 | A booking |
+| Proposal awaiting signature | Consulting firms | List "Proposals sent", or the API event `proposal.sent` | 3 | A booking |
 | Switching IT provider | IT and security providers | Managed IT transition inquiry (form) | 3 | A booking |
 | SOC 2 preparation | IT and security providers | SOC 2 preparation inquiry (form) | 3 | A booking |
 | Downtime cost to assessment | IT and security providers | Downtime cost calculator (form) | 3 | A booking |
+| Quote request to first order | Manufacturers | Request for quote (form) | 4 | A booking |
+| Trade show leads | Any B2B team | Trade show lead capture (form) | 4, 3 to each person | A booking |
+| Missed meeting rebooking | Any B2B team | List "Missed meetings", or the API event `meeting.missed` | 3 | A booking |
+| Lost deal return | Any B2B team | List "Lost deals", or the API event `deal.lost` | 3 | A booking |
 
-Four of them open a second form from an email: the trial results review, the renewal check-in, the client intake and the
-client referral.
+Nine of them open a second form from an email: the trial results review, the renewal check-in, the client intake, the
+client referral, the onboarding survey, the product feedback, the churn survey, the client score and the win and loss
+interview.
 
 ## What the person does
 
@@ -27,7 +38,8 @@ client referral.
    - **Style**: one of 24, or their own brand. The form and the emails wear the same one.
    - **Start**: a contact list or an API event, on the workflows that offer both.
    - **Booking calendar**: a link or an embed code, or nothing for now. It goes on the form's thank-you and behind every
-     calendar button in the emails. Trial to paid also asks for the product's address, which it can't do without.
+     calendar button in the emails. Trial to paid also asks for the product's address, and Failed payment recovery for
+     the page where a payment method is changed. Neither can do without it.
    - **Lead owner**: a team member, or the routing rules when there are any. They get the alerts.
 2. **Create workflow** makes the draft forms, the list if there's none by that name, and a draft workflow
    (`/api/workflows/recipe`). If any part fails, the parts already made are removed. Nothing sends.
@@ -49,7 +61,11 @@ client referral.
   The checklist counts them on the list.
 - **Trial to paid starts from the trial form, not from a sign-up in Clerk, Auth0 or Supabase**: those carry no consent,
   so most of the emails would never go.
-- A renewal can start again for the same contact after 300 days.
+- Most of the list and event ones can start again for the same contact: a missed meeting after 14 days, a failed payment
+  after 20, a proposal after 30, a finished project after 60, falling usage after 90, a cancellation or a lost deal after
+  180, a renewal after 300.
+- **Claritia doesn't notice a failed payment, a cancellation, falling usage or a missed meeting on its own.** The team's
+  system sends the event, or someone adds the contact to the list.
 
 ## When the follow-ups stop
 
@@ -68,6 +84,7 @@ client referral.
   team stops the follow-ups by hand or through the API.
 - **A booked setup call doesn't end a trial.** The person hasn't bought yet.
 - **A trial paid outside Stripe** goes on until the team or the API stops it.
+- **A signed proposal doesn't stop its emails by itself**, unless the client also books a time. The team or the API does.
 - **A reply to an email doesn't stop them.** Claritia doesn't read inboxes.
 - A booking is the event `lead.booked`, not `meeting.booked`: that one is a meeting made in Claritia, and goes to
   customers' webhooks and Salesforce.
@@ -75,6 +92,13 @@ client referral.
   that moment asks `workflow_stopped` right before each email or wait. Races, crashes and repeats: `tests/pg/followupStops.pg.ts`.
 - An alert comes before the first email in every recipe. Someone who books at once gets no email, and the lead owner
   still hears (a test holds every recipe to this).
+
+## Branches on an answer
+
+Trade show leads reads how soon the visitor plans to buy. Finished project to testimonial starts from a list, so it reads
+the contact's latest answers, which its own first email asks for: 9 or 10 gets the request for a quote, 6 or below brings
+an alert, and everyone from 0 to 8 or with no score gets the closing review (`tests/pg/recipeStarts.pg.ts`). A different
+form filled in between, without a score, counts as no score.
 
 ## Lead alerts
 
