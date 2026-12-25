@@ -30,10 +30,13 @@ The name and email are filled in for Calendly, Cal.com, HubSpot, SavvyCal and Ac
 - Claritia doesn't know whether a time was booked: the booking lives in the team's calendar. Scheduling inside Claritia
   stays removed (`docs/remove-scheduling.md`).
 
-## Not tried yet
+## Tried with real calendars (25 December 2026)
 
-Real vendor calendars: the build machine can't open them. The addresses follow each vendor's own embed, and the checks
-use stand-ins. Before release, paste one real link of each tool into a form and send it (check).
+- **Cal.com**: a public page opened in the frame, and a day and a time could be picked. The name and email were filled
+  in at the last step. Nothing was booked.
+- **Calendly**: a public page opened in the frame, but that account had no open times, so its filled-in details and its
+  height message are only checked with a stand-in.
+- **The other eight**: only their addresses are checked. Before release, paste one real link of each into a form (check).
 
 ## What it costs to run
 
