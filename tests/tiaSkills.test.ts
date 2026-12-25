@@ -244,6 +244,31 @@ test("the preview reads headings, lists, quotes and code, and leaves the header 
         assert.ok(!x.text.some((t) => t.text.includes("#")), s.slug);
 });
 
+test("Tia's replies read without raw marks", () => {
+  type L = Extract<ReturnType<typeof blocks>[number], { kind: "list" }>;
+  const words = (t: ReturnType<typeof inline>) => t.map((i) => i.text).join("");
+  // A list right under its line, as she writes them.
+  const b = blocks("Here's what I can do with forms:\n- **Build one.** From a template.\n- **Publish it.** You get the code.\n\nWhich one should I make?", true);
+  assert.deepEqual(b.map((x) => x.kind), ["para", "list", "para"]);
+  assert.deepEqual((b[1] as L).items[0]!.map((i) => [i.kind, i.text]), [["bold", "Build one."], ["text", " From a template."]]);
+  // A new line stays one, and "---" at the top is no file header.
+  assert.equal(words((blocks("Hi Ana,\nthanks", true)[0] as { text: ReturnType<typeof inline> }).text), "Hi Ana,\nthanks");
+  assert.deepEqual(blocks("---\nkept\n---", true).map((x) => x.kind), ["rule", "para", "rule"]);
+  // Numbers hold: over blank lines, with bullets under an item, and after bullets at the same depth.
+  const loose = blocks("1. One\n\n2. Two\n   - a\n   - b\n\n3. Three\n\nDone", true);
+  assert.deepEqual(loose.map((x) => x.kind), ["list", "para"]);
+  assert.deepEqual((loose[0] as L).items.map(words), ["One", "Two", "Three"]);
+  assert.deepEqual((loose[0] as L).under[1]!.items.map(words), ["a", "b"]);
+  const split = blocks("1. One\n- a\n2. Two\n- b", true) as L[];
+  assert.deepEqual(split.map((x) => [x.ordered, x.start]), [[true, 1], [false, 1], [true, 2], [false, 1]]);
+  // Links: the web, email and the app's pages. Anything else, and a blank to fill in, stays as written.
+  assert.deepEqual(inline("See [Demo](/forms/1) at [price]"), [{ kind: "text", text: "See " }, { kind: "link", text: "Demo", href: "/forms/1" }, { kind: "text", text: " at [price]" }]);
+  assert.deepEqual(inline("**[Demo](https://a.co/x)**"), [{ kind: "link", text: "Demo", href: "https://a.co/x", bold: true }]);
+  for (const bad of ["[x](javascript:alert(1))", "[x](//evil.co)", "[x](/\\evil.co)", "[x](data:text/html,a)"]) assert.ok(inline(bad).every((i) => i.kind !== "link"), bad);
+  // Merge fields and lone stars are words.
+  for (const plain of ["Hi {{first_name}}, your {{last_order}}", "2 * 3 * 4", "Save **now"]) assert.deepEqual(inline(plain), [{ kind: "text", text: plain }], plain);
+});
+
 // A turn with a picked skill, through a fake model.
 type Params = { system?: Anthropic.Beta.BetaTextBlockParam[]; model?: string };
 const reply = (t: string) =>

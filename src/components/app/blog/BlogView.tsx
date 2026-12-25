@@ -50,6 +50,7 @@ import { TiaInput, type TiaChat } from "../AgentBar";
 import { DatePick } from "../DatePick";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
+import { Reply } from "../Markdown";
 import { NetworkLogo } from "../NetworkLogo";
 import { Wizard } from "../Wizard";
 import { typedHost } from "@/lib/pages/siteWords";
@@ -1228,11 +1229,7 @@ function PostTia({
                     </span>
                   ) : null}
                   {m.text ? (
-                    <p
-                      className={`text-[14px] leading-[1.6] whitespace-pre-wrap break-words ${m.failed ? "text-muted" : "text-ink"}`}
-                    >
-                      {m.text}
-                    </p>
+                    <Reply text={m.text} className={m.failed ? "text-muted" : "text-ink"} />
                   ) : null}
                   {m.edits.map((e, i) => (
                     <EditCard
