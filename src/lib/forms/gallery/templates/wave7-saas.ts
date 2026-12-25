@@ -1,10 +1,10 @@
 // Wave 7 (docs/b2b-forms.md). Forms a software company wins customers with: a buying committee's demo, a pilot, a
-// purchase, and the calculators and scorecards that show a buyer the size of the problem. They wear the four quiet
-// styles in turn, and read like a vendor's own paperwork: names for what's asked, short choices, one line of intro.
+// purchase, and the calculators and scorecards that show a buyer the size of the problem. They wear the B2B styles
+// in turn, and read like a vendor's own paperwork: names for what's asked, short choices, one line of intro.
 import type { FormTemplate } from "../types.ts";
 import { between, calc, date, drop, email, files, fullName, jobs, jobTitle, long, many, matrix, me, money, num, office, one, order, phone, pick, points, rank, rows, slider, stars, sum, table, text, time, times, url, website, when, WAVE7 } from "./jobKit.ts";
 
-const soft = jobs("saas", WAVE7, ["corporate", "slate", "graphite"]);
+const soft = jobs("saas", WAVE7, "signal prism citron vector meadow orbit ember folio lagoon nocturne cobalt ultraviolet tandem saffron dusk workbench terrace fieldnotes atrium orchid slate graphite corporate advisory".split(" "));
 
 export const WAVE7_SAAS: FormTemplate[] = [
   soft("Demo for a buying committee", "Plan one demo around every stakeholder and the criteria they decide on.", "One session, structured around your evaluation criteria.", "demo-request qualify", "sales", [

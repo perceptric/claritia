@@ -1,10 +1,10 @@
 // Wave 7 (docs/b2b-forms.md). IT service companies: the transition, the scan, the quote and the after-hours plan, with
-// the calculators and scorecards that show a client the risk. They wear the four quiet styles in turn, and read like a
+// the calculators and scorecards that show a client the risk. They wear the B2B styles in turn, and read like a
 // provider's own paperwork: names for what's asked, short choices, one line of intro.
 import type { FormTemplate } from "../types.ts";
 import { calc, date, drop, files, jobs, long, many, matrix, money, num, office, one, order, phone, pick, rows, slider, stars, sum, table, text, time, times, when, WAVE7, WEEK } from "./jobKit.ts";
 
-const desk = jobs("it", WAVE7, ["slate", "corporate", "graphite"]);
+const desk = jobs("it", WAVE7, "orbit cobalt lagoon signal workbench prism vector tandem saffron graphite fieldnotes ember dusk citron meadow ultraviolet corporate folio".split(" "));
 
 export const WAVE7_IT: FormTemplate[] = [
   desk("Managed IT transition inquiry", "Plan a move from another IT provider by service rating and contract date.", "Your inquiry is confidential. We do not contact your current provider.", "consultation qualify", "sales success", [

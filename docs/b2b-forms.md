@@ -10,15 +10,37 @@ browser, on a computer and a phone, sliders at the top too).
   "Contact us". Most ask about the work first and the name last.
 - **A kind that suits it**: calculators, scorecards, sliders, yes-or-no grids, rankings, point splits, order lists,
   tables, times, a letter with blanks. At most 20 of the 98 are plain forms.
-- **One of four quiet styles**, worn in turn (the list of styles given to `jobs` in each file): white, hairlines, small
-  even type and one dark color each. They share their rules (`QUIET` in `src/lib/studio/looks.ts`) and differ in layout:
+- **One of 24 B2B styles**, worn in turn (the list given to `jobs` in each file), so no two in a row look the same. Any
+  form can wear any of them: they're a section of their own, B2B styles, in the Studio's themes and on a template's
+  page, first in the list when the template is one of these. All sit on white, share one tidy base (`TIDY` in
+  `src/lib/studio/b2bLooks.ts`) and add their own type, shapes, way of showing a pick and one small detail:
 
-  | Style | What it looks like | Worn by |
-  |---|---|---|
-  | Corporate | Navy, answers in two even columns of boxes | software, consulting, IT |
-  | Graphite | Near black, questions left and answers right | software, agencies, consulting, IT |
-  | Advisory | Serif title, answers in one ruled box | agencies, consulting |
-  | Slate | Slate blue, soft gray fields, answers side by side | software, agencies, IT |
+  | Style | What it looks like |
+  |---|---|
+  | Signal | Fine lines, cool blue picks, a blue line beside each page's name |
+  | Orbit | Compact, soft shadows for lines, indigo pills |
+  | Prism | Thin title, answers in one stacked list, a color blend on the progress bar |
+  | Vector | Big tight title, a ruled grid of answers, black and white |
+  | Nocturne | Tall serif title, picks turn black with an amber mark |
+  | Tandem | Answers in a gray tray, the pick lifts out, a chunky button |
+  | Dusk | Everything round and centered, periwinkle |
+  | Citron | Warm gray fields, capital headings, a lime button |
+  | Ember | Gray cards that turn white with an orange line |
+  | Lagoon | Deep teal, an aqua to lavender blend on picks and around the button |
+  | Folio | Heavy title, answers as soft colored tags |
+  | Meadow | Cream fields, deep green, three small stones by each page's name |
+  | Atrium | Light sans title over serif text, square corners, small blue marks |
+  | Orchid | Lavender pills that fill deep violet, lime marks |
+  | Terrace | Friendly serif title, teal, a coral dot |
+  | Saffron | Plum type, warm stone answers, a gold button |
+  | Workbench | Thin type, pale sage, plain rows |
+  | Field notes | Raised buttons and answers, a marker line under headings |
+  | Cobalt | Big type, tiles that fill blue, corner handles on a focused field |
+  | Ultraviolet | Very large violet title, a soft halo on fields, green ticks |
+  | Corporate, Graphite, Advisory, Slate | The quiet four: hairlines and one dark color |
+
+  Three have a bright button (Citron, Saffron, Field notes): there, marks, sliders and stars take the style's dark color
+  so they read on white. Fonts are from Google Fonts, free.
 
 - **A company's own words.** What's asked is a name ("Target decision date"), choices are two or three words, the intro is
   one line, and buttons are standard verbs ("Request quote", "View score"), never the visitor talking. The test holds

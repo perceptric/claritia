@@ -1,4 +1,4 @@
-// The 58 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
+// The 78 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
 // heading, labels, fields, choices and button) is its look, in src/lib/studio/looks.ts; src/lib/studio/styleCss.ts puts
 // the two together. A form is only the form: every style sits on plain white, and a team that wants a color behind its
 // form picks one in the Studio (Design › Background). The app's forms, the cards and the website's template pages all
@@ -76,6 +76,16 @@ export const FONTS = {
   oswald: sans("Oswald", "wght@400;500;600"),
   sairaCondensed: sans("Saira Condensed", "wght@500;600;700"),
   kalam: round("Kalam", "wght@400;700"),
+  // The styles for companies that sell to companies.
+  geist: sans("Geist", "wght@400;500;600"),
+  hanken: sans("Hanken Grotesk", "wght@300;400;500;600"),
+  schibsted: sans("Schibsted Grotesk", "wght@400;500;600"),
+  onest: sans("Onest", "wght@400;500;600"),
+  albert: sans("Albert Sans", "wght@400;500;600;700"),
+  host: sans("Host Grotesk", "wght@300;400;500"),
+  instrumentSans: sans("Instrument Sans", "wght@400;500;600"),
+  newsreader: serif("Newsreader", "wght@400;500"),
+  redHat: sans("Red Hat Display", "wght@400;500;700;800"),
 } as const satisfies Record<string, { family: string; css: string; google: string }>;
 
 export type FontKey = keyof typeof FONTS;
@@ -116,6 +126,8 @@ export type Theme = {
   btnRadius: number;
   /** Border width of fields and choices. */
   bw: number;
+  /** Made for companies that sell to companies: listed together in the style menus. */
+  b2b?: true;
 };
 
 const t = (x: Omit<Theme, "card">): Theme => ({ ...x, card: "#ffffff" });
@@ -177,11 +189,35 @@ export const THEMES: Theme[] = [
   t({ id: "plate", name: "License plate", mood: "Embossed plates with bolts", font: "barlow", head: "sairaCondensed", headWeight: 700, h1: 46, text: "#12284b", muted: "#4a5c7a", faint: "#8391a8", border: "#12284b", hover: "#c22f2f", field: "#f6f8fb", soft: "#dfe8f5", accent: "#12284b", accentInk: "#ffffff", more: ["#c22f2f"], radius: 12, btnRadius: 12, bw: 3 }),
   t({ id: "pettag", name: "Pet tag", mood: "Round tags, playful and warm", font: "gabarito", head: "gabarito", headWeight: 700, h1: 42, text: "#2c2340", muted: "#625878", faint: "#978dac", border: "#2f8f9d", hover: "#1f6f7b", field: "#ffffff", soft: "#ffe8cf", accent: "#17707d", accentInk: "#ffffff", more: ["#ff9b54"], radius: 999, btnRadius: 999, bw: 2 }),
   // Four for companies that sell to companies (docs/b2b-forms.md): one quiet design, each with one dark color.
-  t({ id: "corporate", name: "Corporate", mood: "Clear, navy and precise", font: "inter", head: "inter", headWeight: 600, h1: 30, text: "#101828", muted: "#52607a", faint: "#8791a5", border: "#d3d9e3", hover: "#98a4b8", field: "#ffffff", soft: "#f3f6fa", accent: "#1f3f6e", accentInk: "#ffffff", radius: 6, btnRadius: 6, bw: 1 }),
-  t({ id: "graphite", name: "Graphite", mood: "Questions left, answers right", font: "plex", head: "plex", headWeight: 600, h1: 30, text: "#17191c", muted: "#5a5f66", faint: "#8d9299", border: "#d6d8db", hover: "#8d9299", field: "#ffffff", soft: "#f5f5f6", accent: "#26292e", accentInk: "#ffffff", radius: 4, btnRadius: 4, bw: 1 }),
-  t({ id: "advisory", name: "Advisory", mood: "Serif title, ruled answers", font: "source", head: "spectral", headWeight: 500, h1: 36, text: "#1b2430", muted: "#566170", faint: "#8a94a1", border: "#d2d6dc", hover: "#8a94a1", field: "#ffffff", soft: "#f5f6f7", accent: "#2c3a4b", accentInk: "#ffffff", radius: 2, btnRadius: 2, bw: 1 }),
-  t({ id: "slate", name: "Slate", mood: "Soft gray fields, compact", font: "figtree", head: "figtree", headWeight: 600, h1: 30, text: "#16202c", muted: "#546273", faint: "#8592a1", border: "#dde2e8", hover: "#a5b0bd", field: "#f6f7f9", soft: "#eef1f4", accent: "#34506b", accentInk: "#ffffff", radius: 8, btnRadius: 8, bw: 1 }),
+  t({ id: "signal", name: "Signal", mood: "Fine lines, cool blue picks", font: "inter", head: "inter", headWeight: 600, h1: 38, text: "#1c1d1f", muted: "#505967", faint: "#929aa6", border: "#d5dae1", hover: "#a4adba", field: "#ffffff", soft: "#f1f6ff", accent: "#202124", accentInk: "#ffffff", more: ["#266df0"], radius: 10, btnRadius: 10, bw: 1, b2b: true }),
+  t({ id: "orbit", name: "Orbit", mood: "Compact, soft shadows, indigo", font: "inter", head: "inter", headWeight: 600, h1: 32, text: "#16171a", muted: "#5c5f6b", faint: "#8f93a1", border: "#dfe1e8", hover: "#b9bdcb", field: "#ffffff", soft: "#f0f1fc", accent: "#5e6ad2", accentInk: "#ffffff", radius: 8, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "prism", name: "Prism", mood: "Light title, color blend", font: "hanken", head: "hanken", headWeight: 300, h1: 44, text: "#0d253d", muted: "#50617a", faint: "#8595ab", border: "#d4dee9", hover: "#a3b4c8", field: "#ffffff", soft: "#f3f1ff", accent: "#533afd", accentInk: "#ffffff", more: ["#ff8a3d", "#f65bc4"], radius: 5, btnRadius: 5, bw: 1, b2b: true }),
+  t({ id: "vector", name: "Vector", mood: "Big tight type, ruled grid", font: "geist", head: "geist", headWeight: 500, h1: 50, text: "#171717", muted: "#5c5c5c", faint: "#8f8f8f", border: "#e2e2e2", hover: "#a8a8a8", field: "#ffffff", soft: "#f5f5f5", accent: "#171717", accentInk: "#ffffff", more: ["#0068d6"], radius: 6, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "nocturne", name: "Nocturne", mood: "Tall serif title, black picks", font: "inter", head: "instrument", headWeight: 400, h1: 58, text: "#0c0d0f", muted: "#5b5e66", faint: "#8e929b", border: "#dcdee3", hover: "#a9adb6", field: "#f6f6f8", soft: "#f0f0f3", accent: "#0c0d0f", accentInk: "#ffffff", more: ["#ffb454"], radius: 14, btnRadius: 14, bw: 1, b2b: true }),
+  t({ id: "tandem", name: "Tandem", mood: "Answers in a tray, chunky button", font: "inter", head: "jakarta", headWeight: 700, h1: 42, text: "#242424", muted: "#5f6470", faint: "#9196a1", border: "#e1e4e9", hover: "#b4b9c3", field: "#ffffff", soft: "#f3f4f6", accent: "#242424", accentInk: "#ffffff", radius: 12, btnRadius: 12, bw: 1, b2b: true }),
+  t({ id: "dusk", name: "Dusk", mood: "Round, centered, periwinkle", font: "instrumentSans", head: "instrumentSans", headWeight: 500, h1: 46, text: "#1e1e2a", muted: "#5d5e78", faint: "#8f90a8", border: "#dcdde9", hover: "#aeb0cc", field: "#f3f3f9", soft: "#eceefd", accent: "#5266eb", accentInk: "#ffffff", radius: 24, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "citron", name: "Citron", mood: "Warm gray fields, lime button", font: "host", head: "host", headWeight: 400, h1: 48, text: "#1a1917", muted: "#62605a", faint: "#939088", border: "#dcd9d3", hover: "#b5b1a8", field: "#f4f2ef", soft: "#f8fbcf", accent: "#e4f222", accentInk: "#1a1917", more: ["#1a1917"], radius: 6, btnRadius: 6, bw: 1, b2b: true }),
+  t({ id: "ember", name: "Ember", mood: "Gray cards, bright orange", font: "schibsted", head: "schibsted", headWeight: 600, h1: 48, text: "#15191e", muted: "#5b606a", faint: "#8d929d", border: "#dfe2ea", hover: "#b1b6c3", field: "#ffffff", soft: "#fff1ec", accent: "#e03a00", accentInk: "#ffffff", more: ["#f3f3f7"], radius: 10, btnRadius: 10, bw: 1, b2b: true }),
+  t({ id: "lagoon", name: "Lagoon", mood: "Deep teal, aqua blend", font: "albert", head: "albert", headWeight: 600, h1: 44, text: "#01202e", muted: "#47626e", faint: "#7f97a1", border: "#cfe3ea", hover: "#8fb8c6", field: "#f5fbfd", soft: "#e0f8fb", accent: "#012e37", accentInk: "#ffffff", more: ["#42e8cb", "#37b6f6", "#b9a5f7"], radius: 16, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "folio", name: "Folio", mood: "Heavy title, colored tags", font: "inter", head: "inter", headWeight: 700, h1: 46, text: "#191918", muted: "#615d59", faint: "#97938e", border: "#dedbd7", hover: "#c4c0bb", field: "#f7f6f5", soft: "#f1efed", accent: "#191918", accentInk: "#ffffff", more: ["#e6f1fb", "#f2eafa", "#fdeede", "#2783de"], radius: 7, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "meadow", name: "Meadow", mood: "Cream fields, deep green", font: "onest", head: "onest", headWeight: 600, h1: 48, text: "#1b1a18", muted: "#625f58", faint: "#949088", border: "#e1ded4", hover: "#b8b4a6", field: "#f8f7f3", soft: "#e4f3ea", accent: "#035d44", accentInk: "#ffffff", more: ["#c9d63c", "#7cc7f5", "#ff9f7a"], radius: 14, btnRadius: 14, bw: 1, b2b: true }),
+  t({ id: "atrium", name: "Atrium", mood: "Light sans over serif text", font: "newsreader", head: "host", headWeight: 400, h1: 52, text: "#111111", muted: "#626260", faint: "#95928c", border: "#d3cec6", hover: "#a5a097", field: "#faf9f6", soft: "#f3f1ed", accent: "#111111", accentInk: "#ffffff", more: ["#1b1fe0"], radius: 0, btnRadius: 4, bw: 1, b2b: true }),
+  t({ id: "orchid", name: "Orchid", mood: "Lavender pills, deep violet", font: "hanken", head: "hanken", headWeight: 600, h1: 42, text: "#2a0b39", muted: "#6a5778", faint: "#9a8aa6", border: "#dfd5e8", hover: "#b9a5c9", field: "#ffffff", soft: "#f3ebfa", accent: "#5b1f76", accentInk: "#ffffff", more: ["#dee948"], radius: 12, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "terrace", name: "Terrace", mood: "Friendly serif title, teal", font: "figtree", head: "fraunces", headWeight: 600, h1: 44, text: "#1c2b2b", muted: "#55666a", faint: "#879598", border: "#cbd7d7", hover: "#96abab", field: "#ffffff", soft: "#e6f3f1", accent: "#0a7070", accentInk: "#ffffff", more: ["#f45d48"], radius: 8, btnRadius: 8, bw: 1.5, b2b: true }),
+  t({ id: "saffron", name: "Saffron", mood: "Plum type, gold button", font: "albert", head: "albert", headWeight: 600, h1: 42, text: "#2c0a22", muted: "#6a5560", faint: "#9a8790", border: "#cec1b8", hover: "#a7958a", field: "#ffffff", soft: "#f4f0ed", accent: "#ffa81d", accentInk: "#1a0614", more: ["#4a0039"], radius: 4, btnRadius: 4, bw: 1, b2b: true }),
+  t({ id: "workbench", name: "Workbench", mood: "Thin type, pale sage, plain rows", font: "host", head: "host", headWeight: 300, h1: 48, text: "#151515", muted: "#5d5c55", faint: "#8f8e85", border: "#d3d5c6", hover: "#a5a797", field: "#f4f5ed", soft: "#e9ebdf", accent: "#151515", accentInk: "#f4f5ed", radius: 12, btnRadius: 999, bw: 1, b2b: true }),
+  t({ id: "fieldnotes", name: "Field notes", mood: "Raised buttons, marker lines", font: "publicSans", head: "publicSans", headWeight: 800, h1: 40, text: "#23251d", muted: "#5c5e52", faint: "#8f9185", border: "#bfc1b7", hover: "#8f9185", field: "#fdfdf8", soft: "#fdf1d3", accent: "#f0a52f", accentInk: "#17180f", more: ["#23251d", "#b17816"], radius: 6, btnRadius: 6, bw: 1.5, b2b: true }),
+  t({ id: "cobalt", name: "Cobalt", mood: "Big type, blue tiles", font: "albert", head: "albert", headWeight: 700, h1: 54, text: "#080808", muted: "#5a5a5a", faint: "#8d8d8d", border: "#cfcfcf", hover: "#8d8d8d", field: "#ffffff", soft: "#eaf2ff", accent: "#146ef5", accentInk: "#ffffff", radius: 3, btnRadius: 3, bw: 1, b2b: true }),
+  t({ id: "ultraviolet", name: "Ultraviolet", mood: "Very large title, violet halos", font: "figtree", head: "redHat", headWeight: 800, h1: 58, text: "#280f62", muted: "#62518c", faint: "#9385b6", border: "#d5c8fa", hover: "#a48af0", field: "#ffffff", soft: "#ece5fe", accent: "#5318eb", accentInk: "#ffffff", more: ["#b6e86c"], radius: 8, btnRadius: 8, bw: 1, b2b: true }),
+  t({ id: "corporate", name: "Corporate", mood: "Clear, navy and precise", font: "inter", head: "inter", headWeight: 600, h1: 30, text: "#101828", muted: "#52607a", faint: "#8791a5", border: "#d3d9e3", hover: "#98a4b8", field: "#ffffff", soft: "#f3f6fa", accent: "#1f3f6e", accentInk: "#ffffff", radius: 6, btnRadius: 6, bw: 1, b2b: true }),
+  t({ id: "graphite", name: "Graphite", mood: "Questions left, answers right", font: "plex", head: "plex", headWeight: 600, h1: 30, text: "#17191c", muted: "#5a5f66", faint: "#8d9299", border: "#d6d8db", hover: "#8d9299", field: "#ffffff", soft: "#f5f5f6", accent: "#26292e", accentInk: "#ffffff", radius: 4, btnRadius: 4, bw: 1, b2b: true }),
+  t({ id: "advisory", name: "Advisory", mood: "Serif title, ruled answers", font: "source", head: "spectral", headWeight: 500, h1: 36, text: "#1b2430", muted: "#566170", faint: "#8a94a1", border: "#d2d6dc", hover: "#8a94a1", field: "#ffffff", soft: "#f5f6f7", accent: "#2c3a4b", accentInk: "#ffffff", radius: 2, btnRadius: 2, bw: 1, b2b: true }),
+  t({ id: "slate", name: "Slate", mood: "Soft gray fields, compact", font: "figtree", head: "figtree", headWeight: 600, h1: 30, text: "#16202c", muted: "#546273", faint: "#8592a1", border: "#dde2e8", hover: "#a5b0bd", field: "#f6f7f9", soft: "#eef1f4", accent: "#34506b", accentInk: "#ffffff", radius: 8, btnRadius: 8, bw: 1, b2b: true }),
 ];
+
+/** The styles for companies that sell to companies, and the rest. */
+export const B2B_THEMES = THEMES.filter((x) => x.b2b);
+export const OTHER_THEMES = THEMES.filter((x) => !x.b2b);
 
 export const DEFAULT_THEME = "paper";
 const BY_ID = new Map(THEMES.map((x) => [x.id, x]));

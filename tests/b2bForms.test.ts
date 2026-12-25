@@ -1,5 +1,5 @@
 // Wave 7 (docs/b2b-forms.md): 98 forms B2B teams win customers with. Each ends on the team's own calendar, comes with
-// its follow-up email as a draft, wears a quiet style, and every calculator gives the right answer.
+// its follow-up email as a draft, wears a B2B style, and every calculator gives the right answer.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { templateById, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
@@ -8,7 +8,7 @@ import { kindOf } from "../src/lib/forms/gallery/kinds.ts";
 import { kitWorkflows } from "../src/lib/forms/gallery/kit.ts";
 import { nextStep } from "../src/lib/forms/gallery/nextStep.ts";
 import { WAVE7 } from "../src/lib/forms/gallery/templates/jobKit.ts";
-import { themeById } from "../src/lib/forms/gallery/themes.ts";
+import { B2B_THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { allFields, checkForm, withCalcs, type Form } from "../src/lib/forms/schema.ts";
 import { formToPage } from "../src/lib/studio/fromForm.ts";
 import { templateParts } from "../src/lib/forms/gallery/convert.ts";
@@ -39,16 +39,16 @@ test("the special forms are used: at least nine kinds, and no kind takes over", 
   assert.ok((kinds.get("classic") ?? 0) <= 20, `${kinds.get("classic")} classic`);
 });
 
-/** The four quiet styles drawn for them: white, hairlines and one dark color each. */
-const QUIET = ["corporate", "graphite", "advisory", "slate"];
-test("every one wears one of the four quiet styles, and all four are worn", () => {
-  for (const t of NEW) assert.ok(QUIET.includes(t.theme ?? "") && templateTheme(t) === t.theme, `${t.id} in ${t.theme}`);
-  assert.equal(new Set(NEW.map((t) => t.theme)).size, 4);
-  // A dark color each, never a bright one: at most 45% of the way from gray to its purest, and dark enough for white words.
-  for (const id of QUIET) {
-    const c = [1, 3, 5].map((i) => parseInt(themeById(id).accent.slice(i, i + 2), 16));
-    assert.ok(Math.max(...c) <= 112 && Math.max(...c) - Math.min(...c) <= 80, `${id} is a quiet color`);
+test("they wear the 24 B2B styles: all of them in software, and never the same one twice in a row", () => {
+  const ids = new Set(B2B_THEMES.map((t) => t.id));
+  assert.equal(ids.size, 24);
+  for (const i of ["saas", "agency", "consulting", "it"]) {
+    const worn = NEW.filter((t) => t.industry === i).map(templateTheme);
+    assert.ok(worn.every((x) => ids.has(x)), i);
+    assert.ok(worn.every((x, n) => x !== worn[n - 1]), i);
+    assert.ok(new Set(worn).size >= Math.min(worn.length, 18), `${i} wears ${new Set(worn).size}`);
   }
+  assert.equal(new Set(NEW.filter((t) => t.industry === "saas").map(templateTheme)).size, 24);
 });
 
 test("the words are a company's own: no first person buttons, short intros, results in one line", () => {

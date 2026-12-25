@@ -1,8 +1,9 @@
-// The 36 styles on things that aren't a live form: the template cards (card.ts) and the website's template pages
+// The styles on things that aren't a live form: the template cards (card.ts) and the website's template pages
 // (scripts/export-templates.ts). A style is written once, in a form's own classes (src/lib/studio/styleCss.ts and
 // looks.ts); this gives the same rules another drawing's class names, so what's shown always matches the form it
 // opens. A rule about a part the drawing doesn't have is left out. Server and browser.
 
+import { TIDY, TIDY_STYLES } from "../../studio/b2bLooks.ts";
 import { LOOKS } from "../../studio/looks.ts";
 import { sharedRules, styleVars } from "../../studio/styleCss.ts";
 import { THEMES } from "./themes.ts";
@@ -90,6 +91,8 @@ export const wearRules = (css: string, w: Wearer): string => write(parse(css), w
 /** The rules all styles share, then each style's look, in a drawing's own classes. */
 export function wearCss(w: Wearer): string {
   const shared = wearRules(sharedRules, w);
-  const looks = THEMES.map((t) => write(parse(LOOKS[t.id] ?? ""), w, `:where([data-s="${t.id}"]) `));
-  return [shared, ...looks].filter(Boolean).join("\n");
+  // What the B2B styles share is written once for all of them, before what each adds.
+  const tidy = write(parse(TIDY), w, `:where(${TIDY_STYLES.map((id) => `[data-s="${id}"]`).join(",")}) `);
+  const looks = THEMES.map((t) => write(parse((LOOKS[t.id] ?? "").replace(TIDY, "")), w, `:where([data-s="${t.id}"]) `));
+  return [shared, tidy, ...looks].filter(Boolean).join("\n");
 }

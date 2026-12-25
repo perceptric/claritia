@@ -1,4 +1,4 @@
-// The 58 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
+// The 78 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
 // button, on top of the rules every style shares (styleCss.ts) and in its own colors and fonts
 // (src/lib/forms/gallery/themes.ts). Plain CSS in the form's own classes, so a look is written once: the form wears it
 // as it is, and the template cards and the website's template pages wear the same rules under their own class names
@@ -12,53 +12,7 @@
 // - A field in a look with its own box-shadow says what focus does. A choice whose mark is hidden shows its pick with
 //   more than a color (a fill, a thick line, a mark).
 
-/**
- * What the four styles for companies that sell to companies share (docs/b2b-forms.md): small even type, hairlines, one
- * dark color kept for the button and what's picked, and nothing drawn for decoration.
- */
-const QUIET = `
-    h1.heading{letter-spacing:-.022em;line-height:1.18}
-    .page .form-card{gap:24px}
-    header .text{font-size:15px}
-    [data-cl-step]>h2.heading{padding-bottom:10px;border-bottom:1px solid var(--brand-line);font-size:16px;letter-spacing:-.005em;text-transform:none;color:var(--brand-text)}
-    [data-cl-step]>h2.heading::after{font-family:var(--brand-font);font-size:12.5px;color:var(--brand-muted)}
-    [data-cl-thanks] h2.heading{font-size:24px}
-    .page .fields{gap:20px 16px}
-    .label{font-size:14px}
-    .q>legend.label{float:left;width:100%;margin:0 0 8px}
-    .q>legend.label~*{clear:both}
-    .page .help{font-size:13px}
-    .field{font-size:14.5px}
-    .field:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-primary) 14%,transparent)}
-    .choice{font-size:14.5px}
-    .choice input,.check input{width:16px;height:16px;border-color:var(--brand-faint)}
-    .choice input::before{width:6px;height:6px}
-    .choice input[type=checkbox]::before,.check input::before{width:10px;height:10px}
-    .val{font-size:16px}
-    .range::-webkit-slider-runnable-track{height:4px}
-    .range::-moz-range-track{height:4px}
-    .range::-moz-range-progress{height:4px}
-    .range::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8px;border-width:2px;border-radius:50%}
-    .range::-moz-range-thumb{width:20px;height:20px;border-width:2px;border-radius:50%}
-    .page .xg::before,.page .xg::after{top:20px;height:4px}
-    .page .xg input::-webkit-slider-thumb{width:20px;height:20px;border-width:2px;border-radius:50%}
-    .page .xg input::-moz-range-thumb{width:20px;height:20px;border-width:2px;border-radius:50%}
-    .slide-ends{font-size:12.5px}
-    .btn,.btn-secondary{min-height:44px;padding:0 20px;font-size:14.5px}
-    .page .bar{height:3px}
-    .page .form-card .price{border-color:var(--brand-line);background:var(--brand-soft)}
-    .page .form-card .price output.field{font-size:24px;letter-spacing:-.02em}
-    .page .form-card .say{font-size:18px;line-height:1.5}
-    .page .form-card .say.say .field{border-bottom:1px solid var(--brand-muted);font-weight:500}
-    .page .form-card.k-tap .choice{min-height:52px;flex-direction:row;align-items:center;justify-content:flex-start;padding:10px 14px;font-size:14.5px;font-weight:500}
-    .page .form-card.k-tap .choice input:not([style]){margin-block:0}
-    .page .xq{font-size:14.5px;font-weight:400}
-    .page .xq+.xm{font-size:13.5px;font-weight:500;color:var(--brand-muted)}
-    .page .form-card.k-quiz .ask>.label{font-size:15px}
-    .page .form-card.k-quiz .ask>.label::before{background:var(--brand-soft);color:var(--brand-muted)}
-    .page .form-card.k-quiz .ask .choice input{width:24px;height:24px;border:1px solid var(--brand-line);color:var(--brand-muted)}
-    .page .form-card.k-quiz .ask .choice input::before{font-size:12px}
-    .page .form-card.k-quiz .ask .choice input:checked{border-color:var(--brand-primary);background:var(--brand-primary);color:var(--brand-on-primary)}`;
+import { B2B_LOOKS } from "./b2bLooks.ts";
 
 /** One style's look. */
 export const LOOKS: Record<string, string> = {
@@ -1065,51 +1019,7 @@ export const LOOKS: Record<string, string> = {
     .btn,.btn-secondary{min-height:56px;padding:0 36px;font-size:18px;font-weight:700}
     .page .bar{height:10px}`,
 
-  // Even boxes in two columns, navy on white.
-  corporate: `${QUIET}
-    @container (min-width:520px){.page .choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    .choice:has(input:checked){box-shadow:inset 0 0 0 1px var(--brand-primary);font-weight:500}`,
-
-  // Questions on the left, answers on the right, a hairline between rows, and choices with no boxes.
-  graphite: `${QUIET}
-    .page .fields{gap:0 16px}
-    .page .fields>*{padding:14px 0;box-sizing:border-box;border-bottom:1px solid var(--brand-soft)}
-    .page .fields>:first-child{padding-top:0}
-    .page .fields>:last-child{border-bottom:0}
-    .page .choices{gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
-    .choice{align-items:flex-start;padding:11px 0;border:0;background:transparent}
-    .choice input{margin-top:2px}
-    .choice:has(input:checked){background:transparent;font-weight:600}
-    .page .form-card.k-tap .choice{border:1px solid var(--brand-line)}
-    .page .form-card.k-tap .choice:has(input:checked){border-color:var(--brand-primary);background:var(--brand-soft)}
-    .page .form-card.k-quiz .choices{gap:0}
-    .page .form-card:not(.k-ratings) .fields>*{grid-column:1/-1}
-    @container (min-width:620px){
-      .page .form-card:not(.k-tap,.k-quiz) .fields :is(.q,.fl):has(>.label~:is(.field,.choices,.cl-pick)){display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);column-gap:24px;align-items:start}
-      .page .form-card:not(.k-tap,.k-quiz) .fields :is(.q,.fl):has(>.label~:is(.field,.choices,.cl-pick))>.label.label{grid-column:1;float:left;width:auto;margin:0;padding-top:11px}
-      .page .form-card:not(.k-tap,.k-quiz) .fields :is(.q,.fl):has(>.label~:is(.field,.choices,.cl-pick))>:not(.label){grid-column:2}
-    }`,
-
-  // A serif title over a rule, and answers listed in one ruled box.
-  advisory: `${QUIET}
-    h1.heading{letter-spacing:-.015em;line-height:1.14}
-    [data-cl-step]>h2.heading{font-family:var(--brand-head);font-size:20px;font-weight:500}
-    .label{font-size:15px;font-weight:600}
-    .field,.choice{font-size:15.5px}
-    .page .choices{gap:0;padding:0 1px 1px 0}
-    .choice{margin:0 -1px -1px 0;border-radius:0}
-    .choice:has(input:checked){border-color:var(--brand-line);box-shadow:inset 3px 0 0 var(--brand-primary);font-weight:600}
-    @container (min-width:520px){.page .choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    .btn,.btn-secondary{font-size:15.5px}`,
-
-  // Gray fields with no lines, and choices that sit side by side.
-  slate: `${QUIET}
-    .field{border-color:var(--brand-soft)}
-    .field:hover{border-color:var(--brand-hover)}
-    .field:focus{border-color:var(--brand-primary);background:#fff}
-    .page .choices{display:flex;flex-flow:row wrap;gap:8px}
-    .choice{width:auto;padding:8px 14px;border-color:var(--brand-line);background:#fff}
-    .choice:has(input:checked){border-color:var(--brand-primary);background:var(--brand-soft);font-weight:600}`,
+  ...B2B_LOOKS,
 };
 
 /** A look as its rules, one line each, the spaces gone. */

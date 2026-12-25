@@ -15,7 +15,7 @@ import { AT_REST, measureWidth } from "../../../../lib/studio/measure";
 import { pageNumbers } from "../../../../lib/studio/numbers";
 import { freshStyle, styleCssById, styleCssThen, styleName } from "../../../../lib/studio/styleCss";
 import { CARD_FONTS, cardCss, styleSample } from "../../../../lib/forms/gallery/cardLook";
-import { fontsUrl, THEMES } from "../../../../lib/forms/gallery/themes";
+import { B2B_THEMES, fontsUrl, OTHER_THEMES, THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
 import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, linkErrors, oneNone, pageBox, pageCounts, pipes, showCover, shownValues, shuffle } from "../../../../lib/studio/runtime";
 import { AGE_IF, splitIf } from "../../../../lib/studio/showIf";
@@ -3167,7 +3167,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const mine = (b && !b.style && b) || brands[0];
     if (mine) grid.append(tile(mine.name, !body().style && cur.brandId === mine.id, pic(lookOf(mine)), () => useBrand(mine.id)));
     const using = THEMES.find((t) => t.id === body().style);
-    const five = THEMES.slice(0, LOOKS_SHOWN);
+    const five = (using?.b2b ? B2B_THEMES : THEMES).slice(0, LOOKS_SHOWN);
     if (using && !five.includes(using)) five[LOOKS_SHOWN - 1] = using;
     five.forEach((th) => grid.append(tile(th.name, body().style === th.id, formPic(th.id), () => useStyle(th.id))));
     const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", html: SVG(P.grid, 14) }, "Themes"), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
@@ -3215,10 +3215,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         }
         grids.append(g);
       }
-      grids.append(h("h3", { class: "tsec", text: "Styles" }));
-      const sg = h("div", { class: "tgrid" });
-      for (const th of THEMES) sg.append(card(th.name, body().style === th.id, h("span", { class: "tsw tsf", html: styleSample(th.id) }), () => useStyle(th.id)));
-      grids.append(sg);
+      // The set the form's own style is from comes first.
+      const sets = [["Styles", OTHER_THEMES], ["B2B styles", B2B_THEMES]] as const;
+      for (const [name, list] of B2B_THEMES.some((th) => th.id === body().style) ? [...sets].reverse() : sets) {
+        const sg = h("div", { class: "tgrid" });
+        for (const th of list) sg.append(card(th.name, body().style === th.id, h("span", { class: "tsw tsf", html: styleSample(th.id) }), () => useStyle(th.id)));
+        grids.append(h("h3", { class: "tsec", text: name }), sg);
+      }
     };
     if (!cur) return;
     fill();

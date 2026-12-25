@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { industryLabel, questionCount, templateTheme } from "@/lib/forms/gallery/catalog";
 import { kitWorkflows } from "@/lib/forms/gallery/kit";
 import { withPages, type PagesMode } from "@/lib/forms/gallery/pages";
-import { themeById, THEMES } from "@/lib/forms/gallery/themes";
+import { B2B_THEMES, OTHER_THEMES, themeById } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { FIRST_ASK, keepFirstAsk } from "@/lib/studio/firstAsk";
 import { styleCssById } from "@/lib/studio/styleCss";
@@ -147,6 +147,8 @@ export function FormTemplatePage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ask, setAsk] = useState("");
+  // The set the template's own style is from comes first in the menu.
+  const styles = themeById(templateTheme(t)).b2b ? [...B2B_THEMES, ...OTHER_THEMES] : [...OTHER_THEMES, ...B2B_THEMES];
   const look: Look = other ?? { kind: "style", id: style ?? templateTheme(t) };
   const kit = look.kind === "kit" ? kits.find((k) => k.id === look.id) : undefined;
   // The page the template becomes, on one page or in pages, in that look's stylesheet, as Use template makes it.
@@ -212,7 +214,7 @@ export function FormTemplatePage({
             className={SELECT}
             value={kit || look.kind !== "kit" ? keyOf(look) : "plain"}
             options={[
-              ...THEMES.map((th) => ({ value: `style:${th.id}`, label: `${th.name} style`, hint: th.mood, group: "Styles", icon: <StyleSwatch id={th.id} /> })),
+              ...styles.map((th) => ({ value: `style:${th.id}`, label: `${th.name} style`, hint: th.mood, group: th.b2b ? "B2B styles" : "Styles", icon: <StyleSwatch id={th.id} /> })),
               ...kits.map((k) => ({ value: `kit:${k.id}`, label: k.name, group: "Brand kits" })),
               { value: "plain", label: "Default", group: "Other" },
             ]}

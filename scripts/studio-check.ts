@@ -673,7 +673,7 @@ try {
   const basic = (await $("#pscroll .dsec").textContent())!;
   check(["Button color", "Font", "Corners", "Submit button", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two images, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
-  check((await $("#themeDlg .tcard").count()) >= THEMES.length && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "it opens one gallery: your brands, then every style");
+  check((await $("#themeDlg .tcard").count()) >= THEMES.length && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles,B2B styles", "it opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
   const styleBefore = await p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).map((c) => c.body?.style ?? "").join(","));
   await $("#themeDlg .tcard").filter({ hasText: "Midnight" }).click();

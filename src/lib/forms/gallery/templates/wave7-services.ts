@@ -1,11 +1,11 @@
 // Wave 7 (docs/b2b-forms.md). Agencies and consultancies: the audit, the quote, the retainer and the second opinion,
-// with the calculators and scorecards that start those talks. They wear the four quiet styles in turn, and read like a
+// with the calculators and scorecards that start those talks. They wear the B2B styles in turn, and read like a
 // firm's own paperwork: names for what's asked, short choices, one line of intro.
 import type { FormTemplate } from "../types.ts";
 import { between, calc, date, drop, email, files, fullName, jobs, jobTitle, long, many, matrix, money, num, office, one, pick, points, rank, rows, scale, slider, sum, table, text, url, website, WAVE7 } from "./jobKit.ts";
 
-const studio = jobs("agency", WAVE7, ["graphite", "advisory", "slate"]);
-const advise = jobs("consulting", WAVE7, ["advisory", "corporate", "graphite"]);
+const studio = jobs("agency", WAVE7, "ultraviolet atrium ember vector meadow orchid nocturne cobalt folio citron fieldnotes terrace prism workbench saffron signal lagoon tandem graphite dusk orbit slate".split(" "));
+const advise = jobs("consulting", WAVE7, "atrium terrace prism nocturne dusk workbench saffron vector lagoon advisory signal meadow orchid citron tandem ember folio corporate cobalt".split(" "));
 
 export const WAVE7_AGENCY: FormTemplate[] = [
   studio("LinkedIn ads audit request", "Audit LinkedIn campaigns by spend, objective, audience and account access.", "A review of your last 90 days of campaign performance.", "consultation lead-generation", "marketing sales", [

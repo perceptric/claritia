@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 1,542 ready forms for 38 industries, each one of twelve kinds of form in one of 58 styles, with menus to find them, starter kits, and
+A gallery of 1,542 ready forms for 38 industries, each one of twelve kinds of form in one of 78 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `perceptric/claritia-site`) and in the app (Templates › Forms). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -73,7 +73,7 @@ A template is one of twelve kinds, which sets how it's laid out. The list and th
 | Quiz | Numbered questions with lettered answers, then a score |
 | Sliders and ranking | Sliders, a range, an order to drag and points to spread |
 
-- **The layouts** are in `src/lib/studio/kinds.ts`, drawn with the style's own variables, so each works in all 58. They go
+- **The layouts** are in `src/lib/studio/kinds.ts`, drawn with the style's own variables, so each works in all 78. They go
   into the page a template becomes (`formToPage(form, shape)` in `src/lib/studio/fromForm.ts`), with the kind as a class
   on the form's card (`k-quiz`). They stay when the form gets another style, and Tia and the Studio edit them like any page.
 - **The price** follows people through every page of an order or a calculator. On a phone, and where the form has less
@@ -83,7 +83,7 @@ A template is one of twelve kinds, which sets how it's laid out. The list and th
 
 ## Styles
 
-58 styles (18 of them drawn from trades' own paper, `docs/trade-styles.md`, and four quiet ones for B2B forms, `docs/b2b-forms.md`), each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
+78 styles (18 of them drawn from trades' own paper, `docs/trade-styles.md`, and 24 made for B2B forms, `docs/b2b-forms.md`, listed together as B2B styles in the menus), each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
 a terminal, a 70s stripe, a cinema ticket. What makes one is in three places:
 
 - `src/lib/forms/gallery/themes.ts`: its name, colors, fonts (all from Google Fonts), corners and line width, and
@@ -179,7 +179,7 @@ them. Each count is what that pick would show.
   and three suggestions that fit the template. Sending makes the form with the look and pages picked and opens it in the
   Studio with the request already sent to her (`src/lib/studio/firstAsk.ts`, kept in the tab until it's sent, once). With
   no style to build with, the words wait in her box.
-- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 58 styles is written by code as the
+- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 78 styles is written by code as the
   same `--brand-*` variables and classes a brand's stylesheet has. Its first line names the style, so the Studio shows
   "Poster style" as the form's look and keeps it until a brand is picked. Half-width questions share a row, as on the
   website. More under Styles, below.
@@ -231,7 +231,7 @@ website carried into the new workspace.
   `scripts/kinds-check.ts` (browser): one form of each kind filled in, sent, and its answers read as the server and
   Results read them.
 - `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups
-  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 58,
+  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 78,
   show-if logic runs in `visibility`, question kinds map to the app's types, styles pass `cleanTokens` whole, menus use
   real ids, menus worked out from the form match its fields, filters widen and narrow with counts that match the
   results, no repeated question lists in a category, and wired templates (the meeting only when there's one, follow-ups
