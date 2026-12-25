@@ -59,7 +59,10 @@ Prices and rates in the calculators are ballpark US numbers a team changes to it
 
 ## Not done
 
-Waves 2 to 4 (B2B forms from 208 to 550), the website's copies of these forms, and any check of search demand.
+Waves 2 to 4 (B2B forms from 208 to 550), and any check of search demand.
+
+The website has these 98 forms and all 78 styles since 25 December 2026. It doesn't have the 444 forms of
+`docs/specific-forms.md`, or the newer wording of the first 1,000: a full `scripts/export-templates.ts` brings both.
 
 ## What it costs to run
 

@@ -44,7 +44,8 @@ const out = {
   // The live forms' stylesheet, on what names a style with `data-s`: the same rules their forms wear in the app.
   formCss: siteCss(),
   fonts: fontsUrl(CARD_FONTS),
-  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, swatch: [th.soft, th.card, th.accent], fonts: fontsUrl([...new Set([th.font, th.head])]) })),
+  // `b2b` puts a style in the menu's "B2B styles" section.
+  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, swatch: [th.soft, th.card, th.accent], fonts: fontsUrl([...new Set([th.font, th.head])]), ...(th.b2b ? { b2b: true } : {}) })),
   templates: TEMPLATES.map((t) => ({
     id: t.id,
     slug: templateSlug(t),
