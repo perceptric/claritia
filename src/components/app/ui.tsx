@@ -878,18 +878,11 @@ export function Spinner({
   );
 }
 
-/** Loading: the throbber (the mark's slots, booked in turn) over soft rows that shimmer. */
+/** A page, a panel or a list that loads: blocks lifting in a wave, in the middle of its room (.loading in globals.css). */
 export function Loading() {
   return (
-    <div className="space-y-2.5 p-5">
-      <Throbber className="mb-1.5 ml-1" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div
-          key={i}
-          className="anim-shimmer h-10 rounded-md bg-paper-deep"
-          style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }}
-        />
-      ))}
+    <div className="loading">
+      <Throbber />
     </div>
   );
 }

@@ -43,6 +43,7 @@ import {
   type ViewProps,
   type Workspace,
 } from "./ui";
+import { Throbber } from "./Throbber";
 import { ToastHost } from "./Toaster";
 import {
   NAV_ICONS,
@@ -173,9 +174,7 @@ const savePicked = (id: string) => {
 function Splash() {
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <span className="animate-pulse">
-        <Logo />
-      </span>
+      <Throbber size={128} />
     </main>
   );
 }

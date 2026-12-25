@@ -531,32 +531,65 @@ body {
 .dot-bounce {
   animation: bounce-dot 1.1s var(--ease-out) infinite;
 }
-/* The throbber (src/components/app/Throbber.tsx): the mark's six slots in faint ink, each booked in turn. One slot
-   fills, holds, and fades as the next one fills, so the booking walks through the week. */
-@keyframes slot-step {
+/* Loading (src/components/app/Throbber.tsx): six blocks lift in a wave from the back corner, and a lifted lid takes the
+   section's hue. --at sets every wave to the same time. A quick load shows nothing: it fades in after a moment. */
+@keyframes block-lift {
   0%,
+  56%,
   100% {
-    opacity: 0.14;
+    transform: none;
   }
-  10%,
-  28% {
-    opacity: 1;
-  }
-  46% {
-    opacity: 0.14;
+  24% {
+    transform: translateY(-11px);
   }
 }
-.slot-step {
-  opacity: 0.14;
-  animation: slot-step 1.8s var(--ease-calm) infinite;
+@keyframes block-lit {
+  0%,
+  56%,
+  100% {
+    stroke: var(--hairline-mid);
+  }
+  24% {
+    fill: var(--drawing-wash);
+    stroke: var(--drawing-hue);
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .slot-step {
-    animation: none;
-  }
-  .slot-booked {
-    opacity: 1;
-  }
+.throbber {
+  display: inline-flex;
+  flex: none;
+  animation: fade var(--duration-calm) var(--ease-out) 120ms both;
+}
+.throbber svg {
+  overflow: visible;
+}
+.throbber g {
+  animation: block-lift 1.7s var(--ease-calm) calc(var(--wave) * 0.14s + var(--at, 0ms) - 1.7s) infinite;
+}
+.throbber path {
+  fill: var(--hairline-plate);
+  stroke: var(--hairline-edge);
+  stroke-width: var(--hairline-stroke);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.throbber .throbber-lip {
+  stroke: var(--hairline-mid);
+  animation: block-lit 1.7s var(--ease-calm) calc(var(--wave) * 0.14s + var(--at, 0ms) - 1.7s) infinite;
+}
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 24px;
+}
+/* On a page it takes the whole body. While the page's code loads there is no header yet, so it leaves the header's room. */
+[data-page-body] > .loading,
+main[data-page] > .loading {
+  min-height: 100%;
+}
+main[data-page] > .loading {
+  padding-top: 88px;
 }
 /* A button or row that's working (Spinner in src/components/app/ui.tsx). Stands still under reduced motion. */
 @keyframes spin {

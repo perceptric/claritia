@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DRAWINGS } from "../src/components/app/drawings.ts";
+import { WAVE, WAVE_BOX } from "../src/lib/hairline/wave.ts";
 
 const OWN = new URL("../src/lib/hairline/figures/", import.meta.url);
 
@@ -37,4 +38,10 @@ test("each figure from Hairline carries its notice, and is used", () => {
     readFileSync(new URL("../LICENSE", OWN), "utf8"),
     /Copyright \(c\) 2026 Lucas Marques/,
   );
+});
+
+test("loading is the mark's six slots, back to front, inside their box with room to lift", () => {
+  assert.deepEqual(WAVE.map((b) => b.wave), [0, 1, 1, 2, 2, 3]);
+  const points = WAVE.flatMap((b) => [...b.sil.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]));
+  for (const [x, y] of points) assert.ok(x! >= 0 && x! <= WAVE_BOX && y! >= 8 && y! <= WAVE_BOX, `${x},${y}`);
 });
