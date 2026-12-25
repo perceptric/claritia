@@ -1,20 +1,21 @@
 "use client";
 
-// Setting up a complete workflow (docs/b2b-workflows.md): /emails/automations/new?use=<key>. Three steps, the same for
-// every one: the style, with its form and emails beside it as they will be; the team's own calendar, on the form's
-// thank-you beside it; and who receives the leads, with the days beside it. Creating it makes the form and the
-// workflow, both drafts, and opens the workflow on its checklist (Checklist.tsx).
+// Setting up a complete workflow (docs/b2b-workflows.md): /emails/automations/new?use=<key>. The same steps for every
+// one: the style, with its forms and emails beside it as they will be; what starts it, when there's more than one way;
+// the team's own calendar (and product), on the thank-you or the email that opens it; and who receives the alerts, with
+// the days beside it. Creating it makes the forms, the list and the workflow, all drafts, and opens the workflow on its
+// checklist (Checklist.tsx).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { templateById } from "@/lib/forms/gallery/catalog";
 import { B2B_THEMES, themeById, type Theme } from "@/lib/forms/gallery/themes";
-import { CALENDAR_CSS, calendarName, drawCalendars, readCalendar, reportsBooking } from "@/lib/studio/calendar";
+import { CALENDAR_CSS, calendarName, drawCalendars, readCalendar, reportsBooking, wantsCalendar } from "@/lib/studio/calendar";
 import { styleCssById } from "@/lib/studio/styleCss";
 import { templateDraft } from "@/lib/studio/templatePage";
-import { moments, type Recipe } from "@/lib/workflows/recipes";
+import { asksProduct, moments, readLink, startsOf, startWords, type Recipe, type Start } from "@/lib/workflows/recipes";
 import { recipeEmail } from "@/lib/workflows/recipes/make";
 import { withFooter } from "@/lib/workflows/stepEmails";
-import { Ban, Bell, Branch, Check, FormIcon, Mail, User } from "../../Icons";
+import { Ban, Bell, Branch, Check, Code, FormIcon, ListIcon, Mail, User } from "../../Icons";
 import { BoxIcon, FieldName } from "../fieldIcons";
 import { brandHtml, useTemplateBrand, type TemplateBrand } from "../emails/templates/brand";
 import { FormPreview } from "../forms/shared";
@@ -90,39 +91,66 @@ function CalendarFrame({ url }: { url: string }) {
   );
 }
 
-/** The form and every email, one at a time, exactly as they'll be made. */
-function MadeStage({ recipe, style, brand, form, logo }: { recipe: Recipe; style: string | null; brand: TemplateBrand | null; form: ReturnType<typeof templateDraft>; logo: string | null }) {
+type Draft = ReturnType<typeof templateDraft>;
+const PAGE = "keep-light mx-auto min-h-0 w-full max-w-[640px] flex-1 rounded-[12px] bg-white shadow-rest";
+
+/** The emails' own addresses are filled in when they're made, so none is needed to draw one. */
+const NO_LINKS = { calendar: "" };
+function MailPage({ mail, style, brand }: { mail: Recipe["emails"][number]; style: string | null; brand: TemplateBrand | null }) {
+  const html = useMemo(() => (brand ? brandHtml(withFooter(recipeEmail(mail, style, NO_LINKS).doc), brand) : ""), [mail, style, brand]);
+  return (
+    <>
+      <p className="text-center text-[13px] font-medium break-words text-body">{mail.subject}</p>
+      <div className={`${PAGE} overflow-y-auto [scrollbar-width:thin]`}>{html ? <ScaledMail key={mail.key} title={mail.subject} html={html} /> : null}</div>
+    </>
+  );
+}
+
+/** Its forms and every email, one at a time, exactly as they'll be made. */
+function MadeStage({ recipe, style, brand, start, linked, logo }: { recipe: Recipe; style: string | null; brand: TemplateBrand | null; start: Draft | null; linked: Draft | null; logo: string | null }) {
+  const pages = [
+    ...(start ? [{ label: "Form", form: start }] : []),
+    ...recipe.emails.map((mail, i) => ({ label: `Email ${i + 1}`, mail })),
+    ...(linked ? [{ label: templateById(recipe.linked!)!.name, form: linked }] : []),
+  ];
   const [at, setAt] = useState(0);
-  const mail = at ? recipe.emails[at - 1] : undefined;
-  const html = useMemo(() => (mail && brand ? brandHtml(withFooter(recipeEmail(mail, style, "").doc), brand) : ""), [mail, style, brand]);
+  const page = pages[at] ?? pages[0]!;
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col gap-3 p-4">
       <div role="tablist" aria-label="Preview" className="flex flex-wrap justify-center gap-1.5">
-        {["Form", ...recipe.emails.map((_, i) => `Email ${i + 1}`)].map((label, i) => (
-          <button key={label} type="button" role="tab" aria-selected={at === i} onClick={() => setAt(i)} className={`press inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${at === i ? "bg-card text-ink shadow-chip" : "text-body hover:text-ink"}`}>
-            {i ? <Mail size={13} /> : <FormIcon size={13} />}
-            {label}
+        {pages.map((p, i) => (
+          <button key={p.label} type="button" role="tab" aria-selected={at === i} onClick={() => setAt(i)} className={`press inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${at === i ? "bg-card text-ink shadow-chip" : "text-body hover:text-ink"}`}>
+            {"mail" in p ? <Mail size={13} /> : <FormIcon size={13} />}
+            {p.label}
           </button>
         ))}
       </div>
-      {mail ? <p className="text-center text-[13px] font-medium break-words text-body">{mail.subject}</p> : null}
-      <div className="keep-light mx-auto min-h-0 w-full max-w-[640px] flex-1 overflow-y-auto rounded-[12px] bg-white shadow-rest [scrollbar-width:thin]">
-        {mail ? html ? <ScaledMail key={mail.key} title={mail.subject} html={html} /> : null : <FormPreview key={style ?? OWN} form={form} logo={logo} />}
-      </div>
+      {"mail" in page ? (
+        <MailPage mail={page.mail} style={style} brand={brand} />
+      ) : (
+        <div className={`${PAGE} overflow-y-auto [scrollbar-width:thin]`}>
+          <FormPreview key={`${style ?? OWN}${page.label}`} form={page.form} logo={logo} />
+        </div>
+      )}
     </div>
   );
 }
 
-/** What happens after the form, day by day. */
-function PlanPicture({ recipe, to, calendar }: { recipe: Recipe; to: string | null; calendar: boolean }) {
+const START_ICON = { form: FormIcon, list: ListIcon, event: Code } as const;
+/** What ends it before its last email. `reports`: the calendar says when someone booked. */
+const endWords = (r: Recipe, reports: boolean) => (r.stops.includes("paid") ? "Ends on a Stripe payment" : r.stops.includes("booked") && reports ? "Ends when a meeting is booked" : "Ends when you stop the follow-ups");
+
+/** What happens after the start, day by day. */
+function PlanPicture({ recipe, start, to, calendar }: { recipe: Recipe; start: Start; to: string | null; calendar: boolean }) {
   const rows = moments(recipe);
+  const Icon = START_ICON[start.kind];
   return (
     <div className="m-auto flex w-[min(420px,88%)] flex-col gap-1 rounded-2xl bg-card p-5 shadow-hover">
-      <PlanRow icon={<FormIcon size={16} />} day="Day 0" label="Form submitted" />
+      <PlanRow icon={<Icon size={16} />} day="Day 0" label={startWords(start)} />
       {rows.map((m, i) => (
-        <PlanRow key={`${m.kind}${i}`} at={i + 1} icon={m.kind === "mail" ? <Mail size={16} /> : <Bell size={16} />} day={`Day ${m.day}`} label={m.kind === "alert" ? (to ? `Lead alert to ${to}` : m.label) : m.label} />
+        <PlanRow key={`${m.kind}${i}`} at={i + 1} icon={m.kind === "mail" ? <Mail size={16} /> : <Bell size={16} />} day={`Day ${m.day}`} label={m.kind === "alert" ? (to ? `${m.label} to ${to}` : m.label) : m.label} />
       ))}
-      <PlanRow at={rows.length + 1} icon={<Ban size={16} />} day="Any day" label={calendar ? "Ends when a meeting is booked" : "Ends when you stop the follow-ups"} last />
+      <PlanRow at={rows.length + 1} icon={<Ban size={16} />} day="Any day" label={endWords(recipe, calendar)} last />
     </div>
   );
 }
@@ -139,41 +167,54 @@ function PlanRow({ icon, day, label, at = 0, last = false }: { icon: React.React
   );
 }
 
-export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, navigate, onClose }: Pick<ViewProps, "sb" | "ws" | "session" | "navigate"> & { recipe: Recipe; /** Another style than its own, from the address. */ start: string | null; folder: string | null; /** The person setting it up: the first choice for the leads. */ me: string; onClose: () => void }) {
+type Stage = "style" | "start" | "links" | "owner";
+
+export function RecipeSetup({ recipe, start: asked, folder, sb, ws, session, me, navigate, onClose }: Pick<ViewProps, "sb" | "ws" | "session" | "navigate"> & { recipe: Recipe; /** Another style than its own, from the address. */ start: string | null; folder: string | null; /** The person setting it up: the first choice for the alerts. */ me: string; onClose: () => void }) {
   const brand = useTemplateBrand(sb, ws.id, ws.name);
   const kits = useBrandKits(sb, ws.id);
+  const starts = startsOf(recipe);
+  const stages: Stage[] = ["style", ...(starts.length > 1 ? (["start"] as const) : []), "links", "owner"];
   const [step, setStep] = useState(1);
-  const [look, setLook] = useState<string>(start ?? recipe.style);
+  const stage = stages[step - 1]!;
+  const [look, setLook] = useState<string>(asked ?? recipe.style);
+  const [startKind, setStartKind] = useState(starts[0]!.kind);
+  const start = starts.find((s) => s.kind === startKind)!;
   const [pasted, setPasted] = useState("");
+  const [product, setProduct] = useState("");
   const [lead, setLead] = useState(me);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const people = useQuery(`workflow_names:${ws.id}:people`, async () => (await loadNames(sb, ws.id)).members);
-  // Routing rules can only choose an owner once they're live.
+  // Routing rules can only choose an owner once they're live. A client has an owner already.
   const rules = useQuery(`router_live:${ws.id}`, async () => !!(await sb.from("routers").select("live_version").eq("workspace_id", ws.id).maybeSingle()).data?.live_version);
 
   // The workflow's own style first. A style picked elsewhere shows with the first ones.
   const [all, setAll] = useState(false);
   const styles = useMemo(() => {
-    const first = [...new Set([recipe.style, start ?? recipe.style])];
+    const first = [...new Set([recipe.style, asked ?? recipe.style])];
     const list = [...first.map(themeById), ...B2B_THEMES.filter((t) => !first.includes(t.id))];
     return all ? list : list.slice(0, FIRST_STYLES);
-  }, [recipe.style, start, all]);
+  }, [recipe.style, asked, all]);
 
   const own = look === OWN;
   const style = own ? null : look;
   const kit = brand?.kit ?? null;
+  const logo = own ? (kit?.logo_url ?? null) : null;
   const css = own ? (kits.find((k) => k.id === kit?.id)?.studio_css ?? "") : styleCssById(look);
-  const form = useMemo(() => templateDraft(templateById(recipe.form)!, css), [recipe.form, css]);
+  const [form, linked] = useMemo(() => [recipe.form, recipe.linked].map((id) => (id ? templateDraft(templateById(id)!, css) : null)), [recipe.form, recipe.linked, css]) as [Draft | null, Draft | null];
+  // The form whose thank-you shows the calendar; without one, the first email that opens it.
+  const thanks = [form, linked].find((f) => f && wantsCalendar(f.page?.html ?? "")) ?? null;
+  const opener = recipe.emails.find((e) => !e.to)!;
   const calendar = useMemo(() => readCalendar(pasted), [pasted]);
   const booked = !!calendar && "calendar" in calendar && reportsBooking(calendar.calendar);
+  const needsProduct = asksProduct(recipe);
   const who = lead === "rules" ? "the lead owner" : (people.data?.find((p) => p.id === lead)?.name ?? null);
 
   const create = async () => {
     setBusy(true);
     setError("");
     try {
-      const r = await postJson<{ id: string }>(session, "/api/workflows/recipe", { workspaceId: ws.id, recipe: recipe.key, style, ...(own && kit ? { kitId: kit.id } : {}), calendar: pasted, lead, folder });
+      const r = await postJson<{ id: string }>(session, "/api/workflows/recipe", { workspaceId: ws.id, recipe: recipe.key, style, ...(own && kit ? { kitId: kit.id } : {}), start: start.kind, calendar: pasted, product, lead, folder });
       formsChanged(ws.id);
       invalidate(`workflow_names:${ws.id}`);
       navigate("workflows", r.id);
@@ -182,12 +223,12 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
       setBusy(false);
     }
   };
-  const same = { name: "New workflow", about: recipe.name, step, of: 3, onClose: () => !busy && onClose(), routed: true };
-  const note = <ErrorNote message={error} className="mt-4" />;
+  const same = { name: "New workflow", about: recipe.name, step, of: stages.length, onClose: () => !busy && onClose(), routed: true, ...(step > 1 ? { onBack: () => setStep(step - 1) } : {}) };
+  const next = () => setStep(step + 1);
 
-  if (step === 1)
+  if (stage === "style")
     return (
-      <Wizard {...same} title="Style" sub="The form and every email share one design." stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} form={form} logo={own ? (kit?.logo_url ?? null) : null} />} footer={<Button onClick={() => setStep(2)}>Continue</Button>}>
+      <Wizard {...same} title="Style" sub={recipe.form ? "The form and every email share one design." : "Every email and its form share one design."} stageLive size="lg" stage={<MadeStage recipe={recipe} style={style} brand={brand} start={form} linked={linked} logo={logo} />} footer={<Button onClick={next}>Continue</Button>}>
         <div role="radiogroup" aria-label="Style" className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
           {kit ? (
             <button type="button" role="radio" aria-checked={own} onClick={() => setLook(OWN)} className={`press col-span-full flex min-h-14 items-center gap-3 rounded-xl px-4 text-left ${own ? "bg-paper shadow-field-focus" : "shadow-outline hover:bg-hover"}`}>
@@ -209,33 +250,58 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
       </Wizard>
     );
 
-  if (step === 2)
+  if (stage === "start")
+    return (
+      <Wizard {...same} title="Start" sub="What starts the workflow for a client." stage={<PlanPicture recipe={recipe} start={start} to={null} calendar={false} />} footer={<Button onClick={next}>Continue</Button>}>
+        <div role="radiogroup" aria-label="Start" className="flex flex-col gap-2.5">
+          {starts.map((s) =>
+            s.kind === "list" ? (
+              <Choice key={s.kind} on={start === s} onPick={() => setStartKind(s.kind)} icon={<ListIcon size={18} />} title="Contact list" sub={`Each client you add to ${s.name}`} />
+            ) : s.kind === "event" ? (
+              <Choice key={s.kind} on={start === s} onPick={() => setStartKind(s.kind)} icon={<Code size={18} />} title="API event" sub={`Your own system sends ${s.name}`} />
+            ) : null,
+          )}
+        </div>
+      </Wizard>
+    );
+
+  if (stage === "links")
     return (
       <Wizard
         {...same}
-        title="Booking calendar"
-        sub="Appears after the form, and behind every button in the emails."
-        onBack={() => setStep(1)}
+        title={needsProduct ? "Product and calendar" : "Booking calendar"}
+        sub={thanks === form && form ? "Appears after the form, and behind every button in the emails." : "Behind the buttons in the emails."}
         stage={
-          <div className="flex min-w-0 flex-1 flex-col p-4">
-            <div className="keep-light mx-auto min-h-0 w-full max-w-[640px] flex-1 overflow-hidden rounded-[12px] bg-white shadow-rest">
-              <FormPreview form={form} logo={own ? (kit?.logo_url ?? null) : null} done />
-              {calendar && "calendar" in calendar ? <CalendarFrame key={calendar.calendar} url={calendar.calendar} /> : null}
-            </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+            {thanks && thanks === form ? (
+              <div className={`${PAGE} overflow-hidden`}>
+                <FormPreview form={thanks} logo={logo} done />
+                {calendar && "calendar" in calendar ? <CalendarFrame key={calendar.calendar} url={calendar.calendar} /> : null}
+              </div>
+            ) : (
+              <MailPage mail={opener} style={style} brand={brand} />
+            )}
           </div>
         }
         footer={
-          <>
-            <Button onClick={() => setStep(3)} disabled={!!pasted.trim() && !calendar}>
-              {pasted.trim() ? "Continue" : "Add later"}
-            </Button>
-          </>
+          <Button onClick={next} disabled={(!!pasted.trim() && !calendar) || (needsProduct && !readLink(product))}>
+            {pasted.trim() || needsProduct ? "Continue" : "Add later"}
+          </Button>
         }
       >
+        {needsProduct ? (
+          <label className="mb-5 flex flex-col gap-1.5">
+            <FieldName>Product link</FieldName>
+            <BoxIcon label="Product link">
+              <Input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="https://app.yourcompany.com" aria-label="Product link" className="h-11 w-full pl-10" autoFocus />
+            </BoxIcon>
+            <span className="text-[13px] text-muted">Where your customers sign in.</span>
+          </label>
+        ) : null}
         <label className="flex flex-col gap-1.5">
           <FieldName>Calendar link</FieldName>
           <BoxIcon label="Calendar link">
-            <Input value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="https://calendly.com/yourcompany/demo" aria-label="Calendar link or embed code" className="h-11 w-full pl-10" autoFocus />
+            <Input value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="https://calendly.com/yourcompany/demo" aria-label="Calendar link or embed code" className="h-11 w-full pl-10" autoFocus={!needsProduct} />
           </BoxIcon>
         </label>
         <div className="mt-3 min-h-10 text-[13px] text-muted" role="status">
@@ -243,10 +309,10 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
             "Calendly, Cal.com, HubSpot, Google Calendar and others. A link or an embed code."
           ) : !calendar ? (
             "Enter a calendar link or embed code."
-          ) : booked ? (
+          ) : !recipe.stops.includes("booked") || booked ? (
             <span className="anim-rise-sm flex items-start gap-2 text-ink">
               <Check size={14} className="mt-0.5 shrink-0" />
-              {`${calendarName((calendar as { calendar: string }).calendar)}: follow-ups end automatically when a meeting is booked.`}
+              {`${"calendar" in calendar ? calendarName(calendar.calendar) : "Your calendar"}: ${recipe.stops.includes("booked") ? "follow-ups end automatically when a meeting is booked." : "the emails continue after a meeting is booked."}`}
             </span>
           ) : (
             `${"calendar" in calendar ? calendar.name : "This calendar"} doesn't report bookings. End the follow-ups from the contact.`
@@ -255,13 +321,13 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
       </Wizard>
     );
 
+  const title = recipe.clients ? "Account owner" : "Lead owner";
   return (
     <Wizard
       {...same}
-      title="Lead owner"
-      sub="Receives an alert for every new lead."
-      onBack={() => setStep(2)}
-      stage={<PlanPicture recipe={recipe} to={who} calendar={booked} />}
+      title={title}
+      sub={recipe.clients ? "Receives every alert about a client." : "Receives an alert for every new lead."}
+      stage={<PlanPicture recipe={recipe} start={start} to={who} calendar={booked} />}
       footer={
         <Button onClick={() => void create()} busy={busy}>
           {busy ? "Creating…" : "Create workflow"}
@@ -269,8 +335,8 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
       }
     >
       <div className="flex flex-col gap-3">
-        {rules.data ? (
-          <div role="radiogroup" aria-label="Lead owner" className="flex flex-col gap-2.5">
+        {rules.data && !recipe.clients ? (
+          <div role="radiogroup" aria-label={title} className="flex flex-col gap-2.5">
             <Choice on={lead !== "rules"} onPick={() => setLead(lead === "rules" ? me : lead)} icon={<User size={18} />} title="Team member" sub="One person receives every lead" />
             <Choice on={lead === "rules"} onPick={() => setLead("rules")} icon={<Branch size={18} />} title="Routing rules" sub="Your rules assign each lead, and emails are sent from its owner" />
           </div>
@@ -279,7 +345,7 @@ export function RecipeSetup({ recipe, start, folder, sb, ws, session, me, naviga
           <Select<string> ariaLabel="Team member" className={SELECT} value={lead} options={(people.data ?? []).map((p) => ({ value: p.id, label: p.name, hint: p.email }))} onChange={setLead} />
         )}
       </div>
-      {note}
+      <ErrorNote message={error} className="mt-4" />
     </Wizard>
   );
 }

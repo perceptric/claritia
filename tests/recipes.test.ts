@@ -1,11 +1,12 @@
 // The complete workflows (docs/b2b-workflows.md): every one is held to the same list here, so a new one that misses a
 // part fails before anyone can use it. Its form exists and asks what the steps read, its emails pass the design check
-// in all 24 styles and in a plain brand, light and dark, it stops on a booking, and with its blanks filled in it can go live.
+// in all 24 styles and in a plain brand, light and dark, it says what starts it and what ends it, and with its blanks filled in it can go live.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkEmailDesign } from "../src/lib/design/check.ts";
 import { compileEmail, emailText, MAX_EMAIL_BYTES } from "../src/lib/design/email/compile.ts";
 import { build } from "../src/lib/design/email/gallery/kit.ts";
+import { EMAIL_PHOTOS, emailPhotoUrl } from "../src/lib/design/email/photos.ts";
 import { PHOTO_SHAPES } from "../src/lib/design/email/gallery/photos.ts";
 import { DARK, emailTokens } from "../src/lib/design/email/look.ts";
 import { listLookOf, styleTokens, wearStyle } from "../src/lib/design/email/wear.ts";
@@ -18,36 +19,73 @@ import { allFields } from "../src/lib/forms/schema.ts";
 import { templateDraft } from "../src/lib/studio/templatePage.ts";
 import { blanksIn, fillBlanks, fillLinks, openLinks } from "../src/lib/workflows/blanks.ts";
 import { cleanBody, problems } from "../src/lib/workflows/check.ts";
+import { formUrl, linkedForms } from "../src/lib/workflows/formLinks.ts";
 import { waitUntil } from "../src/lib/workflows/engine.ts";
-import { lastDay, moments, RECIPES, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
-import { recipeBody, recipeEmail } from "../src/lib/workflows/recipes/make.ts";
+import { asksProduct, lastDay, moments, NICHES, readLink, RECIPES, startsOf, startWords, type Recipe, type RecipeStep } from "../src/lib/workflows/recipes/index.ts";
+import { recipeBody, recipeEmail, type Setup } from "../src/lib/workflows/recipes/make.ts";
+import { photoAlt, photoSrc } from "../src/lib/workflows/recipes/photos.ts";
 import { emailSteps, sameEmail } from "../src/lib/workflows/stepEmails.ts";
 import { walk } from "../src/lib/workflows/tree.ts";
 
 const FORM = "11111111-1111-4111-8111-111111111111";
 const LEAD = "22222222-2222-4222-8222-222222222222";
 const CAL = "https://calendly.com/acme/demo?month=1&hide=2";
+const LINKED = "33333333-3333-4333-8333-333333333333";
+const LIST = "44444444-4444-4444-8444-444444444444";
+const LINKS = { calendar: CAL, form: formUrl("https://app.claritia.com/", LINKED), product: "https://app.acme.com/" };
+/** A recipe's setup, started the way it usually is, or the nth. */
+const setup = (r: Recipe, o: Partial<Setup> = {}, nth = 0): Setup => {
+  const s = startsOf(r)[nth]!;
+  return { ...LINKS, style: null, lead: LEAD, start: s.kind === "form" ? { kind: "form", id: FORM } : s.kind === "list" ? { kind: "list", id: LIST } : s, ...o };
+};
+/** The longest a workflow for leads runs; one for the team's own clients can span a quarter. */
+const LEAD_DAYS = 14;
+const CLIENT_DAYS = 120;
 const STYLES = B2B_THEMES.map((t) => t.id);
 const every = (steps: RecipeStep[], see: (s: RecipeStep) => void): void =>
   steps.forEach((s) => {
     see(s);
     if ("clickWithin" in s) (every(s.clicked, see), every(s.quiet, see));
+    if ("formWithin" in s) (every(s.sent, see), every(s.late, see));
     if ("when" in s) (every(s.yes, see), every(s.no, see));
   });
 
-test("the first three, each with its own form, style and photo", () => {
-  assert.deepEqual(RECIPES.map((r) => r.key), ["demo-committee", "ads-audit", "it-switch"]);
-  for (const pick of ["key", "name", "form", "style", "photo"] as const) assert.equal(new Set(RECIPES.map((r) => r[pick])).size, RECIPES.length, pick);
+test("twelve, three for each kind of team, each with its own start, style and photo", () => {
+  assert.equal(RECIPES.length, 12);
+  for (const who of NICHES) assert.equal(RECIPES.filter((r) => r.who === who).length, 3, who);
+  assert.equal(NICHES.length, 4);
+  for (const pick of ["key", "name", "style"] as const) assert.equal(new Set(RECIPES.map((r) => r[pick])).size, RECIPES.length, pick);
+  assert.equal(new Set(RECIPES.map((r) => photoSrc(r.photo))).size, RECIPES.length, "photo");
+  assert.equal(new Set(RECIPES.map((r) => startWords(startsOf(r)[0]!) + (r.form ?? ""))).size, RECIPES.length, "start");
+});
+
+test("a typed product link is a web address, and nothing else", () => {
+  assert.equal(readLink("app.acme.com"), "https://app.acme.com/");
+  assert.equal(readLink(" https://app.acme.com/login?x=1 "), "https://app.acme.com/login?x=1");
+  for (const bad of ["", "  ", "acme", "http://acme.com", "javascript:alert(1)", "https://a b.com", "https://user:pw@acme.com", null, 4]) assert.equal(readLink(bad), null, String(bad));
 });
 
 for (const r of RECIPES) {
   test(`${r.name}: every part is there`, () => {
-    const t = templateById(r.form);
-    assert.ok(t, "its form is in the gallery");
     assert.ok(STYLES.includes(r.style), "its style is one of the B2B styles");
-    assert.ok(PHOTO_SHAPES[r.photo].includes("wide"));
-    const fields = new Set(allFields(templateDraft(t!, "")).map((f) => f.key));
-    assert.ok(fields.has("email") && fields.has("first_name") && fields.has("company"));
+    if (typeof r.photo === "string") assert.ok(PHOTO_SHAPES[r.photo].includes("wide"));
+    else assert.ok(Object.values(EMAIL_PHOTOS).some((p) => emailPhotoUrl(p) === (r.photo as { src: string }).src));
+    assert.ok(photoAlt(r.photo).length > 10);
+    assert.notEqual(!!r.form, !!r.starts?.length, "it starts from its form or from its starts");
+    assert.equal(!!r.clients, !r.form, "whoever comes from a form is a lead");
+    const asked = (id: string) => {
+      const t = templateById(id);
+      assert.ok(t, `${id} is in the gallery`);
+      return new Set(allFields(templateDraft(t!, "")).map((f) => f.key));
+    };
+    const fields = r.form ? asked(r.form) : new Set<string>();
+    if (r.form) assert.ok(fields.has("email") && fields.has("first_name") && fields.has("company"));
+    // The linked form's answer finds its contact by their email.
+    if (r.linked) assert.ok(asked(r.linked).has("email"));
+    assert.equal(!!r.linked, r.emails.some((e) => e.to === "form"), "an email opens the linked form");
+    let waitsForForm = false;
+    every(r.steps, (s) => void (waitsForForm ||= "formWithin" in s));
+    assert.ok(!waitsForForm || r.linked, "it waits only for a form it links to");
     const used = new Set<string>();
     let alerts = 0;
     every(r.steps, (s) => {
@@ -57,8 +95,8 @@ for (const r of RECIPES) {
     });
     assert.deepEqual([...used].sort(), r.emails.map((e) => e.key).sort(), "every email is sent, and every send has its email");
     assert.ok(r.emails.length >= 3 && r.emails.length <= 5);
-    assert.ok(alerts >= 1, "someone hears about the lead");
-    assert.ok(lastDay(r.steps) >= 5 && lastDay(r.steps) <= 14);
+    assert.ok(alerts >= 1, "someone hears about them");
+    assert.ok(lastDay(r.steps) >= 5 && lastDay(r.steps) <= (r.clients ? CLIENT_DAYS : LEAD_DAYS));
   });
 
   test(`${r.name}: the words are finished`, () => {
@@ -76,14 +114,14 @@ for (const r of RECIPES) {
     // Two emails in a row never look the same.
     const looks = r.emails.map((e) => build(e).layout);
     looks.slice(1).forEach((l, i) => assert.notEqual(l, looks[i]));
-    assert.deepEqual(Object.keys(r.blanks).sort(), blanksIn(recipeBody(r, { form: FORM, style: null, calendar: "", lead: LEAD })).map((b) => b.name).sort(), "every blank has an example, and every example a blank");
+    assert.deepEqual(Object.keys(r.blanks).sort(), blanksIn(recipeBody(r, setup(r, { calendar: "" }))).map((b) => b.name).sort(), "every blank has an example, and every example a blank");
   });
 
   test(`${r.name}: every email passes the design check in all 24 styles and a plain brand`, () => {
     for (const style of [null, ...STYLES]) {
       for (const e of r.emails) {
         const at = `${e.key} in ${style ?? "the brand"}`;
-        const { doc } = recipeEmail(e, style, CAL);
+        const { doc } = recipeEmail(e, style, LINKS);
         // A style is written into the email, so a very different brand must change nothing.
         const tokens = emailTokens(style ? { text: "#ff00ff", accent: "#00ff00", buttonBg: "#00ff00", font: "Comic Sans MS" } : {});
         const system = readSystem({}, tokens);
@@ -98,7 +136,7 @@ for (const r of RECIPES) {
         const own = style ? styleTokens(style) : tokens;
         // "Use the variable" is about brand colors typed by hand; a style's are written in on purpose.
         assert.deepEqual(checkEmailDesign(readSystem({}, own), doc, own).map((n) => n.text).filter((n) => !/Use the variable/.test(n)), [], at);
-        assert.ok(html.html.includes("calendly.com/acme/demo"), at);
+        assert.ok(html.html.includes(e.to === "form" ? `/f/${LINKED}` : e.to === "product" ? "app.acme.com" : "calendly.com/acme/demo"), at);
         assert.doesNotMatch(html.html, /href="https:\/\/"/, at);
         assert.match(html.html, /\{\{unsubscribe_url\}\}/, at);
       }
@@ -106,13 +144,18 @@ for (const r of RECIPES) {
   });
 
   test(`${r.name}: with its blanks filled in, it can go live`, () => {
-    for (const lead of [LEAD, "rules"]) {
-      const raw = recipeBody(r, { form: FORM, style: r.style, calendar: "", lead });
+    const ways = startsOf(r).flatMap((_, nth) => [LEAD, "rules"].map((lead) => ({ nth, lead })));
+    for (const { nth, lead } of ways) {
+      const raw = recipeBody(r, setup(r, { style: r.style, calendar: "", lead }, nth));
       const kinds: string[] = [];
       walk(raw.steps, (s) => void kinds.push(s.kind));
-      assert.equal(kinds[0] === "route", lead === "rules");
-      assert.deepEqual(raw.stopOn, ["booked"]);
-      assert.equal(openLinks(raw), r.emails.length);
+      // A client keeps the owner they have.
+      const rules = lead === "rules" && !r.clients;
+      assert.equal(kinds[0] === "route", rules);
+      assert.equal(raw.trigger.kind, startsOf(r)[nth]!.kind);
+      assert.deepEqual(raw.stopOn, r.stops);
+      assert.equal(openLinks(raw), r.emails.filter((e) => !e.to).length);
+      assert.deepEqual(linkedForms(raw), r.linked ? [LINKED] : []);
       assert.ok(problems(raw).length, "not before");
       const body = fillLinks(fillBlanks(raw, r.blanks), CAL);
       assert.deepEqual(blanksIn(body), []);
@@ -120,18 +163,34 @@ for (const r of RECIPES) {
       assert.deepEqual(problems(body), []);
       // Saved and read back, it's the same workflow.
       const back = cleanBody(JSON.parse(JSON.stringify(body)));
-      assert.deepEqual(back.stopOn, ["booked"]);
+      assert.deepEqual([back.stopOn, back.entry, back.trigger], [r.stops, raw.entry, raw.trigger]);
+      assert.deepEqual(back.entry, r.again ? { mode: "repeat", gapDays: r.again } : { mode: "once", gapDays: 30 });
       emailSteps(back).forEach((s, i) => assert.ok(sameEmail(s.email, { subject: emailSteps(body)[i]!.email.subject, doc: emailSteps(body)[i]!.email.doc })));
       walk(back.steps, (s) => {
-        if (s.kind === "slack") assert.equal(s.to, lead === "rules" ? "owner" : LEAD);
-        if (s.kind === "email") assert.equal(s.from, lead === "rules" ? "owner" : "team");
+        if (s.kind === "slack") assert.equal(s.to, rules ? "owner" : lead);
+        if (s.kind === "email") assert.equal(s.from, rules ? "owner" : "team");
+        if (s.kind === "wait") assert.equal(!!s.weekday?.length, r.key !== "trial-to-paid", "a trial's days are exact");
       });
     }
   });
 }
 
+test("a contact gets no more than the workspace's three marketing emails in any seven days", () => {
+  const CAP = 3;
+  for (const r of RECIPES) {
+    // Someone who does nothing gets every email of their path; the two sides of a branch are one email.
+    const days = [...new Set(moments(r).filter((m) => m.kind === "mail").map((m) => m.day))];
+    for (const from of days) assert.ok(days.filter((d) => d >= from && d < from + 7).length <= CAP, `${r.name} from day ${from}`);
+  }
+});
+
+test("a team's own product is asked for once, and only by the workflow that opens it", () => {
+  assert.deepEqual(RECIPES.filter(asksProduct).map((r) => r.key), ["trial-to-paid"]);
+  assert.deepEqual(linkedForms(recipeBody(RECIPES[0]!, setup(RECIPES[0]!))), []);
+});
+
 test("a blank's words are escaped, and one answer fills every email", () => {
-  const body = recipeBody(RECIPES[0]!, { form: FORM, style: "signal", calendar: CAL, lead: LEAD });
+  const body = recipeBody(RECIPES[0]!, setup(RECIPES[0]!, { style: "signal" }));
   const filled = fillBlanks(body, { Price: '$48 & up <b onclick="x">' });
   const text = JSON.stringify(filled);
   assert.ok(text.includes("$48 &amp; up &lt;b"));
@@ -171,21 +230,31 @@ test("whoever gets the lead hears first: a lead who books right away gets no ema
       if ("mail" in s) mailed = true;
       else if ("alert" in s) assert.ok(!mailed, `${name}: "${s.alert}" comes after an email`);
       else if ("when" in s) mailed = [paths(s.yes, mailed, name), paths(s.no, mailed, name)].some(Boolean);
+      else if ("formWithin" in s) mailed = [paths(s.sent, true, name), paths(s.late, true, name)].some(Boolean);
       else if ("clickWithin" in s) mailed = [paths(s.clicked, true, name), paths(s.quiet, true, name)].some(Boolean);
     }
     return mailed;
   };
   for (const r of RECIPES) {
-    paths(r.steps, false, r.name);
     const plan = moments(r);
-    assert.equal(plan[0]!.kind, "alert", r.name);
+    // A client's owner knows them already: they hear when something needs doing.
+    if (!r.clients) {
+      paths(r.steps, false, r.name);
+      assert.equal(plan[0]!.kind, "alert", r.name);
+    }
     assert.equal(plan.filter((m) => m.kind === "mail").length, r.emails.length, r.name);
     assert.equal(plan.at(-1)!.day, lastDay(r.steps), r.name);
   }
 });
 
+test("a long address a team types stays inside its column", () => {
+  const { html } = compileEmail(readSystem({}, emailTokens(null)), recipeEmail(RECIPES[0]!.emails[0]!, null, LINKS).doc, { tokens: emailTokens(null), logo: null, fontUrl: "" });
+  const cols = html.match(/<div[^>]*class="clr-col[^>]*>/g) ?? [];
+  assert.ok(cols.length && cols.every((c) => c.includes("word-break:break-word")));
+});
+
 test("columns of an outlined section leave room for its border, so none drops under the others", () => {
-  const doc = recipeEmail(RECIPES[0]!.emails[0]!, "lagoon", CAL).doc;
+  const doc = recipeEmail(RECIPES[0]!.emails[0]!, "lagoon", LINKS).doc;
   const { html } = compileEmail(readSystem({}, emailTokens(null)), doc, { tokens: emailTokens(null), logo: null, fontUrl: "" });
   const cols = [...html.matchAll(/class="clr-col[^>]*?max-width:(\d+)px/g)].map((m) => Number(m[1]));
   const boxed = doc.sections.filter((x) => x.columns.length > 1).map((x) => cols.splice(0, x.columns.length)).filter((w) => w.length === 3);

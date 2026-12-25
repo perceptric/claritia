@@ -377,7 +377,7 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
       const keep = s.stackOnPhone ? "" : ` clr-k${c.id}`;
       if (keep) ctx.rules.phone.push(`.clr-k${c.id}{max-width:${c.width}%!important}`);
       parts.push(
-        `<div${mark(c.id)} class="clr-col${s.stackOnPhone ? " clr-stack" : ""}${keep}${col.className ? ` ${col.className}` : ""}" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;${escapeAttr(col.inline)}">${blocksOf(c, w)}</div>`,
+        `<div${mark(c.id)} class="clr-col${s.stackOnPhone ? " clr-stack" : ""}${keep}${col.className ? ` ${col.className}` : ""}" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;word-break:break-word;${escapeAttr(col.inline)}">${blocksOf(c, w)}</div>`,
       );
       parts.push("<!--[if mso]></td><![endif]-->");
     }

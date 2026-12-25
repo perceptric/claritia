@@ -11,6 +11,7 @@ export const IT_SWITCH: Recipe = {
   who: "IT and security providers",
   line: "The switch week by week, a provider checklist and a planning call",
   form: "it.managed-it-transition-inquiry",
+  stops: ["booked"],
   style: "meadow",
   photo: "contract-review",
   emails: [

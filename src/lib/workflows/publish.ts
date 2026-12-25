@@ -5,6 +5,7 @@ import { extractLinks } from "../email/track.ts";
 import { userMessage } from "../errors.ts";
 import { stepEmail } from "../nurture/email.ts";
 import { cleanBody, problems, type Problem } from "./check.ts";
+import { linkedForms } from "./formLinks.ts";
 import { neededData } from "./merge.ts";
 import { mergeCopies, withFooter, type EmailCopy } from "./stepEmails.ts";
 import { walk } from "./tree.ts";
@@ -30,6 +31,14 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
   const body = mergeCopies(cleanBody(w.draft), (copies.data ?? []).map((c) => ({ id: c.id as string, step: c.step_id as string, subject: (c.subject as string) ?? "", preheader: (c.preheader as string) ?? "", doc: c.doc })) as EmailCopy[]).body;
   const left = problems(body);
   if (left.length) return { error: `Resolve this issue first: ${left[0]!.text}`, status: 400, problems: left };
+  // An email never goes out with a link to a form that isn't open yet.
+  const opens = linkedForms(body);
+  if (opens.length) {
+    const forms = await db.from("forms").select("name, status").eq("workspace_id", w.workspace_id).in("id", opens);
+    if (forms.error) return { error: "The forms couldn't be loaded. Try again in a moment.", status: 503 };
+    const closed = ((forms.data ?? []) as { name: string; status: string }[]).find((f) => f.status !== "live");
+    if (closed) return { error: `An email links to the form ${closed.name}, which isn't live. Publish the form first.`, status: 400 };
+  }
   const tx = txEmails(body);
   const docs: Extract<Step, { kind: "email" }>[] = [];
   walk(body.steps, (s: Step) => {

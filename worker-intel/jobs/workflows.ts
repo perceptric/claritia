@@ -12,7 +12,9 @@
 
 import { signature } from "../../src/lib/delivery/send.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
-import { replyGoes } from "../../src/lib/forms/notify.ts";
+import { mime, validAddress } from "../../src/lib/email/mime.ts";
+import { outcomeOf } from "../../src/lib/email/provider.ts";
+import { contactAlert, replyGoes } from "../../src/lib/forms/notify.ts";
 import { hostIsPrivate } from "../../src/lib/privateNet.ts";
 import { isMissingFunction } from "../../src/lib/rpcCompat.ts";
 import { route } from "../../src/lib/router/server.ts";
@@ -62,7 +64,7 @@ const NEEDS_CONTACT = new Set(["route", "sms", "whatsapp"]);
  * the team's notes still go to someone who booked right away.
  */
 const STOPS_AT = new Set(["email", "sms", "whatsapp", "wait", "wait_until"]);
-export const STOP_WORDS: Record<string, string> = { booked: "meeting booked", stopped: "follow-ups stopped" };
+export const STOP_WORDS: Record<string, string> = { booked: "meeting booked", paid: "payment received", stopped: "follow-ups stopped" };
 
 /**
  * Why the run has to end now, or null. The apps can restart before a migration is run (README, Deploy): a database
@@ -208,10 +210,24 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
           return went === "sent" ? { status: "done", result: { by: "email" } } : { status: "skipped", result: { why: "already sent" } };
         }
       }
+      const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
+      // The same for one no form started (a list, the team's own system): who it is, with a link to them. One found
+      // half-sent after a crash goes again, since a second note to a teammate is better than none.
+      if (!token && t.email && !t.submission && cleanBody(run.body).stopOn && d.mail?.mailer) {
+        const parts = contactAlert({ title: step.text.trim() || run.workflow_name, workflow: run.workflow_name, name, email: c.email ?? null, company: f.company?.name ? String(f.company.name) : null, link: c.id ? `${(d.base ?? d.mail.base).replace(/\/$/, "")}/contacts/${c.id}` : null });
+        try {
+          const raw = mime({ from: { name: "Claritia", email: d.mail.from }, to: t.email, replyTo: c.email && validAddress(c.email) ? c.email : null, subject: parts.subject, html: parts.html, text: parts.text });
+          await d.mail.mailer.send({ from: d.mail.from, to: t.email, raw, tags: { workflow_alert: run.id } });
+          return { status: "done", result: { by: "email" } };
+        } catch (e) {
+          const out = outcomeOf(e);
+          if (out === "later" || out === "retry") return { status: "failed", later: true, result: { error: "The email provider said not now" } };
+          return out === "unknown" ? { status: "unknown", result: { why: "no response from the email provider" } } : { status: "failed", result: { error: String((e as Error).message).slice(0, 200) } };
+        }
+      }
       // A Slack message has no key Slack honors: one found half-sent after a crash isn't sent again.
       if (redo) return { status: "unknown", result: { why: "the worker stopped mid-send" } };
       if (!token || !t.email) return { status: "skipped", result: { why: token ? "not a team member" : "Slack isn't connected" } };
-      const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
       const text = `${step.text}\n${name}${f.company?.name ? ` at ${String(f.company.name)}` : ""}`;
       try {
         // A workflow that stops on a booking can also be stopped from the message.

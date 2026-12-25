@@ -128,11 +128,12 @@ export function readCalendar(raw: string): Pasted {
   return link ? { link: link.href } : null;
 }
 
-/** Whether a page's thank-you still has room for the team's calendar: no calendar, and no button that opens a link. */
+/** Whether a page's thank-you still waits for the team's calendar: a button that opens nothing, and no calendar. */
 export function wantsCalendar(html: string): boolean {
   const box = /<section[^>]*\sdata-cl-thanks[^>]*>[\s\S]*?<\/section>/.exec(html)?.[0];
   // An opening tag with data-cl-cta and an href, in either order.
-  return !!box && !box.includes("data-cl-calendar=") && !(box.match(/<a\b[^>]*\sdata-cl-cta[^>]*>/g) ?? []).some((a) => /\shref="[^"]+"/.test(a));
+  const buttons = box?.match(/<a\b[^>]*\sdata-cl-cta[^>]*>/g) ?? [];
+  return !!box && !box.includes("data-cl-calendar=") && buttons.length > 0 && !buttons.some((a) => /\shref="[^"]+"/.test(a));
 }
 
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");

@@ -266,6 +266,17 @@ export const receipt = (head: string, items: [string, string][], total?: [string
   const line = ([a, b]: [string, string], strong: boolean, last: boolean) => section({ ...TINT, ...pad(strong ? 16 : 5, 40, last ? 26 : strong ? 5 : 8), ...(strong ? edge("top") : {}) }, [col(66, text(strong ? `<strong>${a}</strong>` : a)), col(34, text(strong ? `<strong>${b}</strong>` : b, { s: RIGHT }))], { keep: true, dark: { ...TINT_DARK, ...(strong ? { "border-top-color": DARK.line } : {}) } });
   return part("receipt", ...panel(one({ ...TINT, ...pad(26, 40, 10) }, [heading(head, 23, 2)], { dark: TINT_DARK }), ...items.map((x, i) => line(x, false, !total && i === items.length - 1)), ...(total ? [line(total, true, true)] : [])));
 };
+/** A name and what it is, one to a line. The words on the right are often the longer ones, so they get the room. */
+export const details = (head: string, items: [string, string][]) =>
+  part(
+    "details",
+    ...panel(
+      one({ ...TINT, ...pad(26, 40, 10) }, [heading(head, 23, 2)], { dark: TINT_DARK }),
+      ...items.map(([a, b], i) =>
+        section({ ...TINT, ...pad(5, 40, i === items.length - 1 ? 26 : 8) }, [col(38, text(a)), col(62, text(b, { s: RIGHT }))], { keep: true, dark: TINT_DARK }),
+      ),
+    ),
+  );
 /** Bars drawn from the numbers given; `share` is 0 to 100. */
 export const bars = (head: string, items: [label: string, share: number, value: string][]) =>
   part(

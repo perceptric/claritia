@@ -1,4 +1,4 @@
-import { act, band, framed, foot, items, receipt, say, parts, steps, title, top } from "../../design/email/gallery/kit.ts";
+import { act, band, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you requested an audit.";
@@ -13,6 +13,7 @@ export const AUDIT: Recipe = {
   who: "Agencies",
   line: "The scope, the first checks and the walkthrough call",
   form: "agency.linkedin-ads-audit-request",
+  stops: ["booked"],
   style: "ultraviolet",
   photo: "sticky-notes",
   emails: [
@@ -31,7 +32,7 @@ export const AUDIT: Recipe = {
             ["target", "Lead quality", "Which forms brought in real opportunities"],
             ["chart", "Tracking", "Whether every conversion is counted once"],
           ]),
-          receipt("Next step", [
+          details("Next step", [
             ["Access needed", "[Access instructions]"],
             ["Delivery", "[Delivery time]"],
           ]),

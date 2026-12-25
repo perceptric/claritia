@@ -1,4 +1,4 @@
-import { act, band, close, framed, foot, items, receipt, say, parts, steps, title, top } from "../../design/email/gallery/kit.ts";
+import { act, band, close, details, foot, framed, items, parts, say, steps, title, top } from "../../design/email/gallery/kit.ts";
 import type { Recipe } from "./types.ts";
 
 const WHY = "You received this email because you requested a demo.";
@@ -11,6 +11,7 @@ export const DEMO: Recipe = {
   who: "Software companies",
   line: "One demo for every decision maker, with an agenda for each role",
   form: "saas.demo-for-a-buying-committee",
+  stops: ["booked"],
   style: "lagoon",
   photo: "team-laughing",
   emails: [
@@ -59,7 +60,7 @@ export const DEMO: Recipe = {
         parts(
           top("Summary"),
           title("One page to forward", `${HI} this page covers what finance and IT ask for first. You can forward it as it is.`),
-          receipt("Summary", [
+          details("Summary", [
             ["Price", "[Price]"],
             ["Setup", "[Setup time]"],
             ["Security", "[Security]"],

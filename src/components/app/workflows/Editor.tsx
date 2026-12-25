@@ -558,7 +558,7 @@ export function WorkflowEditor({
               </div>
             )}
             {viewing ? null : tab === "checklist" && listed ? (
-              <Checklist sb={sb} session={session} ws={ws.id} role={role} workflowId={id} body={body} onChange={edit} navigate={navigate} />
+              <Checklist sb={sb} session={session} ws={ws.id} role={role} workflowId={id} body={body} names={data.names} live={data.wf.live_version !== null} onChange={edit} onApi={() => setPanel("api")} navigate={navigate} />
             ) : tab === "test" && txStep ? (
               <TxTest key={txStep.id} sb={sb} session={session} ws={ws.id} workflowId={id} body={body} step={txStep} kits={kits.data ?? []} navigate={navigate} />
             ) : tab === "test" ? (

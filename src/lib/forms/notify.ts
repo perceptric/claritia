@@ -123,6 +123,19 @@ export function alertEmail(v: AlertView): MailParts {
   return { subject, html, text };
 }
 
+export type ContactAlertView = { title: string; workflow: string; name: string; email: string | null; company: string | null; link: string | null };
+
+/** A workflow's alert to a teammate about someone who didn't come from a form (docs/b2b-workflows.md). */
+export function contactAlert(v: ContactAlertView): MailParts {
+  const who = v.company ? `${v.name} at ${v.company}` : v.name;
+  const html = page(
+    `<p style="margin:0 0 4px;font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#71717a">${esc(v.workflow)}</p><h1 style="margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em">${esc(v.title)}</h1><p style="margin:12px 0 0;font-size:15px">${esc(who)}</p>${v.email && v.email !== v.name ? `<p style="margin:2px 0 0;color:#71717a;font-size:14px">${esc(v.email)}</p>` : ""}${v.link ? `<a href="${esc(v.link)}" style="display:inline-block;margin-top:20px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-weight:500;font-size:14px;padding:11px 20px;border-radius:999px">Open contact</a>` : ""}`,
+    who,
+  );
+  const text = [v.title, "", who, ...(v.email && v.email !== v.name ? [v.email] : []), ...(v.link ? ["", `Open: ${v.link}`] : [])].join("\n");
+  return { subject: `${v.title.replace(/\s+/g, " ")}: ${v.name}`.slice(0, 200), html, text };
+}
+
 export type ReplyView = { reply: Reply; lead: MergeValues; form: string; sender: string };
 
 /** The auto-reply to the person who sent the form. */

@@ -78,13 +78,17 @@ export type Step =
 export type StepKind = Step["kind"];
 
 
+/** What can end a workflow for a contact before its last step: a time booked on the team's own calendar, a payment. */
+export const STOP_SIGNALS = ["booked", "paid"] as const;
+export type StopSignal = (typeof STOP_SIGNALS)[number];
+
 export type Entry = { mode: "once" | "repeat"; gapDays: number };
 
 /**
  * `goals`: exit conditions of the days of Scheduling, always empty; a saved one is dropped when the body is read
  * (cleanBody). `stopOn` is what ends a workflow now (docs/b2b-workflows.md).
  */
-export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** What ends it for a contact before its last step (238): a time booked on the team's own calendar. */ stopOn?: "booked"[]; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
+export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** What ends it for a contact before its last step (238, 243): a time booked on the team's own calendar, or a payment. Empty for a complete workflow that nothing ends early. */ stopOn?: StopSignal[]; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
 export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End"; /** Only in a form's own workflow. */ form?: true }[] = [
