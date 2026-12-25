@@ -11,7 +11,7 @@ import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
 import { brokenFields, emailWords, isTx, txEmails } from "./tx.ts";
 import type { Cond } from "../router/types.ts";
 import { dateMissed } from "./times.ts";
-import { APP_EVENTS, LIMITS, OLD_TRIGGERS, emptyBody, type AppEvent, type Body, type Step, type WaitEvent } from "./types.ts";
+import { APP_EVENTS, LIMITS, OLD_TRIGGERS, STOP_SIGNALS, emptyBody, type AppEvent, type Body, type Step, type WaitEvent } from "./types.ts";
 
 export type Problem = { step: string | null; text: string };
 
@@ -210,8 +210,9 @@ export function cleanBody(raw: unknown): Body {
     goals: [],
     entry: { mode: entry.mode === "repeat" ? "repeat" : "once", gapDays: num(entry.gapDays, 1, 365, 30) },
     ...(only && Array.isArray(only.conds) && only.conds.length ? { only: { match: only.match === "any" ? "any" : "all", conds: (only.conds as Cond[]).slice(0, 10) } } : {}),
-    // A transactional workflow answers someone's own action, so a booking never ends it.
-    ...(!tx && Array.isArray(r.stopOn) && r.stopOn.includes("booked") ? { stopOn: ["booked"] } : {}),
+    // A transactional workflow answers someone's own action, so nothing ends it early. An empty list is kept: it says
+    // this is a complete workflow that runs to its last email.
+    ...(!tx && Array.isArray(r.stopOn) ? { stopOn: STOP_SIGNALS.filter((x) => (r.stopOn as unknown[]).includes(x)) } : {}),
     ...(tx ? { tx } : {}),
   } as Body;
 }

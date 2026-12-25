@@ -6,12 +6,12 @@
 // starts a form template on that form).
 
 import { useCallback, useEffect, useState } from "react";
-import { galleryPhotoUrl } from "@/lib/design/email/gallery/photos";
 import { isTheme } from "@/lib/forms/gallery/themes";
-import { lastDay, RECIPES, recipeByKey, type Recipe } from "@/lib/workflows/recipes";
+import { lastDay, NICHES, RECIPES, recipeByKey, startsOf, type Recipe } from "@/lib/workflows/recipes";
+import { photoSrc } from "@/lib/workflows/recipes/photos";
 import { TEMPLATES, templateByKey } from "@/lib/workflows/templates";
 import { emptyBody, type Body } from "@/lib/workflows/types";
-import { Branch, Clock, FormIcon, Mail } from "../../Icons";
+import { Branch, Clock, FormIcon, ListIcon, Mail } from "../../Icons";
 import { ErrorNote, errorText, Loading, Page, Spinner, type ViewProps } from "../ui";
 import { WorkflowsHome } from "./Home";
 import { RecipeSetup } from "./RecipeSetup";
@@ -53,14 +53,14 @@ function RecipeCard({ r, onClick }: { r: Recipe; onClick: () => void }) {
     <button type="button" onClick={onClick} className="lift anim-rise group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-left shadow-rest">
       <span className="relative block h-40 w-full shrink-0 overflow-hidden bg-paper">
         {/* eslint-disable-next-line @next/next/no-img-element -- a ready-sized photo on our own site */}
-        <img src={galleryPhotoUrl(r.photo, "wide")} alt="" loading="lazy" className="size-full object-cover transition-transform duration-[var(--duration-slow)] ease-out group-hover:scale-[1.03] motion-reduce:transition-none" />
+        <img src={photoSrc(r.photo)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-[var(--duration-slow)] ease-out group-hover:scale-[1.03] motion-reduce:transition-none" />
         <span className="absolute top-3 left-3 rounded-full bg-card px-2.5 py-1 text-[12px] font-medium text-ink shadow-chip">{r.who}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-5">
         <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">{r.name}</span>
         <span className="text-[13px] leading-5 break-words text-muted">{r.line}</span>
         <span className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-[12px] text-body">
-          <span className="inline-flex items-center gap-1.5"><FormIcon size={13} /> Form</span>
+          <span className="inline-flex items-center gap-1.5">{r.form ? <FormIcon size={13} /> : <ListIcon size={13} />} {r.form ? "Form" : startsOf(r).length > 1 ? "List or API" : "List"}</span>
           <span className="inline-flex items-center gap-1.5"><Mail size={13} /> {`${r.emails.length} emails`}</span>
           <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {`${lastDay(r.steps)} days`}</span>
         </span>
@@ -71,7 +71,22 @@ function RecipeCard({ r, onClick }: { r: Recipe; onClick: () => void }) {
 
 const HEAD = "mb-3 text-[14px] font-semibold text-ink";
 
+const ALL = "All";
+/** Who they're for, one at a time; every one until then. */
+function Niches({ value, onPick }: { value: string; onPick: (who: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Industry" className="mb-4 flex flex-wrap gap-1.5">
+      {[ALL, ...NICHES].map((who) => (
+        <button key={who} type="button" role="radio" aria-checked={value === who} onClick={() => onPick(who)} className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-[13px] font-medium sm:min-h-9 ${value === who ? "bg-card text-ink shadow-chip" : "text-body hover:text-ink"}`}>
+          {who}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function TemplatePicker({ sb, ws, navigate, onUse }: ViewProps & { onUse: (r: Recipe) => void }) {
+  const [who, setWho] = useState(ALL);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const make = useCallback(
@@ -116,8 +131,9 @@ function TemplatePicker({ sb, ws, navigate, onUse }: ViewProps & { onUse: (r: Re
     <Page icon={<Branch size={16} />} title="New workflow" back={{ label: "Workflows", onClick: () => navigate("workflows") }}>
       <ErrorNote message={error} className="mb-3" />
       <h2 className={HEAD}>Complete workflows</h2>
+      <Niches value={who} onPick={setWho} />
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {RECIPES.map((r) => (
+        {RECIPES.filter((r) => who === ALL || r.who === who).map((r) => (
           <RecipeCard key={r.key} r={r} onClick={() => onUse(r)} />
         ))}
       </div>

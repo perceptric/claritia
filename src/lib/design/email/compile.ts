@@ -366,7 +366,7 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
   const colsHtml = (() => {
     if (s.columns.length === 1) {
       const c = s.columns[0]!;
-      return `<div${mark(c.id)}>${blocksOf(c, avail)}</div>`;
+      return `<div${mark(c.id)} style="word-break:break-word">${blocksOf(c, avail)}</div>`;
     }
     const parts: string[] = ['<!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->'];
     for (const c of s.columns) {
@@ -377,7 +377,7 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
       const keep = s.stackOnPhone ? "" : ` clr-k${c.id}`;
       if (keep) ctx.rules.phone.push(`.clr-k${c.id}{max-width:${c.width}%!important}`);
       parts.push(
-        `<div${mark(c.id)} class="clr-col${s.stackOnPhone ? " clr-stack" : ""}${keep}${col.className ? ` ${col.className}` : ""}" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;${escapeAttr(col.inline)}">${blocksOf(c, w)}</div>`,
+        `<div${mark(c.id)} class="clr-col${s.stackOnPhone ? " clr-stack" : ""}${keep}${col.className ? ` ${col.className}` : ""}" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;word-break:break-word;${escapeAttr(col.inline)}">${blocksOf(c, w)}</div>`,
       );
       parts.push("<!--[if mso]></td><![endif]-->");
     }

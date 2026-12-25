@@ -24,3 +24,26 @@ jobs:
       # The full Next.js build: it catches what typecheck can't, such as server-only code in a browser bundle.
       - run: npm run build
       - run: npm run build:embed
+
+  # Rules the database holds: who can see what, the jobs queue, and that a person's first workspace is made once even
+  # when several tabs sign in together (239_made_once.sql). Built from every migration, so a later one can't undo them.
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          PG_TESTS: tests/pg/madeOnce.pg.ts

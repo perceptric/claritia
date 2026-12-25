@@ -121,4 +121,6 @@ test("a new form gets the calendar on its thank-you, and it's still there after 
   assert.ok(wantsCalendar(page));
   for (const has of [with1, withCalendar(page, readCalendar("https://acme.com/book"))]) assert.ok(!wantsCalendar(has) && !wantsCalendar(cleanPage(has).html));
   assert.ok(!wantsCalendar("<p>No thank-you</p>"));
+  // A thank-you that offers no booking, as a trial's, isn't missing one.
+  assert.ok(!wantsCalendar(templateDraft(templateById("saas.free-trial")!, "").page!.html));
 });
