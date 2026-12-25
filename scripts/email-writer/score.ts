@@ -4,34 +4,19 @@
 
 import { checkEmailDesign } from "../../src/lib/design/check.ts";
 import { emailText } from "../../src/lib/design/email/compile.ts";
-import type { EmailDoc, Section } from "../../src/lib/design/email/doc.ts";
+import type { EmailDoc } from "../../src/lib/design/email/doc.ts";
+import { shapeOf, texture } from "../../src/lib/design/email/shape.ts";
 import { factsFrom, unknownIn } from "../../src/lib/design/email/gallery/words.ts";
 import { tellsIn } from "../../src/lib/design/email/review.ts";
 import { emailTokens } from "../../src/lib/design/email/look.ts";
 import { readSystem } from "../../src/lib/design/model.ts";
 import type { Brief } from "./briefs.ts";
 
+export { shapeOf };
 export type Written = { doc: EmailDoc; subject: string };
 export type Check = { name: string; ok: boolean; why?: string };
 
 const blocksOf = (d: EmailDoc) => d.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
-/** How a section reads from across the room. */
-function texture(doc: EmailDoc, s: Section): string {
-  const base = (doc.styles?.[s.id] as { section?: { base?: Record<string, string> } } | undefined)?.section?.base ?? {};
-  const kinds = s.columns.flatMap((c) => c.blocks.map((b) => b.type));
-  if (kinds.includes("footer")) return "foot";
-  if (kinds.includes("image")) return s.columns.length > 1 ? "photo beside" : "photo";
-  if (base["background-color"] === "$button-bg") return "color";
-  if (base["margin-left"]) return "panel";
-  if (kinds.length === 1 && kinds[0] === "logo") return "logo";
-  const first = doc.styles?.[s.columns[0]?.blocks[0]?.id ?? ""] as { heading?: { base?: Record<string, string> } } | undefined;
-  if (Number.parseInt(first?.heading?.base?.["font-size"] ?? "0", 10) >= 90) return "number";
-  if (kinds.includes("button")) return "button";
-  return s.columns.length > 1 ? "columns" : "words";
-}
-/** The email's shape from top to bottom, runs of the same thing as one. */
-export const shapeOf = (doc: EmailDoc): string[] => doc.sections.map((s) => texture(doc, s)).filter((t, i, all) => t !== all[i - 1]);
-
 export function scoreEmail({ doc, subject }: Written, brief: Brief): { score: number; checks: Check[] } {
   const words = emailText(doc).replace(/https?:\S*|\{\{(?:company_address|unsubscribe_url)\}\}|Unsubscribe:/g, " ");
   const all = `${subject}\n${doc.settings.preheader}\n${words}`;

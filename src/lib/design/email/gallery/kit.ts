@@ -16,6 +16,7 @@ type Rules = { base?: Decls; "base:dark"?: Decls; phone?: Decls };
 // What the email being made has collected so far; `build` starts it fresh.
 let styles: Record<string, Record<string, Rules>> = {};
 let trail: string[] = [];
+let drawn: Section[][] = [];
 let count = 0;
 let seed = "g";
 /** How `items` draws its lines: `line` with a rule between them, `card` in one tinted panel, `box` in an outlined one. */
@@ -132,7 +133,7 @@ export const panel = (...s: Section[]): Section[] => {
   });
   return s;
 };
-export const part = (name: string, ...s: Section[]): Section[] => (trail.push(name), s);
+export const part = (name: string, ...s: Section[]): Section[] => (trail.push(name), drawn.push(s), s);
 
 // Parts ----------------------------------------------------------------------------------------------------------------
 
@@ -189,7 +190,7 @@ export const act = (label: string, note?: string, mid = false) => part(mid ? "ac
 export const link = (label: string) => part("link", one(pad(4, 40, 22), [text(linked(label))]));
 
 /** A photo beside words. */
-export const split = (name: GalleryPhotoName, head: string, words: string, more?: string, flip = false) => {
+export const split = (name: Pic, head: string, words: string, more?: string, flip = false) => {
   const pic = () => col(42, picture(name, "tall", 218, SOFT));
   const said = () => col(48, heading(head, 26, 2, { s: { "margin-bottom": "8px" } }), text(words), ...(more ? [gap(10), text(linked(more))] : []));
   return part(flip ? "splitFlip" : "split", section(pad(26, 40, 26), flip ? [said(), col(10, gap(18)), pic()] : [pic(), col(10, gap(18)), said()]));
@@ -370,11 +371,12 @@ export function parts(...p: Section[][]): Section[] {
 // The email ------------------------------------------------------------------------------------------------------------
 
 /** The template as an email, with anything the reader refused (there should be nothing). */
-export function build(t: Pick<EmailTemplate, "make" | "preheader">, from = "g", list: ListLook = "line"): { doc: EmailDoc; layout: string; dropped: string[] } {
+export function build(t: Pick<EmailTemplate, "make" | "preheader">, from = "g", list: ListLook = "line"): { doc: EmailDoc; layout: string; pieces: { name: string; sections: Section[] }[]; dropped: string[] } {
   seed = from;
   listLook = list;
   styles = {};
   trail = [];
+  drawn = [];
   count = 0;
   const sections = t.make();
   styles.email = {
@@ -385,7 +387,7 @@ export function build(t: Pick<EmailTemplate, "make" | "preheader">, from = "g", 
   const dropped: string[] = [];
   const kept = doc.styles as unknown as typeof styles | undefined;
   for (const [el, ps] of Object.entries(styles)) for (const [p, rules] of Object.entries(ps)) for (const [k, decls] of Object.entries(rules)) for (const [prop, v] of Object.entries(decls)) if (kept?.[el]?.[p]?.[k as keyof Rules]?.[prop] === undefined) dropped.push(`${p} ${k} ${prop}: ${v}`);
-  return { doc, layout: trail.join(" "), dropped };
+  return { doc, layout: trail.join(" "), pieces: trail.map((name, i) => ({ name, sections: drawn[i]! })), dropped };
 }
 export const templateDoc = (t: EmailTemplate): EmailDoc => build(t).doc;
 export const layoutOf = (t: EmailTemplate): string => build(t).layout;

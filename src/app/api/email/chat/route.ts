@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   const count = b.variants === 3 ? 3 : 1;
   const turn = async (i: number): Promise<EmailChatResult> => {
     const ask = count > 1 ? `${message}\n\n(Version ${i + 1} of 3: make this one clearly different from the other two in tone and layout.)` : message;
-    const key = hashKey(EMAIL_CHAT_MODEL, EMAIL_CHAT_SYSTEM, EMAIL_CHAT_TOOLS, ctx, ask);
+    const key = hashKey(EMAIL_CHAT_MODEL, EMAIL_CHAT_SYSTEM, EMAIL_CHAT_TOOLS, { ...ctx, recent: undefined }, ask);
     return (
       await cachedStep(rpc, ws, "email_chat", key, async () => {
         const { usage, ...result } = await runEmailChat(model, ask, ctx);

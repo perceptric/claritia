@@ -23,7 +23,14 @@ export type Brief = {
 };
 const like = (slug: string) => sampleBrand(emailTemplateBySlug(slug)!);
 
+/** A made-up agency for software companies, on a strong blue. */
+const NORTHLINE: SampleBrand = { name: "Northline", address: "210 Harbor Street, Boston, MA 02110", tokens: { ...sampleBrand(emailTemplateBySlug("monthly-results")!).tokens, text: "#111b33", muted: "#52607a", background: "#ffffff", inputBg: "#ffffff", border: "#dbe2ef", accent: "#1f49d6", buttonBg: "#1f49d6", buttonText: "#ffffff", buttonRadius: 8, radius: 12 } };
+const NORTHLINE_ABOUT = "A marketing agency for software companies with 10 to 100 people. Direct and calm.";
+
 export const BRIEFS: Brief[] = [
+  { id: "audit-offer", brand: NORTHLINE, about: NORTHLINE_ABOUT, ask: "first email of three to our list about the marketing audit. $490, done in 5 working days, and the fee comes off your first month if you hire us. we go through ads, website, emails and tracking. order page is northline.example/audit", says: [/\$490/, /5 working days/i, /tracking/i, /first month/i], most: 170 },
+  { id: "audit-week", brand: NORTHLINE, about: NORTHLINE_ABOUT, ask: "second email about the audit: what happens in the week. day 1 you give us access, days 2 to 4 we read everything, day 5 you get the findings on a 45 minute call. order page is northline.example/audit", says: [/day 1/i, /day 5/i, /45/, /access/i], most: 170 },
+  { id: "audit-choice", brand: NORTHLINE, about: NORTHLINE_ABOUT, ask: "last email about the audit: compare doing it yourself with having us do it. yourself: 20 hours or so, your own tools. us: $490, 5 working days, a call to go through it. no pressure. order page is northline.example/audit", says: [/20 hours/i, /\$490/, /5 working days/i], most: 170 },
   { id: "bakery-hours", brand: like("new-menu"), about: "A neighborhood bakery. Warm and a bit cheeky.", ask: "tell people we're open sundays now from 8 to 1, starting march 7. the cinnamon buns come out at 9", says: [/sunday/i, /march 7/i, /cinnamon buns/i, /\b9\b/], most: 160 },
   { id: "shop-sale", brand: like("new-arrivals"), about: "An online shop for homeware. Calm and plain.", ask: "20% off everything this weekend with code LINEN20, ends sunday midnight. bowls are $24, tea towels $28 for two", says: [/20%/, /LINEN20/, /sunday/i, /\$24/], most: 170 },
   { id: "clinic-visit", brand: like("what-to-bring"), about: "A family clinic. Kind and clear.", ask: "reminder for tomorrow's visit: come 10 minutes early, bring photo id and insurance card, we're on the 2nd floor", says: [/10 minutes/i, /insurance card/i, /(2nd|second) floor/i], most: 130 },

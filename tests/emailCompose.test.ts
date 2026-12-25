@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blankEmail, composeEmail, dayIn, PART_KINDS, photoList, readComposeSpec, type ComposePart } from "../src/lib/design/email/compose.ts";
-import { EMAIL_PHOTOS, emailPhotoUrl } from "../src/lib/design/email/photos.ts";
+import { existsSync, readdirSync } from "node:fs";
+import { EMAIL_PHOTOS, emailPhotoUrl, TALL_PHOTOS, tallPhotoUrl } from "../src/lib/design/email/photos.ts";
 import { EMAIL_LOOK, emailTokens, washes, lightness } from "../src/lib/design/email/look.ts";
 import { compileEmail } from "../src/lib/design/email/compile.ts";
 import { checkEmailDesign } from "../src/lib/design/check.ts";
@@ -50,17 +51,32 @@ const MORE: ComposePart[] = [
   { kind: "button", label: "Get my pack", note: "Packs never run out." },
   { kind: "stats", color: true, items: [{ number: "9", label: "teachers" }, { number: "31", label: "classes a week" }] },
 ];
+/** The parts from the complete workflows. */
+const SCENES: ComposePart[] = [
+  { kind: "hero", look: "cover", tag: "Audit", title: "The scope of your audit", lead: "Ninety days of campaigns.", button: "Reserve a walkthrough", note: "Thirty minutes", photo: "team-talking-around" },
+  { kind: "stages", items: ["Request", "Review", "Findings"], at: 2 },
+  { kind: "tiles", heading: "Areas", items: [{ icon: "users", title: "Audience", text: "Who saw your ads" }, { icon: "coins", title: "Spend", text: "Where it went" }] },
+  { kind: "timeline", heading: "The week", items: [{ when: "Day 1", title: "Access", text: "You invite us." }, { when: "Day 5", title: "Findings", text: "We go through them." }] },
+  { kind: "pull", text: "Start with the leads you already have." },
+  { kind: "card", title: "Audit", status: "Ready", big: "$490", sub: "One payment", items: [{ label: "Delivery", value: "Five days" }], button: "View it" },
+  { kind: "details", heading: "Next step", items: [{ label: "Access", value: "View only" }, { label: "Contact", value: "Ana & Ben" }] },
+  { kind: "compare", left: "Yourself", right: "With us", items: [{ point: "Time", left: "Yours", right: "Ours" }, { point: "Cost", left: "Tools", right: "$490" }] },
+  { kind: "plans", items: [{ title: "Small", text: "One channel", right: "$400" }, { title: "Full", text: "Every channel", right: "$900", pick: true }] },
+  { kind: "rows", heading: "What helps", items: [{ icon: "key", title: "Access", text: "View only is enough" }, { icon: "clock", title: "Time", text: "One hour", right: "Day 1" }] },
+  { kind: "split", photo: "people-talking-coffee", panel: true, title: "A short call", text: "Bring whoever runs the ads." },
+  { kind: "photos", photos: ["house-living", "coffee-board"] },
+];
 
 test("every part draws in the brand, with dark rules, and the design check finds nothing", () => {
-  for (const parts of [EVERY, MORE]) {
+  for (const parts of [EVERY, MORE, SCENES]) {
     const spec = readComposeSpec({ preheader: "Our year", parts });
     assert.ok(!("error" in spec), JSON.stringify(spec));
     assert.equal(spec.parts.length, parts.length);
   }
-  const kinds = new Set([...EVERY, ...MORE].map((p) => p.kind));
+  const kinds = new Set([...EVERY, ...MORE, ...SCENES].map((p) => p.kind));
   for (const k of PART_KINDS) assert.ok(kinds.has(k), `${k} is covered`);
   for (const tk of [tokens, DEFAULT_TOKENS]) {
-    for (const parts of [EVERY, MORE, [{ kind: "hero", look: "center", title: "Talk soon" }, { kind: "event", title: "A call", when: "Next week", where: "", button: "Book" }], [{ kind: "text", paragraphs: ["Hello."] }]] as ComposePart[][]) {
+    for (const parts of [EVERY, MORE, SCENES, [{ kind: "hero", look: "duo", eyebrow: "Audit", title: "Our first", accent: "three checks", lead: "Look here." }, { kind: "band", title: "In detail", text: "On your own account.", button: "Reserve", edge: true }], [{ kind: "hero", look: "beside", tag: "Findings", title: "Your findings", lead: "What we found.", photo: "printed-reports-charts", button: "Reserve" }], [{ kind: "hero", look: "center", title: "Talk soon" }, { kind: "event", title: "A call", when: "Next week", where: "", button: "Book" }], [{ kind: "text", paragraphs: ["Hello."] }]] as ComposePart[][]) {
       const doc = composeEmail({ preheader: "", parts });
       assert.deepEqual(checkEmailDesign(readSystem({}, tk), doc, tk).map((n) => n.text), [], parts.map((p) => p.kind).join(","));
       const html = compileEmail(readSystem({}, tk), doc, { tokens: tk }).html;
@@ -93,6 +109,15 @@ test("the outline is checked: kinds, required words, photos that fit their spot,
   assert.match(err({ parts: [{ kind: "chart", heading: "h", items: [{ label: "a", value: "many" }, { label: "b", value: "2" }] }] }), /is a number/);
   assert.match(err({ parts: [{ kind: "stats", items: [{ number: "1", label: "x" }] }] }), /2 to 4/);
   assert.match(err({ parts: [{ kind: "button", label: "a" }, { kind: "band", title: "t", text: "x", button: "b" }, { kind: "event", title: "e", when: "w", where: "", button: "c" }] }), /one or two main buttons/);
+  assert.match(err({ parts: [{ kind: "hero", look: "cover", title: "t" }] }), /needs a lead/);
+  assert.match(err({ parts: [{ kind: "hero", look: "beside", title: "t", lead: "l" }] }), /needs a photo marked beside/);
+  assert.match(err({ parts: [{ kind: "hero", look: "beside", title: "t", lead: "l", photo: "yoga-class" }] }), /marked beside/);
+  assert.match(err({ parts: [{ kind: "hero", look: "duo", title: "t", lead: "l" }] }), /second half/);
+  assert.match(err({ parts: [{ kind: "photo", photo: "yoga-class" }, { kind: "hero", look: "cover", title: "t", lead: "l" }] }), /put them first/);
+  assert.match(err({ parts: [{ kind: "tiles", heading: "h", items: [{ icon: "rocket", title: "a", text: "b" }, { icon: "key", title: "a", text: "b" }] }] }), /2 or 4 items, each an icon/);
+  assert.match(err({ parts: [{ kind: "rows", heading: "h", items: [{ icon: "key", title: "a", text: "b" }, { title: "a", text: "b" }] }] }), /icons go on every item/);
+  assert.match(err({ parts: [{ kind: "stages", items: ["a", "b"], at: 3 }] }), /the stage they're on/);
+  assert.match(err({ parts: [{ kind: "band", title: "t", text: "x", edge: true }] }), /needs a button/);
   assert.match(err({ parts: Array.from({ length: 15 }, () => ({ kind: "text", paragraphs: ["x"] })) }), /14 parts/);
   const long = readComposeSpec({ parts: [{ kind: "hero", title: "x".repeat(500) }] });
   assert.ok(!("error" in long) && (long.parts[0] as { title: string }).title.length === 120, "long words are cut to size");
@@ -114,6 +139,20 @@ test("photos: each file is on the website over https, with alt text", () => {
     assert.equal(img.src, emailPhotoUrl(p));
     assert.equal(img.alt, p.alt);
   }
+});
+
+test("every tall photo is a file the app serves, and every one of those is offered", () => {
+  assert.deepEqual([...TALL_PHOTOS].sort(), readdirSync(new URL("../public/email/photos", import.meta.url)).map((f) => f.replace(/\.jpg$/, "")).sort());
+  for (const id of TALL_PHOTOS) assert.ok(id in EMAIL_PHOTOS && existsSync(new URL(`../public${new URL(tallPhotoUrl(id)).pathname}`, import.meta.url)), id);
+  assert.match(photoList(), /^people-talking-coffee \(photo, beside\): /m);
+});
+
+test("a picture logo on the brand's color sits on a plate of the brand's background; a name doesn't need one", () => {
+  const of = (look: "color" | "plain", logo?: string) => compileEmail(system, composeEmail({ preheader: "", parts: [{ kind: "hero", look, title: "An audit" }] }), { tokens, brandName: "Acme", ...(logo ? { logo } : {}) }).html;
+  const plate = /border-radius:8px;background-color:#ffffff"><img src="https:\/\/acme\.example\/logo\.png"/;
+  assert.match(of("color", "https://acme.example/logo.png"), plate);
+  assert.doesNotMatch(of("plain", "https://acme.example/logo.png"), plate);
+  assert.doesNotMatch(of("color"), /border-collapse:separate;width:\d+px/);
 });
 
 test("no brand yet: Claritia's calm look, with readable colors", () => {

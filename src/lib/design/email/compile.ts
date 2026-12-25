@@ -206,6 +206,12 @@ function image(ctx: Ctx, id: string, src: string, alt: string, width: number, ur
   return url ? `<a href="${escapeAttr(url)}" style="text-decoration:none">${tag}</a>` : tag;
 }
 
+/** The brand's background behind a picture that sits on its color. */
+function plate(ctx: Ctx, inner: string, width: number, where: string): string {
+  const [padX, padY] = [12, 9];
+  return `<table role="presentation" width="${width + padX * 2}" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;width:${width + padX * 2}px;margin:${where === "center" ? "0 auto" : where === "right" ? "0 0 0 auto" : "0"}"><tr><td style="padding:${padY}px ${padX}px;border-radius:8px;background-color:${escapeAttr(literal("$background", ctx.vars, false) || "#ffffff")}">${inner}</td></tr></table>`;
+}
+
 /** A brand with no logo yet: its name, in its heading font and text color, where the logo goes. */
 function wordmark(ctx: Ctx, id: string, name: string, where: string, url?: string): string {
   const t = ctx.opts.tokens ?? {};
@@ -241,7 +247,11 @@ function blockHtml(ctx: Ctx, b: Block, width: number): string {
       const name = ctx.opts.brandName?.trim();
       if (!src && name) return wordmark(ctx, b.id, name, align(b.align), b.url);
       if (!src && ctx.opts.logoSlot) return `<div style="display:inline-block;padding:8px 14px;border:1px dashed #cfcfcf;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#9a9a9a">Your logo</div>`;
-      return image(ctx, b.id, src, b.alt, Math.min(b.width, width), b.url, align(b.align));
+      const pic = image(ctx, b.id, src, b.alt, Math.min(b.width, width), b.url, align(b.align));
+      // A logo is drawn to sit on the brand's own background, so on its color it could disappear: it gets a plate of
+      // that background there. (A name in place of a logo takes the light color by itself.)
+      const onColor = src && ctx.doc.styles?.[b.id]?.image?.base?.color === "$button-text";
+      return onColor ? plate(ctx, pic, Math.min(b.width, width), align(b.align)) : pic;
     }
     case "divider": {
       const s = style(ctx, b.id, "divider", isMargin);

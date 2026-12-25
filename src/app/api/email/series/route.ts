@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       const parts = await emailChatParts(db, ws, doc);
       const ctx: EmailChatCtx = { doc, ...parts, subject: items[index]!.subject, history: [], confirmed: true };
       const ask = buildMessage(items, index, message);
-      const key = hashKey(EMAIL_CHAT_MODEL, EMAIL_CHAT_SYSTEM, EMAIL_CHAT_TOOLS, ctx, ask);
+      const key = hashKey(EMAIL_CHAT_MODEL, EMAIL_CHAT_SYSTEM, EMAIL_CHAT_TOOLS, { ...ctx, recent: undefined }, ask);
       const r = await cachedStep(rpc, ws, "email_series_build", key, async () => {
         const { usage, ...result } = await runEmailChat(model, ask, ctx);
         return { result: { doc: result.doc, subject: result.subject || items[index]!.subject }, model: EMAIL_CHAT_MODEL, usage, keep: result.lines.length > 0 };

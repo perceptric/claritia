@@ -57,3 +57,11 @@ export const EMAIL_PHOTOS: Record<string, EmailPhoto> = {
 };
 
 export const emailPhotoUrl = (p: EmailPhoto) => `${EMAIL_PHOTO_BASE}${p.name}.jpg`;
+
+/** The ones also cut tall, to stand beside words. The app serves these (public/email/photos). */
+export const TALL_PHOTOS: readonly string[] = [
+  "bright-quiet-room", "building-plans-tools", "colleagues-working-laptops", "designer-smiling-desk", "handwritten-notes-beside", "people-looking-city",
+  "people-shaking-hands", "people-talking-coffee", "person-working-laptop", "presenter-talking-group", "printed-charts-phones", "printed-reports-charts",
+  "team-meeting-around", "team-talking-around", "woman-desk-phone", "woman-laptop-cup",
+];
+export const tallPhotoUrl = (id: string) => `https://app.tryclaritia.com/email/photos/${id}.jpg`;

@@ -3,7 +3,41 @@
 
 import type { ComposePart } from "../../src/lib/design/email/compose.ts";
 
-export const SAMPLES: Record<string, { subject: string; preheader: string; reason?: string; parts: ComposePart[] }> = {
+const AUDIT_PAGE = "northline.example/audit";
+
+export const SAMPLES: Record<string, { subject: string; preheader: string; reason?: string; link?: string; parts: ComposePart[] }> = {
+  "audit-offer": {
+    subject: "A marketing audit in 5 working days",
+    preheader: "$490, and the fee comes off your first month if you hire us.",
+    link: AUDIT_PAGE,
+    parts: [
+      { kind: "hero", look: "cover", tag: "Marketing audit", title: "Know what your marketing brings in", lead: "We read your ads, website, emails and tracking, then tell you what to fix first.", button: "Order the audit", photo: "printed-charts-phones" },
+      { kind: "text", paragraphs: ["You can probably say what you spent last month. It's harder to say which part of it brought in a customer. That's the question we answer."] },
+      { kind: "tiles", heading: "What we go through", items: [{ icon: "target", title: "Ads", text: "Who saw them, and which ones led to a sales call" }, { icon: "globe", title: "Website", text: "Where visitors stop before they get in touch" }, { icon: "chat", title: "Emails", text: "What people open, and what they do next" }, { icon: "chart", title: "Tracking", text: "Whether each lead is counted once" }] },
+      { kind: "card", title: "Marketing audit", big: "$490", sub: "It comes off your first month if you hire us", items: [{ label: "Delivery", value: "5 working days" }, { label: "You get", value: "Written findings, in order" }] },
+    ],
+  },
+  "audit-week": {
+    subject: "The five days of your audit",
+    preheader: "Access on day 1, a call with the findings on day 5.",
+    link: AUDIT_PAGE,
+    parts: [
+      { kind: "hero", look: "duo", eyebrow: "Marketing audit", title: "One week,", accent: "one clear list", lead: "You give us access on day 1. By day 5 you know what to fix, and in what order." },
+      { kind: "timeline", heading: "The week", items: [{ when: "Day 1", title: "Access", text: "You invite us to your ad accounts, analytics and email tool. View only is enough." }, { when: "Day 2", title: "Reading", text: "Until day 4 we go through everything and check the numbers against each other." }, { when: "Day 5", title: "Findings", text: "A 45-minute call with the list in front of you, and time for your questions." }] },
+      { kind: "band", title: "Your week, whenever it suits", text: "Order it now and tell us which day to begin.", button: "Order the audit", edge: true },
+    ],
+  },
+  "audit-choice": {
+    subject: "Do the audit yourself, or hand it to us",
+    preheader: "Both work. Here's what each one takes.",
+    link: AUDIT_PAGE,
+    parts: [
+      { kind: "hero", look: "beside", tag: "A fair comparison", title: "Your audit, two ways", lead: "Doing it yourself works too. It mostly comes down to whose week it takes.", photo: "people-talking-coffee" },
+      { kind: "compare", left: "Do it yourself", right: "Hand it to us", items: [{ point: "Time", left: "About 20 hours of yours", right: "5 working days of ours" }, { point: "Cost", left: "Your own tools", right: "$490" }, { point: "At the end", left: "Your own notes", right: "A call to go through it" }] },
+      { kind: "button", label: "Order the audit", note: "This is our last email about it." },
+      { kind: "sign", text: "If you do it yourself, start with tracking. Everything else depends on it.", name: "[Your name]" },
+    ],
+  },
   "bakery-hours": {
     subject: "Sundays, 8 to 1, starting March 7",
     preheader: "The cinnamon buns come out of the oven at 9.",

@@ -21,6 +21,8 @@ import { composeEmail, PART_GUIDE, PART_KINDS, photoList, readComposeSpec } from
 import { emailText } from "./compile.ts";
 import { factsFrom, unknownIn } from "./gallery/words.ts";
 import { inboxNotes, tellsIn } from "./review.ts";
+import { copiedFrom, FINISHED_KEYS, finishedEmail, finishedList } from "./shelf.ts";
+import { layoutNotes } from "./shape.ts";
 import { EMAIL_DESIGN, EMAIL_PLAYBOOKS, EMAIL_WRITING, type EmailPlaybook } from "./skillText.ts";
 import { scopeBreach, scopeContext, scopeRefusal, type Scope } from "./scope.ts";
 
@@ -43,6 +45,8 @@ export type EmailChatCtx = {
    * (docs/email-studio-plan.md Part 3). The model names them by id; the address comes from here, never from the model.
    */
   links?: { forms: LinkTarget[] };
+  /** The shapes of the team's last emails, newest first (shape.ts), so a new one gets a layout of its own. Not part of the step cache's key. */
+  recent?: string[][];
   /** On the canvas (docs/email-canvas-b5.md 2.3): what this turn may change, and the other emails in the same turn. */
   scope?: Scope;
   turnWith?: { name: string; subject: string }[];
@@ -95,6 +99,7 @@ export const EMAIL_CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
       properties: {
         subject: { type: "string", description: "What's inside, in the reader's words, 25 to 50 characters. True when read alone." },
         preheader: { type: "string", description: "The line after the subject in the inbox: one more fact, under 100 characters. Never the subject again." },
+        link: { type: "string", description: "What the main buttons open: a form's id from forms_for_link_to, or the exact web address the person gave. Leave it out when you have neither." },
         reason: { type: "string", description: "The footer's line on why someone gets this email, like \"You're getting this because you signed up for our letter.\" Only when you know it." },
         parts: {
           type: "array",
@@ -117,6 +122,11 @@ export const EMAIL_CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
     description: `Read how to do one kind of email or one kind of change well, before you start. It changes nothing.\n${PLAYBOOKS.map((k) => `${k}: ${EMAIL_PLAYBOOKS[k].when}`).join("\n")}`,
     input_schema: { type: "object", properties: { names: { type: "array", items: { type: "string", enum: [...PLAYBOOKS] }, minItems: 1, maxItems: 3 } }, required: ["names"] },
   },
+  {
+    name: "read_finished_email",
+    description: `Study finished emails made by our designers before you write one, by key: their layout with the words in place. It changes nothing. Each line is a key, who it's for, its subject and its parts:\n${finishedList()}`,
+    input_schema: { type: "object", properties: { keys: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3 } }, required: ["keys"] },
+  },
   { name: "set_subject", description: "Set the subject line and the preview text.", input_schema: { type: "object", properties: { subject: { type: "string" }, preheader: { type: "string" } } } },
   { name: "ask", description: "Ask the person one question with 2 to 4 choices, then stop.", input_schema: { type: "object", properties: { question: { type: "string" }, choices: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 4 } }, required: ["question", "choices"] } },
 ];
@@ -128,9 +138,9 @@ First work out what they're asking for.
 
 A new email, or the whole email written again:
 1. Settle three things from their words and the brand: who opens this, the one thing that person should do, and the best true detail you were given. That detail leads the email.
-2. Call read_playbook for the kind of email it is. Take two when it's two things at once, like a holiday sale. Add careful-topics for health, legal, money, housing, jobs or children, and warmth when it says no, sorry, thanks or goodbye, asks a favor or chases someone.
-3. Plan the parts with the email design skill, then write every word with the email writing skill, and call compose_email once with the whole email. Use link_to for a button that opens one of their forms.
-4. Read the result as the person who'll get it. Fix what's weak with small changes; don't write it all again.
+2. Call read_playbook for the kind of email it is. Take two when it's two things at once, like a holiday sale. Add careful-topics for health, legal, money, housing, jobs or children, and warmth when it says no, sorry, thanks or goodbye, asks a favor or chases someone. In the same step, call read_finished_email for the one or two whose job is closest to yours, even in another trade. Skip it for a personal letter.
+3. Plan the parts with the email design skill. Take from the finished emails how they open, how they turn details into parts and how they pace, then build this email from this business's own details: swap parts, drop parts, and never carry over a line, a number or a promise. Write every word with the email writing skill, and call compose_email once with the whole email and the link its buttons open.
+4. Read the result as the person who'll get it. Fix what's weak with small changes. Only when a note says the layout itself is weak, call compose_email one more time.
 
 A change to an email that's there:
 - Change what they asked for, and whatever has to change with it: a new date also goes in the subject, preview text and button. Leave everything else exactly as it is, since they may have written it by hand.
@@ -218,6 +228,7 @@ export function emailContext(ctx: EmailChatCtx, doc: EmailDoc, subject: string):
   return [
     tag("brand", ctx.brand ? `Name: ${ctx.brand.name}${ctx.brand.brief ? `\nWho they are and how they sound:\n${ctx.brand.brief.slice(0, 3000)}` : ""}` : ""),
     tag("forms_for_link_to", (ctx.links?.forms ?? []).map((f) => `${f.id}: ${f.name}`).join("\n")),
+    tag("last_emails", (ctx.recent ?? []).slice(0, 5).map((r, i) => `${i + 1}. ${r.join(", ")}`).join("\n")),
     tag("looks", [`Variables:\n${vars.join("\n")}`, classes.length ? `Email classes: ${classes.join(", ")}` : "", comps.length ? `Components:\n${comps.join("\n")}` : ""].filter(Boolean).join("\n")),
     scopeContext(doc, ctx.scope, ctx.turnWith ?? []),
     tag("email_now", `Subject: ${subject || "(none)"}\n${JSON.stringify(doc)}`),
@@ -226,9 +237,28 @@ export function emailContext(ctx: EmailChatCtx, doc: EmailDoc, subject: string):
     .join("\n\n");
 }
 
-type Ok = { doc: EmailDoc; system: DesignSystem; subject?: string; line: string };
+/** `notes`: what to look at again in a layout just made. */
+type Ok = { doc: EmailDoc; system: DesignSystem; subject?: string; line: string; notes?: string[] };
 
-function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, system: DesignSystem, ctx: EmailChatCtx): Ok | { error: string } {
+/** What a button opens until it's linked (gallery/kit.ts). */
+const TODO_URL = "https://";
+const buttonsOf = (doc: EmailDoc) => doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks.filter((b) => b.type === "button")));
+const linkButtons = (doc: EmailDoc, url: string): EmailDoc => ({ ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, blocks: c.blocks.map((b) => (b.type === "button" && b.url === TODO_URL ? { ...b, url } : b)) })) })) });
+const ADDRESS = /(?<![@\w.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"')\]]*)?/gi;
+const bare = (u: string) => u.replace(/^https?:\/\//i, "").replace(/[.,;:!]+$/, "").replace(/\/+$/, "").replace(/^[^/?#]+/, (host) => host.toLowerCase());
+/**
+ * The address the main buttons open: one of the team's forms by its id, or a web address that is in what the person
+ * said, letter for letter. Null for any other: a wrong link costs more than a missing one.
+ */
+export function linkFor(link: string, ctx: Pick<EmailChatCtx, "links" | "history"> & { asked?: string }): string | null {
+  const form = ctx.links?.forms.find((f) => f.id === link);
+  if (form) return form.url;
+  const said = [ctx.asked ?? "", ...ctx.history.filter((h) => h.role === "user").map((h) => h.text)].join("\n").match(ADDRESS) ?? [];
+  const theirs = said.find((u) => bare(u) === bare(link));
+  return theirs ? `${/^http:/i.test(theirs) ? "http" : "https"}://${bare(theirs)}` : null;
+}
+
+function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, system: DesignSystem, ctx: EmailChatCtx & { asked?: string }, again = false): Ok | { error: string } {
   switch (name) {
     case "add_block": {
       const type = input.type as BlockType;
@@ -327,11 +357,19 @@ function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, 
     case "compose_email": {
       const spec = readComposeSpec(input);
       if ("error" in spec) return spec;
+      const main = str(input.link)?.trim() ?? "";
+      const url = main ? linkFor(main, ctx) : null;
       const hasContent = doc.sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type !== "footer" && b.type !== "logo")));
-      if (hasContent && !ctx.confirmed) return { error: "Replacing the email needs the person's yes. Call ask first." };
+      if (hasContent && !ctx.confirmed && !again) return { error: "Replacing the email needs the person's yes. Call ask first." };
       const subject = str(input.subject)?.trim().slice(0, 200);
-      const next = { ...composeEmail(spec), ...(doc.kitId ? { kitId: doc.kitId } : {}) };
-      return { doc: next, system, ...(subject ? { subject } : {}), line: "Wrote the email" };
+      const made = { ...composeEmail(spec), ...(doc.kitId ? { kitId: doc.kitId } : {}) };
+      const next = url ? linkButtons(made, url) : made;
+      const open = buttonsOf(next).filter((b) => b.url === TODO_URL);
+      const notes = [
+        ...layoutNotes(spec, next, ctx.recent),
+        ...(open.length ? [`${main ? `Nobody gave the address "${main.slice(0, 120)}", so it was left out. ` : ""}The button "${open[0]!.label}" opens nothing yet. Link it if you were given its page or a form fits; otherwise say in your reply that its link is still to add.`] : []),
+      ];
+      return { doc: next, system, ...(subject ? { subject } : {}), line: "Wrote the email", notes };
     }
     case "link_to": {
       const id = str(input.block_id) ?? "";
@@ -374,10 +412,14 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
   let reply = "";
   const before = new Set(checkEmailDesign(system, doc, ctx.tokens).map((n) => n.text));
   let checked = false;
-  /** Word notes she's been given already: each is said once. */
+  /** The finished emails she opened, and how many times she wrote the whole email this turn. */
+  const studied = new Set<string>();
+  let composed = 0;
+  /** Notes she's been given already: each is said once. */
   const told = new Set<string>();
-  const fresh = () => {
-    const notes = wordNotes(ctx, doc, subject, message).filter((n) => !told.has(n));
+  const fresh = (layout: string[] = []) => {
+    const copied = copiedFrom(studied, `${subject}\n${emailText(doc)}`);
+    const notes = [...layout, ...(copied.length ? [`Straight from the finished email: ${copied.slice(0, 3).map((l) => `"${l}"`).join(", ")}. Say it for this business, in its own words.`] : []), ...wordNotes(ctx, doc, subject, message)].filter((n) => !told.has(n));
     for (const n of notes) told.add(n);
     return notes;
   };
@@ -433,13 +475,20 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
         results.push({ type: "tool_result", tool_use_id: c.id, ...(names.length ? { content: names.map((n) => EMAIL_PLAYBOOKS[n].text).join("\n\n") } : { content: `Pass names from: ${PLAYBOOKS.join(", ")}.`, is_error: true }) });
         continue;
       }
+      if (c.name === "read_finished_email") {
+        const keys = (Array.isArray(input.keys) ? input.keys : []).filter((k): k is string => FINISHED_KEYS.includes(k as string)).slice(0, 3);
+        for (const k of keys) studied.add(k);
+        results.push({ type: "tool_result", tool_use_id: c.id, ...(keys.length ? { content: keys.map((k) => finishedEmail(k)!).join("\n\n") } : { content: "Pass keys from the list.", is_error: true }) });
+        continue;
+      }
       // On the canvas, only what the person added may change (checked before and after the change).
       const refused = scopeRefusal(ctx.scope, c.name, input, doc);
       if (refused) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: refused, is_error: true });
         continue;
       }
-      const r = applyTool(c.name, input, doc, system, ctx);
+      // Her own email from this turn can be laid out again, once.
+      const r = applyTool(c.name, input, doc, system, { ...ctx, asked: message }, composed === 1);
       if ("error" in r) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: r.error, is_error: true });
         continue;
@@ -456,7 +505,8 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
       if (r.subject) subject = r.subject;
       lines.push(r.line);
       // A whole new email gets its notes right away, while she still has it in mind.
-      const notes = c.name === "compose_email" ? fresh() : [];
+      if (c.name === "compose_email") composed++;
+      const notes = c.name === "compose_email" ? fresh(r.notes) : [];
       results.push({ type: "tool_result", tool_use_id: c.id, content: `Done. The email is now:\n${JSON.stringify(doc)}${notes.length ? `\n\nLook at these again before you finish:\n${notes.map((n) => `- ${n}`).join("\n")}` : ""}` });
     }
     messages.push({ role: "user", content: results });
