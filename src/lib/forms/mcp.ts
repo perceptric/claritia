@@ -1,5 +1,6 @@
 import "server-only";
 import type { ApiCaller } from "../apiAuth.ts";
+import { formMade } from "../agent/made.ts";
 import { ToolError, type Tool } from "../mcpProtocol.ts";
 import { APP_URL } from "../site.ts";
 import { applyStrict, describeOp, type Op } from "./ops.ts";
@@ -19,7 +20,8 @@ import { dbError, UserError } from "../errors.ts";
 
 // Forms on the MCP server (docs/form-builder.md 4.3). Every form is a Form Studio page (docs/forms-chat-plan.md):
 // create_form makes one, set_form_page writes its HTML under the same contract Tia writes to, and edit_form's ops only
-// change forms made before the Studio. Publishing needs a key made by a workspace owner.
+// change forms made before the Studio. Publishing needs a key made by a workspace owner. A tool that makes or changes a
+// form says so in `data.made`, and Tia's chat shows the form (src/lib/agent/made.ts).
 
 type Row = { id: string; name: string; status: string; version: number; draft: Form; draft_rev: number; brand_kit_id: string | null };
 
@@ -87,7 +89,7 @@ export const formTools: Tool<ApiCaller>[] = [
       if ("errors" in made) throw new UserError(made.errors[0]);
       const { data, error } = await ctx.sb.from("forms").insert({ workspace_id: ctx.workspaceId, name, draft: made.form, brand_kit_id: kit?.id ?? null, kind: "built" }).select("id").single();
       if (error) throw dbError(error);
-      return { text: `Made ${name}: ${APP_URL}/forms/${data.id}`, data: { id: data.id } };
+      return { text: `Made ${name}: ${APP_URL}/forms/${data.id}`, data: { id: data.id, made: [formMade("Made", { id: data.id as string, name })] } };
     },
   },
   {
@@ -112,7 +114,7 @@ export const formTools: Tool<ApiCaller>[] = [
       const { data, error } = await ctx.sb.from("forms").update({ draft: form, draft_rev: f.draft_rev + 1, updated_at: new Date().toISOString() }).eq("id", f.id).eq("draft_rev", f.draft_rev).select("id");
       if (error) throw dbError(error);
       if (!data?.length) throw new ToolError("The form changed while you edited it. Call get_form and try again.");
-      return { text: lines.join("\n"), data: { id: f.id, draft: form } };
+      return { text: lines.join("\n"), data: { id: f.id, draft: form, made: [formMade("Changed", f)] } };
     },
   },
   {
@@ -140,7 +142,7 @@ export const formTools: Tool<ApiCaller>[] = [
         const up = await ctx.sb.from("form_chats").update({ ...copyWith(f.copy, check.form.page, now), updated_at: now }).eq("id", f.copy.id).eq("workspace_id", ctx.workspaceId);
         if (up.error) throw dbError(up.error);
       }
-      return { text: `Saved ${f.name}'s page: ${questions.length} questions. ${APP_URL}/forms/${f.id}`, data: { id: f.id, questions: questions.map((q) => ({ name: q.name, id: q.id, label: q.label, required: q.required })) } };
+      return { text: `Saved ${f.name}'s page: ${questions.length} questions. ${APP_URL}/forms/${f.id}`, data: { id: f.id, questions: questions.map((q) => ({ name: q.name, id: q.id, label: q.label, required: q.required })), made: [formMade("Changed", f)] } };
     },
   },
   {
@@ -193,7 +195,7 @@ export const formTools: Tool<ApiCaller>[] = [
       // The form's own workflow (its thank-you and team emails) starts with it.
       await startFormFlow(ctx.sb, f.id, key!.created_by as string);
       const embed = `<script src="${APP_URL}/forms/v1.js" async></script>\n<claritia-form form-id="${f.id}"></claritia-form>`;
-      return { text: `${f.name} is live (version ${data}).\n${embed}\nLink: ${APP_URL}/f/${f.id}`, data: { version: data, embed } };
+      return { text: `${f.name} is live (version ${data}).\n\`\`\`\n${embed}\n\`\`\`\nLink: ${APP_URL}/f/${f.id}`, data: { version: data, embed, made: [formMade("Published", f)] } };
     },
   },
 ];

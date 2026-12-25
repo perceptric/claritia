@@ -13,7 +13,7 @@ One chat box for Tia everywhere she shows: the Chat page, the Ask Tia panel, and
 
 ## Her replies
 
-What Tia says is drawn, with no raw marks: bold words, lists (numbers hold over blank lines and lists under an item), links, quotes and code (`Reply` in `src/components/app/Markdown.tsx`, on the Skills page's reader, `src/lib/agent/skills/markdown.ts`). A heading is a bold line. A link to a page of the app opens in place, any other in a new tab, and only web, email and app addresses are links. The Blog's Tia uses it too. What a person types stays as they typed it.
+What Tia says is drawn, with no raw marks: bold words, lists (numbers hold over blank lines and lists under an item), links, quotes and code (`Reply` in `src/components/app/Markdown.tsx`, on the Skills page's reader, `src/lib/agent/skills/markdown.ts`). A heading is a bold line. A link to a page of the app opens in place, any other in a new tab, and only web, email and app addresses are links. An address written as is becomes a link too, and what she made shows as a card and beside the chat (`docs/tia-everywhere.md`, What Tia made). The Blog's Tia uses it too. What a person types stays as they typed it.
 
 ## Server
 

@@ -6,8 +6,10 @@
 // (useTiaChat's shared chat in AgentBar.tsx), so a question asked anywhere carries on here, and /chat/<id> opens one.
 // Tia reads the account and does work with the MCP server's tools, with a Confirm card before anything sends,
 // schedules or goes live.
+// A form or an email she makes opens beside the chat (ChatWork.tsx): it takes the left and the chat a column on the
+// right, as on Campaigns. Where there's no room for both, her card under the reply opens it over the chat instead.
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ListIcon, Pencil, Plus, Trash } from "../Icons";
 import { openHref, TiaInput, TiaThread, useTiaChat } from "./AgentBar";
 import { useChatList } from "./ChatRecents";
@@ -15,7 +17,9 @@ import { ChatsTree } from "./ChatsNav";
 import { Popover } from "./FilterBar";
 import { SkillCards } from "./skills/parts";
 import { TiaAvatar } from "./Tia";
-import { IconButton, Page, type ViewProps } from "./ui";
+import { IconButton, Loading, Page, type ViewProps } from "./ui";
+
+const ChatWork = lazy(() => import("./ChatWork").then((m) => ({ default: m.ChatWork })));
 
 const IDEAS = [
   "Summarize my last campaign's performance",
@@ -24,12 +28,13 @@ const IDEAS = [
   "Rank my forms by submissions this month",
 ];
 
-export function ChatView({ session, ws, id, navigate }: ViewProps) {
+export function ChatView({ sb, session, ws, id, navigate }: ViewProps) {
   const t = useTiaChat({
     session,
     ws,
     on: !id,
     page: { route: "chat", id: "", title: "Chat" },
+    beside: true,
   });
   const [list, setList] = useState<HTMLElement | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -112,7 +117,27 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
         </>
       }
     >
-      <div className="flex h-full min-h-0">
+      <div className="@container relative flex h-full min-h-0">
+        {t.work ? (
+          <div
+            data-chat-work=""
+            className={`min-h-0 min-w-0 flex-1 bg-paper @min-[760px]:static @min-[760px]:flex ${t.workBy === "person" ? "absolute inset-0 z-10 flex" : "hidden"}`}
+          >
+            <Suspense fallback={<Loading />}>
+              <ChatWork
+                key={t.work.href}
+                sb={sb}
+                ws={ws}
+                navigate={openHref(navigate)}
+                made={t.work}
+                works={t.works}
+                onPick={t.show}
+                onName={t.named}
+                onClose={() => t.show(null)}
+              />
+            </Suspense>
+          </div>
+        ) : null}
         {empty ? (
           <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto [overflow-anchor:none] px-4 pt-12 pb-24 text-center md:px-6">
             {t.loaded || id ? (
@@ -150,7 +175,9 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
             ) : null}
           </div>
         ) : (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            className={`flex min-h-0 min-w-0 flex-1 flex-col ${t.work ? "border-line @min-[760px]:w-[380px] @min-[760px]:flex-none @min-[760px]:border-l" : ""}`}
+          >
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex w-full max-w-[720px] min-w-0 flex-col px-4 py-8 md:px-6">
                 <TiaThread
@@ -158,6 +185,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
                   ideas={IDEAS}
                   size="lg"
                   onOpen={openHref(navigate)}
+                  onShow={t.show}
                 />
               </div>
             </div>

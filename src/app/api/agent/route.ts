@@ -38,7 +38,8 @@ import { madePlanOf } from "@/lib/campaigns/shape";
 //   POST { workspaceId, chatId, cancel: token } → { chat }: drops it.
 //   POST { workspaceId, fresh: true } → { chat: null }: the next message starts a new chat.
 // A campaign's Tia panel passes planId (216): its chats are kept apart from the Ask Tia ones, and Tia is told which
-// campaign it's about. Each reply keeps what Tia made (`made`), shown as links under it.
+// campaign it's about. Each reply keeps what Tia made (`made`), shown under it; a form or an email also opens beside
+// the chat (src/lib/agent/made.ts).
 
 export const maxDuration = 300;
 const KEEP = 40;
@@ -442,7 +443,7 @@ export async function POST(request: Request) {
         chat: shown(
           await save({
             title: chat.title,
-            messages: [...chat.messages, { role: "assistant", text: r.reply }],
+            messages: [...chat.messages, { role: "assistant", text: r.reply, ...(r.made?.length ? { made: r.made } : {}) }],
             pending:
               r.ok || chat.pending?.token !== b.confirm ? null : chat.pending,
           }),

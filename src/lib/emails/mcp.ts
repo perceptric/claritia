@@ -1,5 +1,6 @@
 import "server-only";
 import type { ApiCaller } from "../apiAuth.ts";
+import { emailMade } from "../agent/made.ts";
 import { readEmailDoc, newBlock, newSection, type EmailDoc } from "../design/email/doc.ts";
 import { readyProblem, sendReady } from "../email/ready.ts";
 import { claudeChat } from "../forms/claude.ts";
@@ -43,7 +44,7 @@ const blank = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([new
 const studio = (id: string) => `${APP_URL}/emails/campaigns/${id}`;
 
 /** One turn with Tia on a draft: the words change the email; the draft saves with the new subject. */
-async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ subject: string; reply: string; lines: string[] }> {
+async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ name: string; subject: string; reply: string; lines: string[] }> {
   const model = claudeChat();
   if (!model) throw new ToolError("The AI isn't set up on the server.");
   const doc = d.doc ? readEmailDoc(d.doc, { allowHtml: true }) : blank();
@@ -54,7 +55,7 @@ async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ 
   const name = d.name === "Untitled email" && subject ? subject.slice(0, 200) : d.name;
   const { error } = await ctx.sb.from("emails").update({ doc: r.doc, subject: subject.slice(0, 300), preheader: r.doc.settings.preheader ?? "", name, updated_at: new Date().toISOString() }).eq("id", d.id).eq("status", "draft");
   if (error) throw dbError(error);
-  return { subject, reply: r.reply, lines: r.lines };
+  return { name, subject, reply: r.reply, lines: r.lines };
 }
 
 export const emailTools: Tool<ApiCaller>[] = [
@@ -107,7 +108,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       if (error) throw dbError(error);
       const d = data as Draft;
       const r = await writeWithTia(ctx, d, about);
-      return { text: `Wrote "${r.subject || name}". ${r.reply}\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: r.subject, changes: r.lines } };
+      return { text: `Wrote "${r.subject || name}". ${r.reply}\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: r.subject, changes: r.lines, made: [emailMade("Made", { id: d.id, name: r.name })] } };
     },
   },
   {
@@ -121,7 +122,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       const change = typeof args.change === "string" ? args.change.trim().slice(0, 4000) : "";
       if (!change) throw new ToolError("Say what to change.");
       const r = await writeWithTia(ctx, d, change);
-      return { text: `${r.reply}\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: r.subject, changes: r.lines } };
+      return { text: `${r.reply}\nOpen it: ${studio(d.id)}`, data: { id: d.id, subject: r.subject, changes: r.lines, made: [emailMade("Changed", { id: d.id, name: r.name })] } };
     },
   },
   {
@@ -199,7 +200,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       const warmInfo = (counts as { warm?: { domain: string; since: string; left_today: number } | null } | null)?.warm ?? null;
       const warm = warmDays(ready, warmInfo, when.at ? Date.parse(when.at) : Date.now());
       const spread = warm.days > 1 && warmInfo ? ` It goes out over ${warm.days} days, until ${warm.last.toISOString().slice(0, 10)}, while ${warmInfo.domain} warms up.` : "";
-      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: r };
+      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: { ...r, made: [emailMade(r.status === "scheduled" ? "Scheduled" : "Sending", d)] } };
     },
   },
   {

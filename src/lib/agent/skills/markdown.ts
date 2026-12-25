@@ -3,6 +3,8 @@
 // rules, with **bold**, *italic*, `code` and [links](https://…) inside a line. Anything else shows as written. Pure, so
 // it's tested without a browser. Drawn by src/components/app/Markdown.tsx.
 
+import { ADDRESS, appHref, trimAddress, workOf } from "../made.ts";
+
 export type Inline =
   | { kind: "text" | "bold" | "italic" | "code"; text: string }
   | { kind: "link"; text: string; href: string; bold?: boolean };
@@ -26,20 +28,37 @@ export type Block =
 /** A link's address: the web, an email or a page of the app. Any other (javascript:, //elsewhere) stays text. */
 const LINK = /^\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|\/(?![/\\]))[^\s()]*)\)$/;
 
-/** **bold**, *italic* or _italic_, `code` and [links](https://…); the rest is text. */
-export function inline(line: string): Inline[] {
+/** The marks inside a line. */
+const MARKS = /(\[[^\]\n]+\]\((?:https?:\/\/|mailto:|\/(?![/\\]))[^\s()]*\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\b_[^_\s][^_]*_\b)/g;
+const CHAT_MARKS = new RegExp(`${MARKS.source}|${ADDRESS.source}`, "g");
+
+/** A bare address in a chat, as a link: a page of the app opens in the app, a form or email by what it is. */
+function bare(url: string): Inline {
+  const page = appHref(url);
+  const work = page ? workOf(page) : null;
+  return { kind: "link", text: work ? `Open ${work.kind}` : url, href: page ?? url };
+}
+
+/** **bold**, *italic* or _italic_, `code` and [links](https://…); the rest is text. `chat`: bare addresses are links too. */
+export function inline(line: string, chat = false): Inline[] {
   const out: Inline[] = [];
-  const re = /(\[[^\]\n]+\]\((?:https?:\/\/|mailto:|\/(?![/\\]))[^\s()]*\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\b_[^_\s][^_]*_\b)/g;
+  const re = chat ? CHAT_MARKS : MARKS;
   let at = 0;
   for (const m of line.matchAll(re)) {
     const i = m.index ?? 0;
     if (i > at) out.push({ kind: "text", text: line.slice(at, i) });
     const t = m[0];
+    if (/^https?:/.test(t)) {
+      const url = trimAddress(t);
+      out.push(bare(url));
+      at = i + url.length;
+      continue;
+    }
     const link = LINK.exec(t);
-    if (link) out.push({ kind: "link", text: link[1]!.replace(/^\*\*(.+)\*\*$/, "$1"), href: link[2]!, ...(/^\*\*.+\*\*$/.test(link[1]!) ? { bold: true } : {}) });
+    if (link) out.push({ kind: "link", text: link[1]!.replace(/^\*\*(.+)\*\*$/, "$1"), href: (chat && appHref(link[2]!)) || link[2]!, ...(/^\*\*.+\*\*$/.test(link[1]!) ? { bold: true } : {}) });
     // A link or `code` in bold words is still one.
     else if (t.startsWith("**"))
-      for (const x of inline(t.slice(2, -2))) out.push(x.kind === "link" ? { ...x, bold: true } : x.kind === "text" ? { kind: "bold", text: x.text } : x);
+      for (const x of inline(t.slice(2, -2), chat)) out.push(x.kind === "link" ? { ...x, bold: true } : x.kind === "text" ? { kind: "bold", text: x.text } : x);
     else if (t.startsWith("`"))
       out.push({ kind: "code", text: t.slice(1, -1) });
     else out.push({ kind: "italic", text: t.slice(1, -1) });
@@ -62,7 +81,7 @@ function itemOf(line: string): { indent: number; n: number | null; text: string 
 }
 
 /** The list that starts at `at`, and the line after it. */
-function readList(lines: string[], at: number): { list: List; next: number } {
+function readList(lines: string[], at: number, chat: boolean): { list: List; next: number } {
   type Raw = { ordered: boolean; start: number; items: string[]; under: Record<number, Raw> };
   const raw = (n: number | null): Raw => ({ ordered: n !== null, start: n ?? 1, items: [], under: {} });
   const first = itemOf(lines[at]!)!;
@@ -93,7 +112,7 @@ function readList(lines: string[], at: number): { list: List; next: number } {
     kind: "list",
     ordered: x.ordered,
     start: x.start,
-    items: x.items.map(inline),
+    items: x.items.map((it) => inline(it, chat)),
     under: Object.fromEntries(Object.entries(x.under).map(([n, u]) => [n, done(u)])),
   });
   return { list: done(top), next: i };
@@ -105,7 +124,7 @@ export function blocks(md: string, chat = false): Block[] {
   const out: Block[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) out.push({ kind: "para", text: inline(para.join(chat ? "\n" : " ")) });
+    if (para.length) out.push({ kind: "para", text: inline(para.join(chat ? "\n" : " "), chat) });
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
@@ -129,7 +148,7 @@ export function blocks(md: string, chat = false): Block[] {
       out.push({
         kind: "heading",
         level: Math.min(3, h[1]!.length) as 1 | 2 | 3,
-        text: inline(h[2]!.trim()),
+        text: inline(h[2]!.trim(), chat),
       });
       continue;
     }
@@ -143,12 +162,12 @@ export function blocks(md: string, chat = false): Block[] {
       const q: string[] = [t.replace(/^>\s?/, "")];
       while (i + 1 < lines.length && lines[i + 1]!.trim().startsWith(">"))
         q.push(lines[++i]!.trim().replace(/^>\s?/, ""));
-      out.push({ kind: "quote", text: inline(q.join(chat ? "\n" : " ")) });
+      out.push({ kind: "quote", text: inline(q.join(chat ? "\n" : " "), chat) });
       continue;
     }
     if (itemOf(line)) {
       flush();
-      const { list, next } = readList(lines, i);
+      const { list, next } = readList(lines, i, chat);
       out.push(list);
       i = next - 1;
       continue;

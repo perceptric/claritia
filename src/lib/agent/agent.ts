@@ -11,6 +11,7 @@ import { CHAT_MODEL, type Model } from "../ai/chatModel.ts";
 import type { Rpc } from "../jobs.ts";
 import { publicMessage } from "../http.ts";
 import type { Tool } from "../mcpProtocol.ts";
+import { mergeMade, type Made } from "./made.ts";
 import { DEEP_FLOOR, modelFor, skillHash, skillPrompt, type Skill } from "./skills/format.ts";
 
 export const AGENT_MODEL = CHAT_MODEL;
@@ -24,8 +25,7 @@ const MAX_ASK = 44_000;
 const MAX_RESULT = 8000;
 const TOKEN_BYTES = 12;
 
-/** Something a tool made or changed, shown as a link under Tia's reply (docs/tia-campaigns-plan.md). */
-export type Made = { verb: string; kind: string; name: string; href: string };
+export type { Made };
 export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[]; skill?: { key: string; title: string } };
 export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
 export type PageCtx = { route: string; id?: string; title?: string };
@@ -75,7 +75,7 @@ export const SYSTEM = [
   "",
   "Your reply:",
   "- Two or three short sentences, starting with the answer or what you made, and the numbers that matter. Go longer only when they ask for a list or a plan.",
-  "- For something you made, add what to fill in or check, and one next step when it's useful.",
+  "- For something you made, add what to fill in or check, and one next step when it's useful. It shows beside your reply with its own button to open it, so never write its web address or say where to find it.",
   "- Plain, warm words in the person's own language. No markdown headings, no emoji, no ids, and no talk of tools or skills.",
 ].join("\n");
 
@@ -148,7 +148,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
     const text = content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
     if (text) said.push(text);
     const calls = content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
+    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
 
     messages.push({ role: "assistant", content: content as Anthropic.Beta.BetaContentBlockParam[] });
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
@@ -166,7 +166,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
           continue;
         }
         const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, args, summary: summaryOf(tool, args) };
-        return { reply: said.join("\n\n"), pending, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
+        return { reply: said.join("\n\n"), pending, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
       }
       try {
         const r = await tool.run(d.ctx, args);
@@ -192,18 +192,18 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
     }
     messages.push({ role: "user", content: results });
   }
-  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
+  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
 }
 
 /** The person pressed Confirm: run the action the card holds, if the token is the one Tia gave. */
-export async function agentConfirm(d: AgentDeps, pending: Pending | null, token: string): Promise<{ reply: string; ok: boolean }> {
+export async function agentConfirm(d: AgentDeps, pending: Pending | null, token: string): Promise<{ reply: string; ok: boolean; made?: Made[] }> {
   if (!pending || !token || pending.token !== token) return { reply: "That action isn't waiting any more.", ok: false };
   if (d.role !== "owner") return { reply: "Only a workspace owner can send, schedule or publish.", ok: false };
   const tool = d.tools.find((t) => t.name === pending.tool);
   if (!tool || !CONFIRM_TOOLS.has(tool.name)) return { reply: "That action isn't waiting any more.", ok: false };
   try {
     const r = await tool.run(d.ctx, pending.args);
-    return { reply: r.text, ok: !r.isError };
+    return { reply: r.text, ok: !r.isError, made: r.isError ? [] : mergeMade(madeOf(r.data)) };
   } catch (e) {
     return { reply: publicMessage(e), ok: false };
   }

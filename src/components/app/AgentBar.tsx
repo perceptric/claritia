@@ -8,22 +8,28 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dockHere } from "@/lib/agent/chats";
+import { madeIn, workOf, worksIn, type Made } from "@/lib/agent/made";
 import {
   CHAT_MODEL,
   TIA_MODELS,
   tiaModelOf,
   type TiaModel,
 } from "@/lib/ai/chatModel";
+import { cache } from "@/lib/queryCache";
 import {
   ArrowUp,
   ArrowUpRight,
   Box,
+  Eye,
+  FormIcon,
+  Mail,
   Mic,
   Paperclip,
   Pencil,
   X,
 } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
+import { HueTile } from "./Hue";
 import { Reply } from "./Markdown";
 import { Select } from "./Select";
 import {
@@ -39,22 +45,16 @@ import {
   errorText,
   getJson,
   IconButton,
+  invalidate,
   postJson,
   type Route,
   type ViewProps,
 } from "./ui";
 
-/** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
-export type MadeLink = {
-  verb: string;
-  kind: string;
-  name: string;
-  href: string;
-};
 type Msg = {
   role: "user" | "assistant";
   text: string;
-  made?: MadeLink[];
+  made?: Made[];
   skill?: { key: string; title: string };
 };
 type Chat = {
@@ -92,6 +92,8 @@ type State = {
   error: string;
   /** The skill picked in the box (docs/tia-skills-plan.md Part 3.1): it goes with each question until it's taken off. */
   skill: SkillItem | null;
+  /** The form or email open beside the chat, by its page, and who opened it: Tia as she made it, or the person. */
+  work: { href: string; by: "tia" | "person"; name?: string } | null;
 };
 const EMPTY: State = {
   ws: "",
@@ -100,6 +102,7 @@ const EMPTY: State = {
   busy: "",
   error: "",
   skill: null,
+  work: null,
 };
 
 /**
@@ -143,6 +146,26 @@ export const openHref = (navigate: ViewProps["navigate"]) => (href: string) => {
 export const CHATS_EVENT = "claritia:chats";
 const chatsChanged = () => window.dispatchEvent(new Event(CHATS_EVENT));
 
+/** Tia changed these: the lists that show them read again, and their editors open on what she wrote, never an old copy. */
+export const workKey = (ws: string, id: string) => `tia_work:${ws}:${id}`;
+function madeChanged(ws: string, made: Made[]) {
+  for (const m of made) {
+    const work = workOf(m.href);
+    if (!work) continue;
+    invalidate(workKey(ws, work.id));
+    if (work.kind === "form") {
+      invalidate(`forms:${ws}`);
+      invalidate(`form_names:${ws}`);
+      invalidate("app_counts");
+      cache.renew(`form:${ws}:${work.id}`);
+    } else {
+      invalidate(`email_campaigns:${ws}`);
+      cache.renew(`campaign:${work.id}`);
+      cache.renew(`email_canvas:em:${work.id}`);
+    }
+  }
+}
+
 /** The questions after which Tia names a chat for its goal: once answered, and again when the goal is clearer. */
 const NAME_AFTER = [1, 3];
 /** Has Tia name these chats (src/lib/agent/chatName.ts). Nothing waits for it; one that fails keeps its first message. */
@@ -166,12 +189,15 @@ export function useTiaChat({
   page,
   planId,
   alone = false,
+  beside = false,
 }: Pick<ViewProps, "session" | "ws"> & {
   on: boolean;
   page: { route: string; id: string; title: string };
   planId?: string;
   /** A chat of this box's own, apart from the shared one (Campaigns' first prompt starts afresh each visit). */
   alone?: boolean;
+  /** The Chat page: what Tia made opens beside the chat (ChatWork.tsx), and is what the next question is about. */
+  beside?: boolean;
 }) {
   const all = useSyncExternalStore(subscribe, readShared, readShared);
   const [own, setOwn] = useState<State>(EMPTY);
@@ -192,6 +218,12 @@ export function useTiaChat({
     });
   };
   const { chat, loaded, busy, error, skill } = s;
+  const works = beside ? worksIn(chat?.messages ?? []) : [];
+  const shown = beside && s.work ? workOf(s.work.href) : null;
+  const found = shown && works.find((w) => workOf(w.href)?.id === shown.id);
+  // An older chat doesn't have its name; the preview reads it (`named`).
+  const work = found ? { ...found, name: found.name || (s.work?.name ?? "") } : null;
+  const about = work && shown ? { route: work.kind === "Form" ? "forms" : "emails", id: shown.id, title: work.name || work.kind } : page;
   const skills = useSkills(session, ws.id, on);
   // The model picked on this computer: read from storage, with the default on the server and before it's read.
   const [picked, setPicked] = useState<TiaModel | null>(null);
@@ -248,7 +280,16 @@ export function useTiaChat({
           ...body,
         },
       );
-      set({ chat: r.chat, busy: "" });
+      // What the reply made: a form or an email opens beside the chat at once.
+      const last = r.chat?.messages.at(-1);
+      const made = last?.role === "assistant" ? (last.made ?? []) : [];
+      const newest = made.findLast((m) => workOf(m.href));
+      set({
+        chat: r.chat,
+        busy: "",
+        ...(newest ? { work: { href: newest.href, by: "tia" } } : {}),
+      });
+      madeChanged(ws.id, made);
       if (r.planId) setMadePlan(r.planId);
       chatsChanged();
       const asked = r.chat?.messages.filter((m) => m.role === "user").length;
@@ -282,7 +323,7 @@ export function useTiaChat({
         message,
         model,
         ...(skill ? { skill: skill.key } : {}),
-        ...(withPage ? { page } : {}),
+        ...(withPage ? { page: about } : {}),
         ...(file ? { file } : {}),
       },
       "ask",
@@ -290,7 +331,11 @@ export function useTiaChat({
     if (!ok) setText(message);
     else setFile(null);
   };
-  const fresh = () => set({ chat: null, error: "", loaded: true, skill: null });
+  const fresh = () =>
+    set({ chat: null, error: "", loaded: true, skill: null, work: null });
+  /** Open one of the chat's forms or emails beside it, or close it (null). */
+  const show = (href: string | null) =>
+    set({ work: href ? { href, by: "person" } : null });
   /** Open one of the person's chats (from the Chat page's list or its address) to carry on with it. */
   const open = async (id: string) => {
     if (chat?.id === id) return true;
@@ -299,13 +344,15 @@ export function useTiaChat({
         session,
         `/api/agent?workspaceId=${ws.id}&chatId=${id}`,
       );
-      set({ chat: r.chat, loaded: true, error: "" });
+      set({ chat: r.chat, loaded: true, error: "", work: null });
       return true;
     } catch (e) {
       set({ error: errorText(e), loaded: true });
       return false;
     }
   };
+  const named = (name: string) =>
+    set((p) => ({ work: p.work ? { ...p.work, name } : null }));
   const setError = (e: string) => set({ error: e });
   /** Pick a skill for the next questions; a card's starter words go in the box when it's empty. */
   const pickSkill = (next: SkillItem | null, starter = "") => {
@@ -340,7 +387,12 @@ export function useTiaChat({
     setFile,
     withPage,
     setWithPage,
-    page,
+    page: about,
+    works,
+    work,
+    workBy: s.work?.by ?? null,
+    show,
+    named,
   };
 }
 
@@ -374,7 +426,7 @@ function MadeLinks({
   made,
   onOpen,
 }: {
-  made: MadeLink[];
+  made: Made[];
   onOpen?: (href: string) => void;
 }) {
   return (
@@ -403,17 +455,119 @@ function MadeLinks({
   );
 }
 
+/** A form's or an email's icon on its section's tile. */
+export function WorkTile({ kind, size = 32 }: { kind: "form" | "email"; size?: number }) {
+  return (
+    <HueTile hue={kind === "form" ? "sage" : "amber"} size={size}>
+      {kind === "form" ? <FormIcon size={16} /> : <Mail size={16} />}
+    </HueTile>
+  );
+}
+
+/**
+ * A form or an email Tia made, as a card under her reply. On the Chat page a click shows it beside the chat (`onShow`);
+ * anywhere else it opens in its editor.
+ */
+function WorkCard({
+  m,
+  kind,
+  on,
+  onOpen,
+  onShow,
+}: {
+  m: Made;
+  kind: "form" | "email";
+  on: boolean;
+  onOpen?: (href: string) => void;
+  onShow?: (href: string) => void;
+}) {
+  const act = onShow ?? onOpen;
+  return (
+    <a
+      href={m.href}
+      aria-current={on ? "true" : undefined}
+      onClick={(e) => {
+        if (!act || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        act(m.href);
+      }}
+      className={`flex w-full max-w-[420px] min-w-0 items-center gap-3 rounded-xl p-3 transition-[background-color,box-shadow] duration-[150ms] hover:bg-hover focus-visible:shadow-focus ${on ? "bg-card shadow-picked" : "bg-card shadow-rest"}`}
+    >
+      <WorkTile kind={kind} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[14px] font-semibold break-words text-ink">
+          {m.name || m.kind}
+        </span>
+        {m.name || m.verb ? (
+          <span className="text-[12px] text-muted">
+            {[m.name ? m.kind : "", VERB[m.verb] ?? m.verb]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        ) : null}
+      </span>
+      {onShow ? (
+        <Eye size={15} className="shrink-0 text-faint" />
+      ) : (
+        <ArrowUpRight size={15} className="shrink-0 text-faint" />
+      )}
+    </a>
+  );
+}
+
+/** Under a reply: its forms and emails as cards, and anything else it made as links. */
+function MadeUnder({
+  made,
+  open,
+  onOpen,
+  onShow,
+}: {
+  made: Made[];
+  open: Made | null;
+  onOpen?: (href: string) => void;
+  onShow?: (href: string) => void;
+}) {
+  const openId = open ? workOf(open.href)?.id : undefined;
+  const cards = made.flatMap((m) => {
+    const work = workOf(m.href);
+    return work ? [{ m, work }] : [];
+  });
+  const links = made.filter((m) => !workOf(m.href));
+  return (
+    <>
+      {cards.length ? (
+        <div className="mt-3 flex min-w-0 flex-col gap-2">
+          {cards.map(({ m, work }) => (
+            <WorkCard
+              key={work.id}
+              m={work.id === openId ? { ...m, name: m.name || open!.name } : m}
+              kind={work.kind}
+              on={work.id === openId}
+              onOpen={onOpen}
+              onShow={onShow}
+            />
+          ))}
+        </div>
+      ) : null}
+      {links.length ? <MadeLinks made={links} onOpen={onOpen} /> : null}
+    </>
+  );
+}
+
 /** The messages, Tia working, the ideas before the first question, the Confirm card and any error. */
 export function TiaThread({
   t,
   ideas = IDEAS,
   size = "sm",
   onOpen,
+  onShow,
 }: {
   t: TiaChat;
   ideas?: string[];
   size?: "sm" | "lg";
   onOpen?: (href: string) => void;
+  /** Shows a form or an email beside the chat, where there's room for it (the Chat page). */
+  onShow?: (href: string) => void;
 }) {
   const end = useRef<HTMLDivElement>(null);
   // The newest message in view; an empty chat (a new chat's start screen, its ideas) stays where it is.
@@ -440,9 +594,12 @@ export function TiaThread({
                     <UsedSkill skill={m.skill} onOpen={onOpen} />
                   ) : null}
                   <Reply text={m.text} onOpen={onOpen} />
-                  {m.made?.length ? (
-                    <MadeLinks made={m.made} onOpen={onOpen} />
-                  ) : null}
+                  <MadeUnder
+                    made={madeIn(m)}
+                    open={t.work}
+                    onOpen={onOpen}
+                    onShow={onShow}
+                  />
                 </div>
               ) : (
                 <p
@@ -549,7 +706,7 @@ export function TiaThread({
         onClose={() => t.setError("")}
         className="mt-3"
       />
-      <div ref={end} />
+      <div ref={end} className="scroll-mb-6" />
     </>
   );
 }

@@ -168,6 +168,12 @@ export class QueryCache {
     this.put(e, EMPTY);
   }
 
+  /** Changed elsewhere: forgotten when no screen shows it, read again in place when one does (so its page stays put). */
+  renew(key: string) {
+    if (this.entries.get(key)?.subs.size) void this.invalidate(key);
+    else this.drop(key);
+  }
+
   /** Read every entry whose key matches (to patch one row wherever it's listed). */
   keys(name: string) {
     return [...this.entries.keys()].filter((k) => matches(k, name));
