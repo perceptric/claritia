@@ -64,7 +64,7 @@ test("events: the body is checked, aliases work, and refusals become codes", () 
   const ok = checkEvent({ name: "order_placed", email: " Ana@Example.com ", event_properties: { order: "1042" } }, "key-1");
   assert.ok("event" in ok);
   const { extras, ...sent } = ok;
-  assert.deepEqual(sent, { event: "order_placed", email: "ana@example.com", properties: { order: "1042" }, fields: {}, addContact: false, key: "key-1" });
+  assert.deepEqual(sent, { event: "order_placed", email: "ana@example.com", properties: { order: "1042" }, fields: {}, addContact: false, consent: null, key: "key-1" });
   assert.deepEqual(Object.values(extras).filter((v) => v !== undefined), [], "no extras asked for");
   assert.equal((checkEvent({ email: "a@b.co" }, null) as { code: string }).code, "missing_event");
   assert.equal((checkEvent({ event: "has space", email: "a@b.co" }, null) as { code: string }).code, "invalid_event");
@@ -72,6 +72,9 @@ test("events: the body is checked, aliases work, and refusals become codes", () 
   assert.equal((checkEvent({ event: "x", email: "a@b.co", properties: [1] }, null) as { code: string }).code, "invalid_properties");
   assert.equal((checkEvent({ event: "x", email: "a@b.co", properties: { big: "x".repeat(10_001) } }, null) as { code: string }).code, "invalid_properties");
   assert.equal((checkEvent({ event: "x", email: "a@b.co", add_contact: "yes" }, null) as { code: string }).code, "invalid_add_contact");
+  assert.equal((checkEvent({ event: "x", email: "a@b.co", consent: true }, null) as { code: string }).code, "invalid_consent");
+  const agreed = checkEvent({ event: "x", email: "a@b.co", consent: "soft_opt_in" }, null);
+  assert.equal("event" in agreed && agreed.consent, "soft_opt_in");
   assert.equal((checkEvent({ event: "x", email: "a@b.co", idempotency_key: "body-key" }, "header-key") as { key: string }).key, "body-key");
   assert.deepEqual([eventRefusal("ERROR: person_not_found")?.status, eventRefusal("bad_email")?.code, eventRefusal("connection reset")], [404, "invalid_email", null]);
 });

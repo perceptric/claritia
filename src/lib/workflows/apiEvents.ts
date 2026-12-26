@@ -5,7 +5,9 @@
 import type { FieldError } from "../api/errors.ts";
 import { extrasOf, type TxExtras } from "../emails/txInput.ts";
 
-export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; key: string | null; /** For a transactional workflow's first email (233). */ extras: TxExtras };
+export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; /** The person agreed to emails, and how (248). */ consent: Consent | null; key: string | null; /** For a transactional workflow's first email (233). */ extras: TxExtras };
+/** `opt_in`: they asked for emails. `soft_opt_in`: a customer who was told and could say no. */
+export type Consent = "opt_in" | "soft_opt_in";
 export type EventProblem = { status: number; code: string; message: string; field?: string; errors?: FieldError[]; retryAfterS?: number };
 
 export const EVENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
@@ -26,12 +28,14 @@ export function checkEvent(b: Record<string, unknown>, header: string | null): E
   const fields = b.fields ?? {};
   if (!isObject(fields) || JSON.stringify(fields).length > MAX_JSON) return { status: 400, code: "invalid_fields", message: "fields must be an object under 10 KB.", field: "fields" };
   if (b.add_contact !== undefined && typeof b.add_contact !== "boolean") return { status: 400, code: "invalid_add_contact", message: "add_contact must be true or false.", field: "add_contact" };
+  const consent = b.consent ?? null;
+  if (consent !== null && consent !== "opt_in" && consent !== "soft_opt_in") return { status: 400, code: "invalid_consent", message: "consent must be opt_in or soft_opt_in.", field: "consent" };
   const rawKey = typeof b.idempotency_key === "string" ? b.idempotency_key : header;
   const key = rawKey?.trim().slice(0, 200) || null;
   const errors: FieldError[] = [];
   const extras = extrasOf(b, errors);
   if (errors.length) return { status: 400, code: "validation_error", message: errors[0]!.message, errors };
-  return { event, email, properties, fields, addContact: b.add_contact === true, key, extras };
+  return { event, email, properties, fields, addContact: b.add_contact === true, consent, key, extras };
 }
 
 // "missing_data:code,name" as api_event_send (233) raises it, and "rate_limited:2" (seconds).

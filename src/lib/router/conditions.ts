@@ -293,7 +293,7 @@ export function condWords(c: Cond, fields: FieldDef[], territories: Territory[])
   const past = pastWords(c);
   if (past) return past;
   const f = fields.find((x) => x.key === c.field);
-  const name = (f?.label ?? c.field.replace(/^[a-z]+\.(q\.)?/, "").replace(/_/g, " ")).toLowerCase();
+  const name = (f?.label ?? c.field.replace(/^[a-z]+\.([qf]\.)?/, "").replace(/_/g, " ")).toLowerCase();
   const op = OPS_WORDS[c.op];
   if (!needsValue(c.op)) return `${name} ${op}`;
   if (c.op === "between" && Array.isArray(c.value)) return `${name} is between ${c.value[0]} and ${c.value[1]}`;

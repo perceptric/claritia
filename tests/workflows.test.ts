@@ -166,6 +166,8 @@ test("the words: triggers, cards and Make live's list of changes", () => {
   assert.equal(triggerWords({ kind: "form", forms: ["f1"] }, { forms: { f1: "Demo request" } }), "When Demo request is submitted");
   assert.equal(stepWords(wait("w", 2)), "Wait 2 days");
   assert.equal(stepWords(newStep("route")), "Assign the lead");
+  const own = newStep("branch"); // A field the workspace made reads as its name.
+  assert.equal(own.kind === "branch" && stepWords({ ...own, conds: [{ field: "contact.f.setup_finished", op: "is", value: "no" }] }), "If setup finished is no");
   const live: Body = { ...emptyBody(), steps: [email("e1"), wait("w1")] };
   const draft: Body = { ...live, steps: [wait("w1", 3), { ...email("e2") }] };
   assert.deepEqual(diffWords(live, draft), ["Changes: Wait 3 days", "Adds: Send \"Hi e2\"", "Removes: Send \"Hi e1\""]);

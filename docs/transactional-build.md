@@ -70,11 +70,15 @@ emails. Its setup on the server makes everything with `worker-intel/product.ts`,
 
     docker exec <claritia-intel> node worker-intel/product.ts connect <name> <owner's email> <from address>
     docker exec <claritia-intel> node worker-intel/product.ts keys <name> <owner's email> <webhook address>
+    docker exec <claritia-intel> node worker-intel/product.ts workflows <name> <owner's email> <address for replies> <company address>
 
 - `connect` makes the workspace, puts it on Scale without billing, sets its sender, adds the domain, and lists the DNS
   records with their state. Run it again to see how the domain is doing. A plan someone pays for stays.
-- `keys` works once the domain is ready. It makes an API key that can only send, and a webhook for emails that didn't
-  arrive, and ends the ones it made before. It prints secrets, so its output goes into the product's settings only.
+- `keys` works once the domain is ready. It makes an API key that can send emails and events, and a webhook for
+  emails that didn't arrive, and ends the ones it made before. It prints secrets, so its output goes into the product's settings only.
+- `workflows` puts the product's workflows (`worker-intel/products/`) in its workspace once, as drafts in a folder, with
+  the brand and the contact fields they use. After that they're edited in the app: the folder's name is what says it was
+  done, so it never writes over them. It also sets the reply address and the postal address marketing emails need.
 - Only someone with Docker on the server can run it. It works as the owner, through the functions the app uses.
 
 ## Private data

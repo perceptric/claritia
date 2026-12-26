@@ -124,6 +124,7 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "properties", type: "object", description: "Values available in workflow conditions, and in emails as {{event.name}}." },
       { name: "fields", type: "object", description: "Values saved to the contact." },
       { name: "add_contact", type: "boolean", description: "Create the contact if it doesn't exist. Not required for transactional workflows. Default false." },
+      { name: "consent", type: "string", description: "opt_in if the person asked for emails, soft_opt_in if they're a customer who was told and could decline. Required for marketing emails to contacts outside the US. Never overrides an unsubscribe." },
       { name: "reply_to", type: "string", description: "Transactional workflows: the reply-to address of the first email." },
       { name: "cc", type: "array", description: "Transactional workflows: up to 5 addresses." },
       { name: "bcc", type: "array", description: "Transactional workflows: up to 5 addresses." },

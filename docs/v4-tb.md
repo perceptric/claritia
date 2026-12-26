@@ -35,9 +35,11 @@ Built from `docs/transactional-newsletter-v4-plan.md` sections T4, T5, T7, T10, 
 - Every `/api/v1` route is wrapped with `logged()`, which also sets `X-Request-Id`.
 
 ### T10. Events
-- `POST /api/v1/events` (`events:write`): `{ event, email, properties, fields, add_contact, idempotency_key }`.
+- `POST /api/v1/events` (`events:write`): `{ event, email, properties, fields, add_contact, consent, idempotency_key }`.
   It keeps the event on the person's activity and starts each live workflow whose trigger is that event and whose
   tests pass, once per event. A repeat key answers the first call with `Idempotent-Replay: true`.
+  `consent` ("opt_in" or "soft_opt_in") puts on record that the person agreed to emails. Without it, a contact outside
+  the US gets no workflow emails. It never undoes an opt-out.
 - Workflows: a new **API event** trigger with the event name, known names from the last 30 days, and "Only when"
   tests. Its emails can use `{{event.x}}` from Insert data.
 

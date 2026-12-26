@@ -57,13 +57,14 @@ async function post(request: Request) {
   const x = e.extras;
   try {
     const { files, meta } = await readFiles(x.attachments, fetch);
-    const { data, error } = await c.sb.rpc("api_event_send", {
+    const { data, error } = await c.sb.rpc(e.consent ? "api_event_consented" : "api_event_send", {
       p_ws: c.workspaceId, p_name: e.event, p_email: e.email, p_props: e.properties, p_fields: e.fields, p_add: e.addContact, p_key: e.key,
       p_opts: {
         test_key: c.test, rate: true, key_id: c.keyId, tx_only: !allowed(`v1:events:${c.keyId}`, PLAIN_LIMIT),
         reply_to: x.replyTo, cc: x.cc, bcc: x.bcc, headers: x.headers, tags: x.tags, send_at: x.sendAt, attachments_meta: meta.length ? meta : undefined,
       },
       p_files: files.length ? files : null,
+      ...(e.consent ? { p_consent: e.consent } : {}),
     });
     if (error) {
       const r = eventRefusal(error.message);

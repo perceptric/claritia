@@ -11,7 +11,7 @@ import { useTemplateBrand } from "../emails/templates/brand";
 import { TemplateGallery } from "../emails/templates/lazy";
 import type { MadeEmail } from "../emails/templates/TemplateGallery";
 import { useEffect, useState } from "react";
-import { BASE_FIELDS, isPast, needsValue, opsFor } from "@/lib/router/conditions";
+import { BASE_FIELDS, isPast, needsValue, opsFor, type FieldDef } from "@/lib/router/conditions";
 import { OPS, type Cond } from "@/lib/router/types";
 import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
@@ -361,18 +361,21 @@ function EventTrigger({ t, known, set, readOnly }: { t: Extract<Trigger, { kind:
 // Past fills are read only when a lead is routed, so a workflow branch can't test them.
 const FIELDS = BASE_FIELDS.filter((f) => f.key !== "lead.form" && f.key !== "company.type" && !isPast(f.key));
 
-export function Conditions({ conds, onChange, readOnly }: { conds: Cond[]; onChange: (c: Cond[]) => void; readOnly: boolean }) {
+export function Conditions({ conds, custom = [], onChange, readOnly }: { conds: Cond[]; /** The workspace's own contact fields. */ custom?: FieldDef[]; onChange: (c: Cond[]) => void; readOnly: boolean }) {
+  // One that was deleted keeps its own name here, so it never reads as another field.
+  const gone = conds.filter((c) => ![...FIELDS, ...custom].some((f) => f.key === c.field)).map((c): FieldDef => ({ key: c.field, label: c.field.split(".").pop()!.replace(/_/g, " "), group: "Contact", type: "text" }));
+  const fields = [...FIELDS, ...custom, ...gone];
   return (
     <div className="flex flex-col gap-2">
       {conds.map((c, i) => {
-        const def = FIELDS.find((f) => f.key === c.field) ?? FIELDS[0]!;
+        const def = fields.find((f) => f.key === c.field)!;
         const ops = opsFor(def.type).map((o) => ({ value: o, label: OPS.find((x) => x.value === o)?.label ?? o }));
         const set = (patch: Partial<Cond>) => onChange(conds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
         const list = c.op === "one_of" || c.op === "not_one_of";
         return (
           <div key={i} className="flex flex-col gap-1.5 rounded-lg shadow-rest p-2">
             <div className="flex items-center gap-1.5">
-              <Select value={def.key} options={FIELDS.map((f) => ({ value: f.key, label: f.label }))} onChange={(field) => set({ field, op: opsFor(FIELDS.find((f) => f.key === field)!.type)[0]!, value: "" })} ariaLabel="Field" className="h-8 flex-1" disabled={readOnly} />
+              <Select value={def.key} options={fields.map((f) => ({ value: f.key, label: f.label }))} onChange={(field) => set({ field, op: opsFor(fields.find((f) => f.key === field)!.type)[0]!, value: "" })} ariaLabel="Field" className="h-8 flex-1" disabled={readOnly} />
               {!readOnly ? (
                 <IconButton label="Remove" onClick={() => onChange(conds.filter((_, j) => j !== i))}>
                   <Trash size={13} />
@@ -824,7 +827,7 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
       {s.kind === "branch" ? (
         <>
           <Segmented value={s.match} options={[{ value: "all", label: "All of these" }, { value: "any", label: "Any of these" }]} onChange={(match) => p.onPatch({ match } as Partial<Step>)} />
-          <Conditions conds={s.conds} onChange={(conds) => p.onPatch({ conds } as Partial<Step>)} readOnly={p.readOnly} />
+          <Conditions conds={s.conds} custom={p.names.fields} onChange={(conds) => p.onPatch({ conds } as Partial<Step>)} readOnly={p.readOnly} />
         </>
       ) : null}
 

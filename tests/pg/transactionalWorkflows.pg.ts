@@ -291,3 +291,35 @@ test("an email sent by its ID goes in a workflow folder; a workflow's own copy d
     c.release();
   }
 });
+
+test("an event that says the person agreed: a contact outside the US gets the marketing emails, unless they opted out", { skip: !url }, async () => {
+  const s = await setup({ name: "joined", tx: false });
+  await q("update send_settings set quiet_start = 0, quiet_end = 0 where workspace_id = $1", [s.ws]);
+  const said = async (to: string, consent: string, o: { key?: string; add?: boolean; opts?: object } = {}) =>
+    (await one<{ r: Answer }>("select api_event_consented($1, 'joined', $2, '{\"code\":\"1\"}', '{\"country\":\"DE\"}', $3, $4, $5, null, $6) r", [s.ws, to, o.add ?? true, o.key ?? null, o.opts ?? {}, consent])).r;
+  const basis = async (to: string) => (await q<{ b: string }>("select n.basis || ' ' || n.status || ' ' || n.source b from consents n join contacts c on c.id = n.contact_id where c.workspace_id = $1 and c.email = $2 order by n.at", [s.ws, to])).map((x) => x.b);
+  const guard = async (to: string) => {
+    const e = await one<{ id: string }>("insert into emails (workspace_id, name, kind, subject, html, text, status, marketing) values ($1, 'E', 'broadcast', 'Hi', '<p>Hi</p>', 'Hi', 'sent', true) returning id", [s.ws]);
+    const m = await one<{ id: string }>("insert into email_messages (workspace_id, email_id, contact_id, to_email, dedupe) select $1, $3, id, email, gen_random_uuid()::text from contacts where workspace_id = $1 and email = $2 returning id", [s.ws, to, e.id]);
+    return (await one<{ r: { reason?: string } | null }>("select email_guard($1) r", [m.id])).r?.reason ?? "goes";
+  };
+
+  await call(s, "silent@x.de", { code: "1" }, { name: "joined", add: true, fields: { country: "DE" } });
+  assert.equal(await guard("silent@x.de"), "no_basis");
+  await said("ana@x.de", "soft_opt_in", { key: "k1" });
+  assert.equal(await guard("ana@x.de"), "goes");
+  await said("ana@x.de", "soft_opt_in", { key: "k1" });
+  await said("ana@x.de", "soft_opt_in");
+  assert.deepEqual(await basis("ana@x.de"), ["soft_opt_in granted api"], "written once");
+  await said("ana@x.de", "opt_in");
+  await said("ana@x.de", "soft_opt_in");
+  assert.deepEqual(await basis("ana@x.de"), ["soft_opt_in granted api", "opt_in granted api"], "the stronger one stays");
+
+  await q("insert into consents (workspace_id, contact_id, channel, basis, status, source) select $1, id, 'email', 'opt_in', 'withdrawn', 'page' from contacts where workspace_id = $1 and email = 'ana@x.de'", [s.ws]);
+  await said("ana@x.de", "opt_in");
+  assert.equal(await guard("ana@x.de"), "withdrawn");
+  assert.equal((await said("nobody@x.de", "opt_in", { add: false }).catch((e: Error) => e.message)) as unknown, "person_not_found");
+  assert.match(await refused(said("ana@x.de", "yes")), /bad_consent/);
+  await said("test@x.de", "opt_in", { opts: { test_key: true } });
+  assert.deepEqual(await basis("test@x.de"), []);
+});

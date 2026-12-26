@@ -2,7 +2,8 @@
 // The product's setup runs it on the server, inside this container, so nobody has to click through the app:
 //   node worker-intel/product.ts connect <name> <owner's email> <from address>    makes what's missing, then says how the domain is doing
 //   node worker-intel/product.ts keys <name> <owner's email> <webhook address>    a new API key and webhook secret, once the domain is ready
-// Both are safe to run again. Answers are lines of "<what>\t<value>…" on stdout, for a shell script to read; a problem is
+//   node worker-intel/product.ts workflows <name> <owner's email> <address for replies> <company address>    its workflows as drafts, the first time
+// All are safe to run again. Answers are lines of "<what>\t<value>…" on stdout, for a shell script to read; a problem is
 // one line on stderr. `keys` prints secrets, so its output goes into the product's settings and never on a screen.
 
 import { promises as dns } from "node:dns";
@@ -12,6 +13,11 @@ import psl from "psl";
 import { makeKey } from "../src/lib/apiKeys.ts";
 import { checkEndpoint, newSecret, sealEndpoint } from "../src/lib/webhooks/endpoints.ts";
 import type { DnsRecord } from "../src/lib/email/domains.ts";
+import { cleanTokens } from "../src/lib/forms/brand.ts";
+import { recipeEmail } from "../src/lib/workflows/recipes/make.ts";
+import { newStepId, type Body, type Step } from "../src/lib/workflows/types.ts";
+import { FLEXMATICA } from "./products/flexmatica.ts";
+import type { Product, Step as ProductStep } from "./products/types.ts";
 
 /** A problem to show as it is. */
 export class ProductError extends Error {}
@@ -21,6 +27,9 @@ export type Line = [what: string, ...values: string[]];
 const EVENTS = ["email.bounced", "email.complained", "email.suppressed", "email.failed"];
 /** Our own products aren't billed. A plan someone pays for is left as it is. */
 const PLAN = "scale";
+/** What a product's key may do: send its emails, and say what its people did. */
+const SCOPES = ["emails:send", "events:write"];
+const PRODUCTS: Record<string, Product> = { flexmatica: FLEXMATICA };
 const ADDRESS = /^[^\s@<>"]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 type Db = pg.PoolClient;
@@ -64,13 +73,14 @@ const domainOf = async (c: Db, ws: string, from: string) =>
       [ws, from],
     )
   ).rows[0] ?? null;
+const keyName = (name: string) => `${name.trim()} app`;
 const ready = (d: Domain) => d.tx_ready || d.status === "verified";
 
 export async function connect(pool: pg.Pool, o: { name: string; owner: string; from: string }, nameservers: (zone: string) => Promise<string[]> = (z) => dns.resolveNs(z)): Promise<Line[]> {
   const [name, from] = [o.name.trim(), o.from.trim().toLowerCase()];
   if (!name || name.length > 60) throw new ProductError("Name the product, up to 60 characters.");
   if (!ADDRESS.test(from)) throw new ProductError(`${o.from} isn't an email address.`);
-  const { ws, d } = await asOwner(pool, o.owner, async (c, user) => {
+  const { ws, d, key } = await asOwner(pool, o.owner, async (c, user) => {
     await c.query("select pg_advisory_xact_lock(hashtextextended('product:' || $1, 0))", [user]);
     let ws = await workspaceOf(c, user, name);
     if (!ws) {
@@ -92,10 +102,12 @@ export async function connect(pool: pg.Pool, o: { name: string; owner: string; f
       if (other.rowCount) throw new ProductError(`${host} is already in another Claritia workspace. Remove it there under Emails, Domains, or use an address on a subdomain such as mail.${host}.`);
       await c.query("select sending_domain_add($1, $2)", [ws, host]);
     }
-    return { ws, d: (await domainOf(c, ws, from))! };
+    const key = await c.query("select 1 from api_keys where workspace_id = $1 and name = $2 and revoked_at is null and scopes @> $3", [ws, keyName(name), SCOPES]);
+    return { ws, d: (await domainOf(c, ws, from))!, key: !!key.rowCount };
   });
 
-  const out: Line[] = [["workspace", ws], ["domain", d.domain], ["ready", ready(d) ? "yes" : "no"]];
+  // `key`: the product's key can do all it needs. One made before a scope was added can't.
+  const out: Line[] = [["workspace", ws], ["domain", d.domain], ["ready", ready(d) ? "yes" : "no"], ["key", key ? "yes" : "no"]];
   if (d.error) out.push(["error", d.error.replace(/\s+/g, " ")]);
   // Registrars want the name without the domain they already know.
   const zone = psl.get(d.domain) ?? d.domain;
@@ -112,7 +124,7 @@ export async function keys(pool: pg.Pool, o: { name: string; owner: string; webh
   const e = checkEndpoint({ url: o.webhook, events: EVENTS });
   if ("error" in e) throw new ProductError(e.error);
   if (!e.url || !e.events) throw new ProductError("The webhook address is missing.");
-  const label = `${o.name.trim()} app`;
+  const label = keyName(o.name);
   const [key, secret] = [makeKey(), newSecret()];
   const s = sealEndpoint(e.url, secret);
   return asOwner(pool, o.owner, async (c, user) => {
@@ -124,18 +136,63 @@ export async function keys(pool: pg.Pool, o: { name: string; owner: string; webh
     // The ones made here before go: the product keeps only the newest.
     await c.query("update api_keys set revoked_at = now() where workspace_id = $1 and name = $2 and revoked_at is null", [ws, label]);
     await c.query("delete from webhook_endpoints where workspace_id = $1 and via = 'app' and description = $2", [ws, label]);
-    await c.query("select create_api_key_v2($1, $2, $3, $4, $5, null, false)", [ws, label, key.prefix, key.hash, ["emails:send"]]);
+    await c.query("select create_api_key_v2($1, $2, $3, $4, $5, null, false)", [ws, label, key.prefix, key.hash, SCOPES]);
     await c.query("select webhook_save($1, null, $2, $3, $4, $5, $6, true, $7)", [ws, s.host, s.sealed, s.hint, e.events, label, user]);
     return [["key", key.key], ["secret", secret]];
   });
 }
 
+/** A product's workflow as a draft. */
+export function bodyOf(w: Product["workflows"][number], owner: string): Body {
+  const step = (s: ProductStep): Step => {
+    const id = newStepId();
+    if ("mail" in s) return { id, kind: "email", from: "team", approved: false, email: recipeEmail({ key: id, subject: s.mail, preheader: s.preheader, make: s.make }, null, { calendar: s.to }) };
+    if ("alert" in s) return { id, kind: "slack", to: owner, text: s.alert };
+    if ("days" in s) return { id, kind: "wait", days: s.days, hours: 0, weekday: [1, 2, 3, 4, 5], at: "09:00" };
+    return { id, kind: "branch", match: "all", conds: s.if, yes: s.yes.map(step), no: s.no.map(step) };
+  };
+  return {
+    trigger: { kind: "event", name: w.event },
+    steps: w.steps.map(step),
+    goals: [],
+    entry: w.again ? { mode: "repeat", gapDays: w.again } : { mode: "once", gapDays: 30 },
+    ...(w.instant ? { tx: { hide: false } } : { stopOn: [] }),
+  };
+}
+
+export async function workflows(pool: pg.Pool, o: { name: string; owner: string; reply: string; address: string }): Promise<Line[]> {
+  const product = PRODUCTS[o.name.trim().toLowerCase()];
+  if (!product) throw new ProductError(`${o.name} has no workflows here.`);
+  const [reply, address] = [o.reply.trim().toLowerCase(), o.address.trim()];
+  if (!ADDRESS.test(reply)) throw new ProductError(`${o.reply} isn't an email address.`);
+  if (address && (address.length < 10 || address.length > 300)) throw new ProductError("The company's postal address isn't complete.");
+  return asOwner(pool, o.owner, async (c, user) => {
+    await c.query("select pg_advisory_xact_lock(hashtextextended('product:' || $1, 0))", [user]);
+    const ws = await workspaceOf(c, user, o.name.trim());
+    if (!ws) throw new ProductError(`There's no workspace named ${o.name}.`);
+    await c.query("select send_settings_of($1)", [ws]);
+    await c.query("update send_settings set reply_to = $2, address = coalesce(nullif($3, ''), address), updated_at = now() where workspace_id = $1", [ws, reply, address]);
+    // The folder says it was done before: what's there now is the team's, edited or deleted.
+    if ((await c.query("select 1 from workflow_folders where workspace_id = $1 and name = $2", [ws, product.folder])).rowCount) return [["workflows", "kept"]];
+    const branded = await c.query("select 1 from brand_kits where workspace_id = $1 and tokens <> '{}'::jsonb", [ws]);
+    if (!branded.rowCount) await c.query("select brand_kit_save($1, $2, null, $3, $4)", [user, ws, o.name.trim(), JSON.stringify(cleanTokens(product.look).tokens)]);
+    for (const [label, type] of product.fields)
+      if (!(await c.query("select 1 from fields where workspace_id = $1 and object = 'contact' and label = $2", [ws, label])).rowCount) await c.query("select audience_field_save($1, null, $2, $3, '[]')", [ws, label, type]);
+    const folder = (await c.query<{ id: string }>("select workflow_folder_save($1, null, $2) id", [ws, product.folder])).rows[0].id;
+    for (const w of product.workflows) {
+      const { rows } = await c.query<{ r: { id: string } }>("select workflow_save($1, null, $2, $3, null) r", [ws, w.name, JSON.stringify(bodyOf(w, user))]);
+      await c.query("select workflow_set_folder($1, $2, $3)", [ws, rows[0].r.id, folder]);
+    }
+    return [["workflows", String(product.workflows.length)]];
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [what, name = "", owner = "", last = ""] = process.argv.slice(2);
+  const [what, name = "", owner = "", last = "", address = ""] = process.argv.slice(2);
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1, statement_timeout: 30_000, connectionTimeoutMillis: 10_000 });
   try {
-    if (what !== "connect" && what !== "keys") throw new ProductError("Usage: product.ts connect <name> <owner> <from> | keys <name> <owner> <webhook>");
-    const lines = what === "connect" ? await connect(pool, { name, owner, from: last }) : await keys(pool, { name, owner, webhook: last });
+    if (what !== "connect" && what !== "keys" && what !== "workflows") throw new ProductError("Usage: product.ts connect <name> <owner> <from> | keys <name> <owner> <webhook> | workflows <name> <owner> <replies> <company address>");
+    const lines = what === "connect" ? await connect(pool, { name, owner, from: last }) : what === "keys" ? await keys(pool, { name, owner, webhook: last }) : await workflows(pool, { name, owner, reply: last, address });
     console.log(lines.map((l) => l.map((v) => v.replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n"));
   } catch (e) {
     console.error(e instanceof ProductError ? e.message : `Claritia couldn't do it: ${(e as Error).message}`);

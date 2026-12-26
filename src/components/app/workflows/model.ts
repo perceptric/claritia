@@ -2,6 +2,7 @@
 // edits a person can make. Pure, so tests can run it.
 
 import { emailChanged } from "../../../lib/workflows/check.ts";
+import type { FieldDef } from "../../../lib/router/conditions.ts";
 import { copyStep, find, insert, move, remove, update, type At } from "../../../lib/workflows/tree.ts";
 import { newStepId, type Body, type Step } from "../../../lib/workflows/types.ts";
 
@@ -89,6 +90,8 @@ export type Names = {
   lists?: { id: string; name: string }[];
   /** Events the API saw in the last 30 days, with the last call's properties (206), for the API event trigger. */
   apiEvents?: { name: string; properties: Record<string, unknown> | null }[];
+  /** The workspace's own contact fields, for conditions. */
+  fields?: FieldDef[];
 };
 
 export const byId = (xs: { id: string; name: string }[]) => Object.fromEntries(xs.map((x) => [x.id, x.name]));
