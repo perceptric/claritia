@@ -267,7 +267,7 @@ try {
       check((await page.getByText("Where it stands").count()) === 0, "no summary panel");
       check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
-      check((await page.locator(".doc-editor").count()) > 0, "the brief is a doc");
+      check((await page.getByRole("region", { name: "Brief" }).locator("dt, dd").count()) > 0, "the brief reads as a card");
     },
     plan,
   );
@@ -334,7 +334,14 @@ try {
 
   // A campaign Tia is at work on (docs/tia-works-plan.md): one old task with three emails and a note full of marks, one
   // she's on, one she's stuck on, and pieces nobody has written.
-  const audit = (await q(`insert into campaign_plans (workspace_id, name, status, starts_on, ends_on, goal, brief, tag, channels, made_by, owner_id) values ($1, 'Marketing audit offer', 'planning', current_date, current_date + 20, 'orders', $2, 'audit', '{email,linkedin}', 'tia', $3) returning id`, [ws, Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the brief: who the audit is for, what it costs and what they get.`).join("\n"), st.user.id]))[0].id as string;
+  const audit = (await q(`insert into campaign_plans (workspace_id, name, status, starts_on, ends_on, goal, brief, tag, channels, made_by, owner_id) values ($1, 'Marketing audit offer', 'planning', current_date, current_date + 20, 'orders', $2, 'audit', '{email,linkedin}', 'tia', $3) returning id`, [ws, [
+    "Who it's for: marketing leaders and founders at B2B teams who can't say what their marketing brings in.",
+    "The one thing they should do: order the marketing audit.",
+    "The offer: a $490 audit of ads, website, emails and tracking. It comes off the first month for anyone who hires us.",
+    "The idea: most teams know what they spent. Few know what it brought in.",
+    "Proof to use: the findings page from the last audit, with the client's name removed.",
+    "Tone: plain, friendly, sure of itself.",
+  ].join("\n"), st.user.id]))[0].id as string;
   await q(`insert into brand_kits (workspace_id, name, tokens) values ($1, 'Northline', $2)`, [ws, JSON.stringify({ text: "#111b33", muted: "#52607a", background: "#ffffff", accent: "#1f49d6", buttonBg: "#1f49d6", buttonText: "#ffffff" })]);
   await q(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"picture":"https://photos.example/none.jpg"}' where id = $1`, [st.user.id]);
   const auditPiece = async (kind: string, title: string, day: number, status = "idea", ref = "") => (await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, date_trunc('day', now()) + make_interval(days => $6, hours => 9), $7, 'tia', $8) returning id`, [audit, ws, kind, kind === "social" ? "capybaroar" : "claritia", title, day, status, ref]))[0].id as string;
@@ -369,13 +376,22 @@ try {
     check((await page.locator("[data-piece]").filter({ hasText: "Email 4" }).getByRole("status").innerText()).includes("Tia is writing"), "a piece she's on says so");
     check((await page.locator("[data-piece]").filter({ hasText: "one picture" }).getByRole("button", { name: "Help Tia" }).count()) === 1, "a piece she's stuck on says what she needs");
     check((await page.getByRole("button", { name: "Write all 3" }).count()) === 1, "Write all holds only what nobody is writing");
-    check((await page.getByRole("button", { name: "Show full brief" }).count()) === 1, "a long brief is folded");
+    check((await page.getByRole("region", { name: "Brief" }).locator("dt").allInnerTexts()).join() === "Audience,Call to action,Offer,Message,Proof,Tone", "each line of the brief has its short name");
     check(await page.getByRole("group", { name: "Campaign details" }).locator("img").first().evaluate((i) => (i as HTMLImageElement).naturalWidth > 0), "the owner shows with their own photo");
   }, audit);
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
   await open("Tia wrote 3 emails", audit);
   const auditTasks = async (where: string) => (await q(`select count(*)::int n from campaign_tasks where plan_id = $1 and ${where}`, [audit]))[0].n as number;
+  const brief = page.getByRole("region", { name: "Brief" });
+  await brief.getByRole("button", { name: "Edit" }).click();
+  await brief.locator(".doc-prose p").last().click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Never pushy.");
+  await shot("brief-edit-light-1440");
+  await brief.getByRole("button", { name: "Done" }).click();
+  await tried(() => brief.locator("dd").filter({ hasText: "Never pushy." }).waitFor({ timeout: PAGE_WAIT_MS }), "Done shows what was typed");
+  check(await tried(() => until(async () => (await q(`select count(*)::int n from campaign_plans where id = $1 and brief like '%Never pushy.'`, [audit]))[0].n === 1, PAGE_WAIT_MS, "the brief"), "the brief"), "and it's saved");
   await page.getByRole("button", { name: "Write all 3" }).click();
   check(await tried(() => until(async () => (await auditTasks("assignee = 'tia' and item_id is not null and status = 'todo'")) === 3, PAGE_WAIT_MS, "her three tasks"), "Write all"), "Write all gives Tia one task per piece");
   await tried(() => page.getByText("Tia is writing").nth(3).waitFor({ timeout: PAGE_WAIT_MS }), "all four say Tia is writing");

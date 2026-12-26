@@ -63,3 +63,35 @@ export function mentionIds(doc: DocJson | null | undefined): string[] {
   if (!doc || typeof doc !== "object") return [];
   return [...new Set(mentions(doc as PmNode))];
 }
+
+// Names Tia gave a brief's lines before they were set, as the short ones the card shows.
+const SHORT: Record<string, string> = {
+  "who it's for": "Audience",
+  "the one thing they should do": "Call to action",
+  "the one action": "Call to action",
+  "the key dates": "Key dates",
+  "the idea": "Message",
+  "proof to use": "Proof",
+};
+// An ordinary first word, in small letters: "founders at…". Not "https://…", "acme.com" or "iPhone".
+// https://regex101.com/?regex=%5E%5Ba-z%5D%2B(%3F%3D%5B%5Cs%2C%5D%7C%24)&testString=founders%20at
+const PLAIN_START = /^[a-z]+(?=[\s,]|$)/;
+const capital = (s: string) => (PLAIN_START.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const shortLabel = (label: string) => SHORT[label.toLowerCase().replaceAll("’", "'")] ?? capital(label.replace(/^the /i, ""));
+
+export type BriefRow = { label: string; text: string };
+/**
+ * A brief of plain lines as rows, "The offer: a $490 audit" → Offer, "A $490 audit". A line with no name keeps an empty
+ * label. Null when the doc holds more than plain lines (headings, lists, cards, links): that shows as the doc it is.
+ */
+export function briefRows(doc: DocJson | null | undefined): BriefRow[] | null {
+  const blocks = kids((doc ?? {}) as PmNode);
+  const plain = (n: PmNode) => n.type === "text" && !n.marks?.some((m) => m.type === "link");
+  if (!blocks.every((b) => b.type === "paragraph" && kids(b).every(plain))) return null;
+  return blocks.flatMap((b) => {
+    const line = inlineText(b).trim();
+    if (!line) return [];
+    const lead = LEAD.exec(line)?.[0] ?? "";
+    return [lead ? { label: shortLabel(lead.slice(0, -1).trim()), text: capital(line.slice(lead.length).trim()) } : { label: "", text: line }];
+  });
+}

@@ -404,7 +404,7 @@ const campaignTools: Tool<ApiCaller>[] = [
         goal_count: { type: "number" },
         starts_on: { type: "string", description: "YYYY-MM-DD" },
         ends_on: { type: "string", description: "YYYY-MM-DD" },
-        brief: { type: "string", description: "Who it's for, the one action, the offer, key dates, tone. Plain lines." },
+        brief: { type: "string", description: "One line each, starting with its name: Audience, Call to action, Offer, Key dates, Message, Proof, Tone. Plain lines." },
         audience: { type: "array", items: { type: "string" }, description: "Lists or segments by name." },
         channels: { type: "array", items: { type: "string" }, description: "Like email, linkedin, x." },
         tag: { type: "string", description: "The utm_campaign tag. Made from the name when left out." },

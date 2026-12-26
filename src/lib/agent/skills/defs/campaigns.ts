@@ -6,12 +6,15 @@ const BRIEF = `# The campaign brief
 
 Plain words, short lines, no headings. In this order:
 
-- Who it's for: the audience, in the team's words.
-- The one thing they should do: sign up, book, buy, come.
-- The offer: what they get for doing it.
-- The key dates: launch, the event, the last day.
-- The tone: two or three words the team would use.
+- Audience: who it's for, in the team's words.
+- Call to action: the one thing they should do.
+- Offer: what they get for doing it.
+- Key dates: only dates in between, like an event or a price that changes. The start and end are on the campaign already.
+- Message: the one idea to remember.
+- Proof: results or customers to name, only real ones.
+- Tone: two or three words the team would use.
 
+Start each line with its name and a colon, as above. Leave out a line with nothing to say.
 Five to eight lines. A brief longer than that doesn't get read.
 `;
 

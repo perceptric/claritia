@@ -273,6 +273,6 @@ Left for later: keyboard moves in the table, dragging columns, dragging and zoom
 - Calendar is Social's own calendar (`PlanCalendar.tsx`, `docs/social-plan.md`, One calendar for both).
 - Pieces is in the order things go out, with real dates and statuses. The App and Created by columns are gone; Tia's mark sits beside what she made.
 - Docs with none yet offers New doc and three that Tia writes from the brief: Messaging guide, Launch checklist, Questions and answers.
-- A brief Tia wrote as "The offer: …" shows the words before the colon in bold (`docFromText`).
+- The brief is one card (`BriefCard.tsx`): each line's short name over its words (Audience, Call to action, Offer), read from the lines of the doc (`briefRows`). Edit opens it as the doc it is, and Done closes it. A brief with headings, lists or cards shows as that doc.
 
 Running cost: $0 more at Beta (50 teams) and at Growth (500 teams). No new service, server or AI call; the three docs are ordinary Tia chats, already counted.

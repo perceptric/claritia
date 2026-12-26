@@ -11,7 +11,7 @@ import { docFromText } from "@/lib/campaigns/doc";
 import { noteParts } from "@/lib/campaigns/note";
 import { byDate, isSocialPost, livePieces, pieceKind, pieceName, pieceTarget, planned, readSpan, unwritten, type EmailTime } from "@/lib/campaigns/pieces";
 import { finishedBy, handedBack, openFor, stuck, working } from "@/lib/campaigns/tiaWork";
-import { APP_OF, NEW_ITEM_KINDS, KIND_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
+import { APP_OF, NEW_ITEM_KINDS, KIND_LABEL, STATUS_LABEL, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
 import { PLAN_TABS, type PlanTab } from "@/lib/nav";
 import { rankBetween } from "@/lib/rank";
 import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, ListIcon, Megaphone, Plus, Star, Trash } from "../../Icons";
@@ -19,7 +19,6 @@ import { AiAvatar, AiMark, AiTag } from "../Ai";
 import { DbView } from "../db/DbView";
 import { askConfirm, askText } from "../Dialogs";
 import { DatePick, isoDay } from "../DatePick";
-import { DocEditor } from "../editor/DocEditor";
 import { MoreMenu } from "../emails/AudienceMenus";
 import { Select } from "../Select";
 import { isPostKey, usePostActions, usePosts } from "../social/parts";
@@ -27,6 +26,7 @@ import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
 import { PersonAvatar } from "../people";
 import { Agenda } from "./Agenda";
+import { BriefCard } from "./BriefCard";
 import { fmtDay, fmtWhen, plansKey } from "./CampaignsView";
 import { Docs } from "./Docs";
 import { Facts } from "./Facts";
@@ -52,8 +52,6 @@ const TAB_ICON: Record<PlanTab, React.ReactNode> = {
 };
 /** campaign_plans.brief holds at most 20,000 characters; the plain text of the brief doc goes there for Tia. */
 const BRIEF_MAX = 20_000;
-/** A brief taller than this folds. */
-const BRIEF_HEIGHT = 360;
 /** How often the page looks again while Tia is at work. */
 const WORKING_MS = 8000;
 /** A time's hour and minute on this computer's clock, "09:30". */
@@ -266,25 +264,21 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
             social={() => navigate("social")}
           />
         </div>
-        <section aria-label="Brief" className="flex min-w-0 flex-1 flex-col gap-2 @[940px]:max-w-[440px] @[940px]:only:max-w-[760px]">
-          <h2 className="flex min-h-8 items-center text-[16px] font-bold tracking-[-0.018em] text-ink">Brief</h2>
+        <div className="min-w-0 flex-1 @[940px]:max-w-[440px] @[940px]:only:max-w-[760px]">
           {full ? (
-            <Brief>
-              <DocEditor
-                docKey={plan.id}
-                value={full.doc ?? (plan.brief ? (docFromText(plan.brief) as DocJson) : null)}
-                onSave={(doc, text) => tryRun(() => savePlan(sb, plan.id, { doc, brief: text.slice(0, BRIEF_MAX) }))}
-                people={peopleOf(people)}
-                cards={cards}
-                onOpenCard={openCard}
-                onMakeTask={makeTask}
-                placeholder="Audience, call to action, offer and key dates. Type / for blocks."
-              />
-            </Brief>
+            <BriefCard
+              docKey={plan.id}
+              value={full.doc ?? (plan.brief ? docFromText(plan.brief) : null)}
+              onSave={(doc, text) => tryRun(() => savePlan(sb, plan.id, { doc, brief: text.slice(0, BRIEF_MAX) }))}
+              people={peopleOf(people)}
+              cards={cards}
+              onOpenCard={openCard}
+              onMakeTask={makeTask}
+            />
           ) : (
             <Loading />
           )}
-        </section>
+        </div>
       </div>
     </div>
   );
@@ -385,39 +379,6 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
     navigate("campaigns");
   }
-}
-
-/** The brief, folded when it's long: the work beside it is what the page is for. Writing in it opens it. */
-function Brief({ children }: { children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  /** Where it folds: after the last whole line of the doc that fits, so no words are cut. 0 when it all fits. */
-  const [fold, setFold] = useState(0);
-  useEffect(() => {
-    const inner = box.current?.firstElementChild;
-    if (!inner) return;
-    const size = new ResizeObserver(() => {
-      if (inner.scrollHeight <= BRIEF_HEIGHT) return setFold(0);
-      const top = inner.getBoundingClientRect().top;
-      const ends = [...inner.querySelectorAll(".ProseMirror :is(p, h1, h2, h3, li, img, hr)")].map((c) => c.getBoundingClientRect().bottom - top).filter((y) => y <= BRIEF_HEIGHT);
-      setFold(Math.ceil(ends.at(-1) ?? BRIEF_HEIGHT));
-    });
-    size.observe(inner);
-    return () => size.disconnect();
-  }, []);
-  const folded = fold > 0 && !open;
-  return (
-    <>
-      <div ref={box} onFocusCapture={() => setOpen(true)} className={`-ml-[28px] min-w-0 ${folded ? "overflow-hidden" : ""}`} style={folded ? { maxHeight: fold } : undefined}>
-        {children}
-      </div>
-      {fold ? (
-        <Button variant="plain" size="sm" className="w-fit" icon={<FileText size={13} />} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "Show less" : "Show full brief"}
-        </Button>
-      ) : null}
-    </>
-  );
 }
 
 type Needs = PageData["needs"] & { stuck: TaskRow[] };

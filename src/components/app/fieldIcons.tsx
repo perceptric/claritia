@@ -69,6 +69,8 @@ type IconT = (p: { size?: number; className?: string }) => React.ReactNode;
 /** The words of a field's heading and its icon, in order: the first one found in the heading wins, so "from address"
  * comes before "address" and "ad account" before "account". */
 const FIELDS: [string, IconT][] = [
+  ["call to action", Cursor],
+  ["key dates", CalendarIcon],
   // Who
   ["team name", Users],
   ["from name", User],
@@ -237,6 +239,8 @@ const FIELDS: [string, IconT][] = [
   ["number", Hash],
   // The business map
   ["offers", Box],
+  ["offer", Tag],
+  ["tone", Megaphone],
   ["audiences", Users],
   ["problems", Flag],
   ["proof", CheckCircle],

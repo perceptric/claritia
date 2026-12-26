@@ -48,7 +48,7 @@ A plan for two things: emails from Tia that look as good as the finished workflo
 - One task per piece (`writePieces` in `src/lib/campaigns/server.ts`).
 - Tia's card, the new counts and "Tia is writing" (`src/lib/campaigns/tiaWork.ts`, `TiaWork.tsx`, `Agenda.tsx`).
 - Try again on a task she's stuck on. Moving one back to To do starts her again too.
-- A long brief folds after a whole line, and opens when you click in it.
+- The brief is a card of short named lines, with Edit (`BriefCard.tsx`).
 - Teammates show with the photo of the account they sign in with, or a plain figure. No initials.
 
 ## Proposed, not built

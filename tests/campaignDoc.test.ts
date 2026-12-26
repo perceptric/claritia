@@ -2,7 +2,7 @@
 // paragraphs, and who a page mentions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { docFromText, docText, mentionIds } from "../src/lib/campaigns/doc.ts";
+import { briefRows, docFromText, docText, mentionIds } from "../src/lib/campaigns/doc.ts";
 import type { DocJson } from "../src/lib/campaigns/shape.ts";
 
 const p = (...content: unknown[]) => ({ type: "paragraph", content });
@@ -54,4 +54,17 @@ test("mentionIds lists each person once, in order", () => {
   assert.deepEqual(mentionIds(PAGE), ["u1", "tia"]);
   assert.deepEqual(mentionIds(null), []);
   assert.deepEqual(mentionIds(docFromText("@Ana hi")), []);
+});
+
+test("briefRows names each line shortly, keeps one with no name, and leaves a richer doc as it is", () => {
+  const rows = briefRows(docFromText("Who it's for: founders\n\nThe offer: a $490 audit\nStarts at 10:30\nSource: https://a.example"));
+  assert.deepEqual(rows, [
+    { label: "Audience", text: "Founders" },
+    { label: "Offer", text: "A $490 audit" },
+    { label: "", text: "Starts at 10:30" },
+    { label: "Source", text: "https://a.example" },
+  ]);
+  assert.deepEqual(briefRows(null), []);
+  const richer = { type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Plan" }] }] };
+  assert.equal(briefRows(richer as Parameters<typeof briefRows>[0]), null);
 });
