@@ -201,8 +201,8 @@ export const KNOWN_HOSTS = ["godaddy", "namecheap", "cloudflare", "squarespace",
 export type KnownHost = (typeof KNOWN_HOSTS)[number];
 export const HOST_NAME: Record<KnownHost, string> = { godaddy: "GoDaddy", namecheap: "Namecheap", cloudflare: "Cloudflare", squarespace: "Squarespace", wix: "Wix" };
 
-/** Who a domain is registered with (name, its key when we know it) and where its DNS is managed, with that page. */
-export type Registrar = { name: string; key: KnownHost | null; dnsKey: KnownHost | null; dnsUrl: string | null };
+/** Who a domain is registered with (name, its key when we know it) and where its DNS is managed, with that page. `zone` is the registered domain. */
+export type Registrar = { name: string; zone: string; key: KnownHost | null; dnsKey: KnownHost | null; dnsUrl: string | null };
 
 // Publishing's address query (?card=, ?connect=) ----------------------------------------------------------------------
 

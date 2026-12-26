@@ -1,5 +1,6 @@
 // What Emails › Domains says about a sending domain (docs/transactional-build.md): pure, so it's tested on its own.
 
+import type { ShownRecord } from "./dnsTips.ts";
 import type { DnsRecord } from "./domains.ts";
 
 export type DomainView = {
@@ -82,5 +83,5 @@ export function domainNote(e: string | null | undefined): string {
   return "This domain couldn't be verified. Verification will retry automatically.";
 }
 
-/** The records as lines to paste or send to someone: type, name and value. */
-export const recordsText = (rs: DnsRecord[]): string => rs.map((r) => `${r.type}\t${r.name}\t${r.value}`).join("\n");
+/** The records as lines to paste or send to someone: type, name and value, then an MX record's priority. */
+export const recordsText = (rs: ShownRecord[]): string => rs.map((r) => [r.type, r.name, r.value, ...(r.priority ? [r.priority] : [])].join("\t")).join("\n");

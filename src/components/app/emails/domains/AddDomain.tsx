@@ -6,7 +6,8 @@
 
 import { useEffect, useState } from "react";
 import { domainNote, domainTags, missing, missingLine, recordsText, type DomainView } from "@/lib/email/domainWords";
-import { typedHost } from "@/lib/pages/siteWords";
+import { recordsFor } from "@/lib/email/dnsTips";
+import { HOST_NAME, typedHost } from "@/lib/pages/siteWords";
 import { BoxIcon } from "../../fieldIcons";
 import { useSiteHint } from "../../BrandLook";
 import { ArrowRight, Copy, ExternalLink } from "../../../Icons";
@@ -14,7 +15,7 @@ import { copyText } from "../../CopyButton";
 import { RegistrarRow, useRegistrar } from "../../pages/DomainCard";
 import { toast } from "../../Toaster";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, usePoll, type ViewProps } from "../../ui";
-import { RecordList } from "../../views/DnsRecords";
+import { DnsTip, RecordList } from "../../views/DnsRecords";
 import { Wizard } from "../../Wizard";
 import { MailPicture } from "../../WizardPictures";
 import { CARD, Line } from "../tx/shared";
@@ -125,7 +126,9 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
   // Amazon SES makes the records a few seconds after the domain is added.
   usePoll(reload, !checking && !d.records?.length && !d.error, { every: 2000, stopAfter: 60_000 });
   const leave = () => navigate("emails", `domains/${d.id}`);
-  const records = d.records ?? [];
+  const records = recordsFor(d.records ?? [], registrar);
+  // A GoDaddy domain on Cloudflare's name servers has its records at Cloudflare.
+  const dnsName = registrar?.dnsKey ? HOST_NAME[registrar.dnsKey] : "";
   const ready = d.status === "verified";
   const tags = domainTags(d);
 
@@ -192,7 +195,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
       of={STEPS}
       size="lg"
       stage={<MailPicture name={ws.name} from={`hello@${d.domain}`} state="waiting" />}
-      title={registrar?.dnsUrl ? `Add these records in ${registrar.name}` : "Add these records to your DNS"}
+      title={dnsName ? `Add these records in ${dnsName}` : "Add these records to your DNS"}
       onClose={leave}
       footer={
         <>
@@ -209,7 +212,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {registrar?.dnsUrl ? (
             <Button variant="ghost" icon={<ExternalLink size={14} />} onClick={() => window.open(registrar.dnsUrl!, "_blank", "noopener")}>
-              Open {registrar.name}
+              Open {dnsName}
             </Button>
           ) : null}
           {records.length ? (
@@ -219,6 +222,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
           ) : null}
         </span>
         <ErrorNote message={error || (missing(d).length ? domainNote(d.error) : "")} />
+        <DnsTip records={records} dns={registrar} />
         {records.length ? <RecordList records={records} campaignsOnly="dmarc" checked={!!d.checked_at} /> : d.error ? null : <Loading />}
       </div>
     </Wizard>

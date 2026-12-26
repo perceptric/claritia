@@ -7,6 +7,7 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { domainNote, domainTags, missing, missingLine, recordsText, removeLine, usedBy, type DomainView, type Tag } from "@/lib/email/domainWords";
+import { recordsFor } from "@/lib/email/dnsTips";
 import { HOST_NAME, type Registrar } from "@/lib/pages/siteWords";
 import { ExternalLink } from "../../../Icons";
 import { copyText } from "../../CopyButton";
@@ -16,7 +17,7 @@ import { MoreMenu } from "../../StatCards";
 import { toast } from "../../Toaster";
 import { ToolIntro } from "../../ToolIntro";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, Td, Th, timeAgo, usePoll, useQuery, type ViewProps } from "../../ui";
-import { Records } from "../../views/DnsRecords";
+import { DnsTip, Records } from "../../views/DnsRecords";
 import { CARD, Group, Line, useSendingDomains } from "../tx/shared";
 import { AddDomain } from "./AddDomain";
 
@@ -158,10 +159,10 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
       if (!(await askConfirm(`Migrate ${d.domain} to the new sending service`, { body: "Add the records provided. Emails continue to send as they do now until verification is complete.", ok: "Move" }))) return;
       must(await sb.rpc("sending_domain_move", { p_id: d.id }));
     });
-  const copyAll = async (rs: NonNullable<DomainView["records"]>) => ((await copyText(recordsText(rs))) ? toast("Records copied") : setError("Couldn't copy. Copy each value below."));
+  const copyAll = async (rs: NonNullable<DomainView["records"]>) => ((await copyText(recordsText(recordsFor(rs, dns)))) ? toast("Records copied") : setError("Couldn't copy. Copy each value below."));
 
   const tags = domainTags(d);
-  const records = d.records ?? [];
+  const records = recordsFor(d.records ?? [], dns);
   const left = missing(d);
   // On the old sending and moving to the new one: its new records beside the current ones, until they check out.
   const moving = !!d.provider_id && d.provider !== "ses" && !!d.ses_status;
@@ -218,7 +219,8 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
             }
           >
             <ErrorNote message={domainNote(d.ses_error)} />
-            {d.ses_records?.length ? <Records records={d.ses_records} /> : d.ses_error ? null : <Loading />}
+            <DnsTip records={d.ses_records ?? []} dns={dns} />
+            {d.ses_records?.length ? <Records records={recordsFor(d.ses_records, dns)} /> : d.ses_error ? null : <Loading />}
           </Group>
         ) : null}
         <Group
@@ -227,13 +229,14 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
             records.length ? (
               <span className="flex flex-wrap items-center gap-2">
                 {d.checked_at ? <span className="text-[12px] text-muted">Checked {timeAgo(d.checked_at)}</span> : null}
-                <Button size="sm" variant="plain" onClick={() => void copyAll(records)}>
+                <Button size="sm" variant="plain" onClick={() => void copyAll(d.records ?? [])}>
                   Copy all
                 </Button>
               </span>
             ) : undefined
           }
         >
+          <DnsTip records={records} dns={dns} />
           {records.length ? <Records records={records} campaignsOnly="dmarc" /> : d.error ? null : <Loading />}
         </Group>
         {d.emails.length || d.campaigns ? (

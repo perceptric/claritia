@@ -12,7 +12,8 @@ import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
 import { Wizard } from "../Wizard";
 import { BrowserPicture } from "../WizardPictures";
-import { RecordList } from "./DnsRecords";
+import { useRegistrar } from "../pages/DomainCard";
+import { DnsTip, RecordList } from "./DnsRecords";
 import { Badge, Button, CardHead, ErrorNote, errorText, Field, getJson, Input, Loading, must, Panel, postJson, Td, Th, timeAgo, useQuery, type Role, type Tone, type ViewProps } from "../ui";
 
 type TrackingState = {
@@ -55,6 +56,7 @@ export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps,
   const domain = d?.domain ?? null;
   const [label, tone] = domain ? (STATE[domain.status] ?? STATE.pending!) : ["", "gray" as Tone];
   const name = domain?.hostname.split(".")[0] ?? "";
+  const registrar = useRegistrar(session, ws.id, adding ? (domain?.hostname ?? "") : "");
   const typed = typedHost(host);
   const active = domain?.status === "active";
   const checkNow = (
@@ -87,7 +89,10 @@ export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps,
       >
         {domain ? (
           active ? null : (
-            <RecordList checked={!!domain.checked_at} records={[{ key: "cname", type: "CNAME", name, value: d.target, status: domain.dns_ok ? "verified" : "waiting" }]} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <DnsTip records={[{ type: "CNAME", status: domain.dns_ok ? "verified" : "waiting" }]} dns={registrar} />
+              <RecordList checked={!!domain.checked_at} records={[{ key: "cname", type: "CNAME", name, value: d.target, status: domain.dns_ok ? "verified" : "waiting" }]} />
+            </div>
           )
         ) : (
           <form

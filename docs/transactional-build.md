@@ -104,6 +104,15 @@ in SES. The limits above are what hold that down, so a change to them should com
 2. The test sender: pick a domain we own, verify it in SES, then set `app_config` `test_sender` to its full address.
 3. SES sends at the account's rate. Check the quota covers both kinds of email.
 
+## Records by DNS provider
+
+`src/lib/email/dnsTips.ts` shows the records as the domain's DNS provider asks for them. Adds nothing to the monthly bill.
+
+- **Names:** GoDaddy, Namecheap and Cloudflare add the domain themselves, so names come without it. An unknown provider gets the full names.
+- **Priority:** an MX record's priority has a line of its own.
+- **Namecheap:** MX records go under Mail Settings with Custom MX selected, which turns off the mail service selected there.
+- **Cloudflare:** CNAME records are set to DNS only. Custom domains and tracking domains say this too.
+
 ## Next
 
 - One-click DNS set-up (Domain Connect): needs a template accepted by each DNS provider and a signing key. Until then,

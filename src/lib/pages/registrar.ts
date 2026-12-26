@@ -94,7 +94,7 @@ export function readRdap(body: unknown, domain: string): Registrar | null {
   const fromServers = dnsHostOf(servers);
   // Name servers we don't know mean the DNS lives elsewhere: no link beats a wrong one.
   const dnsKey = fromServers === "none" ? null : (fromServers ?? key);
-  return { name, key, dnsKey, dnsUrl: dnsPage(dnsKey, domain) };
+  return { name, zone: domain, key, dnsKey, dnsUrl: dnsPage(dnsKey, domain) };
 }
 
 /** One RDAP lookup for the domain a hostname belongs to. Null when it can't be read in time, for any reason. */

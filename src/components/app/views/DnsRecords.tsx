@@ -4,11 +4,16 @@
 // domain step (docs/audienceful-gaps-plan.md G1).
 
 import { CopyButton } from "../CopyButton";
+import { NetworkLogo } from "../NetworkLogo";
 import { Badge, Td, Th } from "../ui";
+import { dnsTip } from "@/lib/email/dnsTips";
+import type { Registrar } from "@/lib/pages/siteWords";
 
-export type DnsRecord = { key: string; type: string; name: string; value: string; status: "verified" | "waiting" | "wrong"; seen?: string };
+export type DnsRecord = { key: string; type: string; name: string; value: string; priority?: string; status: "verified" | "waiting" | "wrong"; seen?: string };
 type Tone = "green" | "amber" | "red";
 const RECORD: Record<DnsRecord["status"], [string, Tone]> = { verified: ["Verified", "green"], waiting: ["Waiting", "amber"], wrong: ["Incorrect", "red"] };
+
+const FIELD = { name: "Name", value: "Value", priority: "Priority" };
 
 function CopyText({ text }: { text: string }) {
   return (
@@ -16,6 +21,20 @@ function CopyText({ text }: { text: string }) {
       <span className="min-w-0 font-mono break-all">{text}</span>
       <CopyButton text={text} label="Copy" size={13} />
     </span>
+  );
+}
+
+const LOGO = 20;
+
+/** What people miss at the domain's DNS provider, with its logo; nothing when there's nothing to miss. */
+export function DnsTip({ records, dns }: { records: Parameters<typeof dnsTip>[0]; dns: Registrar | null | undefined }) {
+  const tip = dnsTip(records, dns);
+  if (!tip) return null;
+  return (
+    <div role="note" className="flex min-w-0 items-start gap-2.5 rounded-lg bg-paper px-3 py-2.5">
+      <NetworkLogo id={dns!.dnsKey} name={dns!.name} size={LOGO} />
+      <span className="min-w-0 text-[13px] leading-5 break-words text-ink">{tip}</span>
+    </div>
   );
 }
 
@@ -35,16 +54,18 @@ export function RecordList({ records, campaignsOnly, checked }: { records: DnsRe
               </Badge>
             ) : null}
           </span>
-          {(["name", "value"] as const).map((k) => (
-            <span key={k} className="flex min-w-0 items-start gap-3 text-[13px] leading-5">
-              <span className="w-10 shrink-0 text-muted">{k === "name" ? "Name" : "Value"}</span>
-              <span className="min-w-0 flex-1 font-mono text-[13px] break-all text-ink">{r[k]}</span>
-              <span className="-my-1 shrink-0">
-                <CopyButton text={r[k]} label={`Copy ${k}`} size={14} />
+          {(["name", "value", "priority"] as const).map((k) =>
+            r[k] ? (
+              <span key={k} className="flex min-w-0 items-start gap-3 text-[13px] leading-5">
+                <span className="w-12 shrink-0 text-muted">{FIELD[k]}</span>
+                <span className="min-w-0 flex-1 font-mono text-[13px] break-all text-ink">{r[k]}</span>
+                <span className="-my-1 shrink-0">
+                  <CopyButton text={r[k]} label={`Copy ${k}`} size={14} />
+                </span>
               </span>
-            </span>
-          ))}
-          {r.status === "wrong" && r.seen ? <span className="pl-[52px] font-mono text-[12px] break-all text-rose">{r.seen}</span> : null}
+            ) : null,
+          )}
+          {r.status === "wrong" && r.seen ? <span className="pl-[60px] font-mono text-[12px] break-all text-rose">{r.seen}</span> : null}
         </li>
       ))}
     </ul>
@@ -73,6 +94,7 @@ export function Records({ records, campaignsOnly }: { records: DnsRecord[]; camp
                   </Td>
                   <Td className="min-w-52">
                     <CopyText text={r.value} />
+                    {r.priority ? <p className="mt-1 text-[12px] text-muted">Priority {r.priority}</p> : null}
                     {r.status === "wrong" && r.seen ? <p className="mt-1 font-mono text-[11px] text-rose">{r.seen}</p> : null}
                   </Td>
                   <Td>

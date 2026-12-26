@@ -117,7 +117,7 @@ export async function fetchRegistrar(session: Session, ws: string, domain: strin
     const name = text(g.name);
     if (!name) return null;
     const known = (v: unknown) => KNOWN_HOSTS.find((k) => k === v) ?? null;
-    return { name, key: known(g.key), dnsKey: known(g.dnsKey), dnsUrl: text(g.dnsUrl) || null };
+    return { name, zone: text(g.zone), key: known(g.key), dnsKey: known(g.dnsKey), dnsUrl: text(g.dnsUrl) || null };
   } catch {
     return null;
   }

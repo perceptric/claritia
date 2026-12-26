@@ -17,6 +17,7 @@ import { BrowserPicture } from "../WizardPictures";
 import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, type Role, type ViewProps } from "../ui";
 import { DeveloperSheet } from "./DeveloperSheet";
 import { DnsRecord, ICON } from "./SiteParts";
+import { DnsTip } from "../views/DnsRecords";
 import { fetchRegistrar, linkDomainAct, linkDomainKey, type LinkDomainState } from "./sitesApi";
 import { apexOf, domainSteps, domainWords, HOST_NAME, typedHost, type Registrar } from "@/lib/pages/siteWords";
 
@@ -69,6 +70,7 @@ function AddRecord({ hostname, target, registrar, found, onDeveloper }: { hostna
     <div className="flex min-w-0 flex-col gap-3">
       <FieldName>{dnsName ? `Add this record in ${dnsName}` : `Add this record where you manage ${apexOf(hostname)}`}</FieldName>
       <DnsRecord hostname={hostname} target={target} found={found} />
+      <DnsTip records={[{ type: "CNAME", status: found ? "verified" : "waiting" }]} dns={registrar} />
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {registrar?.dnsUrl && dnsName ? (
           <a href={registrar.dnsUrl} target="_blank" rel="noopener noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-ink shadow-chip transition-colors duration-[150ms] hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none">

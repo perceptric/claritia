@@ -32,7 +32,7 @@ test("a typed domain is cleaned to its host, and its registered domain found", (
 
 test("the registrar is read from the registrar entity, by the name people know", () => {
   const r = readRdap(rdap("GoDaddy.com, LLC"), "acme.com");
-  assert.deepEqual(r, { name: "GoDaddy", key: "godaddy", dnsKey: "godaddy", dnsUrl: "https://dcc.godaddy.com/control/portfolio/acme.com/settings?tab=dns" });
+  assert.deepEqual(r, { name: "GoDaddy", zone: "acme.com", key: "godaddy", dnsKey: "godaddy", dnsUrl: "https://dcc.godaddy.com/control/portfolio/acme.com/settings?tab=dns" });
   assert.equal(readRdap(rdap("NameCheap, Inc."), "acme.com")?.dnsUrl, "https://ap.www.namecheap.com/domains/domaincontrolpanel/acme.com/advancedns");
   assert.equal(readRdap(rdap("Cloudflare, Inc."), "acme.com")?.dnsUrl, "https://dash.cloudflare.com/");
   assert.equal(registrarLabel("Gandi SAS"), "Gandi");
@@ -52,7 +52,7 @@ test("the DNS page follows the name servers, and unknown ones give no link", () 
   const ownServers = readRdap(rdap("GoDaddy.com, LLC", ["ns01.domaincontrol.com"]), "acme.com");
   assert.equal(ownServers?.dnsKey, "godaddy");
   const unknown = readRdap(rdap("Some Registrar Ltd"), "acme.com");
-  assert.deepEqual(unknown, { name: "Some Registrar", key: null, dnsKey: null, dnsUrl: null });
+  assert.deepEqual(unknown, { name: "Some Registrar", zone: "acme.com", key: null, dnsKey: null, dnsUrl: null });
   assert.equal(dnsPage(null, "acme.com"), null);
   assert.equal(dnsPage("wix", "acme.com"), null);
 });
