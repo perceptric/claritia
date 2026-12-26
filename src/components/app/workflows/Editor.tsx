@@ -9,6 +9,7 @@ import { cleanBody, goneProblems, problems as checkProblems } from "@/lib/workfl
 import { find } from "@/lib/workflows/tree";
 import { newStep, type Body, type Step, type StepKind } from "@/lib/workflows/types";
 import { FormIcon, History, ListIcon, Play, Redo, Trash, Undo } from "../../Icons";
+import { eventOf, missingIn } from "@/lib/workflows/connect/events";
 import { askConfirm } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorBoundary, ErrorNote, IconButton, invalidate, Page, postJson, Segmented, setLeaveGuard, Toggle, useQuery, type Tone, type ViewProps } from "../ui";
@@ -334,6 +335,10 @@ export function WorkflowEditor({
       }
       return;
     }
+    // Live, and an email now needs a detail the app doesn't send: it would stop.
+    const sent = data.wf.status === "live" && body.trigger.kind === "event" ? data.names.appEvents?.find((e) => e.name === eventOf(body) && e.last_at) : null;
+    const gone = sent ? missingIn({ details: detailsOf(body), marketing: false }, sent) : [];
+    if (gone.length && !(await askConfirm("Publish with a missing detail", { body: `Your app doesn't send ${gone.join(", ")} yet. Emails stop until it does.`, ok: "Continue" }))) return;
     setPanel("publish");
   };
   /** Open the email on the Emails canvas, once the draft and the copy have both saved. */

@@ -136,7 +136,14 @@ export const API_ROUTES: ApiRoute[] = [
     ],
     example: { event: "trial_ending", email: "ana@example.com", properties: { days_left: EXAMPLE_DAYS_LEFT }, add_contact: true },
     answer: { status: HTTP.accepted, example: { id: "b2f0…", event: "trial_ending", contact_id: "5d1e…", workflows: 1, emails: [{ id: "9555…", status: "queued", workflow: "3a82…" }], repeat: false } },
-    errors: ["person_not_found", "invalid_event", "missing_data", "workflow_paused", "transactional_only", "no_sender", "transactional_paused", "transactional_quota_exceeded"],
+    errors: ["person_not_found", "unknown_event", "invalid_event", "missing_data", "workflow_paused", "transactional_only", "no_sender", "transactional_paused", "transactional_quota_exceeded"],
+  },
+  {
+    method: "POST", path: "/api/v1/events/added", group: "Events", scope: "events:write", summary: "Report where events are sent in your code",
+    body: [{ name: "events", type: "array", required: true, description: "1 to 100 items, each with event and file, the path in your repository." }],
+    example: { events: [{ event: "password_reset", file: "src/auth/forgot-password.ts" }] },
+    answer: { status: HTTP.ok, example: { noted: ["password_reset"], unknown: [] } },
+    errors: ["invalid_events"],
   },
   {
     method: "POST", path: "/api/v1/workflows/stop", group: "Events", scope: "events:write", summary: "Stop a contact's workflows",

@@ -16,6 +16,8 @@ import { OPS, type Cond } from "@/lib/router/types";
 import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { withoutFooter } from "@/lib/workflows/stepEmails";
+import { missingIn, type Seen } from "@/lib/workflows/connect/events";
+import { renamePrompt } from "@/lib/workflows/connect/prompt";
 import { detailsOf, isTx, sampleOf, txEmails } from "@/lib/workflows/tx";
 import { segments, STOP_LINE } from "@/lib/texts/words";
 import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
@@ -31,6 +33,7 @@ import type { Names } from "./model";
 import { ReplyStep, TeamStep } from "./FormSteps";
 import { EmailInPanel } from "./EmailInPanel";
 import type { CanvasKit } from "../emails/canvas/preview";
+import { useCopied } from "../SharePieces";
 import { toast } from "../Toaster";
 
 const area = "min-h-24 w-full rounded-md bg-card shadow-input px-3 py-2 text-[14px] leading-relaxed text-ink outline-none";
@@ -226,8 +229,8 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [], o
           <Pills options={APP_EVENTS.map((e) => ({ value: e.id, label: e.label }))} value={t.events} onChange={(events) => set({ events: events as AppEvent[] })} disabled={readOnly} />
         </Group>
       ) : null}
-      {t.kind === "event" ? <EventTrigger t={t} known={names.apiEvents ?? []} set={(patch) => set(patch)} readOnly={readOnly} /> : null}
-      {t.kind === "event" ? <TxSettings body={body} onChange={onChange} readOnly={readOnly} onApi={onApi} /> : null}
+      {t.kind === "event" ? <EventTrigger t={t} known={names.apiEvents ?? []} sent={names.appEvents ?? []} set={(patch) => set(patch)} readOnly={readOnly} /> : null}
+      {t.kind === "event" ? <TxSettings body={body} sent={(names.appEvents ?? []).find((e) => e.name === t.name && e.last_at) ?? null} onChange={onChange} readOnly={readOnly} onApi={onApi} /> : null}
       {t.kind === "routed" ? (
         <Group name="Result">
           <Segmented value={t.result} options={[{ value: "routed", label: "Assigned" }, { value: "unassigned", label: "Unassigned" }, { value: "any", label: "Either" }]} onChange={(result) => set({ result })} />
@@ -268,9 +271,10 @@ function Switch({ label, on, onChange, disabled }: { label: string; on: boolean;
 }
 
 /** An event trigger's sending (docs/transactional-workflows.md): Transactional, hiding what was sent, and the details the call must carry. */
-function TxSettings({ body, onChange, readOnly, onApi }: { body: Body; onChange: (b: Body, key?: string) => void; readOnly: boolean; onApi?: () => void }) {
+function TxSettings({ body, sent, onChange, readOnly, onApi }: { body: Body; /** The event as the app sent it last. */ sent: Seen | null; onChange: (b: Body, key?: string) => void; readOnly: boolean; onApi?: () => void }) {
   const on = isTx(body);
   const details = detailsOf(body);
+  const missing = sent ? missingIn({ details, marketing: false }, sent) : [];
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-4">
       <Switch label="Transactional" on={on} onChange={(v) => onChange({ ...body, tx: v ? { hide: true } : undefined })} disabled={readOnly} />
@@ -282,7 +286,7 @@ function TxSettings({ body, onChange, readOnly, onApi }: { body: Body; onChange:
               <li key={d.key} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2">
                 <code className="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere] text-ink">{d.key}</code>
                 <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-muted">{sampleOf(d.key)}</span>
-                {d.required ? null : <Badge>Optional</Badge>}
+                {missing.includes(d.key) ? <Badge tone="amber">Not sent yet</Badge> : d.required ? null : <Badge>Optional</Badge>}
               </li>
             ))}
           </ul>
@@ -319,15 +323,40 @@ const newDetail = async (tx: boolean): Promise<string | null> => {
 };
 
 /** The API event trigger (T10): the event's name, typed or picked from the last 30 days, and tests on its properties. */
-function EventTrigger({ t, known, set, readOnly }: { t: Extract<Trigger, { kind: "event" }>; known: { name: string; properties: Record<string, unknown> | null }[]; set: (p: Partial<Trigger>) => void; readOnly: boolean }) {
+function EventTrigger({ t, known, sent, set, readOnly }: { t: Extract<Trigger, { kind: "event" }>; known: { name: string; properties: Record<string, unknown> | null }[]; sent: Seen[]; set: (p: Partial<Trigger>) => void; readOnly: boolean }) {
   const where = t.where ?? [];
   const props = Object.keys(known.find((e) => e.name === t.name)?.properties ?? {});
   const setWhere = (w: Cond[]) => set({ where: w.length ? w : undefined } as Partial<Trigger>);
+  // A name the app already sends is locked: changing it here alone would stop the emails.
+  const [locked, setLocked] = useState(() => (sent.some((e) => e.name === t.name && e.last_at) ? t.name : ""));
+  const [was, setWas] = useState("");
+  const { done, copy } = useCopied();
+  const rename = async () => {
+    const typed = await askText("Rename event", { initial: t.name, ok: "Rename", body: `Your app already sends ${t.name}. Once this is published, emails stop until it sends the new name.` });
+    const name = (typed ?? "").trim().replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 100);
+    if (!name || name === t.name) return;
+    setWas(t.name);
+    setLocked("");
+    set({ name } as Partial<Trigger>);
+  };
   return (
     <>
       <Group name="Event">
-        <Input value={t.name} maxLength={100} placeholder="trial_ending" onChange={(e) => set({ name: e.target.value.replace(/[^A-Za-z0-9_.:-]/g, "") } as Partial<Trigger>)} disabled={readOnly} className="font-mono" aria-label="Event name" />
-        {known.length ? <Pills options={known.slice(0, 12).map((e) => ({ value: e.name, label: e.name }))} value={t.name ? [t.name] : []} onChange={(v) => set({ name: v.find((x) => x !== t.name) ?? t.name } as Partial<Trigger>)} disabled={readOnly} /> : null}
+        <Input value={t.name} maxLength={100} placeholder="trial_ending" onChange={(e) => set({ name: e.target.value.replace(/[^A-Za-z0-9_.:-]/g, "") } as Partial<Trigger>)} disabled={readOnly || !!locked} className="font-mono" aria-label="Event name" />
+        {locked && !readOnly ? (
+          <Button size="sm" variant="ghost" className="self-start" onClick={() => void rename()}>
+            Rename
+          </Button>
+        ) : null}
+        {was && was !== t.name && t.name ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-butter-wash px-3 py-2 text-[13px] text-ink">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{`Your app still sends ${was}.`}</span>
+            <Button size="sm" variant="ghost" onClick={() => void copy("rename", renamePrompt(was, t.name))}>
+              {done ? "Copied" : "Copy prompt"}
+            </Button>
+          </div>
+        ) : null}
+        {known.length && !locked ? <Pills options={known.slice(0, 12).map((e) => ({ value: e.name, label: e.name }))} value={t.name ? [t.name] : []} onChange={(v) => set({ name: v.find((x) => x !== t.name) ?? t.name } as Partial<Trigger>)} disabled={readOnly} /> : null}
       </Group>
       <Group name="Only when">
         {where.map((c, i) => (

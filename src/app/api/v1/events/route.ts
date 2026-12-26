@@ -7,6 +7,7 @@ import { allowed } from "@/lib/forms/server";
 import { fromDb, readFiles } from "@/lib/emails/transactional";
 import { txFail } from "@/lib/emails/txApi";
 import { checkEvent, eventRefusal, type EventProblem } from "@/lib/workflows/apiEvents";
+import { arrived, lookUp } from "@/lib/workflows/connect/arrive";
 
 /**
  * The last events of a kind, newest first, as the hook would send them: an app's sample step, a polling trigger,
@@ -41,6 +42,8 @@ const PLAIN_LIMIT = 120;
  * also takes reply_to, cc, bcc, headers, tags, attachments and scheduled_at for its first email, needs no contact, and
  * refuses the call when its email can't go. Answers 202 { id, event, contact_id, workflows, emails, repeat }. The same
  * key within 24 hours answers the first call again, with Idempotent-Replay: true.
+ * Every name that arrives is noted (250, docs/connect-your-app.md), also when nothing could go. An event whose workflow
+ * is still a draft is taken with draft: true and the details it lacks, and sends nothing.
  */
 async function post(request: Request) {
   const c = await keyed(request, "events:write", HARD_LIMIT);
@@ -68,11 +71,25 @@ async function post(request: Request) {
     });
     if (error) {
       const r = eventRefusal(error.message);
+      // A draft's event is taken too, whoever it's for and whatever else it carries.
+      if (r?.code === "person_not_found" || r?.code === "transactional_only") {
+        const at = await lookUp(c.sb, c.workspaceId, e);
+        await arrived(c.sb, c.workspaceId, e, { known: at.known });
+        if (at.waits) return Response.json({ id: null, event: e.event, contact_id: null, workflows: 0, emails: [], repeat: false, ...at.draft }, { status: 202 });
+        return refuse(at.closest ? { ...r, code: "unknown_event", field: "event", message: `No workflow uses ${e.event}. The closest name is ${at.closest}.` } : r);
+      }
+      if (!r || r.code === "missing_data" || r.code === "workflow_paused") await arrived(c.sb, c.workspaceId, e, { known: !!r, missing: r?.code === "missing_data" ? r.errors?.map((x) => x.field.replace(/^properties\./, "")) : [] });
       if (r) return refuse(r);
       const t = fromDb(error.message);
       return t.status >= 500 ? refuse({ status: 500, code: "server_error", message: "Couldn't save the event. Try again." }) : txFail(t, c.rid);
     }
-    const ans = data as { repeat?: boolean };
+    const ans = data as { repeat?: boolean; workflows?: number; contact_id?: string | null };
+    if (!ans.repeat) {
+      const at = ans.workflows ? null : await lookUp(c.sb, c.workspaceId, e);
+      await arrived(c.sb, c.workspaceId, e, { known: at?.known ?? true, contact: !!ans.contact_id });
+      if (at?.draft) Object.assign(ans, at.draft);
+      else if (at?.closest) Object.assign(ans, { note: `No workflow uses ${e.event}. The closest name is ${at.closest}.` });
+    }
     return Response.json(ans, { status: 202, headers: ans.repeat ? { "Idempotent-Replay": "true" } : undefined });
   } catch (err) {
     return txFail(err, c.rid);

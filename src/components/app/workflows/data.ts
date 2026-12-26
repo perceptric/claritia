@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanBody } from "@/lib/workflows/check";
 import type { Names as WordNames } from "@/lib/workflows/explain";
+import type { Seen } from "@/lib/workflows/connect/events";
 import type { Body } from "@/lib/workflows/types";
 import { cached, must } from "../ui";
 import { workspacePeople } from "../shared";
@@ -22,7 +23,7 @@ export type Loaded = { wf: Workflow; draft: Body; live: Body | null; versions: V
 export const loadNames = (sb: SupabaseClient, ws: string): Promise<Names> => cached(`workflow_names:${ws}`, () => readNames(sb, ws));
 
 async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
-  const [forms, people, profiles, chats, events, lists, apiEvents, fields] = await Promise.all([
+  const [forms, people, profiles, chats, events, lists, apiEvents, fields, appEvents] = await Promise.all([
     sb.from("forms").select("id, name").eq("workspace_id", ws).order("name"),
     workspacePeople(sb, ws),
     sb.from("booking_profiles").select("user_id, name").eq("workspace_id", ws),
@@ -33,6 +34,8 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
     // Before 206 there are none.
     sb.rpc("api_event_names", { p_ws: ws }),
     sb.from("fields").select("key, label, type").eq("workspace_id", ws).eq("object", "contact").order("position"),
+    // Before 250 there are none.
+    sb.rpc("app_events_list", { p_ws: ws }),
   ]);
   const named = new Map(((profiles.data ?? []) as { user_id: string; name: string }[]).map((p) => [p.user_id, p.name]));
   return {
@@ -42,6 +45,7 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
     chats: ((chats.data ?? []) as { id: string; name: string; kind: string; account: string | null }[]).map((c) => ({ id: c.id, kind: c.kind, name: c.name })),
     lists: (lists.data ?? []) as { id: string; name: string }[],
     apiEvents: ((apiEvents.data ?? []) as { name: string; properties: Record<string, unknown> | null }[]).map((e) => ({ name: e.name, properties: e.properties })),
+    appEvents: (appEvents.data ?? []) as Seen[],
     fields: ((fields.data ?? []) as { key: string; label: string; type: string }[]).map((f) => ({ key: `contact.f.${f.key}`, label: f.label, group: "Contact" as const, type: f.type === "number" ? ("number" as const) : ("text" as const) })),
   };
 }

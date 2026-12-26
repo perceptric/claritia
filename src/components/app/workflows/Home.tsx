@@ -14,7 +14,7 @@ import { useTemplateBrand } from "../emails/templates/brand";
 import { TemplateGallery } from "../emails/templates/lazy";
 import { useCallback, useState } from "react";
 import type { Trigger } from "@/lib/workflows/types";
-import { Bolt, Code, Cursor, Folder, FolderPlus, FormIcon, ListIcon, Plus, Send, Signpost } from "../../Icons";
+import { Bolt, Code, Cursor, Folder, FolderPlus, FormIcon, ListIcon, Plug, Plus, Send, Signpost } from "../../Icons";
 import { AiMark } from "../Ai";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
@@ -58,6 +58,7 @@ function statusOf(it: Item): [string, Tone] {
   if (it.form) return flowWord({ status: it.status as FlowRow["status"], formDraft: it.form.draft });
   if (it.tx?.sender_state === "no_sender") return ["No sender", "amber"];
   if (it.tx?.sender_state === "no_domain") return ["Domain not ready", "amber"];
+  if (it.quiet && it.status === "live") return ["Events stopped", "amber"];
   return FLOW_STATUS[it.status] ?? FLOW_STATUS.draft!;
 }
 
@@ -255,6 +256,11 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
       <Plus size={14} /> New workflow
     </Button>
   );
+  const connectButton = (
+    <Button variant="ghost" icon={<Plug size={14} />} onClick={() => navigate("workflows", "connect")}>
+      Connect your app
+    </Button>
+  );
   const dialogs = (
     <>
       {toast.node}
@@ -305,6 +311,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           action={
             <>
               {newButton}
+              {connectButton}
               {describe ? (
                 <Button variant="ghost" onClick={() => (setForTx(false), setDialog("describe"))}>
                   <AiMark size={13} /> Describe a workflow
@@ -453,6 +460,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           <Button variant="ghost" onClick={() => navigate("workflows", "new", folderId ? `folder=${folderId}` : undefined)}>
             Templates
           </Button>
+          {connectButton}
           {newButton}
         </>
       }

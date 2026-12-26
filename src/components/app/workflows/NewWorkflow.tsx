@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { eventName } from "@/lib/workflows/connect/sets";
 import { withoutFooter } from "@/lib/workflows/stepEmails";
 import { emptyBody, emptyEmail, newStep, type Body, type Step, type Trigger } from "@/lib/workflows/types";
 import { ArrowRight, Code, Cursor, FormIcon, ListIcon, Mail, Send } from "../../Icons";
@@ -47,10 +48,6 @@ export async function createSend(sb: SupabaseClient, ws: string, folder: string 
   invalidate(`email_campaigns:${ws}`);
   return { route: "emails", id: `campaigns/${id}` };
 }
-
-const EVENT_MAX = 60;
-/** An event's name from the email's: "Order receipt" is order_receipt. */
-const eventName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, EVENT_MAX);
 
 /** A transactional workflow: an event from the app, then its email, blank or a template's. */
 export function txBody(made?: Pick<MadeEmail, "name" | "subject" | "preheader" | "doc">): Body {

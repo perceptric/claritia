@@ -12,13 +12,14 @@ import type { Step, Trigger } from "@/lib/workflows/types";
 import { must } from "../ui";
 import { dayWords } from "../emails/ListBar";
 import type { TxEmail } from "../emails/tx/shared";
+import { isQuiet, type Seen } from "@/lib/workflows/connect/events";
 
 export type FlowStatus = "draft" | "live" | "paused";
 export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; draft: unknown; updated_at: string; live_version?: number | null; /** The form it belongs to (234), and that form's state. */ form_id?: string | null; forms?: { status: string } | null };
 export type SendRow = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; send_at: string | null; sent: number; opened: number; clicked: number };
 export type FolderRow = { id: string; name: string; position: number };
 export type TxRowItem = TxEmail & { folder_id?: string | null };
-export type ListData = { flows: FlowRow[]; sends: SendRow[]; sendFolders: Record<string, string | null>; folders: FolderRow[]; tx: TxRowItem[] };
+export type ListData = { flows: FlowRow[]; sends: SendRow[]; sendFolders: Record<string, string | null>; folders: FolderRow[]; tx: TxRowItem[]; /** Regular events that stopped coming (250). */ quiet?: string[] };
 export type Stat = { active: number; sent: number; opened: number; clicked: number };
 export type Stats = Record<string, Stat>;
 
@@ -38,6 +39,8 @@ export type Item = {
   tx?: TxRowItem;
   /** Sends transactional emails: that email, or a workflow marked Transactional. */
   transactional: boolean;
+  /** The app used to send its event, and stopped. */
+  quiet?: boolean;
   /** A form's own workflow (234): its form, whether that form was never published, and whether this ever ran. */
   form?: { id: string; draft: boolean; ran: boolean };
 };
@@ -73,12 +76,13 @@ export async function loadList(sb: SupabaseClient, ws: string): Promise<ListData
   // leaves what's there.
   const started = await sb.rpc("workflow_folders_start", { p_ws: ws });
   if (!started.error) await sb.rpc("workflow_defaults", { p_ws: ws, p_items: startingItems() });
-  const [flows, sends, sendFolders, folders, tx] = await Promise.all([
+  const [flows, sends, sendFolders, folders, tx, seen] = await Promise.all([
     sb.from("workflows").select(FLOW_COLS).eq("workspace_id", ws).order("created_at"),
     sb.rpc("email_campaigns", { p_ws: ws }),
     sb.from("emails").select("id, folder_id").eq("workspace_id", ws).eq("kind", "broadcast"),
     sb.from("workflow_folders").select("id, name, position").eq("workspace_id", ws).order("position"),
     sb.rpc("transactional_overview", { p_ws: ws }),
+    sb.rpc("app_events_list", { p_ws: ws }),
   ]);
   const placed = (sendFolders.data ?? []) as { id: string; folder_id: string | null }[];
   return withoutMeetings({
@@ -87,6 +91,7 @@ export async function loadList(sb: SupabaseClient, ws: string): Promise<ListData
     sendFolders: Object.fromEntries(placed.map((r) => [r.id, r.folder_id])),
     folders: (folders.data ?? []) as FolderRow[],
     tx: (tx.data ?? []) as TxRowItem[],
+    quiet: ((seen.data ?? []) as Seen[]).filter((s) => isQuiet(s, Date.now())).map((s) => s.name),
   });
 }
 
@@ -108,7 +113,7 @@ export function withoutMeetings(d: ListData): ListData {
 export function itemsOf(d: ListData): Item[] {
   const flows = d.flows.map((f): Item => {
     const body = cleanBody(f.draft);
-    return { key: `w:${f.id}`, kind: "workflow", id: f.id, name: f.name, status: f.status, folder: f.folder_id, trigger: body.trigger, emails: emailCount(f.draft), changed: f.updated_at, send: null, transactional: isTx(body), ...(f.form_id ? { form: { id: f.form_id, draft: f.forms?.status === "draft", ran: !!f.live_version } } : {}) };
+    return { key: `w:${f.id}`, kind: "workflow", id: f.id, name: f.name, status: f.status, folder: f.folder_id, trigger: body.trigger, emails: emailCount(f.draft), changed: f.updated_at, send: null, transactional: isTx(body), ...(body.trigger.kind === "event" && d.quiet?.includes(body.trigger.name) ? { quiet: true } : {}), ...(f.form_id ? { form: { id: f.form_id, draft: f.forms?.status === "draft", ran: !!f.live_version } } : {}) };
   });
   const sends = d.sends.map(
     (s): Item => ({ key: `s:${s.id}`, kind: "send", id: s.id, name: s.name, status: s.status, folder: d.sendFolders[s.id] ?? null, trigger: null, emails: 1, changed: s.updated_at, send: s, transactional: false }),

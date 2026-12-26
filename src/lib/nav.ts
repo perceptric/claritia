@@ -233,7 +233,7 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   // Adding one is a setup (AddDomain.tsx): domains/new, then domains/new/<id> for its records.
   if (raw === "domains" && b === "new") return isUuid(c) ? { page: "domains", id: `domains/new/${c}`, open: c, adding: true } : { page: "domains", id: "domains/new", adding: true };
   if (raw === "domains") return isUuid(b) ? { page: "domains", id: `domains/${b}`, open: b } : { page: "domains", id: "domains" };
-  if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
+  if ((raw === "automations" || raw === "journeys") && (b === "new" || b === "connect" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
   // An automation's emails open as their own group: campaigns/group/wf:<workflow id> (docs/email-unify-plan.md, E3);

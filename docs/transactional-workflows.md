@@ -3,6 +3,8 @@
 An email an app sends (a sign-in code, a receipt, a password reset) is a workflow, December 2026. The separate
 Transactional page is gone; emails made there are in the Workflows list, and their API calls and IDs work as before.
 
+The setup that makes these emails and connects the app: `docs/connect-your-app.md`.
+
 ## How it works
 
 1. The app calls `POST /api/v1/events` with the event's name, the person's email and the details in `properties`.

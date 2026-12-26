@@ -78,6 +78,8 @@ Next: the Claude and ChatGPT directory listings.
 | `verify_change` | Run tests (all, a use case, or picked) on an environment or a preview `base_url`, and wait up to 45 seconds. Failures come back sorted: app bug, flaky or setup, with the step and the error |
 | `get_results` | Wait for runs still going |
 | `list_fixes` | Fixes from the Healer waiting for approval (approving stays with a person, in Claritia) |
+| `list_app_emails`, `create_app_emails` | The emails an app can send, and making them as drafts (`docs/connect-your-app.md`) |
+| `get_app_events`, `report_app_events` | The events to add with their rules and what has arrived; where each one is in the code |
 
 Agent runs are marked `mcp`, count toward the plan's cloud minutes like any run, and share the 50-at-once limit with
 the REST API. Runs can't reach localhost or private addresses: verify on a preview deploy or staging.

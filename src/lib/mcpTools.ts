@@ -8,6 +8,7 @@ import { loadOutcomes } from "./runOutcomes.ts";
 import { formTools } from "./forms/mcp.ts";
 import { routerTools } from "./router/mcp.ts";
 import { emailTools } from "./emails/mcp.ts";
+import { appTools } from "./workflows/mcp.ts";
 import { APP_URL } from "./site.ts";
 import { fromYaml, TestFileError, toYaml, type BlockRef, type Step } from "./testfile.ts";
 import { dbError } from "./errors.ts";
@@ -224,6 +225,7 @@ export const mcp = mcpServer<Ctx>({
     "verify_change on the environment or preview address where it's live, then fix app bugs it reports. Write or edit tests with save_test (YAML). " +
     "Forms: to design one, create_form with its name, then set_form_page with the whole page's HTML and CSS, exactly as the person wants it; Claritia handles the answers, emails and workflow. publish_form puts it live once they say so; list_forms and get_answers read. " +
     "Lead routing: get_router, route_explain, route_test; route_suggest saves a draft a person publishes. " +
-    "Emails: list_audiences, create_email (Tia writes it in the brand), change_email, send_test, schedule_campaign, then email_results.",
-  tools: [...tools, ...formTools, ...routerTools, ...emailTools],
+    "Emails: list_audiences, create_email (Tia writes it in the brand), change_email, send_test, schedule_campaign, then email_results. " +
+    "Emails an app sends (welcome, password reset, receipts): list_app_emails, create_app_emails, get_app_events for the code to add, report_app_events, then get_app_events again to see what arrived.",
+  tools: [...tools, ...formTools, ...routerTools, ...emailTools, ...appTools],
 });

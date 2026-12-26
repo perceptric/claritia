@@ -55,9 +55,10 @@ export function LinkRow({ url, disabled = false, primary = true }: { url: string
 /** Code to paste, with its own bar: a label, anything else for the bar (like platform picks), and Copy. */
 /**
  * `tall`: a long file (a form's whole HTML) scrolls inside the box, under its Copy button. `wrap`: long lines wrap
- * instead of scrolling sideways. `primary`: Copy is the view's one black button.
+ * instead of scrolling sideways. `prose`: words, not code, so lines break between words. `what`: what Copy copies.
+ * `primary`: Copy is the view's one black button.
  */
-export function CodeBox({ code, label = "Code", bar, embed = false, tall = false, wrap = false, primary = false, disabled = false }: { code: string; label?: string; bar?: React.ReactNode; embed?: boolean; tall?: boolean; wrap?: boolean; primary?: boolean; disabled?: boolean }) {
+export function CodeBox({ code, label = "Code", bar, embed = false, tall = false, wrap = false, prose = false, what = "code", primary = false, disabled = false }: { code: string; label?: string; bar?: React.ReactNode; embed?: boolean; tall?: boolean; wrap?: boolean; prose?: boolean; what?: string; primary?: boolean; disabled?: boolean }) {
   const { done, copy } = useCopied();
   return (
     <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
@@ -65,10 +66,10 @@ export function CodeBox({ code, label = "Code", bar, embed = false, tall = false
         <div className="flex min-h-[28px] min-w-0 flex-1 items-center">{bar ?? <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase">{label}</span>}</div>
         <Button size="sm" variant={primary ? "primary" : "ghost"} disabled={disabled} onClick={() => void copy("code", code)}>
           {done === "code" ? <Check size={13} /> : <Copy size={13} />}
-          {done === "code" ? "Copied" : "Copy code"}
+          {done === "code" ? "Copied" : `Copy ${what}`}
         </Button>
       </div>
-      <pre {...(embed ? { "data-embed-code": "" } : {})} className={`m-0 overflow-x-auto bg-paper px-4 py-3.5 font-mono text-[12px] leading-[1.6] text-body ${wrap ? "break-all whitespace-pre-wrap" : "whitespace-pre"} ${tall ? "max-h-[440px] overflow-y-auto" : ""}`}>
+      <pre {...(embed ? { "data-embed-code": "" } : {})} className={`m-0 overflow-x-auto bg-paper px-4 py-3.5 font-mono text-[12px] leading-[1.6] text-body ${prose ? "[overflow-wrap:anywhere] whitespace-pre-wrap" : wrap ? "break-all whitespace-pre-wrap" : "whitespace-pre"} ${tall ? "max-h-[440px] overflow-y-auto" : ""}`}>
         {code}
       </pre>
     </div>

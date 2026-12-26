@@ -14,6 +14,7 @@ import { TEMPLATES, templateByKey } from "@/lib/workflows/templates";
 import { emptyBody, type Body } from "@/lib/workflows/types";
 import { Branch, Clock, FormIcon, ListIcon, Mail } from "../../Icons";
 import { ErrorNote, errorText, Loading, Page, Spinner, type ViewProps } from "../ui";
+import { ConnectApp } from "./ConnectApp";
 import { WorkflowsHome } from "./Home";
 import { RecipeSetup } from "./RecipeSetup";
 import { isUuid } from "@/lib/uuid";
@@ -21,6 +22,14 @@ import { dbError } from "@/lib/errors";
 
 export function WorkflowsView(p: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
   if (p.id === "new") return <NewPage {...p} />;
+  // Connect your app (docs/connect-your-app.md), over the list.
+  if (p.id === "connect")
+    return (
+      <>
+        <WorkflowsHome {...p} id="" />
+        <ConnectApp sb={p.sb} ws={p.ws} session={p.session} role={p.role} navigate={p.navigate} onClose={() => p.navigate("workflows")} />
+      </>
+    );
   return <WorkflowsHome {...p} />;
 }
 
