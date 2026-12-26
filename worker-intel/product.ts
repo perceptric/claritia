@@ -175,7 +175,7 @@ export async function workflows(pool: pg.Pool, o: { name: string; owner: string;
     // The folder says it was done before: what's there now is the team's, edited or deleted.
     if ((await c.query("select 1 from workflow_folders where workspace_id = $1 and name = $2", [ws, product.folder])).rowCount) return [["workflows", "kept"]];
     const branded = await c.query("select 1 from brand_kits where workspace_id = $1 and tokens <> '{}'::jsonb", [ws]);
-    if (!branded.rowCount) await c.query("select brand_kit_save($1, $2, null, $3, $4)", [user, ws, o.name.trim(), JSON.stringify(cleanTokens(product.look).tokens)]);
+    if (!branded.rowCount) await c.query("insert into brand_kits (workspace_id, name, tokens) values ($1, $2, $3)", [ws, o.name.trim(), JSON.stringify(cleanTokens(product.look).tokens)]);
     for (const [label, type] of product.fields)
       if (!(await c.query("select 1 from fields where workspace_id = $1 and object = 'contact' and label = $2", [ws, label])).rowCount) await c.query("select audience_field_save($1, null, $2, $3, '[]')", [ws, label, type]);
     const folder = (await c.query<{ id: string }>("select workflow_folder_save($1, null, $2) id", [ws, product.folder])).rows[0].id;

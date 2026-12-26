@@ -2,6 +2,7 @@
 // the sender and the domain; keys only once the domain is ready, and the newest only; nobody else's workspace or domain.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { globSync, readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import pg from "pg";
 import { hashKey } from "../../src/lib/apiKeys.ts";
@@ -91,6 +92,12 @@ test("a stranger, someone else's domain, a paid plan and a bad address", async (
   await q("update workspace_billing set plan = 'pro', stripe_subscription_id = $2 where workspace_id = $1", [ws, `sub_${id()}`]);
   await connect(pool, { name: "X", owner: a.email, from: `n@${a.domain}` }, ns);
   assert.equal((await q("select workspace_plan($1) p", [ws]))[0].p, "pro");
+});
+
+test("every database function used here is one the app calls too, so the live database has it", () => {
+  const app = globSync("src/**/*.{ts,tsx}").map((f) => readFileSync(f, "utf8")).join("\n");
+  const used = [...readFileSync("worker-intel/product.ts", "utf8").matchAll(/"select ([a-z_0-9]+)\(/g)].map((m) => m[1]);
+  assert.deepEqual(used.filter((f) => !app.includes(`"${f}"`) && !["pg_advisory_xact_lock", "set_config", "send_settings_of"].includes(f)), []);
 });
 
 test("a product's workflows go in once, as drafts in a folder, with every field they test", async () => {
