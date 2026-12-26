@@ -1,50 +1,45 @@
 "use client";
 
-// Email › Performance (docs/audienceful-gaps-plan.md G8, laid out as docs/redesign-plan.md R2): one report on the gray
-// well that answers "is my email working?" for the period picked. One strip of five numbers with what changed, people
-// on your lists against the period before, the best emails beside where people came from, then workflows and forms.
-// Every number comes from workspace_analytics (189); opens from bots and scanners don't count. Unsubscribed is the
-// share of the period's sends whose person left through that email.
+// Emails › Performance (docs/performance.md): one report on the gray well that answers "is my email working?" for the
+// period picked. A strip of numbers with what changed, the emails (PerformanceEmails.tsx), contacts against the period
+// before, then where they came from, workflows and forms. It holds up from no emails to millions: what shows at each
+// size is in src/lib/emails/performance.ts. Every number comes from workspace_analytics (249): every kind of email, no
+// tests, and opens from bots and scanners don't count.
 
 import { useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { cardsOf, num, RATES_FROM, startOf, type Counts, type Period, type Tone } from "@/lib/emails/performance";
 import { entryOf } from "@/lib/sources/catalog";
-import { CalendarIcon, Code, Download, FormIcon, Layers, Plug, Plus, Upload, User } from "../../Icons";
+import { CalendarIcon, Code, Download, FormIcon, Layers, Plug, Upload, User } from "../../Icons";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, ErrorNote, IconButton, Loading, must, Page, Panel, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
+import { Button, ErrorNote, errorText, IconButton, Loading, must, Page, Panel, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
+import { everyEmail, PartHead, PerformanceEmails, Row, type Sent } from "./PerformanceEmails";
 import { SubscriberChart, type Point } from "./SubscriberChart";
+import { Notice } from "./tx/shared";
 
-type Counts = { sent: number; opened: number; clicked: number };
 export type Analytics = {
   days: number;
-  since?: string;
+  since: string;
   people: number;
   people_before: number;
   now: Counts;
   before: Counts;
-  growth: { series: Point[]; joined: number; left: number };
-  emails: { id: string; name: string; subject: string; kind: string; group_id: string | null; sent: number; opened: number; clicked: number }[];
+  last_at: string | null;
+  domain: boolean;
+  paused: { campaigns: boolean; tx: boolean } | null;
+  recent: Sent[];
+  growth: { series: Point[]; before: Point[] };
   workflows: { id: string; name: string; finished: number; started: number }[];
   sources: { source: string; n: number }[];
   forms: { id: string; name: string; fills: number; bookings: number }[];
-  week: { meetings: number; fills: number; people: number; sent: number };
 };
-type Report = { a: Analytics; unsub: { now: number; before: number } | null };
 
 const PERIODS = [
   { value: "7", label: "7 days" },
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
   { value: "365", label: "12 months" },
-] as const;
-type Period = (typeof PERIODS)[number]["value"];
+] as const satisfies { value: Period; label: string }[];
 const WORDS: Record<Period, string> = { "7": "the last 7 days", "30": "the last 30 days", "90": "the last 90 days", "365": "the last 12 months" };
-const PER_MILLE = 1000;
-const TENTHS = 10;
-const HUNDRED = 100;
-const DAY_MS = 86_400_000;
-/** The dashed line asks for this many periods, and keeps the first. */
-const BOTH_PERIODS = 2;
 const OWN: Record<string, string> = { form: "Forms", manual: "Added manually", import: "Imports", api: "API", newsletter: "Newsletters", list: "Lists", meeting: "Meetings", booking: "Meetings", page: "Landing pages" };
 const SOURCE_ICON: Record<string, React.ReactNode> = {
   form: <FormIcon size={15} />,
@@ -56,245 +51,169 @@ const SOURCE_ICON: Record<string, React.ReactNode> = {
   page: <Layers size={15} />,
 };
 
-const num = (x: number) => x.toLocaleString("en-US");
-const rate = (part: number, whole: number) => (whole ? Math.round((part / whole) * PER_MILLE) / TENTHS : 0);
-const pctWords = (x: number) => `${x}%`;
 const sourceName = (s: string) => OWN[s] ?? entryOf(s)?.label ?? s;
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const signed = (d: number, unit = "") => `${d > 0 ? "+" : "−"}${num(Math.abs(d))}${unit}`;
-
 export const analyticsKey = (ws: string, days: string) => `workspace_analytics:${ws}:${days}`;
 
-/** The period's numbers, and how many people left through an email sent in it and in the period before. */
-async function loadReport(sb: SupabaseClient, ws: string, days: number): Promise<Report> {
-  const a = must(await sb.rpc("workspace_analytics", { p_ws: ws, p_days: days })) as Analytics;
-  const since = a.since ? new Date(a.since) : new Date(Date.now() - a.days * DAY_MS);
-  const before = new Date(since.getTime() - a.days * DAY_MS);
-  const left = (from: Date, to: Date | null) => {
-    const q = sb.from("email_messages").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("test", false).not("unsubscribed_at", "is", null).gte("sent_at", from.toISOString());
-    return to ? q.lt("sent_at", to.toISOString()) : q;
-  };
-  const [now, prev] = await Promise.all([left(since, null), left(before, since)]);
-  const unsub = now.error || prev.error ? null : { now: now.count ?? 0, before: prev.count ?? 0 };
-  return { a, unsub };
-}
-
 export function AnalyticsPage(props: ViewProps) {
-  const { sb, ws, navigate } = props;
+  const { sb, ws, role, navigate } = props;
   const [period, setPeriod] = useState<Period>("30");
-  const r = useQuery(analyticsKey(ws.id, period), () => loadReport(sb, ws.id, Number(period)));
-  const d = r.data?.a ?? null;
-  const empty = d && !d.people && !d.now.sent && !d.before.sent && !d.forms.length;
-  // The period before, for the dashed line: the same function over twice the days, first half.
-  const twice = useQuery(d && !empty ? `workspace_analytics_prev:${ws.id}:${period}` : null, async () => {
-    const x = must(await sb.rpc("workspace_analytics", { p_ws: ws.id, p_days: Number(period) * BOTH_PERIODS })) as Analytics;
-    return x.growth.series.slice(0, Math.max(0, x.growth.series.length - Number(period)));
-  });
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState("");
+  const r = useQuery(analyticsKey(ws.id, period), async () => must(await sb.rpc("workspace_analytics", { p_ws: ws.id, p_days: Number(period) })) as Analytics);
+  const d = r.data;
   const label = PERIODS.find((p) => p.value === period)!.label;
 
-  const actions =
-    d && !empty ? (
-      <>
-        <Segmented label="Period" size="sm" value={period} onChange={setPeriod} options={[...PERIODS]} />
-        <IconButton label="Export" onClick={() => exportCsv(r.data!, label)}>
-          <Download size={15} />
-        </IconButton>
-      </>
-    ) : null;
-
-  if (r.error && !d)
-    return (
-      <Page title="Performance">
-        <ErrorNote message={r.error} onRetry={r.reload} />
-      </Page>
-    );
   if (!d)
     return (
       <Page title="Performance">
-        <Loading />
+        <ErrorNote message={r.error} onRetry={r.reload} />
+        {r.error ? null : <Loading />}
       </Page>
     );
-  if (empty)
+  const start = startOf(d);
+  if (start)
     return (
       <Page title="Performance">
-        <ToolIntro
-          drawing="dashboards"
-          title="No data yet"
-          lead="Data appears after your first email is sent."
-          action={
-            <Button variant="ghost" onClick={() => navigate("emails", "campaigns")}>
-              <Plus size={14} /> New campaign
-            </Button>
-          }
-        />
+        {start === "domain" ? (
+          <ToolIntro
+            drawing="domains"
+            title="Send from your own domain"
+            lead="Add your domain first. Results appear here after you send."
+            action={role === "owner" ? <Button onClick={() => navigate("emails", "domains/new")}>Add domain</Button> : null}
+          />
+        ) : (
+          <ToolIntro drawing="dashboards" title="No emails sent yet" lead="Results appear here after your first campaign, workflow or transactional email." action={<Button onClick={() => navigate("workflows")}>Open Workflows</Button>} />
+        )}
       </Page>
     );
 
+  const save = async () => {
+    setSaving(true);
+    setFailed("");
+    try {
+      exportCsv(d, label, await everyEmail(sb, ws.id, Number(period)));
+    } catch (e) {
+      setFailed(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const forms = d.forms.filter((f) => f.fills);
+  const paused = d.paused?.campaigns && d.paused.tx ? "Sending is paused." : d.paused?.campaigns ? "Campaigns and workflows are paused." : d.paused?.tx ? "Transactional emails are paused." : "";
   return (
-    <Page title="Performance" well actions={actions}>
+    <Page
+      title="Performance"
+      well
+      actions={
+        <>
+          <Segmented label="Period" size="sm" value={period} onChange={setPeriod} options={[...PERIODS]} />
+          <IconButton label="Export" disabled={saving} onClick={() => void save()}>
+            <Download size={15} />
+          </IconButton>
+        </>
+      }
+    >
       <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4">
-        <ErrorNote message={r.error} onRetry={r.reload} />
-        <Strip report={r.data!} label={label} />
-        <Panel>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-light px-4 py-3">
-            <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">Contacts</h2>
-            <span className="flex items-center gap-1.5 text-[12px] text-muted">
-              <span aria-hidden="true" className="h-0.5 w-3 bg-ink" />
-              This period
-            </span>
-            {twice.data?.length ? (
+        <ErrorNote message={r.error || failed} onRetry={r.error ? r.reload : () => void save()} />
+        {paused ? (
+          <Panel className="shrink-0 overflow-hidden">
+            <Notice
+              action={
+                <Button size="sm" variant="ghost" onClick={() => navigate("emails", "transactional/logs")}>
+                  View details
+                </Button>
+              }
+            >
+              <b className="font-medium">{paused}</b> New emails are held.
+            </Notice>
+          </Panel>
+        ) : null}
+        <Strip report={d} label={label} />
+        <PerformanceEmails {...props} period={period} onPeriod={setPeriod} sent={d.now.sent} recent={d.recent} lastAt={d.last_at} domain={d.domain} words={WORDS[period]} />
+        {d.people >= RATES_FROM || d.now.sent >= RATES_FROM ? (
+          <Panel>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-light px-4 py-3">
+              <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">Contacts</h2>
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
-                <span aria-hidden="true" className="w-3 border-t-2 border-dashed border-faint" />
+                <span aria-hidden="true" className="h-0.5 w-3 bg-data" />
+                This period
+              </span>
+              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                <span aria-hidden="true" className="h-0.5 w-3 bg-line-strong" />
                 Last period
               </span>
-            ) : null}
-          </div>
-          <div className="px-4 pt-2 pb-3">
-            <SubscriberChart series={d.growth.series} before={twice.data ?? []} period={WORDS[period]} />
-          </div>
-        </Panel>
+            </div>
+            <div className="px-4 pt-2 pb-3">
+              <SubscriberChart series={d.growth.series} before={d.growth.before} period={WORDS[period]} />
+            </div>
+          </Panel>
+        ) : null}
         <div className="flex flex-wrap gap-4">
-          <Panel className="min-w-0 flex-[3_1_480px] overflow-hidden">
-            <Head title="Top emails">
-              <button type="button" onClick={() => navigate("emails", "campaigns")} className="rounded-sm text-[13px] text-muted hover:text-ink focus-visible:shadow-focus">
-                All campaigns
-              </button>
-            </Head>
-            {d.emails.length ? (
-              <Table heads={["Email", "Opened", "Clicked"]}>
-                {d.emails.map((e) => {
-                  const open = openEmail(e, navigate);
-                  return (
-                    <Row key={e.id} onOpen={open}>
-                      <Td className="whitespace-normal">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium break-words text-ink">{e.name || e.subject}</span>
-                          {e.kind === "journey" ? <Badge>Workflow</Badge> : null}
-                        </span>
-                      </Td>
-                      <Td className="text-right tabular-nums">{pctWords(rate(e.opened, e.sent))}</Td>
-                      <Td className="text-right tabular-nums">{pctWords(rate(e.clicked, e.sent))}</Td>
-                    </Row>
-                  );
-                })}
-              </Table>
+          <Panel className="min-w-0 flex-[1_1_340px]">
+            <PartHead title="Contact sources" />
+            {d.sources.length ? (
+              <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} />
             ) : (
-              <p className="px-4 py-4 text-[13px] text-muted">No emails sent in {WORDS[period]}.</p>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-[13px] text-muted">
+                <span className="min-w-0">{d.people ? `No new contacts in ${WORDS[period]}.` : "No contacts yet."}</span>
+                {d.people ? null : (
+                  <Button variant="ghost" size="sm" onClick={() => navigate("emails", "audiences")}>
+                    Add contacts
+                  </Button>
+                )}
+              </div>
             )}
           </Panel>
-          <Panel className="min-w-0 flex-[2_1_340px]">
-            <Head title="Contact sources" />
-            {d.sources.length ? <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} /> : <p className="px-4 py-4 text-[13px] text-muted">No new contacts in {WORDS[period]}.</p>}
-          </Panel>
+          {d.workflows.length ? (
+            <Panel className="min-w-0 flex-[1_1_340px] overflow-hidden">
+              <PartHead title="Workflows" />
+              <Table heads={["Workflow", "Started", "Finished"]}>
+                {d.workflows.map((w) => (
+                  <Row key={w.id} onOpen={() => navigate("workflows", w.id)}>
+                    <Td className="font-semibold break-words whitespace-normal! text-ink">{w.name}</Td>
+                    <Td className="text-right tabular-nums">{num(w.started)}</Td>
+                    <Td className="text-right tabular-nums">{num(w.finished)}</Td>
+                  </Row>
+                ))}
+              </Table>
+            </Panel>
+          ) : null}
+          {forms.length ? (
+            <Panel className="min-w-0 flex-[1_1_340px] overflow-hidden">
+              <PartHead title="Forms" />
+              <Table heads={["Form", "Submissions"]}>
+                {forms.map((f) => (
+                  <Row key={f.id} onOpen={() => navigate("forms", f.id)}>
+                    <Td className="font-semibold break-words whitespace-normal! text-ink">{f.name}</Td>
+                    <Td className="text-right tabular-nums">{num(f.fills)}</Td>
+                  </Row>
+                ))}
+              </Table>
+            </Panel>
+          ) : null}
         </div>
-        {d.workflows.length || d.forms.some((f) => f.fills) ? (
-          <div className="flex flex-wrap gap-4">
-            {d.workflows.length ? (
-              <Panel className="min-w-0 flex-[1_1_400px] overflow-hidden">
-                <Head title="Workflows" />
-                <Table heads={["Workflow", "Started", "Finished"]}>
-                  {d.workflows.map((w) => (
-                    <Row key={w.id} onOpen={() => navigate("workflows", w.id)}>
-                      <Td className="font-semibold break-words whitespace-normal text-ink">{w.name}</Td>
-                      <Td className="text-right tabular-nums">{num(w.started)}</Td>
-                      <Td className="text-right tabular-nums">{num(w.finished)}</Td>
-                    </Row>
-                  ))}
-                </Table>
-              </Panel>
-            ) : null}
-            {d.forms.some((f) => f.fills) ? (
-              <Panel className="min-w-0 flex-[1_1_400px] overflow-hidden">
-                <Head title="Forms" />
-                <Table heads={["Form", "Submissions"]}>
-                  {d.forms
-                    .filter((f) => f.fills)
-                    .map((f) => (
-                      <Row key={f.id} onOpen={() => navigate("forms", f.id)}>
-                        <Td className="font-semibold break-words whitespace-normal text-ink">{f.name}</Td>
-                        <Td className="text-right tabular-nums">{num(f.fills)}</Td>
-                      </Row>
-                    ))}
-                </Table>
-              </Panel>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </Page>
   );
 }
 
-type Tone = "up" | "down" | "same";
 const TONE_CLASS: Record<Tone, string> = { up: "text-sage", down: "text-rose", same: "text-muted" };
-type Cell = { label: string; value: string; note: string; tone: Tone };
 
-/** Which way a change reads: more is good, except for people leaving. */
-const toneOf = (d: number, goodWhenUp = true): Tone => {
-  if (!d) return "same";
-  return d > 0 === goodWhenUp ? "up" : "down";
-};
-
-/** The change in points between two rates, or "Same as before". */
-function pts(now: number, before: number, goodWhenUp = true): { note: string; tone: Tone } {
-  const d = Math.round((now - before) * TENTHS) / TENTHS;
-  return { note: d ? signed(d, " pts") : "No change", tone: toneOf(d, goodWhenUp) };
-}
-
-/** Emails sent against the period before, in percent: nothing when there was none before. */
-function sentNote(change: number | null, label: string) {
-  if (change === null) return "";
-  return change ? `${signed(change, "%")} on last ${label}` : "No change";
-}
-
-/** A campaign opens on its results; a workflow's email on its group's canvas. */
-function openEmail(e: Analytics["emails"][number], navigate: ViewProps["navigate"]) {
-  if (e.kind === "broadcast") return () => navigate("emails", `campaigns/${e.id}`);
-  if (e.group_id) return () => navigate("emails", `campaigns/group/${e.group_id}`);
-  return undefined;
-}
-
-function cellsOf({ a, unsub }: Report, label: string): Cell[] {
-  const grew = a.people - a.people_before;
-  const sentChange = a.before.sent ? Math.round(((a.now.sent - a.before.sent) / a.before.sent) * HUNDRED) : null;
-  const open = rate(a.now.opened, a.now.sent);
-  const click = rate(a.now.clicked, a.now.sent);
-  const both = a.now.sent > 0 && a.before.sent > 0;
-  const none = { note: "", tone: "same" as Tone };
-  const openNote = both ? pts(open, rate(a.before.opened, a.before.sent)) : none;
-  const clickNote = both ? pts(click, rate(a.before.clicked, a.before.sent)) : none;
-  const unsubNow = unsub ? rate(unsub.now, a.now.sent) : 0;
-  const unsubNote = unsub && both ? pts(unsubNow, rate(unsub.before, a.before.sent), false) : none;
-  return [
-    { label: "Contacts", value: num(a.people), note: grew ? `${signed(grew)} since ${a.since ? shortDay(a.since) : "the start"}` : "No change", tone: toneOf(grew) },
-    { label: "Emails sent", value: num(a.now.sent), note: sentNote(sentChange, label), tone: toneOf(sentChange ?? 0) },
-    { label: "Open rate", value: a.now.sent ? pctWords(open) : "–", ...openNote },
-    { label: "Click rate", value: a.now.sent ? pctWords(click) : "–", ...clickNote },
-    { label: "Unsubscribed", value: unsub && a.now.sent ? pctWords(unsubNow) : "–", ...unsubNote },
-  ];
-}
-
-/** The five numbers in one card, split by hairlines. */
-function Strip({ report, label }: { report: Report; label: string }) {
+/** The numbers in one card, split by hairlines. A shortened one shows in full on hover. */
+function Strip({ report, label }: { report: Analytics; label: string }) {
   return (
-    <Panel className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] overflow-hidden">
-      {cellsOf(report, label).map((c) => (
+    <Panel className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(150px,1fr))] overflow-hidden">
+      {cardsOf(report, label, shortDay(report.since)).map((c) => (
         <div key={c.label} className="-mr-px -mb-px flex min-w-0 flex-col gap-1 border-r border-b border-line-light p-4">
           <span className="text-[12px] font-medium text-muted">{c.label}</span>
-          <span className="text-[34px] leading-none font-bold tracking-[-0.04em] text-ink tabular-nums">{c.value}</span>
+          <span title={c.full} className="text-[34px] leading-none font-bold tracking-[-0.04em] text-ink tabular-nums">
+            {c.value}
+          </span>
           <span className={`min-h-[18px] text-[12px] font-medium ${TONE_CLASS[c.tone]}`}>{c.note}</span>
         </div>
       ))}
     </Panel>
-  );
-}
-
-function Head({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line-light px-4 py-3">
-      <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</h2>
-      {children}
-    </div>
   );
 }
 
@@ -319,19 +238,6 @@ function Table({ heads, children }: { heads: [string, ...string[]]; children: Re
   );
 }
 
-function Row({ onOpen, children }: { onOpen?: () => void; children: React.ReactNode }) {
-  return (
-    <tr
-      onClick={onOpen}
-      tabIndex={onOpen ? 0 : undefined}
-      onKeyDown={onOpen ? (e) => e.key === "Enter" && onOpen() : undefined}
-      className={onOpen ? "cursor-pointer outline-none hover:[&>td]:bg-paper focus-visible:[&>td]:bg-paper" : ""}
-    >
-      {children}
-    </tr>
-  );
-}
-
 /** Where people came from: each source and its count. */
 function Sources({ rows }: { rows: { key: string; name: string; icon: React.ReactNode; n: number }[] }) {
   return (
@@ -347,8 +253,8 @@ function Sources({ rows }: { rows: { key: string; name: string; icon: React.Reac
   );
 }
 
-/** The report as a CSV file: the five numbers, people by day, best emails and where people came from. */
-function exportCsv({ a, unsub }: Report, label: string) {
+/** The report as a CSV file: the numbers, contacts by day, every email and where contacts came from. */
+function exportCsv(a: Analytics, label: string, emails: Awaited<ReturnType<typeof everyEmail>>) {
   // Doubles every quote, as CSV wants: 'say "hi"' becomes 'say ""hi""'; text without quotes stays as it is.
   const cell = (v: string | number) => (typeof v === "number" ? String(v) : `"${v.replace(/"/g, '""')}"`);
   const line = (...vs: (string | number)[]) => vs.map(cell).join(",");
@@ -357,15 +263,18 @@ function exportCsv({ a, unsub }: Report, label: string) {
     line("Number", "This period", "Previous period"),
     line("Contacts", a.people, a.people_before),
     line("Emails sent", a.now.sent, a.before.sent),
+    line("Delivered", a.now.delivered, a.before.delivered),
+    line("Opens tracked", a.now.tracked, a.before.tracked),
     line("Opened", a.now.opened, a.before.opened),
+    line("Clicks tracked", a.now.clickable, a.before.clickable),
     line("Clicked", a.now.clicked, a.before.clicked),
-    ...(unsub ? [line("Unsubscribed", unsub.now, unsub.before)] : []),
+    line("Unsubscribed", a.now.unsubscribed, a.before.unsubscribed),
     "",
     line("Day", "Contacts"),
     ...a.growth.series.map((p) => line(p.d.slice(0, "yyyy-mm-dd".length), p.n)),
     "",
-    line("Email", "Sent", "Opened", "Clicked"),
-    ...a.emails.map((e) => line(e.name || e.subject, e.sent, e.opened, e.clicked)),
+    line("Email", "Type", "Sent", "Delivered", "Opens tracked", "Opened", "Clicks tracked", "Clicked"),
+    ...emails.map((e) => line(e.name, e.kind, e.sent, e.delivered, e.tracked, e.opened, e.clickable, e.clicked)),
     "",
     line("Source", "Contacts"),
     ...a.sources.map((s) => line(sourceName(s.source), s.n)),

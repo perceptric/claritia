@@ -1,7 +1,8 @@
-// Analytics and Home on a real database (supabase/migrations/189_analytics.sql, G8 and G9): every number from
-// workspace_analytics is checked against hand-made rows. Opens from bots don't count, test sends don't count, a
-// suppressed person isn't "on your lists", spam and test fills don't count, canceled meetings aren't bookings, and
-// rows from before the period land in the period before.
+// Performance on a real database (supabase/migrations/189_analytics.sql, 249_performance_any_size.sql): every number from
+// workspace_analytics is checked against hand-made rows. Opens from bots don't count, test sends don't count, everyone
+// with an address counts (on a list or not), spam and test fills don't count, canceled meetings aren't bookings, and
+// rows from before the period land in the period before. Then performance_emails: each email once over every page,
+// workflows with their emails inside, and what can't be tracked.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
@@ -24,13 +25,18 @@ async function as<T>(user: string, sql: string, p: unknown[] = []): Promise<T> {
   }
 }
 
+type Counts = { sent: number; delivered: number; tracked: number; opened: number; clickable: number; clicked: number; unsubscribed: number };
 type A = {
   days: number;
   people: number;
   people_before: number;
-  now: { sent: number; opened: number; clicked: number };
-  before: { sent: number; opened: number; clicked: number };
-  growth: { series: { d: string; n: number }[]; joined: number; left: number };
+  now: Counts;
+  before: Counts;
+  last_at: string | null;
+  domain: boolean;
+  paused: { campaigns: boolean; tx: boolean } | null;
+  recent: { to_email: string; name: string; tx: boolean; tracked: boolean; clickable: boolean; workflow_id: string | null }[];
+  growth: { series: { d: string; n: number }[]; before: { d: string; n: number }[]; joined: number; left: number };
   emails: { name: string; sent: number; opened: number; clicked: number }[];
   workflows: { name: string; finished: number; started: number }[];
   sources: { source: string; n: number }[];
@@ -59,7 +65,7 @@ async function setup() {
   await join(cy, "10 days");
   await join(old, "100 days");
   await join(gone, "5 days");
-  // Gone unsubscribed: not on your lists any more, and one who left.
+  // Gone unsubscribed: still a contact, as Audiences counts everyone, and one who left.
   await q(`insert into suppressions (workspace_id, email_clean, reason, source, at) values ($1, 'gone@j.io', 'unsubscribed', 'email', now() - interval '1 day')`, [ws]);
 
   const email = async (name: string, kind: string) => (await q(`insert into emails (workspace_id, name, kind, subject, html, text, status) values ($1, $2, $3, 'Hi', '<p>x</p>', 'x', 'sent') returning id`, [ws, name, kind]))[0].id as string;
@@ -111,15 +117,18 @@ test("every number matches the rows it comes from", async () => {
   const s = await setup();
   const a = await as<{ a: A }>(s.owner, `select workspace_analytics($1, 30) a`, [s.ws]).then((r) => r.a);
   assert.equal(a.days, 30);
-  assert.equal(a.people, 4);
+  assert.equal(a.people, 5);
   assert.equal(a.people_before, 1);
-  assert.deepEqual(a.now, { sent: 4, opened: 1, clicked: 1 });
-  assert.deepEqual(a.before, { sent: 1, opened: 1, clicked: 0 });
+  assert.deepEqual(a.now, { sent: 4, delivered: 0, tracked: 4, opened: 1, clickable: 4, clicked: 1, unsubscribed: 0 });
+  assert.deepEqual(a.before, { sent: 1, delivered: 0, tracked: 1, opened: 1, clickable: 1, clicked: 0, unsubscribed: 0 });
+  assert.equal(a.domain, false);
+  assert.equal(a.recent.length, 4);
   assert.equal(a.growth.joined, 4);
   assert.equal(a.growth.left, 1);
   assert.equal(a.growth.series.length, 30);
   assert.equal(a.growth.series[0].n, 1);
-  assert.equal(a.growth.series.at(-1)!.n, 4);
+  assert.equal(a.growth.series.at(-1)!.n, 5);
+  assert.deepEqual([a.growth.before.length, a.growth.before[0].n, a.growth.before.at(-1)!.n], [30, 1, 1]);
   assert.deepEqual(a.emails.map((e) => [e.name, e.sent, e.opened, e.clicked]), [["Spring", 2, 1, 1], ["Summer", 2, 0, 0]]);
   assert.deepEqual(a.workflows.map((w) => [w.name, w.finished, w.started]), [["Welcome", 2, 3]]);
   assert.deepEqual(a.sources, [{ source: "form", n: 3 }, { source: "shopify", n: 1 }]);
@@ -134,4 +143,117 @@ test("12 months reaches back further, and a stranger sees nothing", async () => 
   assert.equal(a.now.sent, 5);
   assert.deepEqual(a.sources.find((x) => x.source === "import"), { source: "import", n: 1 });
   await assert.rejects(as(randomUUID(), `select workspace_analytics($1, 30)`, [s.ws]), /Workspace not found/);
+});
+
+// Performance at any size (249) -------------------------------------------------------------------------------------
+
+type Row = { id: string; kind: string; name: string; sent: number; tracked: number; opened: number; clickable: number; clicked: number; attention: boolean; steps: { name: string; sent: number; attention: boolean }[] };
+type Emails = { total: number; counts: Record<string, number>; rows: Row[] };
+
+async function empty() {
+  const ws = randomUUID();
+  const owner = randomUUID();
+  await q(`insert into workspaces (id, name) values ($1, 'Juniper')`, [ws]);
+  await q(`insert into auth.users (id, email) values ($1, $2)`, [owner, `${owner}@t.io`]);
+  await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [ws, owner]);
+  const email = async (name: string, kind: string, marketing = true, subject = "Hi") =>
+    (await q(`insert into emails (workspace_id, name, kind, subject, html, text, status, marketing) values ($1, $2, $3, $4, '<p>x</p>', 'x', 'sent', $5) returning id`, [ws, name, kind, subject, marketing]))[0].id as string;
+  /** `n` sends of one email; the first ones opened, clicked or bounced. */
+  const send = (e: string, n: number, o: { opened?: number; clicked?: number; bounced?: number; test?: boolean; tx?: boolean; finished?: boolean; ago?: string } = {}) =>
+    q(
+      `insert into email_messages (workspace_id, email_id, to_email, dedupe, status, sent_at, first_open_at, first_click_at, test, tx, tx_extra)
+       select $1, $2, 'p' || i || '@j.io', gen_random_uuid()::text, case when i <= $6 then 'bounced' else 'delivered' end, now() - $10::interval - i * interval '1 second',
+              case when i <= $4 then now() end, case when i <= $5 then now() end, $7, $8, case when $9 then '{"finished": true}'::jsonb end
+       from generate_series(1, $3::int) i`,
+      [ws, e, n, o.opened ?? 0, o.clicked ?? 0, o.bounced ?? 0, !!o.test, !!o.tx, !!o.finished, o.ago ?? "1 day"],
+    );
+  const report = (days = 30) => as<{ a: A }>(owner, `select workspace_analytics($1, $2) a`, [ws, days]).then((r) => r.a);
+  const list = (o: { kind?: string; q?: string; sort?: string; turned?: boolean; offset?: number; limit?: number; days?: number } = {}) =>
+    as<{ e: Emails }>(owner, `select performance_emails($1, $2, $3, $4, $5, $6, $7, $8) e`, [ws, o.days ?? 30, o.kind ?? "all", o.q ?? "", o.sort ?? "last", o.turned ?? false, o.offset ?? 0, o.limit ?? 10]).then((r) => r.e);
+  return { ws, owner, email, send, report, list };
+}
+
+test("an app's emails count, tests don't, and what can't be seen isn't zero", async () => {
+  const s = await empty();
+  const receipt = await s.email("Receipt", "transactional", false);
+  await s.send(receipt, 3, { tx: true });
+  await s.send(receipt, 1, { tx: true, finished: true });
+  await s.send(receipt, 5, { tx: true, test: true });
+  // Added by the app, on no list: still a contact.
+  await q(`insert into contacts (workspace_id, email, email_clean, source) values ($1, 'ana@j.io', 'ana@j.io', 'api')`, [s.ws]);
+  const a = await s.report();
+  assert.deepEqual(a.now, { sent: 4, delivered: 4, tracked: 0, opened: 0, clickable: 3, clicked: 0, unsubscribed: 0 });
+  assert.equal(a.people, 1);
+  assert.equal(a.week.sent, 4);
+  assert.deepEqual(a.recent.map((r) => [r.name, r.tx, r.tracked]), Array(4).fill(["Receipt", true, false]));
+  assert.equal(a.recent.filter((r) => r.clickable).length, 3);
+  const e = await s.list();
+  assert.deepEqual(e.rows.map((r) => [r.name, r.kind, r.sent, r.tracked, r.clickable]), [["Receipt", "transactional", 4, 0, 3]]);
+});
+
+test("a workflow is one row with its emails inside, whatever version sent them", async () => {
+  const s = await empty();
+  const wf = (await q(`insert into workflows (workspace_id, name) values ($1, 'Welcome') returning id`, [s.ws]))[0].id as string;
+  const step = async (version: number, id: string, subject: string) => {
+    const e = await s.email(`Welcome: ${subject}`, "journey", true, subject);
+    await q(`insert into workflow_emails (workflow_id, version, step_id, email_id) values ($1, $2, $3, $4)`, [wf, version, id, e]);
+    return e;
+  };
+  await s.send(await step(1, "a", "Hello"), 40, { opened: 10 });
+  await s.send(await step(2, "a", "Hello again"), 20, { opened: 5 });
+  await s.send(await step(2, "b", "Day two"), 60, { bounced: 6 });
+  await s.send(await s.email("Spring", "broadcast"), 2, { ago: "3 days" });
+  // Its workflow was deleted: the email still counts, on its own.
+  await s.send(await s.email("Old: Bye", "journey"), 1, { ago: "4 days" });
+  const e = await s.list();
+  assert.deepEqual(e.rows.map((r) => [r.name, r.kind, r.sent, r.steps.map((x) => [x.name, x.sent])]), [
+    ["Welcome", "workflow", 120, [["Hello again", 60], ["Day two", 60]]],
+    ["Spring", "campaign", 2, []],
+    ["Old: Bye", "workflow", 1, []],
+  ]);
+  assert.deepEqual(e.counts, { all: 3, campaign: 1, workflow: 2, transactional: 0, attention: 1 });
+  assert.deepEqual((await s.list({ q: "day TWO" })).rows.map((r) => r.name), ["Welcome"]);
+  assert.deepEqual((await s.list({ q: "100%_" })).rows, []);
+  assert.equal((await s.report()).now.sent, 123);
+});
+
+test("every page shows each email once, and the totals match the report", async () => {
+  const s = await empty();
+  for (let i = 0; i < 37; i++) await s.send(await s.email(`Email ${i}`, i % 3 ? "broadcast" : "transactional", i % 3 > 0), 1 + (i % 4), { ago: "2 days" });
+  const pages = await Promise.all([0, 10, 20, 30, 40].map((offset) => s.list({ offset })));
+  assert.deepEqual(pages.map((p) => p.rows.length), [10, 10, 10, 7, 0]);
+  const rows = pages.flatMap((p) => p.rows);
+  assert.equal(new Set(rows.map((r) => r.id)).size, 37);
+  assert.equal(rows.reduce((n, r) => n + r.sent, 0), (await s.report()).now.sent);
+  assert.equal((await s.list({ kind: "transactional" })).total, 13);
+  assert.equal((await s.list({ limit: 500 })).rows.length, 37);
+});
+
+test("a rate never puts one lucky send on top, and trouble shows from 50 sends", async () => {
+  const s = await empty();
+  await s.send(await s.email("Lucky", "broadcast"), 1, { opened: 1, clicked: 1 });
+  await s.send(await s.email("Good", "broadcast"), 100, { opened: 60, clicked: 20 });
+  await s.send(await s.email("Fair", "broadcast"), 100, { opened: 30, clicked: 5, bounced: 5 });
+  await s.send(await s.email("Bad", "broadcast"), 100, { opened: 10, clicked: 1, bounced: 6 });
+  await s.send(await s.email("Few", "broadcast"), 10, { bounced: 9 });
+  await s.send(await s.email("Untracked", "transactional", false), 200, { tx: true });
+  const names = async (o: Parameters<typeof s.list>[0]) => (await s.list(o)).rows.map((r) => r.name);
+  assert.deepEqual(await names({ sort: "clicked" }), ["Good", "Fair", "Bad", "Untracked", "Lucky", "Few"]);
+  assert.deepEqual(await names({ sort: "opened" }), ["Good", "Fair", "Bad", "Untracked", "Lucky", "Few"]);
+  assert.deepEqual((await names({ sort: "opened", turned: true })).slice(0, 4), ["Bad", "Fair", "Good", "Untracked"]);
+  assert.deepEqual((await names({ sort: "sent" }))[0], "Untracked");
+  assert.deepEqual(await names({ kind: "attention" }), ["Bad"]);
+});
+
+test("a quiet period says when the last email went, and an outsider gets nothing", async () => {
+  const s = await empty();
+  const a0 = await s.report();
+  assert.deepEqual([a0.last_at, a0.now.sent, a0.recent], [null, 0, []]);
+  await s.send(await s.email("Spring", "broadcast"), 2, { ago: "20 days" });
+  await s.send(await s.email("Proof", "test"), 1, {});
+  const a = await s.report(7);
+  assert.equal(a.now.sent, 0);
+  assert.equal(Math.round((Date.now() - Date.parse(a.last_at!)) / 86_400_000), 20);
+  assert.deepEqual(await s.list({ days: 7 }), { total: 0, counts: { all: 0, campaign: 0, workflow: 0, transactional: 0, attention: 0 }, rows: [] });
+  await assert.rejects(as(randomUUID(), `select performance_emails($1)`, [s.ws]), /Workspace not found/);
 });
