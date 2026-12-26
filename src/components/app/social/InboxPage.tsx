@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { InboxItem, InboxThread, InboxThreadView, InboxView, Post, PostChannel, PostsView } from "@/lib/social/shape";
 import { ArrowLeft, AtSign, Check, ExternalLink, FormIcon, Heart, Inbox, Mail, Message, Send, Star } from "../../Icons";
 import { AiMark } from "../Ai";
+import { openTia, type TiaHandle } from "../campaigns/TiaPanel";
 import { Popover } from "../FilterBar";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
@@ -31,7 +32,7 @@ const KIND: Record<string, { label: string; icon: (p: { size?: number }) => Reac
 const kindOf = (k: string) => KIND[k] ?? KIND.comment!;
 const nameOf = (i: Pick<InboxItem, "author_name" | "author_handle">) => i.author_name ?? i.author_handle ?? "Unknown user";
 
-export function InboxPage(props: ViewProps) {
+export function InboxPage({ tia, ...props }: ViewProps & { tia: TiaHandle }) {
   const { session, ws, navigate } = props;
   const accounts = useAccounts({ session, ws });
   const none = noAccounts(accounts);
@@ -47,6 +48,8 @@ export function InboxPage(props: ViewProps) {
   const threads = (q.data?.threads ?? []).filter((t) => !kind || kindOf(t.last.kind).label === kind);
   // On a phone the list and a conversation take turns, so nothing is open until it's tapped.
   const shown = threads.find((t) => t.key === open) ?? (narrow ? null : (threads[0] ?? null));
+  // The first conversation counts as opened, so it stays when Tia's chat opens beside it and the list steps aside.
+  if (width > 0 && !narrow && shown && shown.key !== open) setOpen(shown.key);
   const chans = new Map((q.data?.channels ?? []).map((c) => [c.id, c]));
   const kinds = [...new Set((q.data?.threads ?? []).map((t) => kindOf(t.last.kind).label))];
   const at = threads.findIndex((t) => t.key === shown?.key);
@@ -107,21 +110,31 @@ export function InboxPage(props: ViewProps) {
       );
     if (!q.data.on) return <p className="p-5 text-[13px] text-muted">The inbox isn&apos;t enabled yet.</p>;
     const talk = shown ? <Conversation key={shown.key} {...props} thread={shown} channel={chans.get(shown.channel_id)} posts={posts} back={narrow ? () => setOpen("") : undefined} /> : null;
-    if (narrow) return talk ?? list;
+    // One tree at every width, so a reply half written stays when the list steps aside.
     return (
       <>
-        {list}
-        {talk ?? (
+        {narrow && talk ? null : list}
+        {talk ?? (narrow ? null : (
           <div className="grid min-w-0 flex-1 place-content-center pb-6">
             <Empty drawing="inbox" title={status === "open" ? "No replies needed" : "No items yet"} />
           </div>
-        )}
+        ))}
       </>
     );
   };
 
   return (
-    <Page title="Inbox" flush={!none}>
+    <Page
+      title="Inbox"
+      flush={!none}
+      actions={
+        shown && !tia.open ? (
+          <Button size="sm" variant="ghost" onClick={() => openTia(tia)}>
+            Ask Tia
+          </Button>
+        ) : null
+      }
+    >
       {none ? (
         <NoAccounts q={accounts} navigate={navigate} drawing="inbox" title="No comments or messages yet" />
       ) : (
@@ -234,7 +247,7 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
 
   const name = nameOf(thread.last);
   return (
-    <section aria-label="Conversation" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section aria-label="Conversation" data-reply="" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
         {back ? (
           <IconButton label="Back" onClick={back}>
@@ -250,8 +263,9 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
           {thread.open_count ? "Done" : "Reopen"}
         </Button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[680px] min-w-0 flex-col gap-5 px-4 py-5">
+      {/* Upside down, so it opens on the newest message and keeps it in view as the reply box grows. */}
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
+        <div className="mx-auto mb-auto flex w-full max-w-[680px] min-w-0 flex-col gap-5 px-4 py-5">
           {about?.text ? (
             <div className="flex min-w-0 items-center gap-3 rounded-xl bg-paper p-2.5">
               {picture ? <PostPicture media={picture} small className="size-[60px] shrink-0 rounded-md" /> : null}
@@ -294,7 +308,7 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
         </div>
       </div>
       {answerTo ? (
-        <div className="shrink-0 border-t border-line px-4 pt-3 pb-4">
+        <div data-foot="" className="shrink-0 border-t border-line px-4 pt-3 pb-4">
           <div className="mx-auto flex w-full max-w-[680px] min-w-0 flex-col gap-2">
             <ErrorNote message={error} onClose={() => setError("")} />
             <div className="flex min-w-0 flex-col rounded-xl bg-card shadow-input">
@@ -306,9 +320,9 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
                 }}
-                rows={3}
+                rows={2}
                 placeholder={`Reply to ${nameOf(answerTo)}`}
-                className="min-w-0 resize-none rounded-xl bg-transparent px-3.5 py-3 text-[14px] leading-[21px] text-ink outline-none"
+                className="max-h-[min(240px,30dvh)] min-h-[66px] min-w-0 resize-none rounded-xl bg-transparent px-3.5 py-3 [field-sizing:content] text-[14px] leading-[21px] text-ink outline-none"
               />
               <div className="flex min-w-0 flex-wrap items-center gap-1 px-2 pb-2">
                 <Button size="sm" variant="plain" busy={busy === "suggest"} onClick={() => void suggest()} icon={<AiMark size={13} />}>

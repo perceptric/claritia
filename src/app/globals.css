@@ -2191,29 +2191,48 @@ input[type="radio"] {
   }
 }
 
-/* Ask Tia's box has a foot of its own under the page (docs/tia-everywhere.md), so it never covers a row. */
-main[data-dock],
+/* Room for Tia (tiaRoom.tsx, docs/tia-everywhere.md): the page ends where her box starts, however tall the box is, and
+   where her open chat's column starts, so she never covers a row or a button. */
 main:has([data-tia-foot]) {
-  padding-bottom: 68px;
+  padding-bottom: var(--tia-foot, 68px);
 }
 /* On a gray report the foot is gray too, so the page doesn't end in a white strip. */
-main[data-dock]:has([data-well]),
 main:has([data-tia-foot]):has([data-well]) {
   background: var(--color-paper);
 }
-/* With the page's tag, a file or a skill on it, the box is a line taller. */
-main[data-dock]:has(> [data-tia-dock] [data-chips]),
-main:has([data-tia-foot] [data-chips]) {
-  padding-bottom: 94px;
+main {
+  --tia-side: 380px;
+}
+[data-tia-side="beside"] {
+  width: var(--tia-side);
+  border-left: 1px solid var(--color-line);
+}
+main:has([data-tia-side="beside"]) {
+  padding-right: var(--tia-side);
+}
+/* Too narrow for both: her chat takes the page's place until it closes, and the keyboard skips what's behind it. */
+[data-tia-side="over"] {
+  width: 100%;
+}
+body:not(:has([aria-modal="true"])) :has(> [data-tia-side="over"]) > :not([data-tia-side], [data-sheet]) {
+  visibility: hidden;
+}
+[data-sheet] {
+  visibility: visible;
+}
+/* A conversation in Social's Inbox has a reply box at its foot: Tia's box gives way, and opens from the page's header. */
+main:has([data-reply]) [data-tia-foot] {
+  display: none;
 }
 /* A sheet docked beside the page (Sheet.tsx): the page moves over by the sheet's width, so the sheet covers nothing. */
 [data-sheet-docked] main[data-page] {
   margin-right: calc(var(--sheet-w) + 1rem);
 }
 
-/* A sheet or dialog sits over the page: Ask Tia's box and panel step out of its way until it closes. */
-body:has([aria-modal="true"]) [data-tia-dock] {
-  display: none;
+/* A sheet or dialog sits over the page: Ask Tia's box and panel step out of its way until it closes. The page keeps
+   their room, so nothing behind it moves. */
+body:has([aria-modal="true"]) :is([data-tia-foot], [data-tia-side]) {
+  visibility: hidden;
 }
 
 /* Tia (src/components/app/Tia.tsx): a blink now and then, her pupils easing after the pointer; while she works she

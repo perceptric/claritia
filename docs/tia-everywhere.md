@@ -17,8 +17,17 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 
 - A box floats at the foot of every page (attach, words, mic, send), "Ask Tia about <page>". Asking opens the panel on the right with the answer and the shared chat. Its header has Open in Chat, New chat and Close.
 - The box stays off where Tia is already on the page (Chat, Campaigns, Social) and in full-page editors (a form, a blog post, a landing page, the email canvas). `dockHere` in `src/lib/agent/chats.ts`.
-- Page bodies leave room under their last row so the box never covers it (`main[data-dock]` in `globals.css`).
-- ⌘K's Ask Tia and each page's own Ask Tia button open the same panel.
+- ⌘K's Ask Tia and each page's own Ask Tia button open the same panel. On Campaigns and Social they open the page's own Tia, and on Chat they put the cursor in its box, so there are never two of her.
+
+### Room for Tia
+
+Since December 26, 2026 she never covers what's on the page (`src/components/app/tiaRoom.tsx`, used by the box on every page and by Campaigns' and Social's `TiaPanel`).
+
+- **Folded** (`TiaFoot`): the page ends where her box starts. The room is the box's own height, measured as it grows with a long question, a file or a skill (`--tia-foot`), not a fixed number. The words scroll past a quarter of the window's height.
+- **Open** (`TiaSide`): a 380px column beside the page while the page area keeps 560px (`besidePage` in `sheetDock.ts`). On narrower windows and phones her chat takes the page's place until it closes, and the keyboard skips what's behind it.
+- **With a side sheet**: opening a sheet that takes her room folds her; asking her again opens her beside the sheet.
+- **Social's Inbox**: a conversation has a reply box at its foot, so hers gives way and Ask Tia sits in the page's header. A reply half written stays when she opens.
+- **Notes at the bottom** ("Marked done", Undo) sit above whatever is at the foot: anything marked `data-foot` (her box, a reply box, a sticky toolbar). Mark any new one.
 
 ## 3. What Tia made
 
@@ -43,9 +52,12 @@ The preview reads the form or email as the person signed in, with what they may 
 - `tests/tiaChats.test.ts`: where the box shows, the groups, newest first, search by every word. `tests/chatName.test.ts`: when a chat is named, what a name may hold, and that a person's name stays. `tests/pg/chatNames.pg.ts`: 236 on a real database.
 - `scripts/sidebar-check.ts` (browser): where the chats' sidebar shows, the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, the collapse button, light and dark, folded and on a phone.
 - `tests/tiaMade.test.ts`: what can be drawn, one card for each thing, older chats, only the app's own address opening in place, and the form tools and Confirm saying what they did. `scripts/chat-work-check.ts` (browser): the form opening by itself, a change, an email, the menu, Confirm, Close, Edit, an older chat, a deleted form, a phone and a narrow window, light and dark.
+- `tests/tiaRoom.test.ts`: when she's a column, where notes sit, and that only `tiaRoom.tsx` places her. `scripts/tia-room-check.ts` (browser): 22 pages at five window sizes with her box folded, full of words and open, measured for anything under her; the Inbox's reply, notes, a docked sheet and ⌘K.
 - `npm run typecheck`, `npm run lint`, `npm test`.
 
 ## Running cost
+
+Room for Tia is layout only: $0 at Beta and $0 at Growth.
 
 No new servers or services; the list and the box read and write the existing `agent_chats` table. The cost is Claude for the extra questions the box brings in, at the Sonnet price in `docs/tia-chat-box.md` (about $0.05 a message, "check"). If the box adds 100 messages a team a month:
 

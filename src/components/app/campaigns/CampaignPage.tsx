@@ -332,8 +332,8 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const TAB_COUNT: Partial<Record<PlanTab, number | undefined>> = { tasks: counts?.open_tasks || undefined, pieces: counts?.items || undefined, docs: counts?.docs || undefined, activity: counts?.comments || undefined };
 
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="min-h-0 min-w-0 flex-1">
+    <div className="h-full min-h-0">
+      <div className="h-full min-h-0">
         <Page
           icon={<Megaphone size={16} />}
           title={plan.name}

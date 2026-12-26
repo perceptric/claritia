@@ -60,7 +60,7 @@ export function ReviewPage(props: ViewProps) {
           <PostPreview channel={channel} text={post.channels[0]?.text || post.text} media={post.media_ids.map((id) => q.data!.media[id]).filter((m) => !!m)} at={at} thread={post.thread.map((t) => t.text)} />
         </div>
         <ErrorNote message={act.error} onClose={act.clearError} />
-        <div className="sticky bottom-4 flex min-w-0 flex-wrap items-center justify-center gap-2 rounded-xl bg-card p-2 shadow-float">
+        <div data-foot="" className="sticky bottom-4 flex min-w-0 flex-wrap items-center justify-center gap-2 rounded-xl bg-card p-2 shadow-float">
           <Button variant="plain" disabled={busy} onClick={() => void act.remove([post]).then(leave)}>
             Delete
           </Button>

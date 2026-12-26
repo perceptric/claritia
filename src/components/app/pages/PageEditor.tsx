@@ -208,7 +208,7 @@ function TiaBar({ busy, picked, say, onAsk, onUndo }: { busy: boolean; picked: B
     if (await onAsk(t)) setText("");
   };
   return (
-    <div className="sticky bottom-4 z-20 flex min-w-0 flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+    <div data-foot="" className="sticky bottom-4 z-20 flex min-w-0 flex-col gap-2" onClick={(e) => e.stopPropagation()}>
       {say ? (
         <div className="anim-rise-sm flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-card px-3 py-2 shadow-chip">
           <AiAvatar size={22} />

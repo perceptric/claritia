@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { splitRef } from "@/lib/errors";
 import { X } from "../Icons";
+import { roomNow } from "./sheetDock";
 
 export type ToastItem = { text: string; tone?: "error"; action?: { label: string; run: () => void | Promise<void> }; ms?: number };
 
@@ -16,10 +17,10 @@ let show: ((t: ToastItem) => void) | null = null;
 export const toast = (t: ToastItem | string) => show?.(typeof t === "string" ? { text: t } : t);
 
 export function ToastHost() {
-  const [item, setItem] = useState<(ToastItem & { id: number }) | null>(null);
+  const [item, setItem] = useState<(ToastItem & { id: number; up?: number }) | null>(null);
   useEffect(() => {
     let n = 0;
-    show = (t) => setItem({ ...t, id: ++n });
+    show = (t) => setItem({ ...t, id: ++n, up: roomNow() });
     return () => {
       show = null;
     };
@@ -31,7 +32,7 @@ export function ToastHost() {
   }, [item]);
   const words = item ? splitRef(item.text) : null;
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[95] flex justify-center px-4">
+    <div aria-live="polite" style={{ bottom: item?.up }} className="pointer-events-none fixed inset-x-0 bottom-6 z-[95] flex justify-center px-4">
       {item && words ? (
         <div key={item.id} role={item.tone === "error" ? "alert" : "status"} className="anim-rise-sm pointer-events-auto flex max-w-[min(560px,100%)] min-w-0 items-center gap-2.5 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-[13px] text-paper shadow-float">
           {item.tone === "error" ? (

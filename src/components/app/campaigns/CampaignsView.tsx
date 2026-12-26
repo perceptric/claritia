@@ -601,8 +601,8 @@ function CampaignsList(props: ViewProps & { view: string }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="min-h-0 min-w-0 flex-1">
+    <div className="h-full min-h-0">
+      <div className="h-full min-h-0">
         <Page
           icon={<Megaphone size={16} />}
           title="Campaigns"

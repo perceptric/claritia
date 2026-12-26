@@ -16,6 +16,7 @@ import {
   useTiaChat,
   type TiaChat,
 } from "../AgentBar";
+import { TiaFoot, TiaSide, usePageTia } from "../tiaRoom";
 import { IconButton, type ViewProps } from "../ui";
 
 export { openHref };
@@ -65,7 +66,21 @@ export function useTiaHandle(t: TiaChat): TiaHandle {
     setWasBusy(busy);
     if (busy) setOpen(true);
   }
-  return { t, input, open, setOpen };
+  const h = { t, input, open, setOpen };
+  usePageTia((words) => openTia(h, words));
+  return h;
+}
+
+/** Opens her chat and focuses it, the cursor at the end, with any words put in the box. */
+export function openTia(h: TiaHandle, words?: string) {
+  h.setOpen(true);
+  if (words !== undefined) h.t.setText(words);
+  requestAnimationFrame(() => {
+    const el = h.input.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  });
 }
 
 /** The chat as a folded box uses it: asking opens the panel first. */
@@ -80,17 +95,8 @@ export function askOpens(h: TiaHandle): TiaChat {
   };
 }
 
-/** Puts words in Tia's box and focuses it, the cursor at the end. */
-export function handTia(h: TiaHandle, words: string) {
-  h.setOpen(true);
-  h.t.setText(words);
-  requestAnimationFrame(() => {
-    const el = h.input.current;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(words.length, words.length);
-  });
-}
+/** Puts words in Tia's box and focuses it. */
+export const handTia = (h: TiaHandle, words: string) => openTia(h, words);
 
 export function TiaPanel({
   h,
@@ -111,24 +117,18 @@ export function TiaPanel({
   const { t } = h;
   if (!h.open)
     return box ? (
-      <div data-tia-foot="" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
-        <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
-          <TiaInput
-            t={askOpens(h)}
-            inputRef={h.input}
-            compact
-            placeholder={placeholder ?? `Ask Tia about ${title}`}
-            className="shadow-hover dark:bg-chip"
-          />
-        </div>
-      </div>
+      <TiaFoot>
+        <TiaInput
+          t={askOpens(h)}
+          inputRef={h.input}
+          compact
+          placeholder={placeholder ?? `Ask Tia about ${title}`}
+          className="shadow-hover dark:bg-chip"
+        />
+      </TiaFoot>
     ) : null;
   return (
-    <aside
-      aria-label="Tia"
-      onKeyDown={(e) => e.key === "Escape" && h.setOpen(false)}
-      className="flex h-full min-h-0 w-full min-w-0 flex-col border-l border-line bg-card lg:w-[380px] lg:shrink-0"
-    >
+    <TiaSide label="Tia" onClose={() => h.setOpen(false)}>
       <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line py-2 pr-2 pl-3">
         <AiAvatar size={24} working={t.busy === "ask"} />
         <span className="ml-0.5 text-[14px] font-medium text-ink">Tia</span>
@@ -145,9 +145,9 @@ export function TiaPanel({
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
         <TiaThread t={t} ideas={ideas} onOpen={openHref(navigate)} />
       </div>
-      <div className="shrink-0 border-t border-line p-3">
+      <div data-foot="" className="shrink-0 border-t border-line p-3">
         <TiaInput t={t} rows={3} inputRef={h.input} placeholder={placeholder} />
       </div>
-    </aside>
+    </TiaSide>
   );
 }

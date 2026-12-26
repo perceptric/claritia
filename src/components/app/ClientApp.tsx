@@ -57,12 +57,8 @@ import { GetStarted } from "./GetStarted";
 import { PlanNudge } from "./PlanLock";
 import { PageLookProvider } from "./Hue";
 import { BrandLookProvider } from "./BrandLook";
-import { dockHere } from "@/lib/agent/chats";
-import {
-  AgentBar,
-  ASK_TIA_EVENT,
-  startChat,
-} from "./AgentBar";
+import { AgentBar, startChat } from "./AgentBar";
+import { ASK_TIA_EVENT } from "./tiaRoom";
 import { useChatList } from "./ChatRecents";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
@@ -563,7 +559,6 @@ export function ClientApp({
       </div>
       <main
         data-page=""
-        data-dock={dockHere(route, loc.id ?? "") ? "" : undefined}
         className={`relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card ${fullWindow ? "" : "transition-[margin] duration-200 ease-out motion-reduce:transition-none md:my-2 md:mr-2 md:rounded-xl md:shadow-rest"}`}
       >
         {error ? (

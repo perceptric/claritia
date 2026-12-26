@@ -32,6 +32,7 @@ import { AiAvatar, ClaudeLogo } from "./Ai";
 import { HueTile } from "./Hue";
 import { Reply } from "./Markdown";
 import { Select } from "./Select";
+import { TiaFoot, TiaSide, useAskTia } from "./tiaRoom";
 import {
   SkillGlyph,
   SlashMenu,
@@ -65,7 +66,6 @@ type Chat = {
   planId?: string | null;
 };
 
-export const ASK_TIA_EVENT = "claritia:ask-tia";
 const IDEAS = [
   "Summarize my last email's performance",
   "Rank my forms by submissions this month",
@@ -948,7 +948,7 @@ export function TiaInput({
             rows={1}
             placeholder={hint}
             aria-label="Ask Tia"
-            className={`max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1 leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${textSize}`}
+            className={`max-h-[min(160px,25dvh)] min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1 leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${textSize}`}
           />
           {mic.supported ? (
             <IconButton
@@ -1048,7 +1048,7 @@ export function TiaInput({
 
 /**
  * Ask Tia everywhere (docs/tia-everywhere.md, like Omniscient's): a box floats at the foot of every page, and asking
- * opens the panel on the right with the shared chat, which also fills the Chat page. Open in Chat carries on there.
+ * opens the chat beside the page (tiaRoom.tsx): the same one that fills the Chat page. Open in Chat carries on there.
  * ⌘K's Ask Tia, or a page's own Ask Tia button, opens the panel too.
  */
 export function AgentBar({
@@ -1074,16 +1074,12 @@ export function AgentBar({
   const dock = useRef<HTMLTextAreaElement>(null);
 
   const { setText } = t;
-  useEffect(() => {
-    // An event with words (a page's Ask Tia why) puts them in the box, ready to send.
-    const show = (e: Event) => {
-      const text = (e as CustomEvent<{ text?: string } | null>).detail?.text;
-      if (text) setText(text);
-      setOpen(true);
-    };
-    window.addEventListener(ASK_TIA_EVENT, show);
-    return () => window.removeEventListener(ASK_TIA_EVENT, show);
-  }, [setText]);
+  // Words (a page's Ask Tia why) go in the box, ready to send. The Chat page is the chat: its own box takes them.
+  useAskTia((words) => {
+    if (words) setText(words);
+    if (route === "chat") document.querySelector<HTMLTextAreaElement>('main textarea[aria-label="Ask Tia"]')?.focus();
+    else setOpen(true);
+  });
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
@@ -1106,30 +1102,20 @@ export function AgentBar({
       },
     };
     return (
-      <div
-        data-tia-dock=""
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4"
-      >
-        <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
-          <TiaInput
-            t={docked}
-            inputRef={dock}
-            compact
-            placeholder={title ? `Ask Tia about ${title}` : "Ask Tia"}
-            className="shadow-hover dark:bg-chip"
-          />
-        </div>
-      </div>
+      <TiaFoot>
+        <TiaInput
+          t={docked}
+          inputRef={dock}
+          compact
+          placeholder={title ? `Ask Tia about ${title}` : "Ask Tia"}
+          className="shadow-hover dark:bg-chip"
+        />
+      </TiaFoot>
     );
   }
 
   return (
-    <aside
-      aria-label="Ask Tia"
-      data-tia-dock=""
-      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-      className="anim-rise-sm absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col bg-card shadow-hover sm:w-[400px] md:rounded-r-xl"
-    >
+    <TiaSide label="Ask Tia" onClose={() => setOpen(false)}>
       <header className="flex min-w-0 items-center gap-1 border-b border-line py-2.5 pr-2.5 pl-4">
         <AiAvatar size={26} working={t.busy === "ask"} />
         <span className="ml-1.5 min-w-0 flex-1 text-[14px] font-medium break-words text-ink">
@@ -1165,9 +1151,9 @@ export function AgentBar({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <TiaThread t={t} onOpen={openHref(navigate)} />
       </div>
-      <div className="border-t border-line p-3">
+      <div data-foot="" className="shrink-0 border-t border-line p-3">
         <TiaInput t={t} inputRef={input} />
       </div>
-    </aside>
+    </TiaSide>
   );
 }

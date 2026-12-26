@@ -41,14 +41,14 @@ export function SocialView(props: ViewProps) {
     if (p.page === "post") return <PostEditor {...props} postId={p.post} tia={tia} />;
     if (p.page === "review") return <ReviewPage {...props} />;
     if (p.page === "posts") return <PostsPage {...props} />;
-    if (p.page === "inbox") return <InboxPage {...props} />;
+    if (p.page === "inbox") return <InboxPage {...props} tia={tia} />;
     if (p.page === "analytics") return <AnalyticsPage {...props} />;
     return <CalendarPage {...props} tia={tia} />;
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="min-h-0 min-w-0 flex-1">{body()}</div>
+    <div className="h-full min-h-0">
+      <div className="h-full min-h-0">{body()}</div>
       <TiaPanel h={tia} navigate={navigate} title={TIA[key]!.title} ideas={TIA[key]!.ideas} />
     </div>
   );

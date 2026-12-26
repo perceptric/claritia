@@ -25,7 +25,7 @@ clicks aren't in v1, so Posts shows status, time, who made it and the campaign.
 - **Posts** has Needs you on top, a grid or a list, search, filters, and Approve and Delete for several at once.
 - **Post editor** says what would stop the post (a picture needed, an account signed out, text over the limit,
   `issues.ts`), holds pictures from the library or an upload, best times, and a preview per network.
-- **Inbox** shows the post a comment is under, Write with Tia, Add form (a live form's link with the network's
+- **Inbox** opens a conversation on its newest message, with a reply box that grows as you write; Ask Tia is in the header, so nothing sits over it (`docs/tia-everywhere.md`, Room for Tia). It shows the post a comment is under, Write with Tia, Add form (a live form's link with the network's
   `utm_source`), and J, K, E and R.
 - **Analytics** opens on one line of what the numbers say (`takeaway.ts`), sign-ups over the posts that went out each
   day, top posts with their pictures, results per account, and best times that start a post.

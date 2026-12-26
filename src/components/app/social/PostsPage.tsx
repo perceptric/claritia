@@ -267,7 +267,7 @@ function PostsTable({ rows, view, act, picked, flip, open, navigate }: Cards & {
 function PickedBar({ posts, act, clear }: { posts: Post[]; act: PostActions; clear: () => void }) {
   const drafts = approvable(posts);
   return (
-    <div role="toolbar" aria-label="Selected posts" className="anim-rise-sm sticky bottom-4 z-20 mx-auto flex max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl bg-card py-2 pr-2 pl-4 shadow-float">
+    <div role="toolbar" aria-label="Selected posts" data-foot="" className="anim-rise-sm sticky bottom-4 z-20 mx-auto flex max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl bg-card py-2 pr-2 pl-4 shadow-float">
       <span className="text-[13px] font-medium text-ink tabular-nums">{`${posts.length} selected`}</span>
       {drafts.length ? (
         <Button size="sm" busy={act.busy.startsWith("approve")} onClick={() => void act.approve(drafts).then((d) => d.length && clear())}>

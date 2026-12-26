@@ -93,8 +93,8 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
     return null;
   };
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="min-h-0 min-w-0 flex-1">
+    <div className="h-full min-h-0">
+      <div className="h-full min-h-0">
         <Page title={title} trail={trail}>
           <div className="mx-auto flex max-w-[760px] min-w-0 flex-col gap-5 pb-16">{body()}</div>
         </Page>
