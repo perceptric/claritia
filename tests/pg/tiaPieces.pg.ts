@@ -59,6 +59,23 @@ test("a title match wins over a number match", async () => {
   assert.equal((await c.of(p2)).ref, near);
 });
 
+test("a task done before what she made was kept is read from her note, then tied to its pieces", async () => {
+  const c = await campaign();
+  const pieces = [await c.piece("Email 1: Marketing is your edge now"), await c.piece("Email 2: Proof, from two teams"), await c.piece("Email 3: Last call")];
+  const [one, two, three] = [await c.email("Email 1: Marketing is your edge now"), await c.email("Email 2: Proof, from two teams"), await c.email("Email 3: Last call for the audit")];
+  await c.email("Email 3: Last call"); // Only part of a name in the note.
+  await c.email("Update");
+  await c.email("Update");
+  const note = "I wrote three emails.\n\nMade: not this one\nMade: Email Email 1: Marketing is your edge now, Email Email 2: Proof, from two teams, Email Email 3: Last call for the audit, Email Update";
+  const task = (await q(`insert into campaign_tasks (plan_id, workspace_id, text, assignee, status, tia_note) values ($1, $2, 'Write the three emails', 'tia', 'review', $3) returning id`, [c.plan, c.ws, note]))[0].id as string;
+  assert.equal((await q(`select campaign_made_from_notes() n`))[0].n, 1);
+  const [{ tia_made }] = await q(`select tia_made from campaign_tasks where id = $1`, [task]);
+  assert.deepEqual(tia_made.map((m: { href: string }) => m.href), [one, two, three].map((id) => `/emails/campaigns/${id}`), "in her order, without the name two emails share");
+  await link();
+  assert.deepEqual([await c.of(pieces[0]!), await c.of(pieces[1]!), await c.of(pieces[2]!)], [one, two, three].map((ref) => ({ ref, status: "draft" })));
+  assert.equal((await q(`select campaign_made_from_notes() n`))[0].n, 0, "a second run changes nothing");
+});
+
 test("tasks carry what Tia made, and the team its photos", async () => {
   const c = await campaign();
   const id = await c.email("Invite");

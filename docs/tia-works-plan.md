@@ -44,7 +44,7 @@ A plan for two things: emails from Tia that look as good as the finished workflo
 ## Built
 
 - The email method above (`src/lib/design/email`, `docs/email-skills.md`).
-- Drafts tied to their pieces, for emails, forms and social posts (`src/lib/campaigns/pieceLink.ts`). Older drafts are tied up by migration 247, only when the name fits one piece and no other.
+- Drafts tied to their pieces, for emails, forms and social posts (`src/lib/campaigns/pieceLink.ts`). Older drafts are tied up by migration 247, only when the name fits one piece and no other. Tasks from before we kept what she made are read from her note.
 - One task per piece (`writePieces` in `src/lib/campaigns/server.ts`).
 - Tia's card, the new counts and "Tia is writing" (`src/lib/campaigns/tiaWork.ts`, `TiaWork.tsx`, `Agenda.tsx`).
 - Try again on a task she's stuck on. Moving one back to To do starts her again too.

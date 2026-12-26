@@ -1,4 +1,6 @@
 -- 247: Tia's drafts and the campaign's plan are one thing (docs/tia-works-plan.md).
+--   campaign_made_from_notes  fills tia_made on tasks done before 245, from the "Made: Email …" line of Tia's note, for
+--                          each email in the workspace with exactly that name and no other like it.
 --   campaign_drafts_link   ties the emails Tia wrote before this to the pieces they were for, so those pieces stop
 --                          saying Write. Only a match that can't be another one: the same title, or the same "Email 2:",
 --                          with one piece and one email on each side. Safe to run again: it only fills an empty ref.
@@ -41,6 +43,34 @@ end;
 $$;
 revoke execute on function public.campaign_drafts_link() from public, anon, authenticated;
 grant execute on function public.campaign_drafts_link() to service_role;
+
+create or replace function public.campaign_made_from_notes() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  n int;
+begin
+  with noted as (
+    select t.id, t.workspace_id, ', ' || btrim(substring(t.tia_note from '\nMade: ([^\n]*)$')) || ', ' as line
+    from campaign_tasks t
+    where t.assignee = 'tia' and t.tia_made = '[]' and t.status in ('review', 'done') and t.tia_note ~ '\nMade: [^\n]*$'),
+  found as (
+    select d.id, e.id as email, e.name, position(', Email ' || btrim(e.name) || ', ' in d.line) as at,
+      count(*) over (partition by d.id, btrim(e.name)) as same
+    from noted d
+    join emails e on e.workspace_id = d.workspace_id and e.kind = 'broadcast' and btrim(e.name) <> ''
+    where position(', Email ' || btrim(e.name) || ', ' in d.line) > 0)
+  update campaign_tasks t set tia_made = m.made
+  from (select id, jsonb_agg(jsonb_build_object('kind', 'Email', 'name', left(name, 200), 'href', '/emails/campaigns/' || email) order by at) as made
+        from found where same = 1 group by id) m
+  where t.id = m.id;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke execute on function public.campaign_made_from_notes() from public, anon, authenticated;
+grant execute on function public.campaign_made_from_notes() to service_role;
+
+select public.campaign_made_from_notes();
 select public.campaign_drafts_link();
 
 create or replace function public.campaign_tasks_list(p_ws uuid, p_plan uuid default null) returns jsonb
