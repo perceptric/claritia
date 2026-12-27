@@ -23,7 +23,7 @@ ${row("Form submissions", (p) => (p.submissions === null ? "Unlimited" : `${amou
 ${row("Social accounts", (p) => String(p.socials))} Custom |
 ${row("Team members", () => "Unlimited")} Unlimited |
 
-- The free trial lasts ${TRIAL_DAYS} days and needs no card. When it ends, sending waits, Tia stops and new social posts stop until you pick a plan. Forms keep saving every answer.
+- The free trial lasts ${TRIAL_DAYS} days and needs no card. It connects to your other tools, such as HubSpot, Slack and Google Sheets; Salesforce is on Scale. When it ends, sending waits, Tia stops, new social posts stop and new leads stop going to your tools until you pick a plan. Forms keep saving every answer.
 - Extra email packs on any paid plan: ${PACKS.map((p) => `+${amount(p.sends)} emails for ${money(p.monthly)}/month`).join(", ")}.
 - An AI credit is one thing Tia does for you: a small change is 1 credit, a whole new form is 10.
 - Billed monthly, or yearly at 20% off. Change or cancel any time from Settings › Billing.

@@ -12,7 +12,7 @@
 // page, and a card still signed in the old way offers Reconnect, which moves it there.
 // Zapier and Make connect from their own side (src/lib/oauth/apps.ts); signing in there makes an API key
 // with the app's name, and Disconnect here revokes it, which also removes the app's hooks.
-// Tools are on Growth and up and Salesforce on Scale (docs/pricing.md): on a lower plan a tool that isn't connected
+// Tools are on an open trial and on Growth and up, Salesforce on Scale (docs/pricing.md): on a lower plan a tool that isn't connected
 // shows its plan and Upgrade in place of Connect; one already connected keeps Disconnect.
 
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +35,7 @@ import { ExternalLink, Lock, Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
-import { PlanPeek, planHas, usePlan } from "../PlanLock";
+import { PlanPeek, planHas, usePlan, usePlanOpen } from "../PlanLock";
 import { planFor, toolFeature, type Feature } from "@/lib/plans";
 
 type Source = { id: string; kind: string; name: string; account: string | null; status: string; settings?: { sync?: boolean } | null; last_run_at?: string | null };
@@ -124,9 +124,10 @@ export function SourcesSettings({
   const appKeys = useLoad(async () => must(await sb.from("api_keys").select("id, name").eq("workspace_id", ws.id).is("revoked_at", null)) as { id: string; name: string }[], ws.id);
   const owner = role === "owner";
   const plan = usePlan(sb, ws.id);
+  const planOpen = usePlanOpen(sb, ws.id);
   const lockOf = (kind: string): Feature | null => {
     const f = toolFeature(kind);
-    return f && !planHas(plan.data, f) ? f : null;
+    return f && !planHas(plan.data, f, planOpen) ? f : null;
   };
   const toBilling = () => onBilling?.();
   const pay = useStripe({ sb, session, ws, role });

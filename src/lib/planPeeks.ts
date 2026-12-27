@@ -34,9 +34,9 @@ export const peekOf = (f: Feature): Peek | null => PEEKS.find((p) => p.feature =
 
 export type PeekGroup = { plan: PlanId; peeks: Peek[] };
 
-/** What the plan doesn't have yet, by the plan that adds it, nearest first. Empty on Scale. */
-export function lockedPeeks(plan: string | null | undefined): PeekGroup[] {
-  return PAID.map((id) => ({ plan: id, peeks: PEEKS.filter((p) => FEATURES[p.feature] === id && !allows(plan, p.feature)) })).filter((g) => g.peeks.length);
+/** What the plan doesn't have yet, by the plan that adds it, nearest first. Empty on Scale. `open`: false once a trial has ended. */
+export function lockedPeeks(plan: string | null | undefined, open = true): PeekGroup[] {
+  return PAID.map((id) => ({ plan: id, peeks: PEEKS.filter((p) => FEATURES[p.feature] === id && !allows(plan, p.feature, open)) })).filter((g) => g.peeks.length);
 }
 
 /** "Integrations, payments, signatures and no badge": what the next plan adds, in one line. */

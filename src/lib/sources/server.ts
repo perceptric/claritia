@@ -39,7 +39,7 @@ export async function connectSource(db: SupabaseClient, o: { ws: string; user: s
   const c = connectorFor(o.kind);
   const e = entryOf(o.kind);
   if (!c || !e) throw new UserError("Unknown tool.");
-  // Tools are on Growth and up, Salesforce on Scale (docs/pricing.md); 171_plan_locks.sql holds the same line.
+  // Tools are on an open trial and on Growth and up, Salesforce on Scale (docs/pricing.md); 251_trial_integrations.sql holds the same line.
   const locked = await lockFor((fn, args) => db.rpc(fn, args), o.ws, toolFeature(o.kind));
   if (locked) throw new UserError(locked);
   let account = { id: "", label: e.label };

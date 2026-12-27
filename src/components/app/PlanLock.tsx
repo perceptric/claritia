@@ -21,8 +21,13 @@ export function usePlan(sb: SupabaseClient, ws: string) {
   return useQuery(`workspace_plan:${ws}`, async () => (must(await sb.from("workspace_billing").select("plan").eq("workspace_id", ws).maybeSingle()) as { plan?: string } | null)?.plan ?? "trial", { staleMs: 60_000 });
 }
 
-/** Whether the plan has the feature. Until the plan is read it does: nothing locks by mistake while it loads. */
-export const planHas = (plan: string | null | undefined, f: Feature | null): boolean => !f || plan === null || plan === undefined || allows(plan, f);
+/** Whether the workspace is on a paid plan or a trial that hasn't ended. Until it's read, or when it can't be, it is: the server holds every lock anyway. */
+export function usePlanOpen(sb: SupabaseClient, ws: string): boolean {
+  return useQuery(`plan_open:${ws}`, async () => (must(await sb.rpc("plan_status", { p_ws: ws })) as { open?: boolean } | null)?.open !== false, { staleMs: 60_000 }).data !== false;
+}
+
+/** Whether the plan has the feature. Until the plan is read it does: nothing locks by mistake while it loads. `open`: usePlanOpen. */
+export const planHas = (plan: string | null | undefined, f: Feature | null, open = true): boolean => !f || plan === null || plan === undefined || allows(plan, f, open);
 
 /** Settings › Billing, from a place that can't open it in the app (a dialog): the whole page loads there. */
 const toBilling = () => window.location.assign(new URL("/settings/billing", window.location.origin).href);
@@ -70,8 +75,8 @@ export function PlanPeek({ feature, owner = true, onUpgrade, quiet = false }: { 
 }
 
 /** Everything the plan doesn't have yet, a panel for each plan that adds some. Nothing on Scale. */
-export function PlanShelf({ plan, interval, owner, busy, onPick }: { plan: PlanId; interval: Interval; owner: boolean; busy: string; onPick: (plan: PlanId) => void }) {
-  return lockedPeeks(plan).map((g) => {
+export function PlanShelf({ plan, open, interval, owner, busy, onPick }: { plan: PlanId; open: boolean; interval: Interval; owner: boolean; busy: string; onPick: (plan: PlanId) => void }) {
+  return lockedPeeks(plan, open).map((g) => {
     const p = planById(g.plan);
     return (
       <Panel key={g.plan} className="overflow-hidden">
@@ -118,8 +123,9 @@ const nudgeHidden = () => {
  */
 export function PlanNudge({ sb, ws, role, navigate }: Pick<ViewProps, "sb" | "ws" | "role" | "navigate">) {
   const plan = usePlan(sb, ws.id).data;
+  const open = usePlanOpen(sb, ws.id);
   const [hidden, setHidden] = useState(nudgeHidden);
-  const next = plan ? lockedPeeks(plan)[0] : undefined;
+  const next = plan ? lockedPeeks(plan, open)[0] : undefined;
   if (role !== "owner" || !next) return null;
   const key = `${ws.id}:${next.plan}`;
   if (hidden === key) return null;

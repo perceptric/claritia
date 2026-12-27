@@ -27,10 +27,17 @@ is free.
   partway, on Scale until 24 December 2026); what was on Business is on Scale (your own domain for forms, Salesforce).
   Where people leave, page by page, is on every plan. Removing the badge is on every
   paid plan. Enterprise is a deal billed as Scale with custom limits.
+- **Tools on the trial** (December 27, 2026): a trial that hasn't ended has integrations too, so people can try Claritia
+  with the tools they already use (`TRIAL_FEATURES` in `src/lib/plans.ts`, `plan_allows` in
+  `supabase/migrations/251_trial_integrations.sql`). Salesforce stays on Scale. When the trial ends, connected tools stay
+  in Apps but nothing new connects, leads stop going to them (each one shows as skipped, with the plan's line, and Send
+  again works after an upgrade) and ad accounts stop being read. Added running cost: $0 at Beta (50 teams) and $0 at
+  Growth (500 teams), as the calls go to the tools' own APIs and stop with the trial. Composio's price per connected
+  account: check.
 - **The trial** is 30 days and needs no card. It starts when the workspace is made (or, for workspaces on the old Free
   plan, on the day 225 runs). Its emails, credits and submissions count over the whole 30 days, across the two months
   it may span (`plan_carry`). When it ends: sending waits (`send_month_room` is 0), Tia stops (`ai_credit_take`
-  refuses), new social posts stop (`mayPost` in `src/lib/social/brandApi.ts`), and forms keep saving every answer,
+  refuses), new social posts stop (`mayPost` in `src/lib/social/brandApi.ts`), leads stop going to tools, and forms keep saving every answer,
   hidden until a plan is picked. Picking a plan opens everything and shows every hidden answer.
 - **Social accounts** past the plan's number can't be connected (`/api/social`, 402 with the line).
 - **Old plan ids** map over everywhere (`plan_norm` in SQL, `normPlan` in TypeScript): free to trial, starter to

@@ -90,6 +90,13 @@ export const FEATURES = {
 } as const satisfies Record<string, PlanId>;
 export type Feature = keyof typeof FEATURES;
 
+/**
+ * What an open free trial has although its plan is a paid one (docs/pricing.md, The trial): people try Claritia with
+ * the tools they already use, and the tools stop with the trial. Kept in step with plan_allows in
+ * supabase/migrations/251_trial_integrations.sql.
+ */
+export const TRIAL_FEATURES: readonly Feature[] = ["integrations"];
+
 /** What each lock is called in the one line that says where it is (lockLine). `many` takes "are". */
 const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   signatures: { name: "Signatures", many: true },
@@ -113,7 +120,7 @@ export function lockLine(f: Feature): string {
 
 /**
  * Tools on every plan (docs/pricing.md Part 4, Free): the webhook, and Google Forms import. Everything else in
- * Apps is on Growth and up, and Salesforce on Scale. Kept in step with plan_tool in
+ * Apps is on the free trial while it lasts and on Growth and up, and Salesforce on Scale. Kept in step with plan_tool in
  * supabase/migrations/171_plan_locks.sql.
  */
 export const FREE_TOOLS: readonly string[] = ["api", "google_forms", "capybaroar", "arrowsterr"];
@@ -131,8 +138,9 @@ export function destinationFeature(kind: string, sourceKind?: string | null): Fe
   return sourceKind ? toolFeature(sourceKind) : "integrations";
 }
 
-/** Whether a plan has a feature. */
-export const allows = (plan: string | null | undefined, f: Feature): boolean => ORDER.indexOf(planById(plan).id) >= ORDER.indexOf(FEATURES[f]);
+/** Whether a plan has a feature. `open`: false once the free trial has ended (plan_open in 225). */
+export const allows = (plan: string | null | undefined, f: Feature, open = true): boolean =>
+  ORDER.indexOf(planById(plan).id) >= ORDER.indexOf(FEATURES[f]) || (open && normPlan(plan) === "trial" && TRIAL_FEATURES.includes(f));
 
 /** The Claritia badge on live forms (docs/pricing.md Part 3): on the trial, none on a paid plan. */
 export const formBadge = (plan: string | null | undefined): "full" | "small" | "none" => (allows(plan, "no_badge") ? "none" : "full");

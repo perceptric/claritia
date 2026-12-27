@@ -233,7 +233,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       </Panel>
 
       <div ref={more} className="flex scroll-mt-5 flex-col gap-5 empty:hidden">
-        <PlanShelf plan={s.plan} interval={interval} owner={owner} busy={busy} onPick={(id) => void pick(id)} />
+        <PlanShelf plan={s.plan} open={s.open !== false} interval={interval} owner={owner} busy={busy} onPick={(id) => void pick(id)} />
       </div>
 
       {!trial && s.packs !== undefined ? (

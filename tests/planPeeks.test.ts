@@ -27,7 +27,8 @@ test("a plan sees only what it doesn't have, nearest plan first", () => {
 });
 
 test("the sidebar's line names what the next plan adds", () => {
-  assert.equal(peekWords(lockedPeeks("trial")[0]!.peeks), "Integrations, payments, signatures and no badge");
+  assert.equal(peekWords(lockedPeeks("trial")[0]!.peeks), "Payments, signatures and no badge", "an open trial already has integrations");
+  assert.equal(peekWords(lockedPeeks("trial", false)[0]!.peeks), "Integrations, payments, signatures and no badge", "a trial that ended doesn't");
   assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain, Deliverability and Partial submissions");
   assert.equal(peekWords([]), "");
 });

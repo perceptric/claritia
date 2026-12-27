@@ -14,25 +14,33 @@ import { formFeatures, publishLocks } from "../src/lib/forms/planLocks.ts";
 import { checkForm, emptyForm, type Form } from "../src/lib/forms/schema.ts";
 import type { Rpc } from "../src/lib/jobs.ts";
 import { forgetPlan, lockFor, planCached, planLets, planRefusal, readPlan } from "../src/lib/planGate.ts";
-import { allows, destinationFeature, FEATURES, FREE_TOOLS, lockLine, planFor, toolFeature, type Feature } from "../src/lib/plans.ts";
+import { allows, destinationFeature, FEATURES, FREE_TOOLS, lockLine, planFor, toolFeature, TRIAL_FEATURES, type Feature } from "../src/lib/plans.ts";
 import { route, rulesOff } from "../src/lib/router/server.ts";
 import { emptyBody, type RouterBody } from "../src/lib/router/types.ts";
 
 const WS = "0192f3a1-0000-7000-8000-000000000001";
 const now = () => Promise.resolve();
 
-/** A database whose workspace_plan answers from `script` in turn (an Error throws), then the last one for good. */
-function planDb(script: (string | { error: string } | Error)[]) {
+/**
+ * A database whose workspace_plan answers from `script` in turn (an Error throws), then the last one for good, and
+ * whose plan_open answers from `open` the same way (by default the trial hasn't ended).
+ */
+function planDb(script: (string | { error: string } | Error)[], open: (boolean | { error: string })[] = [true]) {
   let i = 0;
+  let n = 0;
   const calls: string[] = [];
   const rpc: Rpc = async (fn) => {
     calls.push(fn);
+    if (fn === "plan_open") {
+      const step = open[Math.min(n++, open.length - 1)]!;
+      return typeof step === "boolean" ? { data: step, error: null } : { data: null, error: { message: step.error } };
+    }
     if (fn !== "workspace_plan") return { data: null, error: { message: `unexpected ${fn}` } };
     const step = script[Math.min(i++, script.length - 1)]!;
     if (step instanceof Error) throw step;
     return typeof step === "string" ? { data: step, error: null } : { data: null, error: { message: step.error } };
   };
-  return { rpc, calls: () => calls.filter((f) => f === "workspace_plan").length };
+  return { rpc, calls: () => calls.filter((f) => f === "workspace_plan").length, opens: () => calls.filter((f) => f === "plan_open").length };
 }
 
 // Which plan --------------------------------------------------------------------------------------------------------
@@ -43,7 +51,11 @@ test("each lock sits on the plan docs/pricing.md names", () => {
   assert.equal(on("routing"), "pro");
   assert.equal(on("partial"), "pro", "seeing where people stop is on Pro and up");
   assert.equal(on("salesforce"), "scale");
-  assert.equal(allows("trial", "integrations"), false);
+  assert.equal(allows("trial", "integrations"), true, "an open trial has the tools");
+  assert.equal(allows("trial", "integrations", false), false, "and they stop with it");
+  assert.equal(allows("growth", "integrations", false), true, "a paid plan is never closed");
+  assert.equal(allows("trial", "salesforce"), false, "Salesforce stays on Scale");
+  assert.equal(allows("trial", "signatures"), false, "nothing else comes with the trial");
   assert.equal(allows("growth", "integrations"), true);
   assert.equal(allows("starter", "integrations"), true, "old Starter workspaces are Growth");
   assert.equal(allows("growth", "routing"), false);
@@ -73,6 +85,8 @@ test("the database says the same line (225) and holds the same plans (171_plan_l
   // plan_tool's latest version: 216 adds Capybaroar and Arrowsterr.
   const tools = readFileSync(new URL("../supabase/migrations/216_campaign_plans.sql", import.meta.url), "utf8");
   for (const k of FREE_TOOLS) assert.ok(tools.includes(`'${k}'`), `plan_tool keeps ${k} on every plan`);
+  const trial = readFileSync(new URL("../supabase/migrations/251_trial_integrations.sql", import.meta.url), "utf8");
+  for (const f of TRIAL_FEATURES) assert.ok(trial.includes(`p_feature = '${f}' and plan_open(p_ws)`), `plan_allows gives an open trial ${f}`);
 });
 
 test("tools and destinations map to their feature", () => {
@@ -119,6 +133,34 @@ test("flaky: a plan that never comes back lets the work through, and a refusal t
   assert.equal(await lockFor(down.rpc, WS, null), null, "a feature on every plan never reads");
 });
 
+test("tools: an open trial has them, one that ended doesn't, and a paid plan never asks", async () => {
+  assert.equal(await lockFor(planDb(["trial"]).rpc, WS, "integrations"), null);
+  assert.equal(await lockFor(planDb(["trial"], [false]).rpc, WS, "integrations"), "Integrations are on Growth and up.");
+  assert.equal(await lockFor(planDb(["trial"]).rpc, WS, "salesforce"), "Salesforce is on Scale.");
+  const paid = planDb(["growth"], [false]);
+  assert.equal(await lockFor(paid.rpc, WS, "integrations"), null);
+  assert.equal(paid.opens(), 0);
+});
+
+test("flaky: whether the trial ended is asked again after a hiccup, and lets the lead through when it can't be known", async () => {
+  const slow = planDb(["trial"], [{ error: "timeout" }, { error: "503" }, false]);
+  assert.equal(await lockFor(slow.rpc, WS, "integrations", { wait: now }), "Integrations are on Growth and up.");
+  assert.equal(slow.opens(), 3);
+  const down = planDb(["trial"], [{ error: "connection terminated unexpectedly" }]);
+  assert.equal(await lockFor(down.rpc, WS, "integrations", { wait: now }), null);
+  // On a delivery's path the answer is kept a minute, and a failed one never is.
+  forgetPlan();
+  const kept = planDb(["trial"], [{ error: "timeout" }, { error: "timeout" }, { error: "timeout" }, false]);
+  assert.equal(await lockFor(kept.rpc, WS, "integrations", { wait: now, cached: true }), null);
+  await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 3; i++) assert.equal(await lockFor(kept.rpc, WS, "integrations", { wait: now, cached: true }), "Integrations are on Growth and up.");
+  assert.deepEqual([kept.calls(), kept.opens()], [1, 4]);
+  forgetPlan(WS);
+  await lockFor(kept.rpc, WS, "integrations", { wait: now, cached: true });
+  assert.deepEqual([kept.calls(), kept.opens()], [2, 5], "forgetting a workspace forgets both");
+  forgetPlan();
+});
+
 test("the visitor's path keeps the plan a minute, shares one read, and never keeps a failed one", async () => {
   forgetPlan();
   const db = planDb(["starter"]);
@@ -149,22 +191,28 @@ function taken(kind: Taken["destination"]["kind"]): Taken {
   };
 }
 
-test("on Free a submission to Slack or a tool is skipped with the line, and the submission itself is never touched", async () => {
+test("once the trial has ended a submission to Slack or a tool is skipped with the line, and the submission itself is never touched", async () => {
   forgetPlan();
-  const free = planDb(["free"]);
+  const free = planDb(["free"], [false]);
   const r = await sendDelivery(taken("slack"), { run: { rpc: free.rpc, clean: async () => ({}) as never }, plan: { wait: now } });
   assert.deepEqual(r, { status: "skipped", reason: "Integrations are on Growth and up." });
   forgetPlan();
-  // A tool on Free: skipped before the tool is even read.
+  // A tool on a trial that ended: skipped before the tool is even read.
   const calls: string[] = [];
-  const tool = (plan: string, kind: string): Rpc => async (fn, args) => {
+  const tool = (plan: string, kind: string, open = true): Rpc => async (fn, args) => {
     calls.push(fn);
+    if (fn === "plan_open") return { data: open, error: null };
     if (fn === "workspace_plan") return { data: plan, error: null };
     if (fn === "source_load") return { data: { source: { id: args.p_id, workspace_id: WS, kind, name: kind, status: "active", settings: {}, cursors: {} }, sealed: seal(JSON.stringify({ type: "key", values: { api_key: "k" } })) }, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
   };
-  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("free", "hubspot"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Integrations are on Growth and up." });
-  assert.deepEqual(calls, ["workspace_plan"], "nothing is read or sent");
+  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("free", "hubspot", false), clean: async () => ({}) as never } }), { status: "skipped", reason: "Integrations are on Growth and up." });
+  assert.deepEqual(calls, ["workspace_plan", "plan_open"], "nothing is read or sent");
+  forgetPlan();
+  // On a trial that hasn't ended HubSpot goes on to send, and Salesforce doesn't.
+  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("trial", "hubspot"), clean: async () => ({}) as never } }), { status: "skipped", reason: "No contact to send." });
+  forgetPlan();
+  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("trial", "salesforce"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Salesforce is on Scale." });
   forgetPlan();
   // Salesforce on Starter: the tool is read, then the plan says no before anything is sent.
   assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("starter", "salesforce"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Salesforce is on Scale." });

@@ -16,7 +16,7 @@
 import { outcomeOf } from "../email/provider.ts";
 import { mime, validAddress } from "../email/mime.ts";
 import { mailLook } from "../mail/brand.ts";
-import { planById, planFor } from "../plans.ts";
+import { planById } from "../plans.ts";
 import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipStep } from "./plan.ts";
 import { tipsToken } from "./token.ts";
@@ -211,7 +211,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     case "team": {
       const perks = [
         { main: "Build and edit forms together", plan: "Every plan" },
-        { main: "Send leads to your tools", plan: planFor("integrations").name },
+        { main: "Send leads to your tools", plan: "Every plan" },
       ];
       return (f) => teamMail({ workspace: who.name, perks, url: `${app}/settings/team` }, f);
     }
