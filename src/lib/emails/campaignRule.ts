@@ -62,14 +62,22 @@ export function cleanRule(rule: Rule): Rule | null {
   return groups.length ? { groups } : null;
 }
 
+/** The count without those the send skips for being at the workspace's limit of marketing emails. Later, that may have
+ *  passed, so a scheduled send keeps them; so does one that skips the limits. */
+export function withCap<P extends { ready: number; capped?: number }>(p: P, setup: { when?: string; skip_limits?: boolean; important?: boolean }): P {
+  const capped = setup.when === "later" || setup.skip_limits || setup.important ? 0 : (p.capped ?? 0);
+  return { ...p, ready: p.ready - capped, capped };
+}
+
 /** Why the rest don't get it, from email_campaign_preview's counts; empty when everyone does. */
-export function leftOutWords(p: { suppressed: number; no_consent: number; not_subscribed: number; invalid: number }): string[] {
+export function leftOutWords(p: { suppressed: number; no_consent: number; not_subscribed: number; invalid: number; capped?: number }): string[] {
   const n = (x: number) => x.toLocaleString("en-US");
   const parts: [number, string][] = [
     [p.suppressed, "unsubscribed or bounced"],
     [p.no_consent, "without consent"],
     [p.not_subscribed, "not on this topic"],
     [p.invalid, "invalid"],
+    [p.capped ?? 0, "at the sending limit"],
   ];
   return parts.filter(([x]) => x > 0).map(([x, w]) => `${n(x)} ${w}`);
 }

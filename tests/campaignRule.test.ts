@@ -3,7 +3,7 @@
 // in it is the workspace's own.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanRule, condWords, leftOutWords, readRuleAnswer, ruleMessage, ruleWords, RULE_CHOICES_MAX, type RuleChoices } from "../src/lib/emails/campaignRule.ts";
+import { cleanRule, condWords, leftOutWords, readRuleAnswer, ruleMessage, ruleWords, RULE_CHOICES_MAX, withCap, type RuleChoices } from "../src/lib/emails/campaignRule.ts";
 import type { Rule } from "../src/lib/emails/segmentSql.ts";
 
 const LIST = "11111111-1111-4111-8111-111111111111";
@@ -50,6 +50,14 @@ test("a rule with no conditions is everyone, and empty groups are dropped", () =
 test("the left-out line names only the reasons that have people", () => {
   assert.deepEqual(leftOutWords({ suppressed: BOUNCED, no_consent: 0, not_subscribed: OFF_TOPIC, invalid: 0 }), ["1,200 unsubscribed or bounced", "3 not on this topic"]);
   assert.deepEqual(leftOutWords({ suppressed: 0, no_consent: 0, not_subscribed: 0, invalid: 0 }), []);
+});
+
+test("people at the sending limit leave the count, unless it's scheduled or skips the limits", () => {
+  const p = { ready: 10, capped: 4, suppressed: 0, no_consent: 0, not_subscribed: 0, invalid: 0 };
+  assert.equal(withCap(p, {}).ready, 6);
+  assert.deepEqual(leftOutWords(withCap(p, { when: "smart" })), ["4 at the sending limit"]);
+  for (const setup of [{ when: "later" }, { skip_limits: true }, { important: true }]) assert.deepEqual([withCap(p, setup).ready, leftOutWords(withCap(p, setup))], [10, []]);
+  assert.equal(withCap({ ready: 3 }, {}).ready, 3, "a count from before this has no capped");
 });
 
 test("Tia's answer is kept when the whitelist takes it and its ids are the workspace's", () => {

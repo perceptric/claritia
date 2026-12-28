@@ -9,7 +9,8 @@ import { dbError } from "../errors.ts";
 type Db = NonNullable<ReturnType<typeof serviceClient>>;
 export type Ready = { from_email: string | null; paused: boolean; verified: boolean };
 
-export async function sendReady(db: Db, ws: string): Promise<Ready> {
+/** With `from`, the address one email goes from in place of the workspace's own (a campaign's or its test's). */
+export async function sendReady(db: Db, ws: string, from = ""): Promise<Ready> {
   const r = await rpcOr<Ready>((fn, args) => db.rpc(fn, args), "email_test_ready", { p_ws: ws }, async () => {
     const { data: s, error } = await db.from("send_settings").select("from_email, from_name, address, paused").eq("workspace_id", ws).maybeSingle();
     if (error) return { data: null, error };
@@ -18,7 +19,11 @@ export async function sendReady(db: Db, ws: string): Promise<Ready> {
     return { data: { from_email: s.from_email as string, paused: !!s.paused, verified: !!(domain as { id?: string } | null)?.id }, error: null };
   }, { anyError: true });
   if (r.error) throw dbError(r.error);
-  return r.data ?? { from_email: null, paused: false, verified: false };
+  const ready = r.data ?? { from_email: null, paused: false, verified: false };
+  if (!from) return ready;
+  const domain = await db.rpc("verified_domain_for", { p_ws: ws, p_email: from });
+  if (domain.error) throw dbError(domain.error);
+  return { ...ready, from_email: from, verified: !!(domain.data as { id?: string } | null)?.id };
 }
 
 /** Why it can't send, in words; null when it can. */

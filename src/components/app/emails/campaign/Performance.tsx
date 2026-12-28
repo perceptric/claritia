@@ -37,6 +37,10 @@ const SCHEME = /^https?:\/\//;
 
 export const resultsKey = (email: string) => `email_results:${email}`;
 
+/** A sent campaign's results, shared by the page's status and this tab; null for a draft. */
+export const useResults = (sb: CampaignProps["sb"], ws: string, email: string | null) =>
+  useQuery(email && resultsKey(email), async () => must(await sb.rpc("email_campaign_results", { p_ws: ws, p_email: email })) as ResultData, { staleMs: RESULTS_STALE_MS });
+
 /** The campaign's Performance tab. */
 export function Performance(props: CampaignProps) {
   if (props.draft) return <NotSent openTab={props.openTab} />;
@@ -56,7 +60,7 @@ export function NotSent({ openTab }: Pick<CampaignProps, "openTab">) {
 }
 
 function Report({ sb, ws, row, openTab }: CampaignProps) {
-  const r = useQuery(resultsKey(row.id), async () => must(await sb.rpc("email_campaign_results", { p_ws: ws.id, p_email: row.id })) as ResultData, { staleMs: RESULTS_STALE_MS });
+  const r = useResults(sb, ws.id, row.id);
   const c = r.data?.counts ?? null;
   const t = useQuery(c?.sent ? `email_campaign_timeline:${row.id}` : null, async () => must(await sb.rpc("email_campaign_timeline", { p_ws: ws.id, p_email: row.id })) as Timeline, { staleMs: RESULTS_STALE_MS });
   usePoll(

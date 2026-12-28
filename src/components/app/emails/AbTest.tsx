@@ -1,6 +1,6 @@
 "use client";
 
-// The A/B test in the send panel (docs/optimize-plan.md O3, supabase/migrations/176_ab_tests.sql): versions B to D,
+// The A/B test on a campaign's Overview (docs/optimize-plan.md O3, supabase/migrations/176_ab_tests.sql): versions B to D,
 // each with its own subject and preview text, and as content this email or another one from its group on the canvas;
 // the share of the audience in the test, what picks the winner, and the wait. The rest get the winner after the wait.
 
@@ -52,9 +52,31 @@ export const abStart = (): AbState => ({
   by: "clicks",
 });
 
+/** The test saved on the draft, with anything missing or unknown at its default. */
+export function readAb(raw: unknown): AbState {
+  const start = abStart();
+  if (!raw || typeof raw !== "object") return start;
+  const r = raw as Partial<Record<keyof AbState, unknown>>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const versions = (Array.isArray(r.versions) ? r.versions : [])
+    .slice(0, MAX_EXTRA_VERSIONS)
+    .map((v: Partial<AbVersion> | null) => ({ subject: text(v?.subject), preheader: text(v?.preheader), source: text(v?.source) }));
+  return {
+    on: r.on === true,
+    versions: versions.length ? versions : start.versions,
+    share: SHARES.includes(r.share as number) ? (r.share as number) : start.share,
+    wait: WAITS.includes(r.wait as number) ? (r.wait as number) : start.wait,
+    by: r.by === "opens" ? "opens" : "clicks",
+  };
+}
+
 /** How many people each version gets in the test. */
 export const perVersion = (ab: AbState, ready: number) =>
   Math.floor((ready * ab.share) / PERCENT / (ab.versions.length + 1));
+
+/** How many people are in the test. */
+export const abInTest = (ab: AbState, ready: number) =>
+  perVersion(ab, ready) * (ab.versions.length + 1);
 
 /** What stops the send, or "". */
 export function abProblem(ab: AbState, ready: number): string {
@@ -126,7 +148,7 @@ export function AbTest({
       versions: ab.versions.map((v, j) => (j === i ? { ...v, ...patch } : v)),
     });
   const each = ready === null ? null : perVersion(ab, ready);
-  const inTest = each === null ? null : each * (ab.versions.length + 1);
+  const inTest = ready === null ? null : abInTest(ab, ready);
   const pickAt = new Date(startAt + ab.wait * HOUR_MS);
 
   return (
