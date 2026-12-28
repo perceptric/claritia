@@ -4,7 +4,7 @@
 
 export const PERSON_EVENTS = ["person.created", "person.updated", "person.unsubscribed"] as const;
 /** What happened to a transactional email (email_messages_webhooks in 206). Opens and clicks aren't tracked for them. */
-export const EMAIL_EVENTS = ["email.sent", "email.delivered", "email.bounced", "email.complained", "email.suppressed", "email.failed"] as const;
+export const EMAIL_EVENTS = ["email.sent", "email.delivered", "email.bounced", "email.complained", "email.suppressed", "email.failed", "email.replied"] as const;
 
 export const WEBHOOK_EVENTS = [...PERSON_EVENTS, ...EMAIL_EVENTS] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
@@ -19,6 +19,7 @@ export const EVENT_LABEL: Record<WebhookEvent, string> = {
   "email.complained": "Marked as spam",
   "email.suppressed": "Blocked address",
   "email.failed": "Failed",
+  "email.replied": "Replied",
 };
 
 /** The events in the groups the endpoint dialog shows. */

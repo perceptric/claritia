@@ -2,11 +2,14 @@
 // the runner has). Checks API keys and records tunnels through the database's REST API. Live editing on the email canvas
 // (/collab, collab.mjs) asks the sign-in service who a token belongs to, once a connection, and checks membership with
 // is_member as that person; SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) is the key it sends, when set.
+// Emails over SMTP (smtp.mjs) on SMTP_PORT (default 2525), handed to the API at CLARITIA_API_URL (default APP_URL, then
+// https://app.tryclaritia.com).
 
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { createCollab } from "./collab.mjs";
 import { createRelay } from "./relay.mjs";
+import { createSmtp } from "./smtp.mjs";
 
 const env = (k) => process.env[k]?.trim() ?? "";
 const url = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -42,6 +45,8 @@ function start() {
       return null;
     }
   };
+  const isKey = (k) => /^clr_[A-Za-z0-9_-]{40}$/.test(k);
+  const hashOf = (k) => createHash("sha256").update(k).digest("hex");
   const collab = createCollab({
     log,
     verify: async (token) => {
@@ -64,8 +69,8 @@ function start() {
     log,
     collab,
     verifyKey: async (apiKey) => {
-      if (!/^clr_[A-Za-z0-9_-]{40}$/.test(apiKey)) return null;
-      const rows = await rest("rpc/api_key_auth", { method: "POST", body: JSON.stringify({ p_hash: createHash("sha256").update(apiKey).digest("hex") }) });
+      if (!isKey(apiKey)) return null;
+      const rows = await rest("rpc/api_key_auth", { method: "POST", body: JSON.stringify({ p_hash: hashOf(apiKey) }) });
       const row = rows?.[0];
       return row ? { workspaceId: row.workspace_id, keyId: row.key_id } : null;
     },
@@ -76,4 +81,27 @@ function start() {
       void (await rest(`tunnels?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ disconnected_at: new Date().toISOString() }) })),
   });
   relay.server.listen(Number(env("PORT") || 8080), () => log("Relay listening."));
+
+  const api = (env("CLARITIA_API_URL") || env("APP_URL") || "https://app.tryclaritia.com").replace(/\/+$/, "");
+  const smtp = createSmtp({
+    log,
+    checkKey: async (k) => {
+      if (!isKey(k)) return "no";
+      const row = (await rest("rpc/api_key_check", { method: "POST", body: JSON.stringify({ p_hash: hashOf(k) }), signal: AbortSignal.timeout(8000) }))?.[0];
+      if (!row) return "no";
+      return row.expired ? "expired" : row.scopes && !row.scopes.includes("emails:send") ? "scope" : "ok";
+    },
+    post: async (k, emails) => {
+      const res = await fetch(`${api}/api/v1/emails/send-batch`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ emails }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      return { status: res.status, body: await res.json().catch(() => null) };
+    },
+  });
+  smtp.listen(Number(env("SMTP_PORT") || 2525), () => log("SMTP listening."));
+  // A deploy stops the container: finish the messages being handed over first.
+  process.once("SIGTERM", () => smtp.close(() => process.exit(0)));
 }

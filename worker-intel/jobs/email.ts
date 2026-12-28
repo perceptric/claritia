@@ -85,6 +85,8 @@ export async function sendRound(sender: Sender, batch: Claimed[], render: (m: Cl
       // The same key makes a repeat harmless, unless Resend said the key was used for other content (409). SES keeps
       // no keys (keyed is false), so an unclear answer there stays unknown and is never sent again.
       if (outcome === "unknown" && se?.status !== 409 && out && (sender.keyed?.(out) ?? true)) outcome = "retry";
+      // Unless the app asked for another try (253): a sign-in code may come twice, but it comes.
+      if (outcome === "unknown" && m.retry_unclear) outcome = "retry";
       return { id: m.id, outcome, providerId: null, error: (e as Error).message, delayS: se?.retryAfterS };
     }
   };

@@ -20,7 +20,7 @@ async function post_(request: Request) {
   const parsed = parseSend(body, { headerKey: request.headers.get("idempotency-key") });
   if ("errors" in parsed) return apiError("validation_error", "invalid_fields", parsed.errors[0]!.message, { errors: parsed.errors, requestId: rid });
   try {
-    const r = await sendParsed(c.sb, c.workspaceId, parsed.input, { keyId: c.keyId, testKey: c.test });
+    const r = await sendParsed(c.sb, c.workspaceId, parsed.input, { keyId: c.keyId, testKey: c.test, keyDomain: c.fromDomain });
     const headers: Record<string, string> = { ...rateHeaders(r.rate) };
     if (r.repeat) headers["idempotent-replay"] = "true";
     const suppressed = r.status === "skipped";

@@ -164,6 +164,8 @@ Custom domains (link domains, tracking domains and landing pages on a customer's
 
 Customers point a CNAME at `LINK_DOMAIN_TARGET` (default `app.tryclaritia.com`).
 
+Emails over SMTP (`smtp.tryclaritia.com`, port 465) come in through Traefik to `claritia-relay`: the one-time set-up is in `docs/transactional-build.md`, SMTP.
+
 Fly (`docs/fly.md`) and Render (`render.yaml`) are no longer used.
 
 ## Launch numbers

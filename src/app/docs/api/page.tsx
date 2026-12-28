@@ -31,8 +31,15 @@ const STATUSES: [string, string][] = [
   ["complained", "Marked as spam"],
   ["failed", "Couldn't be sent"],
 ];
+const SMTP: string[][] = [
+  ["Host", "smtp.tryclaritia.com"],
+  ["Port", "465, with TLS from the start (also called SSL or implicit TLS)"],
+  ["Username", "The email's ID, such as sign-in"],
+  ["Password", "An API key with the emails:send scope"],
+];
 const REFUSALS: [string, string, string][] = [
   ["domain_not_verified", "403", "The From domain isn't ready. Check its DNS records in Emails › Domains."],
+  ["key_domain", "403", "The key is limited to another sending domain."],
   ["test_domain_only", "403", "The test sender only delivers to workspace members."],
   ["no_sender", "403", "The email has no From address."],
   ["transactional_paused", "403", "Too many emails bounced or were marked as spam. A workspace owner can resume sending."],
@@ -146,6 +153,20 @@ export default function ApiDocs() {
               </div>
             ))}
             <Table head={["Code", "Status", "Reason"]} rows={REFUSALS} />
+          </Section>
+
+          <Section id="smtp" title="Send over SMTP">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">
+              For tools that send email over SMTP, such as a sign-in service. The From address must be on one of your verified domains. The username groups the emails in Logs, and is created on the first send.
+            </p>
+            <Table head={["Setting", "Value"]} rows={SMTP} />
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Each recipient receives their own copy, up to 50 a message. Messages can be up to 14 MB. Pictures placed inside a message aren&apos;t supported, so link to them instead.</p>
+          </Section>
+
+          <Section id="replies" title="Receive replies">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">
+              Send with <code className="font-mono text-[13px]">replies: true</code> and add the <code className="font-mono text-[13px]">email.replied</code> webhook. It contains the original send and its tags, with the reply in <code className="font-mono text-[13px]">data.reply</code>: from, subject, text and html. <code className="font-mono text-[13px]">verified</code> is true when the sender&apos;s address passed DMARC, and <code className="font-mono text-[13px]">auto</code> marks out-of-office replies. Attachments are listed by name only.
+            </p>
           </Section>
 
           <Section id="statuses" title="Statuses">
