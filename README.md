@@ -138,7 +138,7 @@ npm run build
 
 ## Deploy
 
-Everything runs on the OVH server (Docker and Traefik), with Postgres in the self-hosted Supabase at `db.tryclaritia.com`. Every push to `main` runs `.github/workflows/build-images.yml`: it builds `claritia-web`, `claritia-runner`, `claritia-relay` and `claritia-intel`, publishes them to `ghcr.io/<owner>/<app>:latest` (and `:<commit>`), deploys them and then waits until `https://app.tryclaritia.com/api/version` shows the new commit. The run fails if it doesn't, so a deploy that didn't happen shows up as a red run. `.github/workflows/checks.yml` runs lint, typecheck and the unit tests.
+Everything runs on the OVH server (Docker and Traefik), with Postgres in the self-hosted Supabase at `db.tryclaritia.com`. Every push to `main` runs `.github/workflows/build-images.yml`: it runs the checks (a failed one stops the deploy), builds `claritia-web`, `claritia-runner`, `claritia-relay` and `claritia-intel`, publishes them to `ghcr.io/<owner>/<app>:latest` (and `:<commit>`), deploys them and then waits until `https://app.tryclaritia.com/api/version` shows the new commit. The run fails if it doesn't, so a deploy that didn't happen shows up as a red run. `.github/workflows/checks.yml` runs lint, typecheck and the unit tests.
 
 - With the repo variable `DEPLOY_HOST` set, the workflow runs `deploy/deploy.sh` on the server over SSH right away. The script finds the Compose projects that run the four images, pulls, runs new migrations, runs `docker compose up -d` and updates itself from the newest `claritia-web` image. It never edits a file on the server.
 - Without it, the server's `autodeploy` container pulls new images every 5 minutes and restarts what changed. The workflow waits up to 12 minutes for that.
