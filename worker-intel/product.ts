@@ -93,6 +93,7 @@ export async function connect(pool: pg.Pool, o: { name: string; owner: string; f
       [ws, PLAN],
     );
     await c.query("select send_settings_of($1)", [ws]);
+    await c.query("update send_settings set own_product = true where workspace_id = $1 and not own_product", [ws]);
     await c.query("update send_settings set from_email = $2, from_name = coalesce(from_name, $3), updated_at = now() where workspace_id = $1 and from_email is distinct from $2", [ws, from, name]);
     const had = await domainOf(c, ws, from);
     if (had && !ready(had)) await c.query("select sending_domain_check_now($1)", [had.id]);

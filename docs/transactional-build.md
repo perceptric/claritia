@@ -44,7 +44,10 @@ data field, and the canvas shows the email filled with its sample data.
 
 - The monthly limit is firm. The owner is emailed at 80% and 100%.
 - A new workspace starts at 1,000 a day. That doubles each week, and there's no daily limit after six weeks. Days turn at
-  midnight UTC.
+  midnight UTC. Our own products start at 10,000 a day (`own_product`, set by `product.ts connect`), and their monthly
+  limit is Scale's.
+- Campaigns and workflows stop at 80% of the SES account's daily quota and wait, so the rest is always there for
+  transactional emails (`BULK_DAY_SHARE` in `src/lib/email/ses.ts`). The quota is read every 10 minutes.
 - Transactional emails and campaigns pause apart, at 4% hard bounces or 0.2% spam complaints over 7 days. The owner
   resumes either one in Sending limits.
 - Transactional emails go out ahead of campaigns and workflows.
@@ -59,9 +62,81 @@ From address (`244_finished_emails.sql`).
 - It goes out exactly as given. `{{name}}` stays as it is, links aren't tracked, and no design is needed.
 - The body waits in `tx_bodies` and is deleted once the email goes. Logs keep the subject, the tags and what happened, so
   Resend isn't offered.
+- `from` is one send's own From address, on any of the workspace's ready domains. Without it, the email's address is
+  used, then the workspace's (253).
+- Headers can start with `X-`, or be one of `List-Unsubscribe`, `List-Unsubscribe-Post`, `List-ID`, `List-Help`,
+  `In-Reply-To`, `References`, `Auto-Submitted`, `Precedence`, `Feedback-ID`, `Importance` and `Priority`. An
+  unsubscribe link needs angle brackets: `<https://example.com/u/1>`.
+- `retry_unclear: true` tries again, up to 3 times, when SES never answers. SES can't tell us whether the first one
+  went, so the email may arrive twice. That's the right trade for a sign-in code. Without it, the send ends as Possibly
+  sent and is never sent again.
 - Every email webhook carries the send's `tags`, so the app can find its own record. The events: `email.sent`,
   `email.delivered`, `email.bounced`, `email.complained`, `email.suppressed` (a blocked address, nothing sent) and
   `email.failed`. They're about transactional emails only.
+
+## SMTP
+
+For tools that only send over SMTP, such as Supabase Auth (GoTrue) or WordPress. `relay/smtp.mjs`, inside
+`claritia-relay`, turns each message into the same send the API takes, so limits, blocked addresses and Logs are shared.
+
+| Setting | Value |
+|---|---|
+| Host | `smtp.tryclaritia.com` |
+| Port | 465, with TLS from the start. There's no 587 or STARTTLS |
+| Username | The email's ID in Logs, such as `sign-in`. It's made on the first send |
+| Password | An API key with `emails:send` |
+
+For GoTrue, that's `GOTRUE_SMTP_HOST`, `GOTRUE_SMTP_PORT`, `GOTRUE_SMTP_USER` and `GOTRUE_SMTP_PASS`, with
+`GOTRUE_SMTP_ADMIN_EMAIL` on a domain that's ready in the workspace.
+
+- The From address in the message is the one that's used. If its domain isn't ready, the answer is 554 with the reason.
+- Each recipient gets their own send, up to 50 a message, so a reader never sees who else got it.
+- 250 means the API has queued it. The relay tries the API three times, then answers 451, which means try again later.
+- The same message sent twice (same Message-ID and words) goes out once. `retry_unclear` is always on here.
+- Up to 14 MB. Pictures placed inside the message (`cid:`) are refused, so link to them.
+
+**To turn it on**, once, on the server. Until then nothing outside can reach it:
+
+1. Point `smtp.tryclaritia.com` at the server, with no proxy in front (DNS only on Cloudflare).
+2. Add `--entrypoints.smtps.address=:465` to Traefik, publish port 465 on its container, and open it in the firewall.
+3. Add these labels to `claritia-relay` in its Compose file, then restart both. `letsencrypt` is the certificate
+   resolver's name, so change it if yours differs.
+
+       - traefik.enable=true
+       - traefik.tcp.routers.claritia-smtp.entrypoints=smtps
+       - traefik.tcp.routers.claritia-smtp.rule=HostSNI(`smtp.tryclaritia.com`)
+       - traefik.tcp.routers.claritia-smtp.tls.certresolver=letsencrypt
+       - traefik.tcp.routers.claritia-smtp.service=claritia-smtp
+       - traefik.tcp.services.claritia-smtp.loadbalancer.server.port=2525
+
+4. Check it: `openssl s_client -connect smtp.tryclaritia.com:465 -servername smtp.tryclaritia.com` shows a valid
+   certificate and `220`.
+
+Never publish 2525 itself: it's unencrypted, and only Traefik should reach it. `CLARITIA_API_URL` on the relay names the
+app if it isn't at `APP_URL` or `https://app.tryclaritia.com`.
+
+## Replies
+
+A send with `replies: true` has the Reply-To `r-<send id>@<REPLY_DOMAIN>`. SES receives that domain's mail, and each reply
+goes to the workspace's `email.replied` webhooks with the send, its `tags` and the reply (`src/lib/email/replies.ts`,
+`/api/email/replies`, `tx_reply` in 253).
+
+- `verified` says the sender's address passed DMARC. `auto` marks out-of-office notes, and `spam` is SES's own verdict. An
+  email with a virus is dropped.
+- Attachments are listed by name and size, without their content. SES sends back emails over 150 KB, so a reply with a
+  file usually bounces. Taking those needs an S3 bucket, which isn't built.
+- Up to 50 replies a send. They're kept in the webhook log for 30 days, like every webhook.
+
+**To turn it on**, once: in SES (us-east-2), verify `reply.tryclaritia.com`, then add an MX record for it to
+`10 inbound-smtp.us-east-2.amazonaws.com`. Make an SNS topic, and a receipt rule for that domain with the action Publish to
+Amazon SNS topic. Set `REPLY_DOMAIN` and `SES_REPLY_TOPIC_ARN` on `claritia-web`, then subscribe
+`https://app.tryclaritia.com/api/email/replies` to the topic. Until then, `replies` is refused with
+`replies_not_configured`.
+
+## Keys for one domain
+
+A key can be kept to one sending domain and its subdomains (Settings › API keys, `api_keys.from_domain`). It can only have
+`emails:send`, because any other scope could reach the rest of the workspace.
 
 ## Our own products
 
@@ -89,15 +164,17 @@ emails. Its setup on the server makes everything with `worker-intel/product.ts`,
 ## Running cost
 
 Assumes 5,000 transactional emails a month for each team. SES Essentials is $0.16 per 1,000 (read for
-`docs/ses-plan.md` on 12 November 2026).
+`docs/ses-plan.md` on 12 November 2026). SMTP runs inside `claritia-relay`, so it adds nothing. Replies assume one for
+every 100 emails, at $0.10 per 1,000 (read on Amazon's page on 28 December 2026; check that it covers receipt rules).
 
 | | Beta (50 teams) | Growth (500 teams) |
 |---|---|---|
 | Emails sent a month | 250,000 | 2,500,000 |
 | SES sending | $40 | $400 |
 | Delivery notices (SNS) | under $1 (check) | about $2 (check) |
+| Replies received | under $1 (check) | $2.50 (check) |
 | Extra servers, database, Claude tokens | $0 | $0 (check the disk: about 2.5M rows a month) |
-| **Total a month** | **about $41** | **about $402** |
+| **Total a month** | **about $41** | **about $405** |
 
 If every Growth team were on Scale and used its whole allowance, the 125 million emails would cost about $20,000 a month
 in SES. The limits above are what hold that down, so a change to them should come with a new total here.
@@ -121,6 +198,7 @@ in SES. The limits above are what hold that down, so a change to them should com
 
 - One-click DNS set-up (Domain Connect): needs a template accepted by each DNS provider and a signing key. Until then,
   people copy the records.
-- Webhooks out for delivered, bounced and opened. Cancel and reschedule in Logs. Keys for one domain.
-- Later: SMTP, replies coming in, an EU region, dedicated IPs.
+- Webhooks out for delivered, bounced and opened. Cancel and reschedule in Logs.
+- Later: an EU region, and dedicated IPs ($24.95 a month each on Amazon's page, and only worth it at a steady high volume).
+  An EU region needs its own SES account limits, and the database would still be where it is now.
 - Left out on purpose: sending by Tia or MCP, the approval page, and the API requests tab of the older build.

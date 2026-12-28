@@ -22,6 +22,11 @@ const WAIT = new Set(["LimitExceededException", "SendingPausedException", "Accou
 
 /** The part of the send rate a campaign leaves free, so a sign-in code never waits behind one. */
 const KEPT_SHARE = 0.2;
+/** The share of the account's daily quota campaigns stop at, so the rest is always there for sign-in codes and receipts. */
+const BULK_DAY_SHARE = 0.8;
+/** How long a campaign waits then: the quota is a rolling 24 hours, so some of it is always coming back. */
+const BULK_WAIT_S = 900;
+const QUOTA_MS = 600_000;
 /** Below this many a second (the SES sandbox) there's nothing to share out. */
 const SHARE_FROM = 5;
 
@@ -73,9 +78,11 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
   const base = `https://email.${o.region}.amazonaws.com`;
   const fetchFn = o.fetchFn ?? fetch;
   const now = o.now ?? Date.now;
-  // The account's send rate: 1 a second in the sandbox until GetAccount says more. Read again every hour.
+  // The account's send rate: 1 a second in the sandbox until GetAccount says more. Read again every 10 minutes, with
+  // the daily quota and how much of it is used; sends made here since are added. Null: unknown, or no limit.
   let rate = o.startRate ?? 1;
   let rateAt = 0;
+  let quota: { max: number; used: number } | null = null;
   const bucket = rateBucket({ rate: () => rate, now, sleep: o.sleep });
 
   /** `safe`: a call that changes nothing, or that may be repeated (identities), so a 5xx or no answer can be tried again. */
@@ -113,14 +120,17 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
     throw new SendError(msg, { status: res.status, code, invalid: res.status === 400 });
   }
 
-  /** The account's MaxSendRate, read at most once an hour; a failed read keeps the rate we have. */
+  /** The account's MaxSendRate and daily quota, read at most once in 10 minutes; a failed read keeps what we have. */
   async function freshRate(): Promise<void> {
-    if (now() - rateAt < 3_600_000) return;
+    if (now() - rateAt < QUOTA_MS) return;
     rateAt = now();
     try {
-      const r = await call<{ SendQuota?: { MaxSendRate?: number } }>("GET", "/v2/email/account", undefined, true);
+      const r = await call<{ SendQuota?: { MaxSendRate?: number; Max24HourSend?: number; SentLast24Hours?: number } }>("GET", "/v2/email/account", undefined, true);
       const v = Number(r.SendQuota?.MaxSendRate);
       if (Number.isFinite(v) && v > 0) rate = v;
+      const [max, used] = [Number(r.SendQuota?.Max24HourSend), Number(r.SendQuota?.SentLast24Hours)];
+      // -1 is no limit.
+      quota = max > 0 && used >= 0 ? { max, used } : null;
     } catch {
       // Keep the last rate.
     }
@@ -134,7 +144,9 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
 
   async function sendBody(body: object, bulk = false): Promise<string> {
     await freshRate();
+    if (bulk && quota && quota.used >= quota.max * BULK_DAY_SHARE) throw new SendError("Today's sending quota is almost used, so campaigns wait", { later: true, retryAfterS: BULK_WAIT_S });
     await bucket.take(bulk);
+    if (quota) quota.used += 1;
     const r = await call<{ MessageId?: string }>("POST", "/v2/email/outbound-emails", { ...body, ...(o.configSet ? { ConfigurationSetName: o.configSet } : {}) }, false);
     if (!r.MessageId) throw new SendError("SES took the email but sent no message id", { unknown: true });
     return r.MessageId;

@@ -173,14 +173,19 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
   return { status: "failed", code: res.status, error: `It answered ${res.status}: ${head.slice(0, ERROR_HEAD)}`.trim(), head };
 }
 
+/** A reply as /api/email/replies sends it. */
+const SAMPLE_REPLY = { from: "ada@example.com", from_name: "Ada", subject: "Re: Your receipt", text: "Thanks, got it.", html: null, message_id: "<1@example.com>", auto: false, spam: false, verified: true, attachments: [] };
+
 /** An email as webhook_message_data (244) sends it. */
 const sampleEmail = (event: string, iso: string) => {
-  const status = event.slice("email.".length);
+  const replied = event === "email.replied";
+  const status = replied ? "delivered" : event.slice("email.".length);
   return {
     id: ZERO, email: "order-receipt", email_id: ZERO, email_name: "Order receipt", transactional: true, to: "ada@example.com", contact_id: null,
     status: status === "suppressed" ? "skipped" : status, skip_reason: status === "suppressed" ? "suppressed" : null, error: null, provider_message_id: null,
     bounce: status === "bounced" ? "hard" : null, created_at: iso, sent_at: iso, delivered_at: status === "delivered" ? iso : null, opened_at: null, clicked_at: null,
     complained_at: status === "complained" ? iso : null, tags: [{ name: "order", value: "1042" }],
+    ...(replied ? { reply: SAMPLE_REPLY } : {}),
   };
 };
 

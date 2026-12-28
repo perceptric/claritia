@@ -206,6 +206,41 @@ test("in a round, an unclear SES answer is unknown and never sent again; Resend'
   assert.deepEqual(seen.sort(), ["1@x.co", "2@x.co", "3@x.co"]);
 });
 
+test("an app that asked for it has an unclear SES answer tried again; nobody else does", async () => {
+  const s: Sender = { send: () => Promise.reject(new SendError("SES didn't respond", { unknown: true })), keyed: () => false };
+  const r = await sendRound(s, [row("a", "a@x.co", "n@acme.com"), { ...row("b", "b@x.co", "n@acme.com"), retry_unclear: true }], render);
+  assert.deepEqual(r.map((x) => [x.id, x.outcome]), [["a", "unknown"], ["b", "retry"]]);
+  const no: Sender = { ...s, send: () => Promise.reject(new SendError("SES 400 MessageRejected", { status: 400 })) };
+  assert.equal((await sendRound(no, [{ ...row("c", "c@x.co", "n@acme.com"), retry_unclear: true }], render))[0]!.outcome, "failed", "a clear no stays a no");
+});
+
+test("campaigns stop at 80% of the day's quota and wait; everything else goes on", async () => {
+  let sent = 0;
+  let quota: object = { MaxSendRate: 1000, Max24HourSend: 10, SentLast24Hours: 6 };
+  let t = 1_000_000;
+  const ses = sesClient({ region: "us-east-2", creds, startRate: 1000, now: () => t, sleep: async (ms) => void (t += ms), fetchFn: (async (url: string) => (url.endsWith("/account") ? answer(200, { SendQuota: quota }) : (sent++, answer(200, { MessageId: "x" })))) as typeof fetch });
+  const bulk = () => ses.send({ ...msg(), bulk: true }).then(() => "ok", (e: SendError) => [outcomeOf(e), e.retryAfterS]);
+  assert.deepEqual([await bulk(), await bulk()], ["ok", "ok"]);
+  assert.deepEqual(await bulk(), ["later", 900], "sends since the last read count");
+  assert.equal(sent, 2, "nothing was sent for it");
+  assert.equal(await ses.send(msg()), "x");
+  quota = { MaxSendRate: 1000, Max24HourSend: 10, SentLast24Hours: 1 };
+  t += 600_000;
+  assert.equal(await bulk(), "ok", "room again once older sends pass 24 hours");
+  quota = { MaxSendRate: 1000, Max24HourSend: -1, SentLast24Hours: 99 };
+  t += 600_000;
+  assert.equal(await bulk(), "ok", "-1 is no limit");
+});
+
+test("a transactional send's own headers go out; on a marketing one Claritia's unsubscribe wins", () => {
+  const m = { id: "m-1", to: "a@x.co", email_id: "e", kind: "transactional", marketing: false, subject: "s", preheader: null, html: "<p>x</p>", text: "x", links: [], from_name: null, from_email: "n@acme.com", reply_to: null, address: null, topic: null, mail_from: null, per_second: 1, headers: { "List-Unsubscribe": "<https://acme.com/u>", "X-Ref": "1" } } as unknown as Claimed;
+  const o = { base: "https://app.test", secret: "s".repeat(40) };
+  assert.deepEqual(renderMessage(m, o).headers, [{ name: "List-Unsubscribe", value: "<https://acme.com/u>" }, { name: "X-Ref", value: "1" }]);
+  const unsub = renderMessage({ ...m, marketing: true }, o).headers.filter((h) => h.name === "List-Unsubscribe");
+  assert.equal(unsub.length, 1);
+  assert.match(unsub[0]!.value, /app\.test\/u\//);
+});
+
 test("team member alerts: a batch with any SES email is refused before anything goes, so each goes over the mailer", async () => {
   const { calls, resend, ses } = fakes();
   const b = routedBatcher({ resend, ses, onSes: sesDomains({ EMAIL_SES_DOMAINS: "tryclaritia.com" }) })!;

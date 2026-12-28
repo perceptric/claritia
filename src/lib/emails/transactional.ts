@@ -70,6 +70,8 @@ export type TxOpts = {
   testSend?: boolean;
   /** false when the caller already took the rate for this send (send-batch takes it once for all). */
   rate?: boolean;
+  /** The one domain the key may send from (253). */
+  keyDomain?: string | null;
   fetchFile?: typeof fetch;
 };
 
@@ -137,6 +139,7 @@ const NO_SENDER = /no_sender/;
 const TEST_ONLY = /test_domain_only/;
 // DAILY matches "daily_limit_exceeded:1000" (taking "1000"); NOT_READY matches "domain_not_verified:acme.com".
 // https://regex101.com/?regex=daily_limit_exceeded%3A(%5Cd%2B)&testString=daily_limit_exceeded%3A1000
+const KEY_DOMAIN = /key_domain:([^\s]+)/;
 const DAILY = /daily_limit_exceeded:(\d+)/;
 const NOT_READY = /domain_not_verified:([^\s]+)/;
 const UNKNOWN_FIELD = /unknown_field:([^\s]+)/;
@@ -153,6 +156,8 @@ export function fromDb(message: string): TxError {
   const refuse = (text: string, code: string) => new TxError(text, FORBIDDEN, undefined, { code });
   const notReady = NOT_READY.exec(message);
   if (notReady) return refuse(`${notReady[1]} isn't ready to send. Check its DNS records in Emails › Domains.`, "domain_not_verified");
+  const only = KEY_DOMAIN.exec(message);
+  if (only) return refuse(`This key only sends from ${only[1]}.`, "key_domain");
   if (TEST_ONLY.test(message)) return refuse("The test sender only reaches people in your workspace. Add your own domain in Emails › Domains to send to anyone.", "test_domain_only");
   if (NO_SENDER.test(message)) return refuse("This email has no From address yet. Choose one in Settings › Sender.", "no_sender");
   if (PAUSED.test(message)) return refuse("Transactional emails are paused because too many bounced or were marked as spam. The workspace owner can start them again in Emails › Workflows › Logs.", "transactional_paused");
@@ -206,13 +211,19 @@ async function ownEmail(db: SupabaseClient, ws: string, ref: string): Promise<st
 
 /** One checked send (txInput.ts parseSend). */
 export async function sendParsed(db: SupabaseClient, ws: string, input: TxSendInput, o: TxOpts = {}): Promise<TxResult> {
+  const replyDomain = input.replies ? (process.env.REPLY_DOMAIN?.trim().toLowerCase() ?? "") : undefined;
+  if (replyDomain === "") throw new TxError("Replies aren't set up on this server.", BAD, undefined, { code: "replies_not_configured", errors: [{ field: "replies", message: "Leave this out." }] });
   const rate = o.rate === false ? undefined : await takeRate(db, ws, o.keyId);
   const { id, build } = input.html ? { id: await ownEmail(db, ws, input.email), build: null } : await designed(db, ws, input, rate);
   const { files, meta } = await readFiles(input.attachments, o.fetchFile ?? safeFetch);
   const opts = {
     subject: input.subject,
     preheader: input.preheader,
+    from: input.from,
     from_name: input.fromName,
+    key_domain: o.keyDomain ?? undefined,
+    retry_unclear: input.retryUnclear || undefined,
+    reply_domain: replyDomain,
     body: input.html ? { html: input.html, text: input.text ?? htmlToText(input.html) } : undefined,
     fields: input.fields,
     add_contact: input.addContact ?? false,
@@ -264,13 +275,13 @@ export async function sendTests(db: SupabaseClient, ws: string, email: string, t
 export async function sendAgain(db: SupabaseClient, ws: string, id: string): Promise<TxResult> {
   const { data, error } = await db.from("email_messages").select("to_email, vars, tx_extra, email_id, created_at").eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
   if (error) throw new TxError("The send couldn't be loaded. Try again.", SERVER);
-  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; finished?: boolean; subject?: string; preheader?: string } | null; email_id: string; created_at: string } | null;
+  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; finished?: boolean; subject?: string; preheader?: string; from?: string } | null; email_id: string; created_at: string } | null;
   if (!m) throw new TxError("Send not found.", NOT_FOUND, undefined, { code: "send_not_found" });
   if (m.tx_extra?.hidden) throw new TxError("This send's data is hidden, so it can't be resent. Send it from your app.", CONFLICT, undefined, { code: "data_hidden" });
   if (m.tx_extra?.finished) throw new TxError("This email's content was deleted once it was sent. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
   if (Date.now() - Date.parse(m.created_at) > KEPT_DAYS * DAY_S * 1000) throw new TxError("This send's data was deleted after 30 days. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
-  const { subject, preheader } = m.tx_extra ?? {};
-  return sendParsed(db, ws, { email: m.email_id, to: m.to_email, data: m.vars ?? {}, key: `again:${id}:${Date.now()}`, subject, preheader });
+  const { subject, preheader, from } = m.tx_extra ?? {};
+  return sendParsed(db, ws, { email: m.email_id, to: m.to_email, data: m.vars ?? {}, key: `again:${id}:${Date.now()}`, subject, preheader, from });
 }
 
 /** The API's name for a send's state (T3). */

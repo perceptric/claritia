@@ -42,6 +42,8 @@ export type Claimed = {
   attachments?: { filename: string; type: string | null; content: string }[] | null;
   /** The app sent the whole email (244): it goes out as given, so a client's own words are never read as {{fields}}. */
   finished?: boolean | null;
+  /** The app would rather have it twice than not at all (253): an unclear answer is tried again. */
+  retry_unclear?: boolean | null;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -106,8 +108,9 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
     html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${pixel}</body>`) : `${html}${pixel}`;
   }
 
-  // A transactional send's own X- headers and tags (T13); ours keep their names.
-  for (const [name, value] of Object.entries(m.headers ?? {})) if (/^X-/i.test(name)) headers.push({ name, value: oneLine(String(value)) });
+  // A transactional send's own headers (checked by txInput.ts) and tags (T13); ours keep their names and come first.
+  const ours = new Set(headers.map((h) => h.name.toLowerCase()));
+  for (const [name, value] of Object.entries(m.headers ?? {})) if (!ours.has(name.toLowerCase())) headers.push({ name, value: oneLine(String(value)) });
   const own = Object.fromEntries((m.tags ?? []).map((t) => [t.name, t.value]));
   return {
     from: fromHeader(m.from_name, m.from_email),

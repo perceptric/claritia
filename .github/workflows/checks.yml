@@ -49,4 +49,4 @@ jobs:
       - run: npm run test:db
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-          PG_TESTS: tests/pg/madeOnce.pg.ts tests/pg/stepsAlone.pg.ts tests/pg/forms.pg.ts
+          PG_TESTS: tests/pg/madeOnce.pg.ts tests/pg/stepsAlone.pg.ts tests/pg/forms.pg.ts tests/pg/txApps.pg.ts

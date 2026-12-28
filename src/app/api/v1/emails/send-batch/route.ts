@@ -26,7 +26,7 @@ async function post_(request: Request) {
       const done = await prev;
       if (!("input" in p)) return done;
       try {
-        const r = await sendParsed(c.sb, c.workspaceId, p.input, { keyId: c.keyId, testKey: c.test, rate: false });
+        const r = await sendParsed(c.sb, c.workspaceId, p.input, { keyId: c.keyId, testKey: c.test, keyDomain: c.fromDomain, rate: false });
         return [...done, { id: r.id, status: r.status === "skipped" ? "suppressed" : r.status === "delivered" ? "queued" : r.status, email: p.input.email, to: p.input.to, repeat: r.repeat, test: r.test ?? false }];
       } catch (e) {
         if (!(e instanceof TxError) || e.status >= 500) throw e;

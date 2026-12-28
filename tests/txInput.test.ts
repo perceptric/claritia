@@ -51,6 +51,27 @@ test("cc and bcc: up to 5 checked addresses, duplicates dropped", () => {
   assert.deepEqual(fields({ email: "r", to: "a@b.co", bcc: Array.from({ length: 6 }, (_, k) => `p${k}@y.co`) }), ["bcc"]);
 });
 
+test("the standard headers an app needs: one of each, an unsubscribe link in brackets, and one-click only with https", () => {
+  const url = "<https://acme.com/u/1>";
+  const post = "List-Unsubscribe=One-Click";
+  const h = (headers: object) => ({ email: "r", to: "a@b.co", headers });
+  assert.deepEqual(ok(h({ "list-unsubscribe": `${url}, <mailto:u@acme.com>`, "List-Unsubscribe-Post": post, References: "<1@acme.com>" })).headers, { "List-Unsubscribe": `${url}, <mailto:u@acme.com>`, "List-Unsubscribe-Post": post, References: "<1@acme.com>" });
+  for (const bad of ["https://acme.com/u/1", "<http://acme.com/u>", "<javascript:x>", `${url}\r\nBcc: x@y.co`]) assert.deepEqual(fields(h({ "List-Unsubscribe": bad })), ["headers.List-Unsubscribe"], bad);
+  assert.deepEqual(fields(h({ "List-Unsubscribe-Post": post })), ["headers.List-Unsubscribe-Post"]);
+  assert.deepEqual(fields(h({ "List-Unsubscribe": "<mailto:u@acme.com>", "List-Unsubscribe-Post": post })), ["headers.List-Unsubscribe-Post"]);
+  assert.deepEqual(fields(h({ "List-Unsubscribe": url, "list-unsubscribe": url })), ["headers.list-unsubscribe"]);
+  assert.deepEqual(fields(h({ From: "x@y.co", To: "x@y.co", Subject: "x", "DKIM-Signature": "x", "Return-Path": "x" })).length, 5);
+});
+
+test("from is one bare address; retry_unclear and replies are true or false, and replies has no reply_to", () => {
+  const b = { email: "r", to: "a@b.co" };
+  const i = ok({ ...b, from: "Codes@Acme.com", retry_unclear: true, replies: true });
+  assert.deepEqual([i.from, i.retryUnclear, i.replies], ["codes@acme.com", true, true]);
+  for (const from of ["Ana <a@b.co>", "a@b.co,c@d.co", "nope", 1, "a@b.co\r\nBcc: x@y.co"]) assert.deepEqual(fields({ ...b, from }), ["from"]);
+  assert.deepEqual(fields({ ...b, retry_unclear: "yes" }), ["retry_unclear"]);
+  assert.deepEqual(fields({ ...b, replies: true, reply_to: "x@y.co" }), ["reply_to"]);
+});
+
 test("headers must be X- and one line; tags are letters, digits, _ and -", () => {
   assert.deepEqual(ok({ email: "r", to: "a@b.co", headers: { "X-Order": 1042 } }).headers, { "X-Order": "1042" });
   assert.deepEqual(fields({ email: "r", to: "a@b.co", headers: { "Reply-To": "x", "X-Bad": "a\r\nBcc: evil@x.co" } }), ["headers.Reply-To", "headers.X-Bad"]);

@@ -19,6 +19,8 @@ export type ApiCaller = {
   scopes?: Scope[] | null;
   test?: boolean;
   legacy422?: boolean;
+  /** The one domain it may send from, when it's kept to one (253). */
+  fromDomain?: string | null;
   plan?: string;
   keyName?: string;
   keyPrefix?: string;
@@ -38,6 +40,7 @@ type KeyRow = {
   expired: boolean;
   test: boolean;
   legacy_422: boolean;
+  from_domain?: string | null;
   plan: string;
 };
 type Kept = Omit<ApiCaller, "sb"> & { until: number; expired: boolean };
@@ -49,6 +52,7 @@ const callerOf = (sb: SupabaseClient, k: Kept): ApiCaller => ({
   scopes: k.scopes ?? null,
   test: k.test ?? false,
   legacy422: k.legacy422 ?? false,
+  fromDomain: k.fromDomain ?? null,
   plan: k.plan,
   keyName: k.keyName,
   keyPrefix: k.keyPrefix,
@@ -85,6 +89,7 @@ export async function requireKey(request: Request, o: KeyOpts = {}): Promise<Api
       scopes: row.scopes?.filter(isScope) ?? null,
       test: row.test,
       legacy422: row.legacy_422,
+      fromDomain: row.from_domain ?? null,
       plan: row.plan,
       keyName: row.name,
       keyPrefix: row.prefix,

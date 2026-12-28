@@ -8,7 +8,7 @@ const FEW = 5; // cc, bcc, attachments and tags each
 const MB = 1024 * 1024;
 const FILES_MB = 10;
 const HEADERS_MAX = 10;
-const HEADER_VALUE_MAX = 1000;
+const HEADER_MAX = 996; // SES's limit for a header's name and value together
 const TAG_TEXT_MAX = 256; // Resend's limit for a tag's name or value
 const SCHEDULE_DAYS = 7;
 const BATCH_MAX = 100;
@@ -27,7 +27,7 @@ export const LIMITS = {
   attachments: FEW,
   attachmentBytes: FILES_MB * MB,
   headers: HEADERS_MAX,
-  headerValue: HEADER_VALUE_MAX,
+  header: HEADER_MAX,
   tags: FEW,
   tagText: TAG_TEXT_MAX,
   scheduleDays: SCHEDULE_DAYS,
@@ -49,9 +49,22 @@ const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // A data key, as {{fields}} are written: lowercase letters and underscores. Matches "order_id"; rejects "Order".
 // https://regex101.com/?regex=%5E%5Ba-z_%5D%7B1%2C40%7D%24
 const DATA_KEY = /^[a-z_]{1,40}$/;
-// A custom header name: X- then letters, digits and dashes. Matches "X-Order-Id"; rejects "Reply-To" and "X-a b".
+// A custom header name: X- then letters, digits and dashes. Matches "X-Order-Id"; rejects "Subject" and "X-a b".
 // https://regex101.com/?regex=%5EX-%5BA-Za-z0-9-%5D%7B1%2C60%7D%24&flags=i
 const HEADER_NAME = /^X-[A-Za-z0-9-]{1,60}$/i;
+/** The standard headers a send can carry, as they're written. The rest (From, Subject, DKIM) are ours or have a field. */
+const STANDARD_HEADERS = new Map(
+  ["List-Unsubscribe", "List-Unsubscribe-Post", "List-ID", "List-Help", "In-Reply-To", "References", "Auto-Submitted", "Precedence", "Feedback-ID", "Importance", "Priority"].map((h) => [h.toLowerCase(), h]),
+);
+/** A header's name as it goes out, or null when a send can't set it. */
+export const headerName = (k: string): string | null => STANDARD_HEADERS.get(k.toLowerCase()) ?? (HEADER_NAME.test(k) ? k : null);
+// Plain ASCII, all that SES takes in a header. Matches "<https://a.co/u>"; rejects "café".
+// https://regex101.com/?regex=%5E%5B%5Cx20-%5Cx7e%5D*%24
+const ASCII = /^[\x20-\x7e]*$/;
+// List-Unsubscribe: web or mail links in angle brackets, with commas between. Matches "<https://a.co/u>, <mailto:u@a.co>";
+// rejects "https://a.co/u". https://regex101.com/?regex=%5E%3C%28https%3A%5C%2F%5C%2F%7Cmailto%3A%29%5B%5E%3C%3E%5Cs%5D%2B%3E%28%2C%5Cs*%3C%28https%3A%5C%2F%5C%2F%7Cmailto%3A%29%5B%5E%3C%3E%5Cs%5D%2B%3E%29*%24
+const UNSUBSCRIBE = /^<(https:\/\/|mailto:)[^<>\s]+>(,\s*<(https:\/\/|mailto:)[^<>\s]+>)*$/;
+const ONE_CLICK = "List-Unsubscribe=One-Click";
 // A tag's name or value, as Resend takes them: letters, digits, _ and -. Matches "plan_pro"; rejects "plan pro".
 // https://regex101.com/?regex=%5E%5BA-Za-z0-9_-%5D%2B%24
 const TAG_TEXT = /^[A-Za-z0-9_-]+$/;
@@ -71,6 +84,10 @@ const PADDING = /=+$/;
 // https://regex101.com/?regex=%5B%5Cx00-%5Cx1f%5Cx7f%5D
 const CONTROL = /[\x00-\x1f\x7f]/;
 
+// What a bare address must not carry: a name, a list or quotes. Matches "Ana <a@b.co>" and "a@b.co,c@d.co"; rejects
+// "a@b.co". https://regex101.com/?regex=%5B%3C%3E%2C%3B%3A%22%28%29%5D
+const FROM_BAD = /[<>,;:"()]/;
+
 export type TxAttachmentIn = { filename: string; content?: string; url?: string; type?: string };
 export type TxTag = { name: string; value: string };
 export type TxSendInput = {
@@ -82,6 +99,12 @@ export type TxSendInput = {
   preheader?: string;
   /** Who this one comes from, by name. The address stays the email's own. */
   fromName?: string;
+  /** This one's own From address, on one of the workspace's ready domains. */
+  from?: string;
+  /** Try again when the provider never answers. It may arrive twice. */
+  retryUnclear?: boolean;
+  /** Replies come back as the email.replied webhook. */
+  replies?: boolean;
   /** A finished email, sent exactly as given: no design, no {{fields}}, no tracked links. */
   html?: string;
   text?: string;
@@ -133,15 +156,19 @@ function addresses(raw: unknown, field: string, errors: FieldError[]): string[] 
 function headersOf(raw: unknown, errors: FieldError[]): Record<string, string> | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "object" || Array.isArray(raw)) {
-    errors.push({ field: "headers", message: "Pass an object of X- headers." });
+    errors.push({ field: "headers", message: "Pass an object of header names and values." });
     return undefined;
   }
   const entries = Object.entries(raw as Record<string, unknown>);
   if (entries.length > LIMITS.headers) errors.push({ field: "headers", message: `Up to ${LIMITS.headers} headers.` });
   const problem = (k: string, v: unknown) => {
-    if (!HEADER_NAME.test(k)) return "Custom headers start with X-.";
+    const name = headerName(k);
+    if (!name) return "This header can't be set. Custom headers start with X-.";
     if (typeof v !== "string" && typeof v !== "number") return "Must be text.";
-    if (CONTROL.test(String(v)) || String(v).length > LIMITS.headerValue) return `One line, up to ${LIMITS.headerValue} characters.`;
+    if (CONTROL.test(String(v)) || name.length + String(v).length > LIMITS.header) return `One line, up to ${LIMITS.header} characters with its name.`;
+    if (!ASCII.test(String(v))) return "Letters without accents only.";
+    if (name === "List-Unsubscribe" && !UNSUBSCRIBE.test(String(v))) return "Pass https or mailto links in angle brackets: <https://example.com/unsubscribe>.";
+    if (name === "List-Unsubscribe-Post" && v !== ONE_CLICK) return `Must be ${ONE_CLICK}.`;
     return null;
   };
   const good = entries.filter(([k, v]) => {
@@ -149,7 +176,12 @@ function headersOf(raw: unknown, errors: FieldError[]): Record<string, string> |
     if (p) errors.push({ field: `headers.${k}`, message: p });
     return !p;
   });
-  return good.length ? Object.fromEntries(good.map(([k, v]) => [k, String(v)])) : undefined;
+  // One of each, whatever its case: two List-Unsubscribe headers make an inbox ignore both.
+  const names = good.map(([k]) => headerName(k)!.toLowerCase());
+  names.forEach((n, i) => names.indexOf(n) !== i && errors.push({ field: `headers.${good[i]![0]}`, message: "Pass each header once." }));
+  const link = good.find(([k]) => headerName(k) === "List-Unsubscribe")?.[1];
+  if (names.includes("list-unsubscribe-post") && !String(link ?? "").includes("<https://")) errors.push({ field: "headers.List-Unsubscribe-Post", message: "Needs an https link in List-Unsubscribe." });
+  return good.length ? Object.fromEntries(good.map(([k, v]) => [headerName(k)!, String(v)])) : undefined;
 }
 
 function tagsOf(raw: unknown, errors: FieldError[]): TxTag[] | undefined {
@@ -257,7 +289,7 @@ function finishedOf(b: Record<string, unknown>, input: TxSendInput, errors: Fiel
 
 /**
  * One send's body: `email` (or `draft`), `to`, `data` (or `event_properties`), `idempotency_key` (or the header),
- * `subject`, `preheader`, `from_name`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
+ * `subject`, `preheader`, `from`, `from_name`, `retry_unclear`, `replies`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
  * `scheduled_at`. Answers the input, or every field error at once.
  */
 export function parseSend(body: unknown, o: { headerKey?: string | null; now?: number } = {}): { input: TxSendInput } | { errors: FieldError[] } {
@@ -286,6 +318,17 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
     else if (b.from_name.trim().length > LIMITS.fromName) errors.push({ field: "from_name", message: `Up to ${LIMITS.fromName} characters.` });
     else if (b.from_name.trim()) input.fromName = b.from_name.trim();
   }
+  if (b.from !== undefined && b.from !== null) {
+    const from = text(b.from).toLowerCase();
+    if (!validAddress(from) || !ASCII.test(from) || FROM_BAD.test(from)) errors.push({ field: "from", message: "Pass one address. The name goes in from_name." });
+    else input.from = from;
+  }
+  ([["retry_unclear", "retryUnclear"], ["replies", "replies"]] as const).forEach(([f, k]) => {
+    if (b[f] === undefined || b[f] === null) return;
+    if (typeof b[f] !== "boolean") errors.push({ field: f, message: "Must be true or false." });
+    else input[k] = b[f] as boolean;
+  });
+  if (input.replies && b.reply_to !== undefined && b.reply_to !== null) errors.push({ field: "reply_to", message: "Leave this out with replies." });
   finishedOf(b, input, errors);
   if (b.fields !== undefined && b.fields !== null) {
     if (typeof b.fields !== "object" || Array.isArray(b.fields)) errors.push({ field: "fields", message: "Pass an object of field names and values." });
