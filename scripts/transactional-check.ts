@@ -244,7 +244,7 @@ try {
   // Logs: every send, one opened, Send again.
   await go("transactional/logs", "kai@example.com");
   check((await page.getByText("Scheduled", { exact: true }).count()) === 1, "the scheduled send says so");
-  await page.getByLabel("Search by address").fill("leo");
+  await page.getByLabel("Search address or subject").fill("leo");
   await page.getByText("kai@example.com").waitFor({ state: "detached" });
   check((await page.getByText("leo@example.com").count()) === 1, "Search by address narrows the list");
   await page.goto(`${base}/emails/transactional/logs/${one.body.id}`);

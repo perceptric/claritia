@@ -4,9 +4,9 @@
 // the picked section's columns, who sees it (a condition) and where (desktop or phones), or, with nothing picked,
 // the email's own settings. Every change is a whole new document through src/lib/design/email/ops.ts.
 
-import { useEffect, useRef } from "react";
-import { COND_FIELDS, COND_OPS, PROP_KEYS, SOCIAL_KINDS, type Block, type EmailCond, type EmailDoc, type Section, type SocialKind } from "@/lib/design/email/doc";
-import { cleanHtml } from "@/lib/design/email/html";
+import { useEffect, useRef, useState } from "react";
+import { COND_FIELDS, COND_OPS, lacksValue, PROP_KEYS, SOCIAL_KINDS, type Block, type EmailCond, type EmailDoc, type Section, type SocialKind } from "@/lib/design/email/doc";
+import { cleanHtml, safeHref } from "@/lib/design/email/html";
 import { findEl, setColumns, setSettings, updateBlock, updateSection } from "@/lib/design/email/ops";
 import { cancelEdit, deleteComponent, detach, finishEdit, lockComponent, saveAsComponent, setProp as setUseProp, startEdit, componentUseOf } from "@/lib/design/email/components";
 import type { DesignSystem } from "@/lib/design/model";
@@ -14,12 +14,14 @@ import { Plus, Save, Trash, X } from "../../Icons";
 import { askConfirm, askText, tell } from "../Dialogs";
 import { Select } from "../Select";
 import { ImagePicker, type AssetCtx } from "./ImagePicker";
+import { MIN_IMAGE } from "./uploadImage";
 import { AreaIn, NumRow, PICK, Row, Section as Group, Seg, Switch, TextIn } from "../forms/controls";
 import { widgetDef } from "@/lib/design/email/widgets";
 import { WidgetFields } from "./WidgetFields";
 
 type Change = (doc: EmailDoc, merge?: string) => void;
-const MERGE = ["first_name", "last_name", "company", "title"];
+/** Merge tags with what shows when a contact has no value. */
+const MERGE = { first_name: "{{first_name|there}}", last_name: "{{last_name}}", company: "{{company|your company}}", title: "{{title|your role}}" };
 const ALIGN = [
   { value: "left", label: "Left" },
   { value: "center", label: "Center" },
@@ -57,7 +59,7 @@ export function BlockSettings({
   const f = selected ? findEl(doc, selected) : null;
   if (!f) return <EmailSettings doc={doc} onChange={onChange} kits={kits} kitId={kitId} />;
   const use = selected ? componentUseOf(doc, system, selected) : null;
-  if (use) return <UseForm doc={doc} system={system} use={use} picked={f.block ? selected! : null} onChange={onChange} onEdit={onEdit} assets={assets} />;
+  if (use) return <UseForm key={use.section.id} doc={doc} system={system} use={use} picked={f.block ? selected! : null} onChange={onChange} onEdit={onEdit} assets={assets} />;
   const editing = f.section.component?.edit ? components(system).find((c) => c.id === f.section.component!.id) : undefined;
   const bar = editing ? (
     <Group title={`Editing ${editing.name}`} first>
@@ -77,7 +79,7 @@ export function BlockSettings({
     return (
       <>
         {bar}
-        <BlockForm doc={doc} b={f.block} onChange={onChange} assets={assets} />
+        <BlockForm key={f.block.id} doc={doc} b={f.block} onChange={onChange} assets={assets} />
       </>
     );
   return (
@@ -161,7 +163,7 @@ function UseForm({
               const base = String((b as Record<string, unknown>)[key] ?? "");
               const label = `${key === "html" ? "Text" : key[0]!.toUpperCase() + key.slice(1)}`;
               const set = (v: string) => onChange(setUseProp(doc, s.id, b.id, key, v === base ? "" : v), `${s.id}:${b.id}:${key}`);
-              if (key === "src" || key === "image" || key === "thumb") return <ImagePicker key={`${b.id}${key}`} label={label} value={value(b.id, key, base)} ctx={assets} onChange={set} />;
+              if (key === "src" || key === "image" || key === "thumb") return <ImagePicker key={`${b.id}${key}`} label={label} value={value(b.id, key, base)} ctx={assets} onChange={(v) => onChange(setUseProp(assets?.latest?.() ?? doc, s.id, b.id, key, v === base ? "" : v), `${s.id}:${b.id}:${key}`)} />;
               if (key === "html") return <RichText key={`${b.id}${key}`} value={value(b.id, key, base)} onChange={set} />;
               return (
                 <Row key={`${b.id}${key}`} label={label}>
@@ -257,6 +259,7 @@ function Who({ show, hide, onShow, onHide }: { show?: EmailCond; hide?: "phone" 
             />
           </div>
           {show.op === "is_set" || show.op === "is_not_set" ? null : <TextIn label="Value" value={show.value ?? ""} onChange={(v) => onShow({ ...show, value: v })} />}
+          {lacksValue(show) ? <p className="text-[12px] text-warning">Enter a value to send this email.</p> : null}
         </div>
       ) : null}
       <Row label="Shows on">
@@ -277,11 +280,11 @@ function Who({ show, hide, onShow, onHide }: { show?: EmailCond; hide?: "phone" 
 
 const Merge = ({ onPick }: { onPick: (tag: string) => void }) => (
   <div className="flex flex-wrap gap-1">
-    {MERGE.map((k) => (
+    {Object.entries(MERGE).map(([k, tag]) => (
       <button
         key={k}
         type="button"
-        onClick={() => onPick(`{{${k}|}}`)}
+        onClick={() => onPick(tag)}
         className="press inline-flex h-6 items-center rounded-sm bg-card shadow-outline px-2 font-mono text-[11px] text-body hover:text-ink"
       >
         {`{{${k}}}`}
@@ -297,7 +300,13 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
       <TextIn label={label} value={value ?? ""} placeholder={o.placeholder} mono={o.mono} onChange={(v) => set({ [key]: v }, key)} />
     </Row>
   );
-  const image = (label: string, key: string, value: string | undefined, placeholder?: string) => <ImagePicker label={label} value={value ?? ""} placeholder={placeholder} ctx={assets} onChange={(v, m) => set({ [key]: v }, m ? key : undefined)} />;
+  // A picture lands in the email as it is now: an upload may end long after it began. One smaller than the email keeps
+  // its own size, so it isn't stretched.
+  const place = (key: string, v: string, merge: string | undefined, own?: number) => {
+    const small = b.type === "image" && !b.width && own && own < doc.settings.width ? { width: Math.max(MIN_IMAGE, own) } : {};
+    onChange(updateBlock(assets?.latest?.() ?? doc, b.id, { [key]: v, ...small } as Partial<Block>), merge ? `${b.id}:${merge}` : undefined);
+  };
+  const image = (label: string, key: string, value: string | undefined, placeholder?: string) => <ImagePicker label={label} value={value ?? ""} placeholder={placeholder} ctx={assets} onChange={(v, m, own) => place(key, v, m ? key : undefined, own)} />;
   const align = (value: string) => (
     <Row label="Align">
       <Seg<string> label="Align" value={value} options={ALIGN.map((a) => ({ ...a }))} onChange={(v) => set({ align: v })} />
@@ -343,20 +352,8 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
             {image("Image", "src", b.src)}
             {text("Alt text", "alt", b.alt)}
             {text("Link", "url", b.url, { placeholder: "https://", mono: true })}
-            <NumRow label="Width" value={b.width} onChange={(v) => set({ width: v })} min={20} max={1400} empty unit="px" />
+            <NumRow label="Width" value={b.width} onChange={(v) => set({ width: v })} min={MIN_IMAGE} max={1400} empty unit="px" />
             {align(b.align)}
-            <Row label="Loading">
-              <Seg<string>
-                label="Loading"
-                value={b.loading ?? ""}
-                options={[
-                  { value: "", label: "Default" },
-                  { value: "lazy", label: "Lazy" },
-                  { value: "eager", label: "Eager" },
-                ]}
-                onChange={(v) => set({ loading: v === "lazy" || v === "eager" ? v : undefined })}
-              />
-            </Row>
           </>
         );
       case "logo":
@@ -376,7 +373,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
       case "list":
         return (
           <>
-            <AreaIn label="Items" value={b.items.join("\n")} rows={5} onChange={(v) => set({ items: v.split("\n").slice(0, 30) }, "items")} />
+            <AreaIn label="Items" value={b.items.join("\n")} rows={5} onChange={(v) => set({ items: v.split("\n") }, "items")} />
             <Switch label="Numbered" on={b.ordered} onChange={(v) => set({ ordered: v })} />
           </>
         );
@@ -460,7 +457,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
           </>
         );
       case "html":
-        return <AreaIn label="HTML" value={b.html} rows={10} onChange={(v) => set({ html: cleanHtml(v, "block") }, "html")} />;
+        return <HtmlArea value={b.html} onChange={(html) => set({ html }, "html")} />;
       case "widget":
         return <WidgetFields kind={b.kind} value={b.props} onChange={(props) => set({ props }, "props")} />;
     }
@@ -495,6 +492,24 @@ const TITLE: Record<Block["type"], string> = {
   html: "HTML",
   widget: "Block",
 };
+
+/** An HTML block's code as typed; cleaned as it's saved, and shown cleaned once the box is left. */
+function HtmlArea({ value, onChange }: { value: string; onChange: (html: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <div onBlur={() => setTyped(null)}>
+      <AreaIn
+        label="HTML"
+        value={typed ?? value}
+        rows={10}
+        onChange={(v) => {
+          setTyped(v);
+          onChange(cleanHtml(v, "block"));
+        }}
+      />
+    </div>
+  );
+}
 
 /** Rich text: bold, italic, links and lists, kept to what emails allow (cleanHtml). */
 function RichText({ value, onChange }: { value: string; onChange: (html: string) => void }) {
@@ -542,12 +557,14 @@ function RichText({ value, onChange }: { value: string; onChange: (html: string)
             const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
             const url = await askText("Link to", { picture: "link", placeholder: "https://", ok: "Add link" });
             if (!url?.trim()) return;
+            const href = safeHref(url);
+            if (!href) return void tell("This link isn't valid", "Use an address that starts with https://, mailto: or tel:.");
             box.current?.focus();
             if (range) {
               sel!.removeAllRanges();
               sel!.addRange(range);
             }
-            cmd("createLink", url.trim());
+            cmd("createLink", href);
           }}
         >
           Link

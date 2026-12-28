@@ -211,6 +211,84 @@ try {
   await page.locator("[data-campaign-tab] input[value='Left by Back']").first().fill("And on again");
   await tried(() => until(async () => (await q(`select subject from emails where id = $1`, [draft]))[0].subject === "And on again", SAVE_WAIT_MS, "the subject to save"), "Overview still saves after the editor");
 
+  // An A/B test set on Overview is still there after Design.
+  await page.getByRole("switch", { name: "A/B test" }).click();
+  await page.getByLabel("Version B subject").fill("Subject B");
+  await page.getByRole("tab", { name: "Design" }).or(page.getByRole("button", { name: "Design", exact: true })).first().click();
+  await inEditor.waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.locator("[data-campaign-tab=overview]").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByLabel("Version B subject").inputValue().catch(() => "")) === "Subject B", "an A/B test is still there after Design");
+  await page.getByRole("switch", { name: "A/B test" }).click();
+
+  // Half a reply-to stays on the screen and is never saved.
+  await page.getByRole("button", { name: "Add address" }).or(page.getByRole("radio", { name: "Add address" })).or(page.getByRole("tab", { name: "Add address" })).first().click();
+  await page.getByLabel("Reply-to address").fill("ana@");
+  await page.waitForTimeout(SETTLE_MS);
+  const replySaved = async () => (await q(`select setup->>'reply_to' r from emails where id = $1`, [draft]))[0].r as string | null;
+  check(!(await replySaved()) && (await page.getByText("Check the reply-to address").count()) > 0, "half a reply-to isn't saved, and the checklist names it");
+  await page.getByLabel("Reply-to address").fill("ana@acme.io");
+  await tried(() => until(async () => (await replySaved()) === "ana@acme.io", SAVE_WAIT_MS, "the reply-to to save"), "a whole reply-to saves");
+
+  // Send needs a physical address, sends only what's on screen, then can be paused, resumed and canceled.
+  await open(`/emails/campaigns/${draft}/overview`);
+  check((await page.getByText("Add a physical address").count()) > 0, "the checklist asks for a physical address");
+  await q(`insert into send_settings (workspace_id, from_name, address, reply_to) values ($1, 'Acme', '14 Elm St', 'team@acme.io') on conflict (workspace_id) do update set address = excluded.address, reply_to = excluded.reply_to`, [ws]);
+  await q(`update contacts set country = 'US' where workspace_id = $1`, [ws]);
+  // The sample's meeting button has no link, which rightly stops a send.
+  const plain = { sections: [{ id: "s1", columns: [{ id: "c1", blocks: [{ id: "b1", type: "text", html: "<p>Three things we made better this month.</p>" }, { id: "b2", type: "footer" }] }] }] };
+  await q(`update emails set doc = $2::jsonb, setup = coalesce(setup, '{}') || '{"reply_to": "", "ab": null}' where id = $1`, [draft, JSON.stringify(plain)]);
+  await open(`/emails/campaigns/${draft}/overview`);
+  check((await page.getByText("Add a physical address").count()) === 0, "with an address it doesn't");
+  const sendNow = async () => {
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Send now", exact: true }).click();
+  };
+  const now = async () => (await q(`select status, subject, reply_to from emails where id = $1`, [draft]))[0] as { status: string; subject: string; reply_to: string };
+  // A teammate saves while the page is open: Send stops and shows theirs, and the page still saves after that.
+  await q(`update emails set subject = 'From a teammate', draft_rev = draft_rev + 1, updated_by = null where id = $1`, [draft]);
+  await sendNow();
+  await tried(() => page.locator("[data-campaign-tab] input[value='From a teammate']").waitFor({ timeout: SAVE_WAIT_MS }), "a teammate's change stops Send and shows");
+  check((await now()).status === "draft", "and nothing was sent");
+  await q(`update emails set subject = 'Theirs again', draft_rev = draft_rev + 1, updated_by = null where id = $1`, [draft]);
+  await page.locator("[data-campaign-tab] input[value='From a teammate']").fill("Typed over theirs");
+  await tried(() => page.locator("[data-campaign-tab] input[value='Theirs again']").waitFor({ timeout: SAVE_WAIT_MS }), "a refused save shows their copy");
+  await page.locator("[data-campaign-tab] input[value='Theirs again']").fill("Mine now");
+  await tried(() => until(async () => (await now()).subject === "Mine now", SAVE_WAIT_MS, "the subject to save"), "and the next change saves");
+  await sendNow();
+  if (await tried(() => page.getByRole("button", { name: "Pause", exact: true }).waitFor({ timeout: PAGE_WAIT_MS }), "a sent campaign has Pause")) {
+    check((await now()).reply_to === "hello@acme.io", "Same as from replies to the From address, not the workspace's reply-to");
+    await shot("sending-light-1440");
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await page.getByRole("button", { name: "Resume", exact: true }).waitFor({ timeout: PAGE_WAIT_MS });
+    check((await page.getByText("Paused", { exact: true }).count()) > 0, "paused, it says Paused");
+    await page.getByRole("button", { name: "Cancel sending", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel sending", exact: true }).click();
+    await tried(() => page.getByRole("button", { name: "Send test" }).waitFor({ timeout: PAGE_WAIT_MS }), "canceled, it's a draft again");
+    check((await now()).status === "draft", "and the draft is back in the database");
+  }
+  // A test is built like the real send, snippets filled in, and goes from the campaign's sender.
+  const snip = (await q(`insert into snippets (workspace_id, name, kind, text) values ($1, 'Sign-off', 'inline', 'See you in March') returning id`, [ws]))[0].id as string;
+  await q(`update emails set doc = jsonb_set(doc, '{sections,0,columns,0,blocks,0,html}', to_jsonb($2::text)) where id = $1`, [draft, `<p>{{snippet:${snip}}}</p>`]);
+  await open(`/emails/campaigns/${draft}/overview`);
+  await page.getByRole("button", { name: "Send test" }).click();
+  await tried(() => page.getByText("Test email sent").waitFor({ timeout: PAGE_WAIT_MS }), "a test sends");
+  const test = (await q(`select from_email, html from emails where workspace_id = $1 and kind = 'test' order by created_at desc limit 1`, [ws]))[0] as { from_email: string; html: string } | undefined;
+  check(test?.from_email === "hello@acme.io" && !!test.html.includes("See you in March"), "a test has the campaign's sender and its snippets");
+
+  // A sent campaign's Overview shows how it went: its status, its list, and nothing left to do.
+  await q(`update emails set status = 'sending', audience = jsonb_build_object('lists', jsonb_build_array(gen_random_uuid()), 'everyone', false) where id = $1`, [sent]);
+  await open(`/emails/campaigns/${sent}/overview`);
+  check((await page.getByText("Sent", { exact: true }).count()) > 0, "a finished campaign says Sent");
+  check((await page.getByText("Calculating…").count()) + (await page.getByText("Ready to send").count()) === 0, "its Overview has no count or checklist left over");
+  check((await page.getByText("Deleted list").count()) === 1, "and names its list, not Everyone");
+  await shot("sent-overview-light-1440");
+
+  // A group's Send opens the campaign.
+  await open(`/emails/campaigns/group/ungrouped?pick=${draft}`);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await tried(() => page.locator("[data-campaign-tab=overview]").waitFor({ timeout: PAGE_WAIT_MS }), "a group's Send opens the campaign");
+
   // Edit filter opens the filter.
   const edit = page.getByRole("button", { name: "Edit filter" }).first();
   if (await edit.count()) {
@@ -224,6 +302,7 @@ try {
   await open(`/emails/campaigns/${sent}/recipients`);
   check((await page.getByText("person0@acme.io").count()) > 0, "Recipients lists who got it");
 } catch (e) {
+  await shot("stopped").catch(() => {});
   check(false, `the run finished: ${(e as Error).message}`);
 } finally {
   await browser.close();

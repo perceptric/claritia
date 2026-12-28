@@ -164,10 +164,14 @@ export const contactsImport =
       const r = await importRound(rpc, f, o, signal);
       if (r === "done") return end(null);
       if (r === "too_many") return end("This file has over 1,000,000 rows. The first million were imported. Import the rest as a separate file.");
-      if (r === "round" && !signal.aborted) {
+      // Stopped (a deploy, or a lost lease): the worker puts the job back in line, and it goes on from what's saved.
+      if (signal.aborted) throw new Error("The worker is stopping.");
+      if (r === "round") {
         await call(rpc, "enqueue_job", { p_workspace: ws, p_kind: "contacts_import", p_key: id, p_payload: { import: id, lane: "bulk" }, p_delay_s: AGAIN_DELAY_S, p_max_attempts: IMPORT_MAX_ATTEMPTS });
       }
     } catch (e) {
+      // Stopping isn't the import's failure, even on the last try.
+      if (signal.aborted) throw e;
       const msg = String((e as Error).message ?? e).slice(0, REASON_MAX);
       const final = (e instanceof JobError && !e.retry) || job.attempts >= job.max_attempts;
       if (!final) throw e;

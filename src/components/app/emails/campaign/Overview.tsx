@@ -7,6 +7,8 @@
 // Once the email leaves the drafts everything shows as it went, and nothing changes. Edit filter opens FilterDialog.
 
 import { useRef, useState } from "react";
+import type { Rule } from "@/lib/emails/segmentSql";
+import { warmDays } from "@/lib/emails/warm";
 import { leftOutWords, ruleWords, type CondWords, type GroupWords } from "@/lib/emails/campaignRule";
 import { FieldName } from "../../fieldIcons";
 import { Check, Clock, Funnel, Pencil, Users, X } from "../../../Icons";
@@ -18,7 +20,7 @@ import { AbTest } from "../AbTest";
 import { useChoices } from "../AudienceSetup";
 import { FilterDialog, KIND_ICON } from "./FilterDialog";
 import { DEFAULT_TIME, readiness, sendAtOf, tomorrow, type Check as ReadyCheck } from "./ready";
-import type { CampaignProps, Setup, When } from "./types";
+import type { CampaignProps, Domain, Setup, When } from "./types";
 
 const PAD = 2;
 const MINUTES_IN_HOUR = 60;
@@ -58,7 +60,7 @@ export function Overview(props: CampaignProps) {
   const { sb, ws, row, draft, setup, saveSetup, edit, from, sender, preview, ab, setAb, openTab, navigate } = props;
   const now = useNow();
   const [filter, setFilter] = useState(false);
-  const ready = readiness({ subject: props.subject, doc: props.doc, sender, from, setup, preview: preview.data, ab, now });
+  const ready = readiness({ subject: props.subject, doc: props.doc, sender, from, setup, preview: preview.data, previewError: preview.error, ab, now });
   const startAt = sendAtOf(setup, now)?.getTime() ?? now;
 
   const changeAb = (x: typeof ab) => {
@@ -72,8 +74,8 @@ export function Overview(props: CampaignProps) {
       <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-4 py-5 sm:px-6 min-[1100px]:flex-row min-[1100px]:items-start">
         <fieldset disabled={!draft} aria-label="Settings" className="m-0 flex min-w-0 flex-1 flex-col gap-3 border-0 p-0 min-[1100px]:max-w-[820px]">
           <Card>
-            <Schedule setup={setup} saveSetup={saveSetup} abOn={ab.on} ready={preview.data?.ready ?? null} now={now} />
-            <Recipients {...props} onEdit={() => setFilter(true)} />
+            <Schedule setup={setup} saveSetup={saveSetup} abOn={ab.on} ready={preview.data?.ready ?? null} now={now} domain={sender?.domains.find((d) => d.domain === from.domain)} />
+            {draft ? <Recipients {...props} onEdit={() => setFilter(true)} /> : <SentTo {...props} />}
             <Row title="Subject">
               <MergeField value={props.subject} onChange={(subject) => edit({ subject })} what="Subject" />
               <AbTest sb={sb} ws={ws.id} emailId={row.id} ab={ab} onChange={changeAb} ready={preview.data?.ready ?? null} startAt={startAt} />
@@ -90,7 +92,7 @@ export function Overview(props: CampaignProps) {
             <CopyTeam {...props} />
           </Card>
         </fieldset>
-        <ReadyCard checks={ready.checks} problem={ready.checks.every((c) => c.ok) ? ready.problem : ""} subject={props.subject} preheader={props.preheader} fromName={from.name} onDesign={() => openTab("design")} />
+        {draft ? <ReadyCard checks={ready.checks} problem={ready.checks.every((c) => c.ok) ? ready.problem : ""} subject={props.subject} preheader={props.preheader} fromName={from.name} onDesign={() => openTab("design")} /> : null}
       </div>
       {filter ? <FilterDialog {...props} onClose={() => setFilter(false)} /> : null}
     </div>
@@ -116,9 +118,10 @@ function Row({ title, note, children }: { title: string; note?: string; children
 
 // Schedule ------------------------------------------------------------------------------------------------------------
 
-function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSetup: (p: Setup) => void; abOn: boolean; ready: number | null; now: number }) {
+function Schedule({ setup, saveSetup, abOn, ready, now, domain }: { setup: Setup; saveSetup: (p: Setup) => void; abOn: boolean; ready: number | null; now: number; domain?: Domain }) {
   const when = setup.when ?? "now";
   const hours = setup.hours ?? DEFAULT_HOURS;
+  const warm = ready && domain && domain.left_today !== null ? warmDays(ready, { since: domain.since, left_today: domain.left_today }, sendAtOf(setup, now)?.getTime() ?? now) : null;
   const options: { value: When; label: string; disabled?: boolean }[] = [
     { value: "now", label: "Send now" },
     { value: "later", label: "Scheduled" },
@@ -163,6 +166,11 @@ function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSe
         <Segmented<When> value={when} options={options} onChange={(w) => saveSetup(pick[w]())} label="Send time" size="sm" />
       </div>
       {BODY[when]}
+      {warm && warm.days > 1 && domain ? (
+        <span className="text-[13px] break-words text-muted">
+          Sends over {warm.days} days, until {warm.last.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, while {domain.domain} warms up
+        </span>
+      ) : null}
     </Row>
   );
 }
@@ -172,30 +180,12 @@ function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSe
 function Recipients(props: CampaignProps & { onEdit: () => void }) {
   const { sb, ws, setup, saveSetup, preview, onEdit } = props;
   const choices = useChoices(sb, ws.id);
-  const groups = ruleWords(setup.rule, choices);
   const p = preview.data;
   const left = p ? leftOutWords(p) : [];
   const over = !!p && p.room !== null && p.ready > p.room;
-  const keep = (groups ?? []).filter((g) => !g.exclude);
-  const leave = (groups ?? []).filter((g) => g.exclude);
   return (
-    <Row title="Recipients" note="Matched at send time">
-      {groups ? (
-        <>
-          {keep.map((g, i) => (
-            <div key={`k${i}`} className="flex min-w-0 flex-col gap-1.5">
-              {i ? <Word>or</Word> : null}
-              <GroupLines group={g} />
-            </div>
-          ))}
-          {leave.length ? <Word>Exclude</Word> : null}
-          {leave.map((g, i) => (
-            <GroupLines key={`l${i}`} group={g} />
-          ))}
-        </>
-      ) : (
-        <Line icon={<Users size={ICON} />} head="Everyone" />
-      )}
+    <Row title="Recipients" note="Set when you send or schedule">
+      <RuleLines rule={setup.rule} choices={choices} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <Button variant="ghost" onClick={onEdit}>
           <Funnel size={ICON} /> Edit filter
@@ -217,6 +207,44 @@ function Recipients(props: CampaignProps & { onEdit: () => void }) {
       {over && p ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} deferred to next month</span> : null}
       <ErrorNote message={preview.error} onRetry={preview.reload} />
     </Row>
+  );
+}
+
+/** Who a sent campaign went to, as it was sent. */
+function SentTo({ sb, ws, row }: CampaignProps) {
+  const choices = useChoices(sb, ws.id);
+  const lists = row.audience?.lists ?? [];
+  return (
+    <Row title="Recipients">
+      {lists.length ? (
+        lists.map((id) => <Line key={id} icon={KIND_ICON.list} head="List" value={choices.lists.find((l) => l.value === id)?.label ?? "Deleted list"} />)
+      ) : (
+        <RuleLines rule={row.audience?.rule} choices={choices} />
+      )}
+    </Row>
+  );
+}
+
+/** A filter's groups, then the ones it leaves out; no filter is everyone. */
+function RuleLines({ rule, choices }: { rule: Rule | null | undefined; choices: ReturnType<typeof useChoices> }) {
+  const groups = ruleWords(rule, choices);
+  if (!groups) return <Line icon={<Users size={ICON} />} head="Everyone" />;
+  const leave = groups.filter((g) => g.exclude);
+  return (
+    <>
+      {groups
+        .filter((g) => !g.exclude)
+        .map((g, i) => (
+          <div key={`k${i}`} className="flex min-w-0 flex-col gap-1.5">
+            {i ? <Word>or</Word> : null}
+            <GroupLines group={g} />
+          </div>
+        ))}
+      {leave.length ? <Word>Exclude</Word> : null}
+      {leave.map((g, i) => (
+        <GroupLines key={`l${i}`} group={g} />
+      ))}
+    </>
   );
 }
 
@@ -369,7 +397,7 @@ function Delivery({ sb, ws, setup, saveSetup }: CampaignProps) {
   const topics = useQuery(`topics:${ws.id}`, async () => (must(await sb.from("topics").select("id, name").eq("workspace_id", ws.id).order("name")) ?? []) as { id: string; name: string }[]);
   return (
     <Row title="Delivery">
-      <ToggleRow title="Service email" note="Also sent to contacts who opted out of marketing. Use for billing or account notices only" on={setup.important === true} onChange={(important) => saveSetup({ important })} />
+      <ToggleRow title="Service email" note="Skips marketing consent and topics. Unsubscribed contacts are still excluded. Use for billing or account notices only" on={setup.important === true} onChange={(important) => saveSetup({ important })} />
       <ToggleRow title="Skip sending limits" on={setup.skip_limits === true} onChange={(skip_limits) => saveSetup({ skip_limits })} />
       {setup.important ? null : (
         <div className="flex min-w-0 flex-col gap-1.5">

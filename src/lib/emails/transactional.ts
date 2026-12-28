@@ -272,17 +272,39 @@ export async function sendTests(db: SupabaseClient, ws: string, email: string, t
   );
 }
 
-/** A send again, to the same address with the same data, as a new send. Refused once its data is hidden or deleted. */
-export async function sendAgain(db: SupabaseClient, ws: string, id: string): Promise<TxResult> {
-  const { data, error } = await db.from("email_messages").select("to_email, vars, tx_extra, email_id, created_at").eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
+type AgainExtra = Pick<TxSendInput, "subject" | "preheader" | "from" | "optional" | "headers" | "tags" | "cc" | "bcc"> & { hidden?: boolean; finished?: boolean; attachments?: unknown[] };
+/** What a send again goes without: its files are deleted once the first one goes, and copies aren't sent twice. */
+export type LeftOut = "copies" | "attachments";
+/**
+ * A send again, to the same address with the same data, as a new send. Refused once its data is hidden or deleted. An
+ * optional email stays optional, so someone who has unsubscribed since doesn't get it.
+ */
+export async function sendAgain(db: SupabaseClient, ws: string, id: string): Promise<TxResult & { left: LeftOut[] }> {
+  const { data, error } = await db.from("email_messages").select("to_email, vars, tx_extra, email_id, created_at, from_name, reply_to").eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
   if (error) throw new TxError("The send couldn't be loaded. Try again.", SERVER);
-  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: { hidden?: boolean; finished?: boolean; subject?: string; preheader?: string; from?: string } | null; email_id: string; created_at: string } | null;
+  const m = data as { to_email: string; vars: Record<string, string> | null; tx_extra: AgainExtra | null; email_id: string; created_at: string; from_name: string | null; reply_to: string | null } | null;
   if (!m) throw new TxError("Send not found.", NOT_FOUND, undefined, { code: "send_not_found" });
   if (m.tx_extra?.hidden) throw new TxError("This send's data is hidden, so it can't be resent. Send it from your app.", CONFLICT, undefined, { code: "data_hidden" });
   if (m.tx_extra?.finished) throw new TxError("This email's content was deleted once it was sent. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
   if (Date.now() - Date.parse(m.created_at) > KEPT_DAYS * DAY_S * 1000) throw new TxError("This send's data was deleted after 30 days. Send it from your app.", CONFLICT, undefined, { code: "data_deleted" });
-  const { subject, preheader, from } = m.tx_extra ?? {};
-  return sendParsed(db, ws, { email: m.email_id, to: m.to_email, data: m.vars ?? {}, key: `again:${id}:${Date.now()}`, subject, preheader, from });
+  const { subject, preheader, from, optional, headers, tags, cc, bcc, attachments } = m.tx_extra ?? {};
+  // Replies to the first one have that send's own address (tx_reply); this one gets its own.
+  const replies = m.reply_to?.startsWith(`r-${id}@`);
+  const r = await sendParsed(db, ws, {
+    email: m.email_id,
+    to: m.to_email,
+    data: m.vars ?? {},
+    key: `again:${id}:${Date.now()}`,
+    subject,
+    preheader,
+    from,
+    fromName: m.from_name ?? undefined,
+    optional,
+    headers,
+    tags,
+    ...(replies ? { replies } : { replyTo: m.reply_to ?? undefined }),
+  });
+  return { ...r, left: [...(cc?.length || bcc?.length ? ["copies" as const] : []), ...(attachments?.length ? ["attachments" as const] : [])] };
 }
 
 /** The API's name for a send's state (T3). */
@@ -367,12 +389,13 @@ export async function txStatus(db: SupabaseClient, ws: string, id: string) {
   const { data } = await db.from("email_messages").select(SEND_COLUMNS).eq("workspace_id", ws).eq("id", id).eq("tx", true).maybeSingle();
   if (!data) return null;
   const m = data as unknown as SendRow;
-  const { data: ev } = await db.from("email_events").select("kind, at").eq("workspace_id", ws).eq("message_id", id).order("at").limit(SHORT);
+  const { data: ev } = await db.from("email_events").select("kind, at, copy:data->copy").eq("workspace_id", ws).eq("message_id", id).order("at").limit(SHORT);
   const now = Date.now();
   const events = [
     { kind: "queued", at: m.created_at },
     ...(m.sent_at ? [{ kind: "sent", at: m.sent_at }] : []),
-    ...((ev ?? []) as { kind: string; at: string }[]),
+    // `copy`: what became of a cc or bcc, not of the email itself.
+    ...((ev ?? []) as { kind: string; at: string; copy?: unknown }[]).map((e) => ({ kind: e.kind, at: e.at, ...(e.copy === true ? { copy: true } : {}) })),
     ...(m.status === "skipped" ? [{ kind: m.skip_reason === "canceled" ? "canceled" : "suppressed", at: m.created_at }] : []),
     ...(m.test && m.delivered_at && !(ev ?? []).length && Date.parse(m.delivered_at) <= now ? [{ kind: "delivered", at: m.delivered_at }] : []),
   ];
@@ -396,7 +419,8 @@ export async function txList(db: SupabaseClient, ws: string, f: { email?: string
     canceled: (x) => x.eq("status", "skipped").eq("skip_reason", "canceled"),
     bounced: (x) => x.eq("status", "bounced"),
     complained: (x) => x.eq("status", "complained"),
-    failed: (x) => x.in("status", ["failed", "rejected"]),
+    // As apiStatus names them: a send skipped for any reason of its own, such as a domain that isn't ready, is failed too.
+    failed: (x) => x.or("status.in.(failed,rejected),and(status.eq.skipped,or(skip_reason.is.null,skip_reason.not.in.(canceled,suppressed,erased)))"),
   };
   if (f.status && statusFilter[f.status]) q = statusFilter[f.status]!(q);
   const cur = f.cursor ? readCursor(f.cursor) : null;

@@ -121,8 +121,8 @@ export function sniffEncoding(head: Uint8Array): "utf-8" | "utf-16le" | "utf-16b
   if (head[0] === 0xfe && head[1] === 0xff) return "utf-16be";
   if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) return "utf-8";
   try {
-    // A multi-byte character cut at the end of the sample isn't an error.
-    new TextDecoder("utf-8", { fatal: true }).decode(head.subarray(0, Math.max(0, head.length - 4)));
+    // `stream`: a multi-byte character cut at the end of the sample isn't an error.
+    new TextDecoder("utf-8", { fatal: true }).decode(head, { stream: true });
     return "utf-8";
   } catch {
     return "windows-1252";

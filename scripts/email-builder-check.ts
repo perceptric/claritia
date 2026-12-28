@@ -88,9 +88,11 @@ try {
 
   // A style for every email saves to the brand kit's draft.
   await page.getByRole("radio", { name: "All emails" }).click();
-  const color = page.getByRole("textbox", { name: "Color", exact: true });
+  await page.getByRole("button", { name: "Color color" }).click();
+  const color = page.getByRole("textbox", { name: "Hex" });
   await color.fill("#aa0000");
   await color.press("Enter");
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(1200);
   check(saves.length === 1 && JSON.stringify(saves[0]).includes("#aa0000"), `a style for every email saves to the kit's draft (${saves.length})`);
   check((await inFrame<string>("(d) => getComputedStyle(d.querySelector('h2')).color")) === "rgb(170, 0, 0)", "and shows at once");

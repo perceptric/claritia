@@ -28,6 +28,7 @@ export function NewKey({ session, ws, scope = "emails:send", onClose }: Pick<Vie
   const [error, setError] = useState("");
   const [key, setKey] = useState("");
   const make = async () => {
+    if (busy) return;
     if (!name.trim()) return setError("Enter a key name.");
     setBusy(true);
     setError("");

@@ -38,11 +38,14 @@ const bundle = await build({
 const js = bundle.outputFiles[0]!.contents;
 const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
+const PIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Crect width='200' height='100' fill='%230c8c5e'/%3E%3C/svg%3E";
 const page = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app.css"><style>html,body,#root{height:100%;margin:0}</style></head><body class="bg-paper"><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
 const server = createServer((req, res) => {
   if (req.url?.startsWith("/app.css")) return void res.writeHead(200, { "content-type": "text/css" }).end(css);
   if (req.url?.startsWith("/app.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(js);
   if (req.url?.startsWith("/api/email/test")) return void res.writeHead(200, { "content-type": "application/json" }).end("{}");
+  // An upload: slow, so an edit can land while it runs. 200 by 100, unless the file says otherwise.
+  if (req.url?.startsWith("/api/assets")) return void setTimeout(() => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ url: PIC, width: 200, height: 100 })), 900);
   res.writeHead(200, { "content-type": "text/html" }).end(page);
 });
 await new Promise<void>((r) => server.listen(0, r));
@@ -1129,6 +1132,83 @@ part("resize", async (ctx) => {
   await rz.close();
 });
 
+part("pictures", async (ctx) => {
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await openCanvas(p);
+  const panel = p.locator("aside[aria-label='Settings']");
+  const file = { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("89504e47", "hex") };
+  const docNow = () => p.evaluate(() => (window as unknown as W).calls.filter((c) => c.mode === "email_draft_save").at(-1)?.body.p_doc as Doc | undefined);
+  const pictures = (d?: Doc) => (d?.sections ?? []).flatMap((x) => x.columns.flatMap((c) => c.blocks)).filter((b) => b.type === "image") as { id: string; type: string; src?: string; width?: number }[];
+  const typed = (d?: Doc) => JSON.stringify(d ?? {}).includes("Typed while it uploads");
+  /** Drops or drags files at a point, as a person would from their computer. */
+  const dragFiles = (type: string, x: number, y: number, files: { name: string; type: string }[]) =>
+    p.evaluate(
+      ([t, px, py, fs]) => {
+        const dt = new DataTransfer();
+        for (const f of fs) dt.items.add(new File([new Uint8Array(30)], f.name, { type: f.type }));
+        const e = new DragEvent(t, { dataTransfer: dt, clientX: px, clientY: py, bubbles: true, cancelable: true });
+        document.elementFromPoint(px, py)!.dispatchEvent(e);
+        return e.defaultPrevented;
+      },
+      [type, x, y, files] as const,
+    );
+  const png = { name: "a.png", type: "image/png" };
+
+  // A new Image block shows where it is, with a wide place to upload
+  await p.locator("[data-email]").first().click({ position: { x: 200, y: 200 } });
+  await openInsert(p);
+  await p.locator("[data-canvas-ui], aside").getByRole("button", { name: "Image", exact: true }).first().click();
+  const drop = panel.getByRole("button", { name: "Upload image" });
+  await drop.waitFor();
+  const size = (await drop.boundingBox())!;
+  check(size.width > 260 && size.height > 120, `a new image has a wide place to upload (${Math.round(size.width)} by ${Math.round(size.height)})`);
+  const slot = p.locator("[data-email] iframe").first().contentFrame().getByText("Add an image");
+  check((await slot.boundingBox())!.height > 60, "an empty image shows on the canvas");
+  if (shots) await p.screenshot({ path: `${shots}/23-image-empty.png` });
+
+  // An edit made during an upload stays, and the picture lands on its own block, though another is picked by then
+  await panel.locator("input[type='file']").first().setInputFiles(file);
+  await panel.getByRole("textbox", { name: "Alt text" }).fill("Typed while it uploads");
+  await p.keyboard.press("Escape");
+  await p.locator("[role='application']").click({ position: { x: 5, y: 5 } });
+  await p.waitForTimeout(2200);
+  let d = await docNow();
+  check(typed(d) && pictures(d).some((b) => b.src === PIC), "an edit made while a picture uploads is kept, and so is the picture");
+  check(pictures(d).find((b) => b.src === PIC)?.width === 200, "a small picture keeps its own size");
+
+  // Dropped on the email: a new Image; on a picture: replaced; beside the email: nothing, and the editor stays
+  const before = pictures(d).length;
+  const at = (await p.locator("[data-email]").first().boundingBox())!;
+  const title = (await p.locator("[data-email] iframe").first().contentFrame().locator("[class*='-heading']").first().boundingBox())!;
+  const spot = { x: title.x + 20, y: title.y + title.height / 2 };
+  await dragFiles("dragover", spot.x, spot.y, [png]);
+  await p.waitForTimeout(80);
+  check((await p.getByText("Drop to add").count()) === 1, "the email says it takes the picture");
+  if (shots) await p.screenshot({ path: `${shots}/24-image-drop.png` });
+  await dragFiles("drop", spot.x, spot.y, [png, png]);
+  await p.waitForTimeout(2200);
+  d = await docNow();
+  check(pictures(d).length === before + 2, `two pictures dropped on an email go in (${before} to ${pictures(d).length})`);
+  check(await dragFiles("drop", at.x + at.width + 4, at.y - 30, [png]), "a picture dropped beside the email doesn't take the browser away");
+  await dragFiles("drop", spot.x, spot.y, [{ name: "a.pdf", type: "application/pdf" }]);
+  check((await p.getByText("Use a PNG, JPEG, GIF or WebP image.").count()) > 0, "another kind of file says what works");
+
+  // A pasted screenshot goes in, and one undo takes it out
+  const n = pictures(d).length;
+  await p.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(30)], "image.png", { type: "image/png" }));
+    document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await p.waitForTimeout(2200);
+  check(pictures(await docNow()).length === n + 1, "a pasted screenshot goes in as an Image");
+  await p.keyboard.press("Control+z");
+  await p.waitForTimeout(1100);
+  check(pictures(await docNow()).length === n, "one undo takes it out");
+  await p.close();
+});
+
 part("add", async (ctx) => {
   // 44. The + panel: the button and A open it
   const ad = await ctx.newPage();
@@ -1524,6 +1604,7 @@ part("versions", async (ctx) => {
   await item.click();
   await vp.waitForTimeout(200);
   check(await vp.locator("[data-version-bar]").isVisible(), "picking a version keeps it showing, with Restore and Back to latest");
+  check((await vp.locator("[data-tia-writing]").count()) === 0 && (await vp.locator("aside[aria-label='Settings']").textContent())!.includes("Restore this version"), "a version being looked at doesn't say Tia is writing");
   await vp.locator("[data-version-bar]").getByRole("button", { name: "Back to latest" }).click();
   await vp.waitForTimeout(200);
   check((await vText(0, hv)) === "Second edit", "Back to latest shows the latest again");
@@ -1609,6 +1690,129 @@ part("check", async (ctx) => {
   check(light !== dark && (await ck.getByRole("button", { name: "Light", exact: true }).getAttribute("aria-pressed")) === "true", `Dark shows the email in dark mode (${light} → ${dark})`);
   if (shots) await ck.screenshot({ path: `${shots}/18-b5-check.png` });
   await ck.close();
+});
+
+part("edges", async (ctx) => {
+  // What people do around the edges of editing: long and listed pastes, half-typed code, a condition without its value,
+  // copying an email just typed in, and leaving while a save fails.
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await openCanvas(p);
+  const welcome = async () => (await p.evaluate(() => (window as unknown as W4).db.emails)).find((e) => e.name === "Welcome")!;
+  const block = async (id: string) => (await welcome()).doc.sections.flatMap((x) => x.columns.flatMap((c) => c.blocks)).find((b) => b.id === id) as unknown as Record<string, unknown>;
+  const panel = p.locator("aside[aria-label='Settings']");
+  const saved = () => p.waitForTimeout(1200);
+  const typeIn = (fn: string, arg: Record<string, string>) =>
+    p.evaluate(
+      ([fn, arg]) => {
+        const el = document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[0]!.contentDocument!.querySelector("[contenteditable='true']")!;
+        if (fn === "key") return void el.dispatchEvent(new KeyboardEvent("keydown", { ...(arg as Record<string, string>), isComposing: true, bubbles: true, cancelable: true }));
+        const dt = new DataTransfer();
+        for (const [k, v] of Object.entries(arg as Record<string, string>)) dt.setData(k, v);
+        el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+      [fn, arg] as const,
+    );
+  const editing = () => p.evaluate(() => !!document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[0]!.contentDocument!.querySelector("[contenteditable='true']"));
+  const add = async (key: string) => {
+    const was = new Set(ids((await welcome()).doc));
+    await openInsert(p);
+    await p.locator(`aside[aria-label='Insert'] [data-add='${key}']`).click();
+    await saved();
+    return ids((await welcome()).doc).find((id) => !was.has(id))!;
+  };
+
+  const name = async () => {
+    const at = (await p.locator("[data-canvas-item]").filter({ hasText: "Welcome" }).first().boundingBox())!;
+    await p.mouse.click(at.x + 10, at.y + at.height / 2);
+  };
+  await name();
+  const list = await add("list");
+  await typeIn("key", { key: "Enter" });
+  await typeIn("key", { key: "Escape" });
+  check(await editing(), "keys that pick a word in Japanese typing don't end it");
+  await p.keyboard.press("Control+a");
+  await typeIn("paste", { "text/plain": "- One\n- Two\n\n3. Three" });
+  await p.keyboard.press("Escape");
+  await saved();
+  check(JSON.stringify((await block(list)).items) === '["One","Two","Three"]', `lines pasted into a list are items (${JSON.stringify((await block(list)).items)})`);
+
+  const text = await add("text");
+  await p.keyboard.press("Control+a");
+  await typeIn("paste", { "text/html": `<p>${"long ".repeat(4500)}</p>`, "text/plain": "long" });
+  check(await p.getByRole("dialog", { name: "Too long for one text block" }).isVisible(), "a paste too long for one block says so");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(200);
+  check(!String((await block(text)).html).includes("long long"), "and nothing of it is kept cut");
+
+  const cols = await add("w:columns");
+  const cell = panel.getByLabel("Text", { exact: true }).first();
+  await cell.click();
+  await cell.fill("");
+  await cell.pressSequentially("Our new plan");
+  await cell.press("Enter");
+  await cell.press("Enter");
+  await cell.pressSequentially("For you");
+  check((await cell.inputValue()) === "Our new plan\n\nFor you", `a column's text keeps its spaces and lines (${JSON.stringify(await cell.inputValue())})`);
+  await saved();
+  check(((await block(cols)).props as { cells: { html: string }[] }).cells[0]!.html === "<p>Our new plan</p><p>For you</p>", "and saves as paragraphs");
+
+  const code = await add("html");
+  const box = panel.getByLabel("HTML", { exact: true });
+  await box.click();
+  await box.pressSequentially("<b>Hi</b>");
+  await saved();
+  check((await box.inputValue()) === "<b>Hi</b>" && (await block(code)).html === "<b>Hi</b>", `HTML types as written (${await box.inputValue()})`);
+
+  await panel.getByRole("button", { name: "Add condition" }).click();
+  await panel.getByLabel("Test", { exact: true }).click();
+  await p.getByRole("option", { name: "is", exact: true }).click();
+  check(await panel.getByText("Enter a value to send this email.").isVisible(), "a condition without its value says so");
+  await panel.getByLabel("Value", { exact: true }).fill("Acme");
+  check(!(await panel.getByText("Enter a value to send this email.").isVisible()), "until it has one");
+
+  // Duplicate, right after typing: the copy has the new words.
+  const head = await add("heading");
+  await p.keyboard.press("Control+a");
+  await p.keyboard.type("Hi {{first_name}}");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(400);
+  const shown = await p.evaluate((id) => document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[0]!.contentDocument!.querySelector(`[data-eid="${id}"]`)!.textContent, head);
+  check(shown?.trim() === "Hi First name", `a merge tag without a fallback shows its name (${shown?.trim()})`);
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Control+a");
+  await p.keyboard.type("Typed just now");
+  await p.evaluate(() => (window as unknown as W4).calls.splice(0));
+  await p.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: "More" }).click();
+  await p.getByRole("menuitem", { name: /^Duplicate/ }).click();
+  await p.waitForTimeout(1200);
+  const copy = (await p.evaluate(() => (window as unknown as W4).db.emails)).find((e) => e.name === "Welcome copy");
+  check(!!copy && JSON.stringify(copy.doc).includes("Typed just now") && !!head, "a copy has the words typed right before it");
+
+  // Leaving while saves fail asks; staying keeps the change, and leaving again saves it.
+  const id = (await welcome()).id;
+  await name();
+  await p.evaluate((id) => ((window as unknown as W4).failNext = { fn: "email_draft_save", email: id, kind: "refused" }), id);
+  const last = await (async () => {
+    await openInsert(p);
+    await p.locator("aside[aria-label='Insert'] [data-add='quote']").click();
+    await p.keyboard.press("Control+a");
+    await p.keyboard.type("Not saved yet");
+    return "Not saved yet";
+  })();
+  const went = () => p.evaluate(() => (window as unknown as W4).calls.some((c) => c.mode === "navigate"));
+  await p.getByRole("button", { name: "Back to Workflows" }).click();
+  const ask = p.getByRole("dialog", { name: "Leave without saving" });
+  await ask.waitFor();
+  check(!(await went()), "leaving while a save fails asks first");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await p.waitForTimeout(200);
+  check(!(await went()), "Cancel stays");
+  await p.evaluate(() => ((window as unknown as W4).failNext = null));
+  await p.getByRole("button", { name: "Back to Workflows" }).click();
+  await p.waitForTimeout(600);
+  check((await went()) && JSON.stringify((await welcome()).doc).includes(last), "leaving again saves the change, then leaves");
+  await p.close();
 });
 
 part("workflow", async (ctx) => {

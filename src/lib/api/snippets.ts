@@ -14,7 +14,15 @@ const json = (v: unknown, pad = 0) => JSON.stringify(v, null, INDENT).replace(/\
 
 /** Python's literal for a JSON value: true, false and null spelled its way. */
 function py(v: unknown, pad = 0): string {
-  return json(v, pad).replace(/(?<=[:[,\s])(true|false|null)(?=[,\s\]}]|$)/g, (m) => ({ true: "True", false: "False", null: "None" })[m as "true" | "false" | "null"]);
+  const [at, end] = [" ".repeat(pad + INDENT), " ".repeat(pad)];
+  if (v === null || v === undefined) return "None";
+  if (typeof v === "boolean") return v ? "True" : "False";
+  if (Array.isArray(v)) return v.length ? `[\n${v.map((x) => `${at}${py(x, pad + INDENT)}`).join(",\n")}\n${end}]` : "[]";
+  if (typeof v === "object") {
+    const rows = Object.entries(v).map(([k, x]) => `${at}${JSON.stringify(k)}: ${py(x, pad + INDENT)}`);
+    return rows.length ? `{\n${rows.join(",\n")}\n${end}}` : "{}";
+  }
+  return JSON.stringify(v);
 }
 
 /** PHP's array literal for a JSON object. */

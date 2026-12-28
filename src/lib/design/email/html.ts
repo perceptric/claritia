@@ -8,9 +8,14 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export const escapeText = (s: string) => s.replace(/&(?!(?:[a-z]{2,8}|#\d{1,6}|#x[0-9a-f]{1,6});)/gi, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const escapeAttr = esc;
 
-/** A link people can follow: https, http, mailto, tel, or a merge tag that becomes one ({{unsubscribe_url}}). */
+// A web address without its https://: "acme.com/pricing" and "www.acme.com" match; "acme" and "hi@acme.com" don't.
+// https://regex101.com/?regex=%5E(%3F%3A%5Ba-z0-9%5D%5Ba-z0-9-%5D*%5C.)%2B%5Ba-z%5D%7B2%2C63%7D(%3F%3A%3A%5Cd%2B)%3F(%3F%3A%5B%2F%3F%23%5D.*)%3F%24&testString=acme.com%2Fpricing
+const BARE_ADDRESS = /^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}(?::\d+)?(?:[/?#].*)?$/i;
+
+/** A link people can follow: https, http, mailto, tel, a web address typed without its https://, or a merge tag that becomes one ({{unsubscribe_url}}). */
 export function safeHref(raw: string): string | null {
-  const v = raw.trim().replace(/[\u0000-\u001f\u007f\s]+/g, (m) => (m.trim() ? "" : m === " " ? "%20" : ""));
+  const typed = raw.trim().replace(/[\u0000-\u001f\u007f\s]+/g, (m) => (m.trim() ? "" : m === " " ? "%20" : ""));
+  const v = BARE_ADDRESS.test(typed) ? `https://${typed}` : typed;
   if (/^\{\{\s*[a-z_][a-z0-9_.]{0,60}\s*(\|[^}]{0,60})?\}\}$/i.test(v)) return v;
   if (/^(https?:\/\/|mailto:|tel:)/i.test(v) && v.length <= 2000 && !/["'<>`\\]/.test(v)) return v;
   return null;

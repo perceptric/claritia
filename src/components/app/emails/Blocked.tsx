@@ -9,7 +9,8 @@ import { useState } from "react";
 import { Plus, Trash, X } from "../../Icons";
 import { SearchBox } from "./ListBar";
 import { whenWords } from "@/lib/emails/audienceWords";
-import { askConfirm, askText } from "../Dialogs";
+import { askConfirm, askLines } from "../Dialogs";
+import { toast } from "../Toaster";
 import { Badge, Button, Empty, ErrorNote, errorText, IconButton, Loading, must, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 
 type Row = { email_clean: string; reason: string; source: string | null; at: string };
@@ -30,7 +31,7 @@ export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
   const term = q.trim().toLowerCase();
   const rows = useQuery(`blocked:${ws.id}:${term}`, async () => {
     let query = sb.from("suppressions").select("email_clean, reason, source, at").eq("workspace_id", ws.id);
-    if (term) query = query.ilike("email_clean", `%${term.replace(/[%_]/g, "")}%`);
+    if (term) query = query.ilike("email_clean", `%${term.replace(/[\\%_]/g, "\\$&")}%`);
     return (must(await query.order("at", { ascending: false }).limit(SHOWN)) ?? []) as Row[];
   });
   const [error, setError] = useState("");
@@ -45,9 +46,15 @@ export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
   };
   const add = () =>
     run(async () => {
-      const text = await askText("Block addresses", { picture: "people", placeholder: "ana@example.com, ben@example.com", ok: "Block" });
-      const list = (text ?? "").split(SPLIT).filter(Boolean);
-      if (list.length) must(await sb.rpc("suppressions_add", { p_ws: ws.id, p_emails: list }));
+      const text = await askLines("Block addresses", { picture: "people", placeholder: "ana@example.com\nben@example.com", ok: "Block" });
+      const typed = text ?? "";
+      if (!typed) return;
+      // Names around an address ("Ana Diaz <ana@example.com>") are left out.
+      const list = [...new Set(typed.toLowerCase().split(SPLIT).filter((x) => x.includes("@")))];
+      if (!list.length) return setError("Enter at least one email address.");
+      const n = must(await sb.rpc("suppressions_add", { p_ws: ws.id, p_emails: list })) as number;
+      const left = list.length - n;
+      toast(`Blocked ${n.toLocaleString("en-US")}${left ? `. ${left.toLocaleString("en-US")} already blocked or invalid.` : ""}`);
     });
   const remove = (r: Row) =>
     run(async () => {

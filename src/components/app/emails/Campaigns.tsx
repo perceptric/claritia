@@ -28,7 +28,7 @@ const IN_TAB: Record<Tab, (s: string) => boolean> = {
   scheduled: (s) => s === "scheduled",
   sent: (s) => s === "sent" || s === "sending" || s === "testing" || s === "paused",
 };
-type Audience = { lists?: string[]; everyone?: boolean } | null;
+type Audience = { lists?: string[]; everyone?: boolean; rule?: object | null } | null;
 type Placed = Record<string, { audience: Audience }>;
 
 const n = (x: number) => x.toLocaleString("en-US");
@@ -39,10 +39,14 @@ const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whol
 /** A new email: only the footer, so Tia can start it from any template without asking first. */
 export const blankDoc = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
 
+/** email_campaigns answers this many when it isn't told how many. */
+const PAGE = 200;
 const VIEW_KEY = "claritia:campaigns-view";
 
 export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
-  const list = useQuery(`email_campaigns:${ws.id}`, async () => (must(await sb.rpc("email_campaigns", { p_ws: ws.id })) ?? []) as Campaign[]);
+  // The newest 200 under the key the other screens share; Show more reads 200 more.
+  const [limit, setLimit] = useState(PAGE);
+  const list = useQuery(limit === PAGE ? `email_campaigns:${ws.id}` : `email_campaigns:${ws.id}:${limit}`, async () => (must(await sb.rpc("email_campaigns", limit === PAGE ? { p_ws: ws.id } : { p_ws: ws.id, p_limit: limit })) ?? []) as Campaign[]);
   // Who each campaign went to (emails.audience, frozen when it was sent) and the lists' names.
   const placed = useQuery(`email_audiences:${ws.id}`, async () => {
     const rows = (must(await sb.from("emails").select("id, audience").eq("workspace_id", ws.id).eq("kind", "broadcast").neq("status", "archived")) ?? []) as { id: string; audience: Audience }[];
@@ -132,6 +136,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   if (list.error) return <ErrorNote message={list.error} onRetry={list.reload} />;
   if (!list.data) return <Loading />;
   const all = list.data;
+  const more = all.length >= limit;
   const newButton = (
     <Button onClick={() => void create()} busy={busy}>
       {busy ? null : <Plus size={14} />} New campaign
@@ -153,6 +158,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
     const a = placed.data?.[c.id]?.audience;
     if (!a) return "";
     if (a.everyone) return "Everyone";
+    if (a.rule) return "Filtered";
     return (a.lists ?? []).map((id) => listNames.get(id)).filter(Boolean).join(", ");
   };
   // What the Date column says for each state.
@@ -291,7 +297,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   return (
     <Page
       title="Emails"
-      count={n(all.length)}
+      count={`${n(all.length)}${more ? "+" : ""}`}
       flush
       actions={
         <>
@@ -332,6 +338,13 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
       )}
       {error ? <ErrorNote message={error} onClose={() => setError("")} className="mx-4 mt-3" /> : null}
       {body()}
+      {view === "list" && more ? (
+        <div className="flex justify-center px-4 py-4">
+          <Button variant="ghost" size="sm" busy={list.fetching} onClick={() => setLimit(limit + PAGE)}>
+            Show more
+          </Button>
+        </div>
+      ) : null}
     </Page>
   );
 }

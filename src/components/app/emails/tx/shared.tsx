@@ -90,7 +90,7 @@ export function UsageTag({ usage, onClick }: { usage: TxUsage; onClick: () => vo
   return (
     <button type="button" onClick={onClick} aria-label={`Sending limits: ${num(usage.sends)} of ${num(usage.cap)} this month`} title="Sending limits" className={`press inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] whitespace-nowrap tabular-nums ${TONE[usageTone(usage)]}`}>
       <Gauge size={13} />
-      {num(usage.sends)} / {num(usage.cap)}
+      {num(usage.sends)} of {num(usage.cap)} sent <span className="max-sm:hidden">this month</span>
     </button>
   );
 }

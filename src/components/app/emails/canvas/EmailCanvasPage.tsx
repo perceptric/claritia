@@ -38,6 +38,7 @@ import { literal } from "@/lib/design/cascade";
 import { newBlock, newEmailId, newWidget, readBlock, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, duplicateEl, findEl, removeEl, updateBlock, updateSection, type Place } from "@/lib/design/email/ops";
 import { insertComponent } from "@/lib/design/email/components";
+import { editStops } from "@/lib/design/email/editCheck";
 import { pastePlace, transferEl } from "@/lib/design/email/clip";
 import type { EmailPartKey } from "@/lib/design/email/parts";
 import { paddingZones, partFromClasses, type Box as LocalBox, type Zone } from "@/lib/design/email/pick";
@@ -50,11 +51,11 @@ import { askConfirm, askText } from "../../Dialogs";
 import { Popover } from "../../FilterBar";
 import { Drawing } from "../../Drawing";
 import { CodeView } from "../../email/CodeView";
-import { Badge, Button, ErrorBoundary, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, useQuery, type Tone, type ViewProps } from "../../ui";
+import { imageFiles, MIN_IMAGE, uploadImage } from "../../email/uploadImage";
+import { Badge, Button, ErrorBoundary, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, setLeaveGuard, useQuery, type Tone, type ViewProps } from "../../ui";
 import { toast } from "../../Toaster";
 import type { Kit } from "../../forms/shared";
 import { Artboard } from "./Artboard";
-import { CanvasSend } from "./CanvasSend";
 import { Inspector } from "./Inspector";
 import { LayerTree } from "./LayerTree";
 import { Overlay } from "./Overlay";
@@ -156,6 +157,9 @@ async function withRevs(sb: SupabaseClient, ws: string, list: CanvasRow[]): Prom
 }
 
 /** One transactional email's canvas (docs/transactional-build.md): its buttons, the line when it can't send, and whether it follows the marketing rules. */
+/** An upload's note stays until it ends; what went wrong stays long enough to read. */
+const UPLOAD_NOTE_MS = 60_000;
+const UPLOAD_ERROR_MS = 6000;
 export type TxHead = { actions: React.ReactNode; notice: React.ReactNode; marketing: boolean };
 
 export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick, tx }: ViewProps & { groupId: string; pick?: string | null; tx?: TxHead }) {
@@ -274,7 +278,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const templateBrand = useTemplateBrand(sb, ws.id, ws.name);
   // The draft a failed write made, so trying again fills it in place of making another.
   const composed = useRef<string | null>(null);
-  const [sending, setSending] = useState<CanvasRow | null>(null);
   const [code, setCode] = useState<{ html: string; name: string } | null>(null);
   // The classic editor (the block builder) open on one email.
   const [classic, setClassic] = useState<string | null>(null);
@@ -392,6 +395,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     onChange: (ids) => ids.forEach((id) => collab.doc(id, editorRef.current?.latest(id))),
     onStale: () => void rows.reload(),
   });
+  const { unsaved, saveAll } = editor;
   const editorRef = useRef<typeof editor | null>(null);
   useEffect(() => {
     editorRef.current = editor;
@@ -404,7 +408,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     listRef.current = list;
   });
   // The rows as they are after a save that just finished (onSaved updates them before the next render).
-  const rowsNow = () => (rows.data ?? listRef.current);
+  const rowsNow = () => cache.get<CanvasRow[]>(`email_canvas:${groupId}`).data ?? listRef.current;
   useEffect(() => {
     draftRef.current = draft;
   });
@@ -692,10 +696,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     setAnnounce(`${item.label} added`);
     if (item.kind !== "block") return;
     if (["heading", "text", "button", "list", "quote"].includes(item.type)) pendingType.current = { email, id };
-    else if (item.type === "image") {
-      setPanel(true);
-      setLibrary((l) => ({ id, n: (l?.n ?? 0) + 1 }));
-    }
+    else if (item.type === "image") setPanel(true);
   };
   const addClick = (item: AddItem) => {
     const email = targetEmail();
@@ -708,6 +709,43 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     if (!r) return say("This email has reached its size limit.");
     editor.change({ emails: { [email]: { doc: r.doc } } }, { label: `Add ${item.label}` });
     afterAdd(email, r.id, item);
+  };
+  /** Pictures from the computer. One dropped on a picture replaces it; the rest, and pasted ones, go in as Image blocks. */
+  const addPictures = async (files: File[], email: string, on: string | null, replace = true) => {
+    if (editor.readOnly(email)) return say("Sent emails can't be edited. Duplicate the email to make changes.");
+    say(files.length > 1 ? `Uploading ${files.length} images…` : "Uploading image…", UPLOAD_NOTE_MS);
+    const done = await Promise.allSettled(files.map((f) => uploadImage(session, ws.id, f)));
+    const failed = done.find((r) => r.status === "rejected");
+    const got = done.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    // The email as it is now: it may have changed while they uploaded.
+    let doc = editor.latest(email);
+    let last = "";
+    if (doc && got.length) {
+      const start = doc;
+      const onto = replace && got.length === 1 && on ? findEl(doc, on)?.block : undefined;
+      if (onto?.type === "image" || onto?.type === "logo") {
+        doc = updateBlock(doc, onto.id, { src: got[0]!.url });
+        last = onto.id;
+      } else {
+        let at = pastePlace(doc, on, "block");
+        for (const p of got) {
+          const b = { ...newBlock("image"), src: p.url, ...(p.width && p.width < doc.settings.width ? { width: Math.max(MIN_IMAGE, p.width) } : {}) };
+          const next: EmailDoc = addBlock(doc, b, at);
+          if (next === doc) break;
+          doc = next;
+          last = b.id;
+          const f = findEl(doc, b.id)!;
+          at = { column: f.column!.id, index: f.bi! + 1 };
+        }
+      }
+      if (doc === start) return say("This email has reached its size limit.");
+      editor.change({ emails: { [email]: { doc } } }, { label: got.length > 1 ? "Add images" : "Add Image" });
+      setPicked([email]);
+      setEl({ email, id: last, part: null });
+      setPanel(true);
+      setAnnounce(got.length > 1 ? `${got.length} images added` : "Image added");
+    }
+    say(failed ? errorText(failed.reason) : "", UPLOAD_ERROR_MS);
   };
   const addPress = (item: AddItem, e: React.PointerEvent) =>
     dragger.press(
@@ -729,6 +767,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const seen = new Set<string>();
     const notes = compileEmail(draft.system, editDoc, { tokens: draft.tokens })
       .notes.map((n) => ({ text: n.text, id: n.id ?? null }))
+      // The stops below say this one, and about links that go nowhere too.
+      .filter((n) => !n.text.endsWith("has no link."))
+      .concat(editStops(editDoc, draft.subject))
       // A transactional email needs the footer only when it follows the marketing rules.
       .filter((n) => !plainTx || !n.text.includes("Footer block"))
       .filter((n) => !seen.has(`${n.id}:${n.text}`) && !!seen.add(`${n.id}:${n.text}`));
@@ -827,12 +868,81 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   useEffect(() => {
     handlers.current = { hitAt, editId, el: elNow, picks, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email, id, x, y) => openMenuRef.current(email, id, x, y) };
   });
+  // Files over the editor: an email shows where they land. Dropped anywhere else they do nothing, where the browser
+  // would leave the editor to open them.
+  const [dropping, setDropping] = useState<string | null>(null);
+  const filesRef = useRef({ addPictures, endTyping: typer.end });
+  useEffect(() => {
+    filesRef.current = { addPictures, endTyping: typer.end };
+  });
+  useEffect(() => {
+    const has = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+    const boardAt = (e: DragEvent) => (e.target as Element | null)?.closest?.("[data-board]")?.getAttribute("data-board") ?? null;
+    // The email being typed in takes the pointer itself, so typing ends before a drop.
+    const enter = (e: DragEvent) => has(e) && filesRef.current.endTyping();
+    const over = (e: DragEvent) => {
+      if (!has(e)) return;
+      const board = e.defaultPrevented ? null : boardAt(e);
+      if (!e.defaultPrevented) {
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = board ? "copy" : "none";
+      }
+      const email = board ? boardOf(board) : null;
+      setDropping(email?.email ?? null);
+      const hit = email ? handlers.current.hitAt(email.email, e.clientX, e.clientY, email.phone) : null;
+      setElHover(hit && email?.email === handlers.current.editId ? hit.id : null);
+    };
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) setDropping(null);
+    };
+    const drop = (e: DragEvent) => {
+      setDropping(null);
+      if (!has(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      const board = boardAt(e);
+      if (!board) return;
+      const { email, phone: ph } = boardOf(board);
+      const files = imageFiles(e.dataTransfer);
+      if (!files.length) return say("Use a PNG, JPEG, GIF or WebP image.");
+      void filesRef.current.addPictures(files, email, handlers.current.hitAt(email, e.clientX, e.clientY, ph)?.id ?? null);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragover", over);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("drop", drop);
+    };
+  }, [say]);
   // Typing ends when the pick moves, and on a press anywhere outside the email's frame (but the format bar).
   const endTyping = typer.end;
   useEffect(() => {
     const t = typer.typing;
     if (t && (t.email !== editId || elNow?.id !== t.id)) endTyping();
   });
+  // Leaving saves first, and asks when a save fails.
+  useEffect(() => {
+    setLeaveGuard(async () => {
+      endTyping();
+      if (!unsaved()) return true;
+      setLeaving(true);
+      const ok = (await saveAll()) || (await askConfirm("Leave without saving", { body: "Your latest changes couldn't be saved.", ok: "Leave", danger: true }));
+      setLeaving(false);
+      return ok;
+    });
+    const before = (e: BeforeUnloadEvent) => {
+      endTyping();
+      if (unsaved()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", before);
+    return () => {
+      setLeaveGuard(null);
+      window.removeEventListener("beforeunload", before);
+    };
+  }, [unsaved, saveAll, endTyping]);
   useEffect(() => {
     if (!typer.typing) return;
     const down = (e: PointerEvent) => {
@@ -1120,8 +1230,13 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
 
   // Actions ----------------------------------------------------------------------------------------------------------
   const rowOf = (id: string) => list.find((r) => r.id === id);
-  // Actions on a whole email save the change being typed first.
-  const saved = async (id: string) => (draftRef.current.id === id ? void (await draftRef.current.flush()) : undefined);
+  // Actions on a whole email save the change being typed first, and stop when it can't be saved.
+  const saved = async (id: string) => {
+    typer.end();
+    if (!unsaved(id)) return;
+    await saveAll();
+    if (unsaved(id)) throw new UserError("Your latest changes couldn't be saved. Try again in a moment.");
+  };
   const duplicate = (id: string) =>
     run(async () => {
       if (fixed) return say(FIXED_NOTE);
@@ -1420,6 +1535,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     active: () => !typer.typing && !dragger.dragging && !resizer.resizing && !document.querySelector("[role='dialog'][aria-modal='true']") && !document.activeElement?.closest("input, textarea, [contenteditable='true']"),
     picked: () => (editId ? { email: editId, id: elNow?.id ?? null } : null),
     fallback: targetEmail,
+    onPictures: (files, email, id) => void addPictures(files, email, id, false),
     labelOf: labelFor,
     onDone: (email, id, said) => {
       setPicked([email]);
@@ -1480,6 +1596,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
 
   // Versions (B5c): look at one in place, Restore it, and saved points for hand edits.
   const pickVersion = (email: string, v: Version) => {
+    if (viewing?.hold) editor.lock([viewing.email], false);
     editor.lock([email], true);
     setViewing({ email, v, hold: true });
   };
@@ -1846,11 +1963,16 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               {hover === r.id && !on && !drag?.on ? <div className="absolute shadow-[0_0_0_1px_var(--color-signal)]" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
               {flash.includes(r.id) ? <div aria-hidden="true" data-flash="" className="absolute shadow-[0_0_0_3px_var(--color-signal-line)] motion-safe:animate-pulse" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
               {collab.held[r.id] && !editor.locked.includes(r.id) ? <HeldMark by={collab.held[r.id]!} left={a.x} top={a.y} width={r.w * z} height={r.h * z} /> : null}
-              {editor.locked.includes(r.id) ? (
+              {editor.locked.includes(r.id) && !(viewing?.hold && viewing.email === r.id) ? (
                 <span data-tia-writing="" className="absolute flex items-center gap-1.5 rounded-full bg-card py-0.5 pr-2.5 pl-0.5 text-[12px] font-medium whitespace-nowrap text-ink shadow-chip" style={{ left: a.x + r.w * z, top: a.y - 34, transform: "translateX(-100%)" }}>
                   <AiAvatar size={20} working />
                   Tia is writing
                 </span>
+              ) : null}
+              {dropping === r.id ? (
+                <div aria-hidden="true" className="absolute flex items-start justify-center shadow-[0_0_0_3px_var(--color-signal)]" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }}>
+                  <span className="mt-3 rounded-sm bg-ink px-2.5 py-1 text-[13px] font-medium text-paper">Drop to add</span>
+                </div>
               ) : null}
               {on && !drag?.on
                 ? boards
@@ -2049,7 +2171,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const curDraft = !!cur && status(cur) === "draft";
   const oneDark = look === "dark";
   const toggleDark = cur ? () => setLook(oneDark ? undefined : "dark") : undefined;
-  const sendNow = (r: CanvasRow) => void run(async () => (await saved(r.id), setSending(rowsNow().find((x) => x.id === r.id) ?? r)));
+  // Its campaign's page has who gets it, the sender and when.
+  const sendNow = (r: CanvasRow) => void run(async () => (await saved(r.id), navigate("emails", `campaigns/${r.id}/overview`)));
   const round = "flex size-8 shrink-0 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink";
   const emailActions = cur ? (
     <span role="toolbar" aria-label="Email actions" className="flex min-w-0 flex-wrap items-center gap-1">
@@ -2222,7 +2345,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               Back to workflow
             </Button>
           ) : emId ? (
-            <Button size="sm" busy={leaving} onClick={() => (setLeaving(true), void editor.flush().finally(back))}>
+            <Button size="sm" busy={leaving} onClick={back}>
               Done
             </Button>
           ) : (
@@ -2429,6 +2552,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             <ErrorBoundary className="w-[320px] max-w-full shrink-0 bg-card p-4">
               <Inspector
                 draft={editId && editDoc ? draft : null}
+                heldWhy={viewing?.hold && viewing.email === editId ? "Restore this version or go back to the latest to make changes." : editId && collab.held[editId] ? `${collab.held[editId]!.name} is editing this email` : undefined}
                 kits={kitList.map((k) => ({ id: k.id, name: k.name }))}
                 pick={elNow ? { id: elNow.id, part: elNow.part } : { id: "email", part: null }}
                 ids={picks}
@@ -2437,7 +2561,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                 look={look}
                 onState={setLook}
                 onClose={() => setPanel(false)}
-                assets={{ session, sb, workspaceId: ws.id, ...(library && elNow?.id === library.id ? { openLibrary: library.n } : {}) }}
+                assets={{ session, sb, workspaceId: ws.id, latest: () => (editId ? editor.latest(editId) : null), ...(library && elNow?.id === library.id ? { openLibrary: library.n } : {}) }}
               />
             </ErrorBoundary>
           </div>
@@ -2503,19 +2627,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             ))}
           </div>
         </Popover>
-      ) : null}
-      {sending ? (
-        <CanvasSend
-          sb={sb}
-          session={session}
-          ws={ws.id}
-          row={sending}
-          onClose={() => setSending(null)}
-          onSent={() => {
-            setSending(null);
-            reload();
-          }}
-        />
       ) : null}
       {finding ? (
         <EditorSearch

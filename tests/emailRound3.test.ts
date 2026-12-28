@@ -35,7 +35,7 @@ test("a trigger pointing at a deleted form is a problem; known ones aren't", () 
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: ["x"] } }, {}), []);
 });
 
-test("imports read Title and Country, and keep only two-letter country codes", () => {
+test("imports read Title and Country, and keep a country as its two-letter code", () => {
   const csv = parseCsv("Email,First,Job Title,Country\nana@northwind.io,Ana,Founder,es\nben@ortiz.dev,Ben,,Mexico");
   const fields = guessFields(csv.head);
   assert.deepEqual(fields, ["email", "first_name", "title", "country"]);
@@ -44,5 +44,5 @@ test("imports read Title and Country, and keep only two-letter country codes", (
   const { rows } = cleanPeople(people);
   assert.equal(rows[0]!.country, "ES");
   assert.equal(rows[0]!.title, "Founder");
-  assert.equal(rows[1]!.country, undefined);
+  assert.equal(rows[1]!.country, "MX");
 });

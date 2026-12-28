@@ -4,9 +4,12 @@
 // Settings, API and test in the header. A line under the header says when its domain can't send yet.
 
 import { useState } from "react";
+import { filledSample } from "@/lib/emails/txWords";
+import { neededData } from "@/lib/workflows/merge";
 import { Settings } from "../../../Icons";
 import { Button, type ViewProps } from "../../ui";
 import { EmailCanvasPage } from "../canvas/EmailCanvasPage";
+import { sourceHtml } from "../canvas/preview";
 import { ApiSheet } from "./ApiSheet";
 import { SettingsSheet } from "./SettingsSheet";
 import { TestSheet } from "./TestSheet";
@@ -28,6 +31,8 @@ export function Editor(props: ViewProps & { open: string }) {
     setSheet(sheet === s ? null : s);
   };
   const close = () => setSheet(null);
+  const d = row.data;
+  const sample = d && sheet === "api" ? filledSample(d.sample_data, neededData(d.subject, d.preheader ?? "", sourceHtml(d, kits.data ?? []))) : null;
   const notice = !e ? null : e.sender_state === "no_domain" ? (
     <Notice
       action={
@@ -64,7 +69,7 @@ export function Editor(props: ViewProps & { open: string }) {
     <>
       <EmailCanvasPage {...props} groupId={`tx:${open}`} pick={open} tx={{ actions, notice, marketing: !!e?.marketing }} />
       {sheet === "settings" && e && usage.data && domains.data && row.data ? <SettingsSheet key={`${e.id}:${row.data.id}`} sb={sb} ws={ws} role={role} navigate={navigate} email={e} usage={usage.data} domains={domains.data} row={row.data} kits={kits.data ?? []} onClose={close} /> : null}
-      {sheet === "api" && e ? <ApiSheet session={session} ws={ws} role={role} email={e} sample={row.data?.sample_data ?? null} onClose={close} /> : null}
+      {sheet === "api" && e ? <ApiSheet session={session} ws={ws} role={role} email={e} sample={sample} onClose={close} /> : null}
       {sheet === "test" && e && row.data ? <TestSheet sb={sb} session={session} ws={ws} navigate={navigate} email={e} sample={row.data.sample_data} onClose={close} /> : null}
     </>
   );

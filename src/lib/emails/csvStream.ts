@@ -3,6 +3,7 @@
 // values with commas, quotes and line breaks inside, Excel's byte-order mark, and blank lines left out. A piece can end
 // anywhere, inside a quoted value or between \r and \n; the reader carries the rest over to the next piece.
 
+import { sniffEncoding } from "../contacts/csv.ts";
 import { fieldKey, type Field, type Person } from "./csv.ts";
 
 /** How much text to wait for while looking for the end of the header line. */
@@ -148,15 +149,16 @@ export function personFrom(head: string[], fields: Field[], r: string[]): Person
 
 /**
  * Every row of a file read a piece at a time: `read` gives the next piece of bytes (null at the end), and `onRows`
- * takes each piece's finished rows before the next piece is read. UTF-8 is decoded across pieces, so a character
- * split between two pieces is kept whole.
+ * takes each piece's finished rows before the next piece is read. The first piece tells the encoding (UTF-8, UTF-16
+ * or Windows-1252, what Excel saves), and a character split between two pieces is kept whole.
  */
 export async function eachCsvRows(read: () => Promise<Uint8Array | null>, onRows: (rows: string[][]) => Promise<void>): Promise<void> {
-  const dec = new TextDecoder("utf-8");
+  let dec: TextDecoder | null = null;
   const csv = new CsvStream();
   const step = async (): Promise<void> => {
     const piece = await read();
-    if (!piece) return onRows([...csv.push(dec.decode()), ...csv.end()]);
+    if (!piece) return onRows([...csv.push(dec?.decode() ?? ""), ...csv.end()]);
+    dec ??= new TextDecoder(sniffEncoding(piece));
     await onRows(csv.push(dec.decode(piece, { stream: true })));
     return step();
   };

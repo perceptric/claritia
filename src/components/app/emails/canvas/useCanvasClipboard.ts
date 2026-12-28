@@ -9,7 +9,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIP_TYPE, clipFromClipboard, clipToClipboard, makeClip, pastePlace, putClip, type Clip } from "@/lib/design/email/clip";
 import { newBlock, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, findEl, removeEl, type Place } from "@/lib/design/email/ops";
-import { cleanTyped, looksLikeMarkdown, markdownBlocks, plainToRich } from "@/lib/design/email/typing";
+import { cleanPasted, looksLikeMarkdown, markdownBlocks, plainToRich, textPieces } from "@/lib/design/email/typing";
+import { imageFiles } from "../../email/uploadImage";
 import type { CanvasEditor } from "./useCanvasEditor";
 
 type Env = {
@@ -22,6 +23,8 @@ type Env = {
   /** The email a paste goes into when nothing is picked. */
   fallback: () => string | null;
   labelOf: (email: string, id: string) => string;
+  /** Pictures on the clipboard (a screenshot): they upload, then go in at the pick. */
+  onPictures: (files: File[], email: string, id: string | null) => void;
   onDone: (email: string, id: string, said: string) => void;
   onCut: (said: string) => void;
   say: (text: string) => void;
@@ -99,7 +102,7 @@ export function useCanvasClipboard(env: Env) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Words from another app: Markdown headings and lists as blocks, rich text kept, plain words as one Text block. */
+  /** Words from another app: Markdown headings and lists as blocks, rich text kept, plain words as a Text block (several when long). */
   const pasteWords = (text: string, html: string) => {
     const { editor: ed } = e.current;
     const w = where();
@@ -107,24 +110,26 @@ export function useCanvasClipboard(env: Env) {
     if (ed.readOnly(w.email)) return e.current.say("Sent emails can't be edited. Duplicate the email to make changes.");
     let doc = ed.latest(w.email);
     if (!doc) return;
-    const parts: Record<string, unknown>[] = !html && looksLikeMarkdown(text) ? markdownBlocks(text) : [{ type: "text", html: html ? cleanTyped(html) : plainToRich(text) }];
+    const parts: Record<string, unknown>[] = !html && looksLikeMarkdown(text) ? markdownBlocks(text) : textPieces(html ? cleanPasted(html) : plainToRich(text)).map((h) => ({ type: "text", html: h }));
     const made = parts.filter((p) => p.type !== "text" || (p.html as string)).map((p) => ({ ...newBlock(p.type as Block["type"]), ...p }) as Block);
     if (!made.length) return;
     let at: Place = pastePlace(doc, w.id, "block");
     let last = "";
-    const start = doc;
+    let put = 0;
     for (const b of made) {
       const next: EmailDoc = addBlock(doc, b, at);
       if (next === doc) break;
       doc = next;
       last = b.id;
+      put++;
       // The next one goes right after (a new section's block: into that section).
       const f = findEl(doc, b.id)!;
       at = { column: f.column!.id, index: f.bi! + 1 };
     }
-    if (doc === start) return e.current.say("This email has reached its size limit.");
+    if (!put) return e.current.say("This email has reached its size limit.");
     ed.change({ emails: { [w.email]: { doc } } }, { label: "Paste" });
-    e.current.onDone(w.email, last, made.length > 1 ? `${made.length} blocks pasted` : "Pasted");
+    e.current.onDone(w.email, last, put > 1 ? `${put} blocks pasted` : "Pasted");
+    if (put < made.length) e.current.say("This email has reached its size limit. The rest of what you pasted wasn't added.");
   };
 
   useEffect(() => {
@@ -147,6 +152,14 @@ export function useCanvasClipboard(env: Env) {
       if (clip) {
         ev.preventDefault();
         return pasteClip(clip);
+      }
+      // A copied picture may come with HTML around it; words with a picture of them stay words.
+      const files = imageFiles(dt);
+      if (files.length && !text.trim()) {
+        const w = where();
+        if (!w) return;
+        ev.preventDefault();
+        return e.current.onPictures(files, w.email, w.id);
       }
       if (!text.trim() && !html.trim()) return;
       ev.preventDefault();

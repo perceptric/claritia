@@ -33,6 +33,8 @@ test("encodings: UTF-16 with a byte order mark, and Windows-1252", async () => {
   assert.deepEqual(await all(csvRows(pieces(cp1252, 3))), [["email", "name"], ["z@x.com", "Zoë Müller"]]);
   const utf8 = new TextEncoder().encode(text);
   assert.equal(sniffEncoding(utf8), "utf-8");
+  // A sample that ends anywhere, inside a character too, is still UTF-8.
+  utf8.forEach((_, i) => assert.equal(sniffEncoding(utf8.subarray(0, i)), "utf-8", `cut at ${i}`));
 });
 
 test("cleaning: phones, names, titles", () => {

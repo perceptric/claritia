@@ -59,13 +59,14 @@ export async function checkSns(m: SnsMessage, topicArn: string, getCert: CertFet
   }
 }
 
+type Recipient = { emailAddress?: string; diagnosticCode?: string };
 type Raw = {
   eventType?: string;
   notificationType?: string;
-  mail?: { messageId?: string; timestamp?: string; destination?: string[] };
-  bounce?: { bounceType?: string; bounceSubType?: string; timestamp?: string; bouncedRecipients?: { diagnosticCode?: string }[] };
-  complaint?: { timestamp?: string; complaintFeedbackType?: string; complaintSubType?: string | null };
-  delivery?: { timestamp?: string };
+  mail?: { messageId?: string; timestamp?: string; destination?: string[]; tags?: Record<string, string[]> };
+  bounce?: { bounceType?: string; bounceSubType?: string; timestamp?: string; bouncedRecipients?: Recipient[] };
+  complaint?: { timestamp?: string; complaintFeedbackType?: string; complaintSubType?: string | null; complainedRecipients?: Recipient[] };
+  delivery?: { timestamp?: string; recipients?: string[] };
   reject?: { reason?: string };
   deliveryDelay?: { timestamp?: string; delayType?: string };
 };
@@ -85,7 +86,10 @@ export function parseSesEvent(m: SnsMessage): EmailEvent | null {
   const id = r.mail?.messageId;
   if (!id || !type) return null;
   const to = r.mail?.destination?.[0];
-  const base = { event_id: `sns:${m.MessageId}`, provider_id: id, to: to ? to.toLowerCase() : null };
+  const message = r.mail?.tags?.message?.[0];
+  const about = [...(r.delivery?.recipients ?? []), ...[...(r.bounce?.bouncedRecipients ?? []), ...(r.complaint?.complainedRecipients ?? [])].map((x) => x.emailAddress)];
+  const recipients = about.flatMap((x) => (typeof x === "string" && x ? [x.toLowerCase()] : []));
+  const base = { event_id: `sns:${m.MessageId}`, provider_id: id, to: to ? to.toLowerCase() : null, ...(message ? { message_id: message } : {}), ...(recipients.length ? { recipients } : {}) };
   const when = (t?: string) => t ?? r.mail?.timestamp ?? m.Timestamp;
   switch (type) {
     case "Delivery":

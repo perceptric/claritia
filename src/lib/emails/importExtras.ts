@@ -26,8 +26,8 @@ export function blankClear(head: string[], fields: Field[]): BlankClear {
 export const MAX_TAGS = 20;
 const TAG_MAX = 60;
 
-/** The tag every import gets unless it's taken off: "Imported Dec 15, 2026". */
-export const importTag = (d = new Date()) => `Imported ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+/** The tag every import gets unless it's taken off: "Imported Dec 15 2026". No comma: the box splits tags on them. */
+export const importTag = (d = new Date()) => `Imported ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", "")}`;
 
 /** Tag names cleaned: trimmed, cut to 60 characters, repeats (any case) left out, 20 at most. */
 export function cleanTags(names: unknown): string[] {

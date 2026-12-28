@@ -10,16 +10,18 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useRef, useState } from "react";
-import { FIELD_LABEL, guessFields, MAX_ROWS, parseCsv, peopleFrom, type Csv, type Field } from "@/lib/emails/csv";
+import { sniffEncoding } from "@/lib/contacts/csv";
+import { FIELD_LABEL, guessFields, keyedHead, MAX_CUSTOM, MAX_ROWS, parseCsv, peopleFrom, type Csv, type Field } from "@/lib/emails/csv";
 import { MAX_FILE_BYTES, PART_BYTES, partCount, partPath } from "@/lib/emails/fileParts";
 import { blankClear, cleanTags, importTag } from "@/lib/emails/importExtras";
 import { Upload } from "../../Icons";
+import { fieldsKey } from "./AudienceSetup";
 import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
 import { Wizard } from "../Wizard";
 import { PeoplePicture, PersonPicture } from "../WizardPictures";
-import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
+import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, invalidate, must, postJson } from "../ui";
 
 type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
@@ -31,6 +33,8 @@ const PERSON_LINES = 7;
 const SMALL_BYTES = 20_000_000;
 /** How much of a big file is read here for its columns and examples. */
 const HEAD_BYTES = 65_536;
+/** Workbooks, which aren't text: they have to be saved as CSV first. */
+const WORKBOOKS = [".xlsx", ".xls", ".numbers"];
 const PART_TRIES = 3;
 const MB = 1024 * 1024;
 const size = (b: number) => `${(b / MB).toLocaleString("en-US", { maximumFractionDigits: 1 })} MB`;
@@ -65,6 +69,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
   const read = (f: File | undefined) => {
     if (!f) return;
     setError("");
+    if (WORKBOOKS.some((x) => f.name.toLowerCase().endsWith(x))) return setError("This is a spreadsheet file. Save it as CSV, then import it.");
     if (f.size > (bigOk ? MAX_FILE_BYTES : SMALL_BYTES)) return setError(bigOk ? "This file exceeds 250 MB. Split it and import each part." : "This file exceeds 20 MB. Split it and import each part.");
     const pick = (text: string, whole: boolean) => {
       const csv = parseCsv(text);
@@ -73,14 +78,12 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
       if (!shown.head.length || !shown.rows.length) return setError("This file has no rows below the header.");
       setFile({ name: f.name.slice(0, 200), csv: shown, fields: guessFields(shown.head), size: f.size, rows: whole ? shown.rows.length : null, blob: f });
     };
-    if (f.size > SMALL_BYTES) {
-      f.slice(0, HEAD_BYTES).text().then((t) => pick(t, false), () => setError("This file couldn't be read."));
-      return;
-    }
-    const r = new FileReader();
-    r.onload = () => pick(String(r.result ?? ""), true);
-    r.onerror = () => setError("This file couldn't be read.");
-    r.readAsText(f);
+    const whole = f.size <= SMALL_BYTES;
+    // Excel saves UTF-8, UTF-16 or Windows-1252: the bytes tell which.
+    (whole ? f : f.slice(0, HEAD_BYTES)).arrayBuffer().then(
+      (b) => pick(new TextDecoder(sniffEncoding(new Uint8Array(b))).decode(b), whole),
+      () => setError("This file couldn't be read."),
+    );
   };
   const setField = (i: number, f: Field) =>
     setFile((x) => {
@@ -92,9 +95,17 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
   const noEmail = !!file && !file.fields.includes("email");
   const big = !!file && bigOk && (file.rows === null || file.rows > MAX_ROWS);
   const tooMany = !!file && !big && (file.rows ?? 0) > MAX_ROWS;
-  const ready = (mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim());
-  const clears = clearBlank && mode === "file" && file ? blankClear(file.csv.head, file.fields) : null;
-  const extras = { tags, blankClears: clears };
+  const tooManyCustom = !!file && file.fields.filter((f) => f === "custom").length > MAX_CUSTOM;
+  const ready = (mode === "file" ? !!file && !noEmail && !tooMany && !tooManyCustom : !!text.trim());
+  const extras = (f: Picked | null) => ({ tags, blankClears: clearBlank && f ? blankClear(f.csv.head, f.fields) : null });
+  /** Each custom column's field, made when it's new; the columns are then named by their field's key. */
+  const withFields = async (f: Picked): Promise<Picked> => {
+    const labels = f.csv.head.filter((_, i) => f.fields[i] === "custom");
+    if (!sb || !labels.length) return f;
+    const keys = must(await sb.rpc("import_fields", { p_ws: ws, p_labels: labels })) as string[];
+    invalidate(fieldsKey(ws));
+    return { ...f, csv: { ...f.csv, head: keyedHead(f.csv.head, f.fields, keys) } };
+  };
 
   /** A big file: its parts go to storage, then the import job takes it from there. */
   const goBig = async (f: Picked, db: SupabaseClient) => {
@@ -112,7 +123,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
       await put(i, PART_TRIES);
       setSent({ done: i + 1, parts });
     }, Promise.resolve());
-    must(await db.rpc("contact_file_start", { p_ws: ws, p_id: id, p_list: list.id, p_file_name: f.name, p_size: f.size, p_parts: parts, p_head: f.csv.head, p_fields: f.fields, p_consent: consent, p_tags: tags, p_topic: null, p_clear: clears }));
+    must(await db.rpc("contact_file_start", { p_ws: ws, p_id: id, p_list: list.id, p_file_name: f.name, p_size: f.size, p_parts: parts, p_head: f.csv.head, p_fields: f.fields, p_consent: consent, p_tags: tags, p_topic: null, p_clear: extras(f).blankClears }));
     toast(`Importing ${f.name}`);
     onDone();
   };
@@ -121,9 +132,10 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     setBusy(true);
     setError("");
     try {
-      if (big && file && sb) return await goBig(file, sb);
-      const body = mode === "file" && file ? { rows: peopleFrom(file.csv, file.fields), fileName: file.name } : { text };
-      const r = await postJson<Result>(session, "/api/emails/import", { workspaceId: ws, listId: list.id, consent, ...body, ...extras });
+      const f = mode === "file" && file ? await withFields(file) : null;
+      if (big && f && sb) return await goBig(f, sb);
+      const body = f ? { rows: peopleFrom(f.csv, f.fields), fileName: f.name } : { text };
+      const r = await postJson<Result>(session, "/api/emails/import", { workspaceId: ws, listId: list.id, consent, ...body, ...extras(f) });
       const notes = [
         r.held ? `${n(r.held)} ${r.held === 1 ? "contact requires" : "contacts require"} owner approval because consent wasn't recorded.` : "",
         r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row was invalid or a duplicate" : "rows were invalid or duplicates"}.` : "",
@@ -186,7 +198,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
                 setOver(false);
                 read(e.dataTransfer.files[0]);
               }}
-              className={`flex flex-col items-center gap-2 rounded-xl px-4 py-10 text-center transition-[background,box-shadow] duration-[140ms] ${over ? "bg-signal-pale shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-hover"}`}
+              className={`flex flex-col items-center justify-center gap-2 rounded-xl px-4 py-10 min-h-[260px] text-center transition-[background,box-shadow] duration-[140ms] ${over ? "bg-signal-pale shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-hover"}`}
             >
               <Upload size={20} className="text-muted" />
               <span className="font-medium text-ink">Drop a CSV file here</span>
@@ -237,9 +249,10 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
           </Checkbox>
         ) : null}
         <Checkbox on={consent} onChange={setConsent}>
-          This contact consented to receive email
+          These contacts consented to receive email
         </Checkbox>
-        <ErrorNote message={error || (mode === "file" && noEmail ? "Select the column that contains email addresses." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
+        {consent ? null : <p className="-mt-2 text-[13px] text-muted">Without consent, most contacts can&apos;t get marketing email.</p>}
+        <ErrorNote message={error || (mode === "file" && noEmail ? "Select the column that contains email addresses." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : mode === "file" && tooManyCustom ? `Map up to ${MAX_CUSTOM} columns to custom fields. Set the others to Exclude.` : "")} />
       </div>
     </Wizard>
   );

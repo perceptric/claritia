@@ -139,14 +139,14 @@ export const OPS: Record<CondKind, { value: string; label: string }[]> = {
   post: [
     { value: "opened", label: "opened" },
     { value: "clicked", label: "clicked" },
-    { value: "not_opened", label: "didn't open" },
-    { value: "not_clicked", label: "didn't click" },
+    { value: "not_opened", label: "didn't open or receive" },
+    { value: "not_clicked", label: "didn't click or receive" },
   ],
   recent: [
     { value: "opened", label: "opened" },
     { value: "clicked", label: "clicked" },
-    { value: "not_opened", label: "didn't open" },
-    { value: "not_clicked", label: "didn't click" },
+    { value: "not_opened", label: "didn't open or receive" },
+    { value: "not_clicked", label: "didn't click or receive" },
   ],
   paid: [
     { value: "is", label: "is on" },

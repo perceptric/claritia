@@ -39,6 +39,8 @@ test("a database message a person sees goes through it; our own errors don't cha
 test("code that acts on a message still knows it in the database's own words", () => {
   assert.equal(knownSendError("Pick who gets it"), "Select recipients.");
   assert.equal(knownSendError("Nobody is in that audience"), "This audience has no contacts.");
+  assert.equal(knownSendError("Add a physical address in Settings › Sender"), "Add a physical address in Settings › Sender.");
+  assert.equal(knownSendError("The filter uses a deleted list. Edit the filter"), "The filter uses a deleted list. Edit the filter.");
   assert.equal(planRefusal("Routing by answer is on Pro and up."), lockLine("routing"));
   // The checker's note is worded on the screen, so it stays as the checker writes it.
   const note = /"(Resend couldn't reach[^"]*)"/.exec(readFileSync("worker-intel/jobs/email.ts", "utf8"))![1]!;

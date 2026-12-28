@@ -309,6 +309,10 @@ test("SES events take Resend's shape: one event id per SNS message, the provider
   assert.equal(ev({ eventType: "Complaint", mail, complaint: { complaintFeedbackType: "not-spam" } }), null);
   assert.equal(ev({ eventType: "Reject", mail, reject: { reason: "Bad content" } })?.kind, "rejected");
   assert.equal(ev({ eventType: "DeliveryDelay", mail, deliveryDelay: { delayType: "MailboxFull" } })?.kind, "delayed");
+  const copied = ev({ eventType: "Bounce", mail: { ...mail, tags: { message: ["m-1"], "ses:from-domain": ["x.co"] } }, bounce: { bounceType: "Permanent", bouncedRecipients: [{ emailAddress: "Old@X.co" }] } });
+  assert.deepEqual([copied?.to, copied?.recipients, copied?.message_id], ["ana@x.co", ["old@x.co"], "m-1"], "a bounce says whose it is, and which send by our own id");
+  assert.deepEqual(ev({ eventType: "Complaint", mail, complaint: { complainedRecipients: [{ emailAddress: "ana@x.co" }] } })?.recipients, ["ana@x.co"]);
+  assert.deepEqual(ev({ eventType: "Delivery", mail, delivery: { recipients: ["ana@x.co"] } })?.recipients, ["ana@x.co"]);
   assert.equal(ev({ eventType: "Open", mail }), null, "opens and clicks are Claritia's own");
   assert.equal(ev({ eventType: "Delivery" }), null);
   assert.equal(parseSesEvent({ Type: "Notification", MessageId: "x", Message: "not json" } as SnsMessage), null);

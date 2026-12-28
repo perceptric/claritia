@@ -48,7 +48,7 @@ test("a rule needs a condition in each group, caps groups and conditions, and ke
 });
 
 test("import extras: the default tag, clean tags, and which columns a blank cell clears", () => {
-  assert.equal(importTag(new Date(NOW)), "Imported Dec 15, 2026");
+  assert.equal(importTag(new Date(NOW)), "Imported Dec 15 2026", "no comma, which would split it into two tags");
   assert.deepEqual(cleanTags([" Fair ", "fair", "", THREE, "VIP"]), ["Fair", "VIP"]);
   assert.equal(cleanTags(Array.from({ length: TAGS_OVER }, (_, i) => `t${i}`)).length, MAX_TAGS);
   assert.deepEqual(blankClear(["Email", "Name", "Team", "Notes"], ["email", "full_name", "custom", "skip"]), { cols: ["first_name", "last_name"], custom: ["team"] });

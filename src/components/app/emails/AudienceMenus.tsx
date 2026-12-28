@@ -5,7 +5,7 @@
 
 import { MenuIcon } from "../actionIcons";
 import { useState } from "react";
-import { ChevronDown, Funnel, Hash, MoreHorizontal } from "../../Icons";
+import { ChevronDown, Funnel, Hash, MoreHorizontal, Plus } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Button, IconButton } from "../ui";
 import type { TagRow } from "./AudienceSetup";
@@ -72,6 +72,26 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
         </Popover>
       ) : null}
     </>
+  );
+}
+
+/** Import to: a list, or a new one, from a menu under the button. */
+export function ImportMenu<L extends { id: string; name: string }>({ anchor, lists, onClose, onPick }: { anchor: HTMLElement; lists: L[]; onClose: () => void; onPick: (l: L | null) => void }) {
+  return (
+    <Popover anchor={anchor} onClose={onClose} width={240}>
+      <div role="menu" aria-label="Import to" className="flex flex-col p-1">
+        <span className="px-2 py-1.5 text-[12px] font-medium text-muted">Import to</span>
+        {lists.map((l) => (
+          <MenuRow key={l.id} onClick={() => (onClose(), onPick(l))}>
+            {l.name}
+          </MenuRow>
+        ))}
+        <hr className="mx-1 my-1 border-0 border-t border-line" />
+        <MenuRow onClick={() => (onClose(), onPick(null))}>
+          <Plus size={14} /> New list
+        </MenuRow>
+      </div>
+    </Popover>
   );
 }
 

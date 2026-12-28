@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { domainNote, domainTags, missing, missingLine, recordsText, removeLine, usedBy, type DomainView, type Tag } from "@/lib/email/domainWords";
+import { checkError, domainNote, domainTags, missing, missingLine, recordsText, removeLine, usedBy, type DomainView, type Tag } from "@/lib/email/domainWords";
 import { recordsFor } from "@/lib/email/dnsTips";
 import { HOST_NAME, type Registrar } from "@/lib/pages/siteWords";
 import { ExternalLink } from "../../../Icons";
@@ -188,7 +188,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
             <b className="font-medium">{missingLine(d)}</b> Emails continue sending until {until(d.until)}.
           </p>
         ) : (
-          <ErrorNote message={domainNote(d.error)} />
+          <ErrorNote message={domainNote(checkError(d))} />
         )}
         <div className={CARD}>
           <Line label="Transactional">
@@ -237,7 +237,7 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
           }
         >
           <DnsTip records={records} dns={dns} />
-          {records.length ? <Records records={records} campaignsOnly="dmarc" /> : d.error ? null : <Loading />}
+          {records.length ? <Records records={records} campaignsOnly="dmarc" /> : checkError(d) ? null : <Loading />}
         </Group>
         {d.emails.length || d.campaigns ? (
           <Group title="Sends">
