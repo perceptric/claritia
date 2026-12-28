@@ -106,7 +106,8 @@ test("the tools are labelled and described as the Claude directory asks", async 
     assert.ok(t.title, t.name);
     assert.ok(!(t.annotations.readOnlyHint && t.annotations.destructiveHint), t.name);
     // Advice for the AI goes in the server's instructions, never in a tool's description.
-    assert.doesNotMatch(t.description, /start here|ask the person|use it first|read it before|call this|you must/i, t.name);
+    const words = [t.description, ...Object.values((t.inputSchema.properties ?? {}) as Row).map((p) => p.description ?? "")].join("\n");
+    assert.doesNotMatch(words, /start here|ask the person|use it first|read it before|call this|you must|never add|the person said/i, t.name);
   }
 });
 
