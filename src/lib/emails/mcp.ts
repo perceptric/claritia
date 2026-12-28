@@ -127,9 +127,9 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "create_email",
     title: "Write an email",
-    description: `Write a new campaign email with Tia, in the workspace's brand and voice, from what it's about: her email writer writes every word and lays it out. The writer sees only the brand and what you pass in about, so put everything the person said in there. It's saved as a draft; change it with change_email, then send_test and schedule_campaign.`,
+    description: `Write a new campaign email with Tia, in the workspace's brand and voice, from what it's about: her email writer writes every word and lays it out. The writer sees only the brand and what you pass in about, so put everything the person said in there. Never add a fact or an address they didn't give; say what's still unknown. It's saved as a draft; change it with change_email, then send_test and schedule_campaign.`,
     about: "Write a new campaign email in the workspace's brand and voice, from a brief. Tia, Claritia's AI writer, writes the words and lays it out from the brand and the brief alone. It's saved as a draft and isn't sent.",
-    inputSchema: { type: "object", properties: { about: { type: "string", description: "The whole brief, in the person's own words where you have them: the news, who gets it, the one step, dates, prices, codes, the form or page the button opens, and any wishes on tone or layout. Never add a fact or an address they didn't give; say what's still unknown." }, name: { type: "string" }, piece: PIECE_ARG }, required: ["about"] },
+    inputSchema: { type: "object", properties: { about: { type: "string", description: "The whole brief, in the person's own words where you have them: the news, who gets it, the one step, dates, prices, codes, the form or page the button opens, and any wishes on tone or layout." }, name: { type: "string" }, piece: PIECE_ARG }, required: ["about"] },
     async run(ctx, args) {
       const about = typeof args.about === "string" ? args.about.trim().slice(0, 4000) : "";
       if (about.length < 8) throw new ToolError("Say what the email is about in a sentence or two.");
