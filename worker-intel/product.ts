@@ -18,6 +18,7 @@ import { recipeEmail } from "../src/lib/workflows/recipes/make.ts";
 import { newStepId, type Body, type Step } from "../src/lib/workflows/types.ts";
 import { ARROWSTERR } from "./products/arrowsterr.ts";
 import { FLEXMATICA } from "./products/flexmatica.ts";
+import { OMNISCIENT } from "./products/omniscient.ts";
 import type { Product, Step as ProductStep } from "./products/types.ts";
 
 /** A problem to show as it is. */
@@ -30,7 +31,7 @@ const EVENTS = ["email.bounced", "email.complained", "email.suppressed", "email.
 const PLAN = "scale";
 /** What a product's key may do: send its emails, and say what its people did. */
 const SCOPES = ["emails:send", "events:write"];
-const PRODUCTS: Record<string, Product> = { arrowsterr: ARROWSTERR, flexmatica: FLEXMATICA };
+const PRODUCTS: Record<string, Product> = { arrowsterr: ARROWSTERR, flexmatica: FLEXMATICA, omniscient: OMNISCIENT };
 const ADDRESS = /^[^\s@<>"]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 type Db = pg.PoolClient;
