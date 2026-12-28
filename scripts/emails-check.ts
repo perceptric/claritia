@@ -119,7 +119,7 @@ try {
   const panel = await imSheet.boundingBox();
   const drop = await imSheet.locator("button", { hasText: "Drop a CSV file here" }).boundingBox();
   check(!!panel && !!drop && drop.x - panel.x >= 16 && panel.x + panel.width - (drop.x + drop.width) >= 16, `the drop area sits inside the panel's padding (${drop && panel ? Math.round(drop.x - panel.x) : "?"} px)`);
-  const consent = imSheet.getByRole("checkbox", { name: "This contact consented to receive email" });
+  const consent = imSheet.getByRole("checkbox", { name: "These contacts consented to receive email" });
   const cb = await consent.boundingBox();
   check(!!cb && !!panel && cb.x - panel.x >= 16, `the consent checkbox sits inside the padding (${cb && panel ? Math.round(cb.x - panel.x) : JSON.stringify(cb)} px)`);
   await consent.click();
