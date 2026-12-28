@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const spread = typeof b.spreadHours === "number" && Number.isInteger(b.spreadHours) && b.spreadHours >= 1 && b.spreadHours <= 72 ? b.spreadHours : null;
   const sender = { from_name: text(b.fromName, 80), from_email: text(b.fromEmail, 254), reply_to: text(b.replyTo, 254), spread_hours: spread, smart: b.smart === true };
 
-  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id, setup").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
+  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id, setup").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws, sender.from_email)]);
   if (row.error) return fail(row.error, 500);
   if (!row.data) return bad("Email not found.", 404);
   const no = notReady(ready);
