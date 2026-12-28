@@ -2,6 +2,7 @@
 // point at Claritia, is its secure link ready (Traefik on our server got it a certificate), and what its state
 // becomes. Runs on the server and in the worker; the resolver and the HTTPS probe can be swapped for tests.
 
+import { safeFetch } from "../safeFetch.ts";
 import dns from "node:dns/promises";
 
 export type Resolver = { cname: (h: string) => Promise<string[]>; a: (h: string) => Promise<string[]> };
@@ -24,7 +25,7 @@ const OK = 200;
  */
 export async function secureReady(host: string, o: { fetcher?: typeof fetch; timeoutMs?: number } = {}): Promise<boolean> {
   try {
-    const res = await (o.fetcher ?? fetch)(`https://${host}/api/version`, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(o.timeoutMs ?? PROBE_TIMEOUT_MS) });
+    const res = await (o.fetcher ?? safeFetch)(`https://${host}/api/version`, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(o.timeoutMs ?? PROBE_TIMEOUT_MS) });
     if (res.status !== OK) return false;
     const body = (await res.json()) as unknown;
     return !!body && typeof body === "object" && !Array.isArray(body) && "commit" in body;

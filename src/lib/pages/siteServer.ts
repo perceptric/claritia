@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appBase } from "../billing.ts";
 import { dbError, UserError } from "../errors.ts";
@@ -270,7 +271,7 @@ export async function connectSite(
       throw new UserError("Enter the username and an Application Password.");
     if (await hostIsPrivate(hostOf(site)))
       throw new UserError("This URL isn't publicly accessible.");
-    await wordpressCheck({ site, username, password: secret }, o.fetcher);
+    await wordpressCheck({ site, username, password: secret }, o.fetcher ?? safeFetch);
     return save(db, ws, "wordpress", site, username, secret);
   }
   if (b.kind === "shopify") {
@@ -284,7 +285,7 @@ export async function connectSite(
         "Enter the store's address, such as acme.myshopify.com.",
       );
     if (!token) throw new UserError("Enter the Admin API access token.");
-    await shopifyCheck({ shop, token }, o.fetcher);
+    await shopifyCheck({ shop, token }, o.fetcher ?? safeFetch);
     return save(db, ws, "shopify", shop, null, token);
   }
   throw new UserError("Select WordPress or Shopify.");
@@ -391,12 +392,12 @@ async function pushToBuilder(
     return wordpressPublish(
       { site: keys.site, username: keys.username ?? "", password: keys.plain },
       { title, slug: ctx.page.slug, html, remoteId },
-      o.fetcher,
+      o.fetcher ?? safeFetch,
     );
   return shopifyPublish(
     { shop: keys.site, token: keys.plain },
     { title, handle: ctx.page.slug, html, remoteId },
-    o.fetcher,
+    o.fetcher ?? safeFetch,
   );
 }
 
@@ -525,7 +526,7 @@ export async function checkTarget(
       ? await checkPlace(
           p.target_url,
           { id: p.id, slug: p.slug, embed: p.target === "embed" },
-          { fetcher: o.fetcher, isPrivate: (h) => hostIsPrivate(h) },
+          { fetcher: o.fetcher ?? safeFetch, isPrivate: (h) => hostIsPrivate(h) },
         )
       : { ok: false, error: "Publish the page first." };
   const checked_at = new Date().toISOString();

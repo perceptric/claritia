@@ -2,6 +2,7 @@
 // bytes (PNG, JPEG, GIF or WebP, up to 5 MB, photo metadata taken out) and saved to the workspace's Assets, the same
 // way an upload is (src/app/api/assets/route.ts). A picture that fails is left out; the read goes on.
 
+import { safeFetch } from "../src/lib/safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_ASSET_BYTES, sniffImage, stripImageMeta } from "../src/lib/design/assets.ts";
 import { hostIsPrivate } from "../src/lib/privateNet.ts";
@@ -19,7 +20,7 @@ async function fetchPicture(src: string): Promise<Uint8Array | null> {
   try {
     const u = new URL(src);
     if (u.protocol !== "https:" || (await hostIsPrivate(u.hostname))) return null;
-    const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(FETCH_MS), headers: { "user-agent": UA, accept: "image/*" } });
+    const res = await safeFetch(u, { redirect: "follow", signal: AbortSignal.timeout(FETCH_MS), headers: { "user-agent": UA, accept: "image/*" } });
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > MAX_ASSET_BYTES) return null;
     const bytes = new Uint8Array(await res.arrayBuffer());
     return bytes.length && bytes.length <= MAX_ASSET_BYTES ? bytes : null;

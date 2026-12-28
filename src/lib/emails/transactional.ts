@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readEmailDoc } from "../design/email/doc.ts";
 import { htmlToText } from "../design/email/html.ts";
@@ -207,7 +208,7 @@ async function ownEmail(db: SupabaseClient, ws: string, ref: string): Promise<st
 export async function sendParsed(db: SupabaseClient, ws: string, input: TxSendInput, o: TxOpts = {}): Promise<TxResult> {
   const rate = o.rate === false ? undefined : await takeRate(db, ws, o.keyId);
   const { id, build } = input.html ? { id: await ownEmail(db, ws, input.email), build: null } : await designed(db, ws, input, rate);
-  const { files, meta } = await readFiles(input.attachments, o.fetchFile ?? fetch);
+  const { files, meta } = await readFiles(input.attachments, o.fetchFile ?? safeFetch);
   const opts = {
     subject: input.subject,
     preheader: input.preheader,

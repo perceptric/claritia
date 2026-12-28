@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import { cleanSvg, extractBrand } from "../brand/deep.ts";
 import { svgDataUri } from "../brand/svgData.ts";
 import { fetchHome, fetchText, quickFrom } from "../brand/fetchSite.ts";
@@ -51,7 +52,7 @@ export async function pictureFile(url: string): Promise<{ type: string; bytes: U
     try {
       const u = new URL(url);
       if (u.protocol !== "https:" || (await hostIsPrivate(u.hostname))) return null;
-      const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": UA, accept: "image/*" } });
+      const res = await safeFetch(u, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": UA, accept: "image/*" } });
       // A missing or refused picture won't come on a second try.
       if (res.status >= 400 && res.status < 500) return null;
       if (!res.ok) throw new Error(String(res.status));

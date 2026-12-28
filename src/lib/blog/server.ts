@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dbError, UserError } from "../errors.ts";
 import { hostIsPrivate } from "../privateNet.ts";
@@ -325,7 +326,7 @@ export async function connect(
   db: Db,
   ws: string,
   b: ConnInput,
-  f: typeof fetch = fetch,
+  f: typeof fetch = safeFetch,
 ): Promise<ConnRow> {
   const kind = b.kind as CmsKind;
   if (!CMS_KINDS.includes(kind)) throw new UserError("Select a CMS.");
@@ -398,7 +399,7 @@ export async function publishPost(
   id: string,
   kind: unknown,
   live: unknown,
-  f: typeof fetch = fetch,
+  f: typeof fetch = safeFetch,
 ): Promise<PostRow> {
   if (!CMS_KINDS.includes(kind as CmsKind))
     throw new UserError("Select where to publish.");

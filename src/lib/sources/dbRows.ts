@@ -5,6 +5,7 @@
 // nothing. Values are bound by the driver, never pasted into the SQL; names are checked to letters, digits and _.
 // Hosts on private networks are refused, as for reads.
 
+import { publicSocket } from "../safeFetch.ts";
 import pg from "pg";
 import { hostIsPrivate } from "../privateNet.ts";
 import { rowCells } from "./rows.ts";
@@ -104,7 +105,7 @@ function why(e: unknown): Error {
 async function openPg(ctx: Ctx): Promise<Db> {
   const host = await guard(ctx);
   const ssl = ctx.local && ctx.secret("ssl") === "disable" ? false : { rejectUnauthorized: ctx.secret("ssl") !== "require" };
-  const client = new pg.Client({ host, port: Number(ctx.secret("port") || 5432), database: ctx.secret("database"), user: ctx.secret("user"), password: ctx.secret("password"), ssl, connectionTimeoutMillis: 10_000, query_timeout: TIMEOUT_MS, statement_timeout: TIMEOUT_MS });
+  const client = new pg.Client({ host, port: Number(ctx.secret("port") || 5432), stream: ctx.local ? undefined : publicSocket, database: ctx.secret("database"), user: ctx.secret("user"), password: ctx.secret("password"), ssl, connectionTimeoutMillis: 10_000, query_timeout: TIMEOUT_MS, statement_timeout: TIMEOUT_MS });
   await client.connect();
   return { query: async (sql, values) => (await client.query(sql, values)).rows as Record<string, unknown>[], end: () => client.end().catch(() => {}) };
 }
@@ -115,6 +116,7 @@ async function openMysql(ctx: Ctx): Promise<Db> {
   const conn = await mysql.createConnection({
     host,
     port: Number(ctx.secret("port") || 3306),
+    stream: ctx.local ? undefined : () => publicSocket().connect(Number(ctx.secret("port") || 3306), host),
     database: ctx.secret("database"),
     user: ctx.secret("user"),
     password: ctx.secret("password"),

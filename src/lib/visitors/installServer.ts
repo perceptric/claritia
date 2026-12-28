@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appBase } from "../billing.ts";
 import { fetchText } from "../brand/fetchSite.ts";
@@ -402,12 +403,12 @@ export async function run(
       `Connect ${r === "shopify" ? "Shopify" : "WordPress"} in Apps first.`,
     );
   if (r === "shopify")
-    await shopifyRun(fetch, { shop: keys.site, token: keys.secret }, { key });
+    await shopifyRun(safeFetch, { shop: keys.site, token: keys.secret }, { key });
   else {
     if (await hostIsPrivate(keys.site.split("/")[0]!))
       throw new UserError("This URL isn't publicly accessible.");
     await wordpressRun(
-      fetch,
+      safeFetch,
       { site: keys.site, username: keys.username ?? "", password: keys.secret },
       { key },
     );

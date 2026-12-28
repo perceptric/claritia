@@ -1,6 +1,7 @@
 // Company domains: clean to the registrable domain with the Public Suffix List,
 // keep the full name for companies living on a hosting domain, and find redirect aliases (acme.io → acme.com).
 
+import { safeFetch } from "../safeFetch.ts";
 import { isIP } from "node:net";
 import { domainToASCII } from "node:url";
 import psl from "psl";
@@ -52,7 +53,7 @@ export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
  * can't be reached. Private hosts are never fetched.
  */
 export async function redirectAlias(domain: string, deps: { fetcher?: Fetcher; isPrivate?: (host: string) => Promise<boolean> } = {}): Promise<string | null> {
-  const fetcher = deps.fetcher ?? fetch;
+  const fetcher = deps.fetcher ?? safeFetch;
   const isPrivate = deps.isPrivate ?? ((h: string) => hostIsPrivate(h));
   let url = `https://${domain}/`;
   for (let hop = 0; hop < 5; hop++) {

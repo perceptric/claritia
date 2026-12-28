@@ -10,6 +10,7 @@
 // A form's own workflow (234) runs once for every answer, started and moved by the form_notify job (forms.ts), also for
 // an answer with no contact.
 
+import { safeFetch } from "../../src/lib/safeFetch.ts";
 import { signature } from "../../src/lib/delivery/send.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { mime, validAddress } from "../../src/lib/email/mime.ts";
@@ -261,7 +262,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       });
       const headers = { "content-type": "application/json", "x-claritia-delivery": `${run.id}:${step.id}`, "x-claritia-event": "workflow.step", "x-claritia-signature": signature(webhookSecret(run.workflow_id, d.secret), body) };
       try {
-        const res = await (d.fetcher ?? fetch)(u.href, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+        const res = await (d.fetcher ?? safeFetch)(u.href, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(10_000) });
         return res.ok ? { status: "done", result: { status: res.status } } : { status: "failed", result: { error: `It answered ${res.status}` } };
       } catch {
         // Sent, maybe: receivers dedupe on x-claritia-delivery, and it isn't sent again from here.

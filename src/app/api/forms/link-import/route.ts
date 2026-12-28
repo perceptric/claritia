@@ -1,3 +1,5 @@
+import { safeFetch } from "@/lib/safeFetch";
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { allowed, clientIp } from "@/lib/forms/server";
 import { formLink, importTally, importTypeform, tallyFromHtml, tallyUrl, typeformUrl, type TypeformForm } from "@/lib/forms/linkImport";
@@ -13,7 +15,7 @@ const bad = (error: string, status = 400) => Response.json({ error }, { status, 
 const MAX = 5_000_000;
 
 async function read(url: string, accept: string): Promise<{ status: number; text: string }> {
-  const res = await fetch(url, { headers: { accept, "user-agent": "Claritia form import (+https://tryclaritia.com)" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
+  const res = await safeFetch(url, { headers: { accept, "user-agent": "Claritia form import (+https://tryclaritia.com)" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
   const text = await res.text();
   return { status: res.status, text: text.length > MAX ? "" : text };
 }
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   if (!allowed(`link-import:${clientIp(request)}`, 20)) return bad("Too many imports at once. Wait a minute.", 429);
-  const b = ((await request.json().catch(() => null)) ?? {}) as { workspaceId?: unknown; link?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; link?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const found = formLink(String(b.link ?? ""));
   if (!found || found.tool === "google") return bad("Paste a Typeform or Tally form's link.");

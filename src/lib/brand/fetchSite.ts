@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "../safeFetch.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { pickPages, readPage } from "./sitePages.ts";
 import type { Page, Sheet } from "./deep.ts";
@@ -21,7 +22,7 @@ export async function fetchText(url: string, accept: string, maxBytes: number, m
     }
     if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username) return null;
     if (await hostIsPrivate(u.hostname)) return null;
-    const res = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(ms), headers: { "user-agent": UA, accept } }).catch(() => null);
+    const res = await safeFetch(u, { redirect: "manual", signal: AbortSignal.timeout(ms), headers: { "user-agent": UA, accept } }).catch(() => null);
     if (!res) return null;
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       at = new URL(res.headers.get("location")!, u).href;

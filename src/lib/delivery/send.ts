@@ -7,6 +7,7 @@
 //   skipped with the line, so the fill stays in Claritia and Send again works after an upgrade. A webhook goes on
 //   every plan, and a plan that can't be read sends as before.
 
+import { safeFetch } from "../safeFetch.ts";
 import { createHmac } from "node:crypto";
 import { hostIsPrivate } from "../privateNet.ts";
 import { unseal } from "../seal.ts";
@@ -393,7 +394,7 @@ async function toWebhook(t: Taken, d: SendDeps): Promise<Result> {
   if (u.protocol !== "https:" || u.username || u.password) return { status: "failed", error: "Webhooks need an https:// address." };
   if (await hostIsPrivate(u.hostname, d.resolve)) return { status: "failed", error: "That address is on a private network." };
   const body = JSON.stringify(webhookBody(t));
-  const res = await post(u.href, body, { "x-claritia-delivery": t.delivery.id, "x-claritia-event": "form.submitted", ...(secret ? { "x-claritia-signature": signature(secret, body) } : {}) }, d.fetcher ?? fetch);
+  const res = await post(u.href, body, { "x-claritia-delivery": t.delivery.id, "x-claritia-event": "form.submitted", ...(secret ? { "x-claritia-signature": signature(secret, body) } : {}) }, d.fetcher ?? safeFetch);
   if (!(res instanceof Response)) return res;
   if (res.ok) return { status: "done" };
   if (res.status >= 300 && res.status < 400) return { status: "failed", error: `It answered ${res.status} (a redirect). Use the final address.` };

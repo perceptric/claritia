@@ -4,6 +4,7 @@
 // with a 120-second limit, 5,000 rows a page, ordered by the cursor column, and the next run reads on from the
 // last cursor. Hosts on private networks are refused.
 
+import { publicSocket } from "../safeFetch.ts";
 import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
 import pg from "pg";
 import { hostIsPrivate } from "../privateNet.ts";
@@ -35,7 +36,7 @@ async function runPg(ctx: Ctx, sql: string, cursor: string, limit: number): Prom
   const host = ctx.secret("host");
   await guard(ctx, host);
   const ssl = ctx.local && ctx.secret("ssl") === "disable" ? false : { rejectUnauthorized: ctx.secret("ssl") !== "require" };
-  const client = new pg.Client({ host, port: Number(ctx.secret("port") || 5432), database: ctx.secret("database"), user: ctx.secret("user"), password: ctx.secret("password"), ssl, connectionTimeoutMillis: 10_000, query_timeout: TIMEOUT_MS + 5_000 });
+  const client = new pg.Client({ host, port: Number(ctx.secret("port") || 5432), stream: ctx.local ? undefined : publicSocket, database: ctx.secret("database"), user: ctx.secret("user"), password: ctx.secret("password"), ssl, connectionTimeoutMillis: 10_000, query_timeout: TIMEOUT_MS + 5_000 });
   await client.connect();
   try {
     await client.query("begin read only");
@@ -56,6 +57,7 @@ async function runMysql(ctx: Ctx, sql: string, cursor: string, limit: number): P
   const conn = await mysql.createConnection({
     host,
     port: Number(ctx.secret("port") || 3306),
+    stream: ctx.local ? undefined : () => publicSocket().connect(Number(ctx.secret("port") || 3306), host),
     database: ctx.secret("database"),
     user: ctx.secret("user"),
     password: ctx.secret("password"),

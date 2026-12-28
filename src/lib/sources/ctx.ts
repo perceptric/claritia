@@ -3,6 +3,7 @@
 // the job loses its lease. A Composio connection (src/lib/sources/composio.ts) sends the same calls through Composio's
 // proxy, which signs them; everything else here (retries, backoff, the gap, time limits, error words) is the same.
 
+import { safeFetch } from "../safeFetch.ts";
 import { composioFetch } from "./composio.ts";
 import { OAUTH, oauthRefresh } from "./oauth.ts";
 import { AuthError, RateLimited, Unclear, type Creds, type Ctx, type SourceRow } from "./types.ts";
@@ -32,7 +33,7 @@ const MAX_429_SLEEP_S = 5;
 const CALL_TIMEOUT_MS = 15_000;
 
 export function makeCtx(o: CtxOpts): Ctx {
-  const fetcher = o.fetcher ?? fetch;
+  const fetcher = o.fetcher ?? (o.local ? fetch : safeFetch);
   const sleep = o.sleep ?? ((ms: number) => wait(ms));
   let creds = o.creds;
   let last = 0;

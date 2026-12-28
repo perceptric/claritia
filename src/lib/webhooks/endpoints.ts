@@ -2,6 +2,7 @@
 // in the database and queues a webhook_deliver job. A try signs the saved body with the endpoint's secret and POSTs
 // it; every retry sends the same bytes and id, so receivers can drop repeats.
 
+import { safeFetch } from "../safeFetch.ts";
 import { createHmac, randomBytes } from "node:crypto";
 import { hostIsPrivate } from "../privateNet.ts";
 import { seal, unseal } from "../seal.ts";
@@ -144,7 +145,7 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
   const sig = signature(o.secret, text, at);
   let res: Response;
   try {
-    res = await (d.fetcher ?? fetch)(u.href, {
+    res = await (d.fetcher ?? safeFetch)(u.href, {
       method: "POST",
       headers: {
         "content-type": "application/json",
