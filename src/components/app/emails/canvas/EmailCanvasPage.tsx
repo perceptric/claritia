@@ -710,8 +710,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     editor.change({ emails: { [email]: { doc: r.doc } } }, { label: `Add ${item.label}` });
     afterAdd(email, r.id, item);
   };
-  /** Pictures from the computer, dropped or pasted: one on a picture replaces it, the rest go in as Image blocks. */
-  const addPictures = async (files: File[], email: string, on: string | null) => {
+  /** Pictures from the computer. One dropped on a picture replaces it; the rest, and pasted ones, go in as Image blocks. */
+  const addPictures = async (files: File[], email: string, on: string | null, replace = true) => {
     if (editor.readOnly(email)) return say("Sent emails can't be edited. Duplicate the email to make changes.");
     say(files.length > 1 ? `Uploading ${files.length} images…` : "Uploading image…", UPLOAD_NOTE_MS);
     const done = await Promise.allSettled(files.map((f) => uploadImage(session, ws.id, f)));
@@ -722,7 +722,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     let last = "";
     if (doc && got.length) {
       const start = doc;
-      const onto = got.length === 1 && on ? findEl(doc, on)?.block : undefined;
+      const onto = replace && got.length === 1 && on ? findEl(doc, on)?.block : undefined;
       if (onto?.type === "image" || onto?.type === "logo") {
         doc = updateBlock(doc, onto.id, { src: got[0]!.url });
         last = onto.id;
@@ -747,55 +747,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     }
     say(failed ? errorText(failed.reason) : "", UPLOAD_ERROR_MS);
   };
-  // Files over the editor: an email shows where they land. Dropped anywhere else they do nothing, where the browser
-  // would leave the editor to open them.
-  const [dropping, setDropping] = useState<string | null>(null);
-  const filesRef = useRef({ addPictures, endTyping: typer.end });
-  useEffect(() => {
-    filesRef.current = { addPictures, endTyping: typer.end };
-  });
-  useEffect(() => {
-    const has = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
-    const boardAt = (e: DragEvent) => (e.target as Element | null)?.closest?.("[data-board]")?.getAttribute("data-board") ?? null;
-    // The email being typed in takes the pointer itself, so typing ends before a drop.
-    const enter = (e: DragEvent) => has(e) && filesRef.current.endTyping();
-    const over = (e: DragEvent) => {
-      if (!has(e)) return;
-      const board = e.defaultPrevented ? null : boardAt(e);
-      if (!e.defaultPrevented) {
-        e.preventDefault();
-        e.dataTransfer!.dropEffect = board ? "copy" : "none";
-      }
-      const email = board ? boardOf(board) : null;
-      setDropping(email?.email ?? null);
-      const hit = email ? handlers.current.hitAt(email.email, e.clientX, e.clientY, email.phone) : null;
-      setElHover(hit && email?.email === handlers.current.editId ? hit.id : null);
-    };
-    const leave = (e: DragEvent) => {
-      if (!e.relatedTarget) setDropping(null);
-    };
-    const drop = (e: DragEvent) => {
-      setDropping(null);
-      if (!has(e) || e.defaultPrevented) return;
-      e.preventDefault();
-      const board = boardAt(e);
-      if (!board) return;
-      const { email, phone: ph } = boardOf(board);
-      const files = imageFiles(e.dataTransfer);
-      if (!files.length) return say("Use a PNG, JPEG, GIF or WebP image.");
-      void filesRef.current.addPictures(files, email, handlers.current.hitAt(email, e.clientX, e.clientY, ph)?.id ?? null);
-    };
-    window.addEventListener("dragenter", enter);
-    window.addEventListener("dragover", over);
-    window.addEventListener("dragleave", leave);
-    window.addEventListener("drop", drop);
-    return () => {
-      window.removeEventListener("dragenter", enter);
-      window.removeEventListener("dragover", over);
-      window.removeEventListener("dragleave", leave);
-      window.removeEventListener("drop", drop);
-    };
-  }, [say]);
   const addPress = (item: AddItem, e: React.PointerEvent) =>
     dragger.press(
       {
@@ -914,6 +865,55 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   useEffect(() => {
     handlers.current = { hitAt, editId, el: elNow, picks, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email, id, x, y) => openMenuRef.current(email, id, x, y) };
   });
+  // Files over the editor: an email shows where they land. Dropped anywhere else they do nothing, where the browser
+  // would leave the editor to open them.
+  const [dropping, setDropping] = useState<string | null>(null);
+  const filesRef = useRef({ addPictures, endTyping: typer.end });
+  useEffect(() => {
+    filesRef.current = { addPictures, endTyping: typer.end };
+  });
+  useEffect(() => {
+    const has = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+    const boardAt = (e: DragEvent) => (e.target as Element | null)?.closest?.("[data-board]")?.getAttribute("data-board") ?? null;
+    // The email being typed in takes the pointer itself, so typing ends before a drop.
+    const enter = (e: DragEvent) => has(e) && filesRef.current.endTyping();
+    const over = (e: DragEvent) => {
+      if (!has(e)) return;
+      const board = e.defaultPrevented ? null : boardAt(e);
+      if (!e.defaultPrevented) {
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = board ? "copy" : "none";
+      }
+      const email = board ? boardOf(board) : null;
+      setDropping(email?.email ?? null);
+      const hit = email ? handlers.current.hitAt(email.email, e.clientX, e.clientY, email.phone) : null;
+      setElHover(hit && email?.email === handlers.current.editId ? hit.id : null);
+    };
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) setDropping(null);
+    };
+    const drop = (e: DragEvent) => {
+      setDropping(null);
+      if (!has(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      const board = boardAt(e);
+      if (!board) return;
+      const { email, phone: ph } = boardOf(board);
+      const files = imageFiles(e.dataTransfer);
+      if (!files.length) return say("Use a PNG, JPEG, GIF or WebP image.");
+      void filesRef.current.addPictures(files, email, handlers.current.hitAt(email, e.clientX, e.clientY, ph)?.id ?? null);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragover", over);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("drop", drop);
+    };
+  }, [say]);
   // Typing ends when the pick moves, and on a press anywhere outside the email's frame (but the format bar).
   const endTyping = typer.end;
   useEffect(() => {
@@ -1507,7 +1507,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     active: () => !typer.typing && !dragger.dragging && !resizer.resizing && !document.querySelector("[role='dialog'][aria-modal='true']") && !document.activeElement?.closest("input, textarea, [contenteditable='true']"),
     picked: () => (editId ? { email: editId, id: elNow?.id ?? null } : null),
     fallback: targetEmail,
-    onPictures: (files, email, id) => void addPictures(files, email, id),
+    onPictures: (files, email, id) => void addPictures(files, email, id, false),
     labelOf: labelFor,
     onDone: (email, id, said) => {
       setPicked([email]);
@@ -1939,6 +1939,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   <AiAvatar size={20} working />
                   Tia is writing
                 </span>
+              ) : null}
+              {dropping === r.id ? (
+                <div aria-hidden="true" className="absolute flex items-start justify-center shadow-[0_0_0_3px_var(--color-signal)]" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }}>
+                  <span className="mt-3 rounded-sm bg-ink px-2.5 py-1 text-[13px] font-medium text-paper">Drop to add</span>
+                </div>
               ) : null}
               {on && !drag?.on
                 ? boards

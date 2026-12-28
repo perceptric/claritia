@@ -58,15 +58,20 @@ export function ImagePicker({
     here.current = true;
     return () => void (here.current = false);
   }, []);
-  // Opened from outside: once for each new number.
-  const asked = useRef<number | undefined>(undefined);
+  // Opened from outside, once for each new number: the library, or the computer's files while there's nothing here.
   const ask = ctx?.openLibrary;
+  const filled = !!(value || placeholder);
+  const [asked, setAsked] = useState<number | undefined>(undefined);
+  if (ask !== undefined && ask !== asked) {
+    setAsked(ask);
+    if (filled) setOpen(true);
+  }
+  const picked = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (ask === undefined || ask === asked.current) return;
-    asked.current = ask;
-    if (value) setOpen(true);
-    else file.current?.click();
-  }, [ask, value]);
+    if (ask === undefined || ask === picked.current) return;
+    picked.current = ask;
+    if (!filled) file.current?.click();
+  }, [ask, filled]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // The library, from the cache when opened again.
