@@ -64,6 +64,7 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "reply_to", type: "string", description: "The reply-to address for this send." },
       { name: "replies", type: "boolean", description: "Receive replies as the email.replied webhook, in place of reply_to. Default false." },
       { name: "retry_unclear", type: "boolean", description: "Try again when the mail service never confirms the send, up to 3 tries. The email may arrive twice, so use it for sign-in codes. Default false." },
+      { name: "optional", type: "boolean", description: "For emails people can do without, such as tips and digests. A spam complaint about one unsubscribes the address from optional emails only, so sign-in codes still arrive." },
       { name: "cc", type: "array", description: "Up to 5 addresses." },
       { name: "bcc", type: "array", description: "Up to 5 addresses." },
       { name: "attachments", type: "array", description: "Up to 5 files and 10 MB in total: { filename, content } with base64 content, or { filename, url }." },

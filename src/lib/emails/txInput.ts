@@ -103,6 +103,8 @@ export type TxSendInput = {
   from?: string;
   /** Try again when the provider never answers. It may arrive twice. */
   retryUnclear?: boolean;
+  /** Tips and digests: a complaint about one never stops a sign-in code. */
+  optional?: boolean;
   /** Replies come back as the email.replied webhook. */
   replies?: boolean;
   /** A finished email, sent exactly as given: no design, no {{fields}}, no tracked links. */
@@ -289,7 +291,7 @@ function finishedOf(b: Record<string, unknown>, input: TxSendInput, errors: Fiel
 
 /**
  * One send's body: `email` (or `draft`), `to`, `data` (or `event_properties`), `idempotency_key` (or the header),
- * `subject`, `preheader`, `from`, `from_name`, `retry_unclear`, `replies`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
+ * `subject`, `preheader`, `from`, `from_name`, `retry_unclear`, `replies`, `optional`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
  * `scheduled_at`. Answers the input, or every field error at once.
  */
 export function parseSend(body: unknown, o: { headerKey?: string | null; now?: number } = {}): { input: TxSendInput } | { errors: FieldError[] } {
@@ -323,7 +325,7 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
     if (!validAddress(from) || !ASCII.test(from) || FROM_BAD.test(from)) errors.push({ field: "from", message: "Pass one address. The name goes in from_name." });
     else input.from = from;
   }
-  ([["retry_unclear", "retryUnclear"], ["replies", "replies"]] as const).forEach(([f, k]) => {
+  ([["retry_unclear", "retryUnclear"], ["replies", "replies"], ["optional", "optional"]] as const).forEach(([f, k]) => {
     if (b[f] === undefined || b[f] === null) return;
     if (typeof b[f] !== "boolean") errors.push({ field: f, message: "Must be true or false." });
     else input[k] = b[f] as boolean;
