@@ -41,8 +41,9 @@ is free.
   refuses), new social posts stop (`mayPost` in `src/lib/social/brandApi.ts`), leads stop going to tools, and forms keep saving every answer,
   hidden until a plan is picked. Picking a plan opens everything and shows every hidden answer.
 - **Picking a plan during the trial** keeps the free days: Stripe's `trial_end` is the trial's end, or 49 hours from now
-  when that's nearer (Stripe needs 48). The plan's full limits open at once, and Settings › Billing says when the first
-  payment is. Only for a workspace that never had a plan (`freeUntil` and `hadPlan` in `src/lib/plans.ts`), so canceling
+  when that's nearer (Stripe needs 48). The plan opens at once, but until the first payment goes through it sends at
+  most Growth's 10,000 emails and email packs wait (`workspace_sends_cap` in 254), so nobody can send in bulk and leave
+  unpaid. Settings › Billing says when the first payment is. Only for a workspace that never had a plan (`freeUntil` and `hadPlan` in `src/lib/plans.ts`), so canceling
   and buying again is charged at once. Changing plan or packs in those days keeps the date.
 - **Trial emails**: one 3 days before the end and one when it ends, once each, to every workspace still on the trial that
   never had a plan (`docs/getting-started-emails.md`).
@@ -113,11 +114,11 @@ The code adds nothing to the server bill: no new service, job or table.
 |---|---|---|
 | Trial emails, 2 a new workspace, on the current Resend plan (check the monthly cap) | $0 | $0 |
 | Servers: one more small query in a run that's already there | $0 | $0 |
-| Plan limits used during free days, before the first payment | About $3 to $45 for each team that uses a whole month's limits | The same for each team |
+| Plan limits used during free days, before the first payment | Up to about $25 for each team that uses a whole month's limits (mostly AI on Scale, check) | The same for each team |
 | **Added per month, normal use** | **About $0** | **About $0** |
 
-A shorter trial costs less: its limits are the same, over 14 days. The one open cost is email packs: a workspace in its
-free days can add up to 20 of each size, 3.2 million emails, before it has paid (about $320 on SES, check).
+A shorter trial costs less: its limits are the same, over 14 days. Emails are held at 10,000 until the
+first payment, about $1 on SES (check).
 
 ---
 

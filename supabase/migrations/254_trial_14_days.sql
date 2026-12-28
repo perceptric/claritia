@@ -4,6 +4,8 @@
 --   plan_trial_end         the billing row's date, as before, else trial_days after the workspace was made.
 --   guest_claim            a form made in chat before sign-up can wait 14 days for its owner (142), so the trial of a
 --                          claimed workspace has at least 14 days left from the claim, never none.
+--   workspace_sends_cap    a plan picked during the trial opens at once, but until its first payment it sends at most
+--                          Growth's 10,000 emails and email packs wait, so nobody can send in bulk and leave unpaid.
 -- plan_carry (225) still looks back 30 days: a shorter trial has nothing before its start, so its sums are the same.
 -- Safe to run twice.
 
@@ -14,6 +16,18 @@ create or replace function public.plan_trial_end(p_ws uuid) returns timestamptz
 language sql stable security definer set search_path = public as $$
   select coalesce((select trial_ends_at from workspace_billing where workspace_id = p_ws),
                   (select created_at + make_interval(days => trial_days) from workspaces where id = p_ws), now() + interval '14 days');
+$$;
+
+-- 225's, and the limit before the first payment. Stripe's status is trialing until then, and past_due when that first
+-- payment fails: the period then starts where the free days ended, at most 49 hours after the trial's own end.
+create or replace function public.workspace_sends_cap(p_ws uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case
+    when workspace_plan(p_ws) = 'trial' then plan_sends('trial')
+    when exists (select 1 from workspace_billing where workspace_id = p_ws
+      and (status = 'trialing' or (status = 'past_due' and period_start <= plan_trial_end(p_ws) + interval '3 days'))) then plan_sends('growth')
+    else plan_sends(workspace_plan(p_ws)) + coalesce((select extra_sends from workspace_billing where workspace_id = p_ws), 0)
+  end;
 $$;
 
 -- 142's, and the trial's end.
@@ -47,6 +61,8 @@ $$;
 
 revoke execute on function public.plan_trial_end(uuid) from public, anon, authenticated;
 grant execute on function public.plan_trial_end(uuid) to service_role;
+revoke execute on function public.workspace_sends_cap(uuid) from public, anon, authenticated;
+grant execute on function public.workspace_sends_cap(uuid) to service_role;
 revoke execute on function public.guest_claim(text, uuid) from public, anon, authenticated;
 grant execute on function public.guest_claim(text, uuid) to service_role;
 

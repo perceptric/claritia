@@ -287,6 +287,21 @@ test("the trial emails' list: every trial near its end, only once, and no one wi
   for (const to of quiet) assert.ok(!got.includes(to));
 });
 
+test("254: a plan picked during the trial sends Growth's emails at most until its first payment", async () => {
+  const room = async (plan: string, status: string | null, extra = 0, periodStart = "20 days") => {
+    const { ws } = await workspace();
+    await q(`insert into workspace_billing (workspace_id, plan, status, extra_sends, trial_ends_at, period_start) values ($1, $2, $3, $4, now(), now() + $5::interval)`, [ws, plan, status, extra, periodStart]);
+    return (await q(`select workspace_sends_cap($1) c`, [ws]))[0].c;
+  };
+  assert.equal(await room("trial", null), 1000);
+  assert.equal(await room("growth", "trialing"), 10000);
+  assert.equal(await room("scale", "trialing", 3_000_000), 10000, "packs wait for the first payment too");
+  assert.equal(await room("scale", "active", 50000), 250000);
+  assert.equal(await room("scale", "past_due", 50000, "2 days"), 10000, "the first payment failed");
+  assert.equal(await room("scale", "past_due"), 200000, "a later payment failed");
+  assert.equal(await room("pro", null), 50000, "a plan given by hand has no status");
+});
+
 test("a workspace older than its trial with no billing row has an ended trial", async () => {
   const { ws } = await workspace();
   await q(`update workspaces set created_at = now() - interval '31 days' where id = $1`, [ws]);
