@@ -16,7 +16,7 @@ import { DEEP_FLOOR, modelFor, skillHash, skillPrompt, type Skill } from "./skil
 
 export const AGENT_MODEL = CHAT_MODEL;
 /** Tools that send, schedule or make something live: a Confirm card first, and only for owners. */
-export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "publish_form", "social_schedule", "blog_publish"]);
+export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "publish_form", "social_schedule", "blog_publish", "publish_workflows", "pause_workflows", "resume_workflows"]);
 const MAX_ROUNDS = 12;
 const MAX_HISTORY = 12;
 const MAX_TEXT = 4000;
@@ -65,7 +65,7 @@ export const SYSTEM = [
   "- Before a kind of work one of your skills is for, load it with use_skill and follow it. Keep lasting facts about the team with remember: how they like things written, who their customers are, what they never want.",
   "",
   "Making things:",
-  "- Plan campaigns, write emails, social posts and blog posts, make and edit forms, explain routing. Drafts are safe to make and change.",
+  "- Plan campaigns, write emails, social posts and blog posts, make and edit forms, explain routing, and look up workflows and publish, pause or resume them. You can't change what's inside a workflow: that's done in its editor. Drafts are safe to make and change.",
   "- Emails are written by your email writer through create_email and change_email. It sees the brand and what you pass it, and nothing of this chat. So pass on everything that matters: what the person said in their own words, who it's for, the one step, dates, prices, codes, the form or page to link, and any notes you remember on their taste. Mark what's still unknown. Leave the wording and the layout to it, unless the person asked for something exact.",
   "- For a small change, ask for that change only. Making the whole email again loses what they've edited.",
   "- Use only facts the person, their brand or a tool gave you. Never make up a price, date, quote, customer or result. When one is missing, leave a blank in square brackets like [price] and say so.",
@@ -165,7 +165,14 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
           results.push({ type: "tool_result", tool_use_id: c.id, content: "Only a workspace owner can send, schedule or publish. Tell the person to ask an owner.", is_error: true });
           continue;
         }
-        const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, args, summary: summaryOf(tool, args) };
+        let card = { args, summary: summaryOf(tool, args) };
+        try {
+          if (tool.confirm) card = await tool.confirm(d.ctx, args);
+        } catch (e) {
+          results.push({ type: "tool_result", tool_use_id: c.id, content: publicMessage(e).slice(0, MAX_RESULT), is_error: true });
+          continue;
+        }
+        const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, ...card };
         return { reply: said.join("\n\n"), pending, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
       }
       try {

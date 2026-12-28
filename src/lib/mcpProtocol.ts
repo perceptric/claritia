@@ -19,6 +19,8 @@ export type Tool<C> = {
   destructive?: boolean;
   /** It reaches people or sites outside the workspace. */
   openWorld?: boolean;
+  /** For Tia's Confirm card: the call pinned to exactly what it will change, and the card's words. Throws when it can't be done. */
+  confirm?: (ctx: C, args: Record<string, unknown>) => Promise<{ args: Record<string, unknown>; summary: string }>;
   run: (ctx: C, args: Record<string, unknown>) => Promise<ToolResult>;
 };
 

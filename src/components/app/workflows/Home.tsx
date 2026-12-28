@@ -5,8 +5,8 @@
 // folders on the left (Workflows for all of them, each folder with its count and menu, New folder), tabs for All,
 // Live, Scheduled, Paused and Drafts and a search over the table. Each row shows what starts it, its state, its
 // emails, how many went and the share opened and clicked, and when it last changed; its menu opens, renames,
-// duplicates, moves, tests, pauses, resumes or deletes it. Picking rows shows Move,
-// Duplicate, Pause and Delete. New workflow asks what starts it. A workflow opens in the editor at full width, a
+// duplicates, moves, tests, pauses, resumes or deletes it. Picking rows shows Publish,
+// Move, Duplicate, Pause and Delete; the ones that couldn't be published stay picked, each with its reason. New workflow asks what starts it. A workflow opens in the editor at full width, a
 // one-time send on its own page. Addresses: /emails/automations (all), /emails/automations/folder/<id> (one folder;
 // "none" for no folder), /emails/automations/<id>.
 
@@ -33,6 +33,7 @@ import { flowOn, flowWord, setFlow } from "./formFlow";
 import { createSend, createTx, NewWorkflowDialog } from "./NewWorkflow";
 import { isUuid } from "@/lib/uuid";
 import { errorText } from "@/lib/attempt";
+import { limited } from "@/lib/limited";
 import { dbError } from "@/lib/errors";
 
 type Result = { error: { message: string } | null };
@@ -45,6 +46,8 @@ const ALL = "";
 const FOLDER_PREFIX = "folder/";
 const PER_MILLE = 1000;
 const TENTHS = 10;
+/** Workflows published at once: each one's emails are built on the server. */
+const PUBLISH_AT_ONCE = 4;
 const STATS_STALE_MS = 60_000;
 const FLOW_STATUS: Record<string, [string, Tone]> = { live: ["Live", "green"], paused: ["Paused", "amber"], draft: ["Draft", "gray"] };
 const TRIGGER_ICON: Record<Trigger["kind"], IconT> = { form: FormIcon, routed: Signpost, clicked: Cursor, list: ListIcon, product: Bolt, event: Code };
@@ -122,6 +125,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
+  // Publishing the picked drafts: how many are through, and the ones that couldn't go live.
+  const [publishing, setPublishing] = useState<{ done: number; of: number } | null>(null);
+  const [unpublished, setUnpublished] = useState<{ it: Item; text: string }[]>([]);
   const toast = useToast();
   const { folders } = data;
   const items = itemsOf(data);
@@ -160,6 +166,8 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     remove: (it: Item) => (it.kind === "email" ? txUpdate(it, { archive: true }) : it.kind === "send" ? sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_delete", { p_id: it.id })),
   };
   const can = {
+    // A form's own workflow goes live with its form.
+    publish: (it: Item) => it.kind === "workflow" && !it.form && it.status === "draft",
     // A form's own workflow lives with its form: it's named, copied and deleted there.
     duplicate: (it: Item) => it.kind !== "email" && !it.form,
     move: (it: Item) => !it.form,
@@ -181,6 +189,30 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     const title = one ? `Pause ${one.name}` : `Pause ${plural(list.length, "item", "items")}`;
     if (on && !(await askConfirm(title, { body: "Enrolled contacts hold their position until you resume.", ok: "Pause" }))) return;
     await act(() => Promise.all(list.map((it) => rpcFor.pause(it, on))));
+  };
+  const publish = async (list: Item[]) => {
+    const one = list.length === 1 ? list[0]! : null;
+    if (!(await askConfirm(one ? `Publish ${one.name}` : `Publish ${plural(list.length, "workflow", "workflows")}`, { body: "Each sends real emails the next time it's triggered.", ok: "Publish" }))) return;
+    setError("");
+    setUnpublished([]);
+    setPublishing({ done: 0, of: list.length });
+    const failed: { it: Item; text: string }[] = [];
+    await limited(
+      list.map((it) => async () => {
+        try {
+          await postJson(session, "/api/workflows/publish", { workflowId: it.id });
+        } catch (e) {
+          failed.push({ it, text: errorText(e) });
+        }
+        setPublishing((p) => p && { ...p, done: p.done + 1 });
+      }),
+      PUBLISH_AT_ONCE,
+    );
+    setPublishing(null);
+    setUnpublished(failed);
+    setPicked(new Set(failed.map((f) => f.it.key)));
+    if (failed.length < list.length) toast.show(`${plural(list.length - failed.length, "workflow", "workflows")} published`);
+    reload();
   };
   const remove = async (list: Item[]) => {
     const one = list.length === 1 ? list[0]! : null;
@@ -478,6 +510,11 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <div className="min-w-0 flex-1">
           {pickedItems.length ? (
             <PickedBar count={pickedItems.length} onClear={() => setPicked(new Set())}>
+              {publishing || pickedItems.some(can.publish) ? (
+                <Button size="sm" busy={!!publishing} onClick={() => void publish(pickedItems.filter(can.publish))}>
+                  {publishing ? `Publishing ${n(publishing.done)} of ${n(publishing.of)}` : "Publish"}
+                </Button>
+              ) : null}
               {pickedItems.some(can.move) ? (
                 <Button size="sm" variant="ghost" onClick={() => setMoving(pickedItems.filter(can.move))}>
                   Move
@@ -517,6 +554,26 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
             </ListBar>
           )}
           {error ? <ErrorNote message={error} onClose={() => setError("")} className="mx-4 mt-3" /> : null}
+          {unpublished.length ? (
+            <div role="alert" className="mx-4 my-3 flex min-w-0 flex-col gap-2 rounded-lg bg-rose-wash px-3 py-2 text-[13px] text-ink">
+              <div className="flex items-center justify-between gap-2 font-medium">
+                {plural(unpublished.length, "workflow wasn't", "workflows weren't")} published
+                <Button size="sm" variant="plain" onClick={() => setUnpublished([])}>
+                  Close
+                </Button>
+              </div>
+              <ul className="m-0 flex max-h-60 list-none flex-col gap-1 overflow-y-auto p-0">
+                {unpublished.map(({ it, text }) => (
+                  <li key={it.key} className="[overflow-wrap:anywhere]">
+                    <button type="button" onClick={() => openItem(it)} className="press rounded-sm font-medium underline underline-offset-2 focus-visible:shadow-focus">
+                      {it.name}
+                    </button>
+                    : {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {shown.length ? table : noMatch}
         </div>
       </div>

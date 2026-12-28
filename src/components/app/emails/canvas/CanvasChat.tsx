@@ -6,6 +6,7 @@
 // those emails while she writes, and lands as one undo step; an email that changed meanwhile asks first. Her
 // questions come with choices; a plan of new emails comes as a card with Write them.
 
+import { limited } from "@/lib/limited";
 import type { Session } from "@supabase/supabase-js";
 import { useRef, useState } from "react";
 import type { EmailDoc } from "@/lib/design/email/doc";
@@ -33,19 +34,6 @@ async function post<T>(session: Session, url: string, body: unknown, signal?: Ab
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw data.error ? new UserError(data.error) : new Error(`${url} ${res.status}`);
   return data;
-}
-
-/** Runs tasks at most `n` at a time. */
-async function limited<T>(tasks: (() => Promise<T>)[], n: number): Promise<T[]> {
-  const out: T[] = new Array(tasks.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => {
-    while (next < tasks.length) {
-      const i = next++;
-      out[i] = await tasks[i]!();
-    }
-  }));
-  return out;
 }
 
 export function CanvasChat({

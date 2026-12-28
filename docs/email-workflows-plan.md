@@ -22,7 +22,8 @@ and each meeting type gets its own meeting workflows when it's made.
   for meeting workflows), Move to folder (`workflow_set_folder`, `email_set_folder`), Send a test (one-time sends),
   Pause, Resume, Cancel sending (a scheduled or sending one-time send), Delete (workflows that aren't meeting
   workflows, and one-time sends that are drafts).
-- Picking rows shows Move, Duplicate, Pause and Delete for the rows each one fits.
+- Picking rows shows Publish, Move, Duplicate, Pause and Delete for the rows each one fits. Publish makes the picked
+  drafts live after one confirm; the ones that can't be stay picked, each with its reason.
 - Meeting workflows made for one meeting type sit under that type's row ("3 of 6 on"); opened, each has its switch.
   The three that carry the calendar invite are Always on, with a lock. Meeting workflows are switched off, never
   deleted: setup would make a deleted one again.
