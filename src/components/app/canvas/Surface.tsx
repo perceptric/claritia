@@ -65,9 +65,19 @@ const ZOOMS: { label: string; hint?: string; z?: number; act?: "fit" | "sel" }[]
   { label: "200%", z: 2 },
 ];
 
+/** Moves the screen layer, drawn for one camera, to where another puts it, until it's drawn again. */
+function follow(el: HTMLElement | null, drawn: Camera | null, c: Camera) {
+  if (!el || !drawn) return;
+  const k = c.z / drawn.z;
+  el.style.transform = k === 1 && c.x === drawn.x && c.y === drawn.y ? "" : `translate(${c.x - drawn.x * k}px, ${c.y - drawn.y * k}px) scale(${k})`;
+}
+
 export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
   const stage = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  /** The camera the screen layer was last drawn for. */
+  const drawn = useRef<Camera | null>(null);
   const [cam, setCam] = useState<Camera | null>(null);
   const camRef = useRef<Camera>({ x: 0, y: 0, z: 1 });
   const [view, setView] = useState<Size>({ w: 0, h: 0 });
@@ -94,6 +104,8 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
     (c: Camera) => {
       camRef.current = c;
       if (world.current) world.current.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.z})`;
+      // The boxes over the emails move in the same frame as the emails; React draws them again a moment later.
+      follow(screen.current, drawn.current, c);
       setCam(c);
       save();
     },
@@ -281,6 +293,11 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
     }
   };
 
+  useLayoutEffect(() => {
+    drawn.current = cam;
+    follow(screen.current, cam, camRef.current);
+  }, [cam]);
+
   useEffect(() => {
     if (cam && view.w) props.current.onView?.(cam, view);
   }, [cam, view]);
@@ -315,7 +332,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
       <div ref={world} className="absolute top-0 left-0 origin-top-left" style={{ transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})`, visibility: cam ? "visible" : "hidden" }}>
         {p.world}
       </div>
-      <div className="pointer-events-none absolute inset-0">{cam ? p.screen(c, view) : null}</div>
+      <div ref={screen} className="pointer-events-none absolute inset-0 origin-top-left">{cam ? p.screen(c, view) : null}</div>
       {p.children}
       {p.bar
         ? createPortal(
