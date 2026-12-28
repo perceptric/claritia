@@ -1,6 +1,7 @@
 // The body of a transactional send, checked (docs/transactional-build.md T1 and T13). Pure: no database,
 // no network, so the unit tests read it directly. Field errors name the field, as the v1 error shape lists them.
 
+import { createHash } from "node:crypto";
 import type { FieldError } from "../api/errors.ts";
 
 const LINE_MAX = 255; // subject and preview text, as Audienceful takes them
@@ -14,7 +15,7 @@ const SCHEDULE_DAYS = 7;
 const BATCH_MAX = 100;
 const KEY_MAX = 200;
 const DATA_FIELDS_MAX = 50;
-const DATA_VALUE_MAX = 2000;
+const DATA_VALUE_MAX = 20_000; // a long sign-in link or a message in full
 const FILENAME_MAX = 200;
 const ADDRESS_MAX = 254;
 const NAME_MAX = 100;
@@ -46,9 +47,21 @@ const SKEW_MS = 60_000;
 // An address: something@something.something, no spaces. Matches "ana@example.com"; rejects "ana@example" and
 // "a b@example.com". https://regex101.com/?regex=%5E%5B%5E%40%5Cs%5D%2B%40%5B%5E%40%5Cs%5D%2B%5C.%5B%5E%40%5Cs%5D%2B%24
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-// A data key, as {{fields}} are written: lowercase letters and underscores. Matches "order_id"; rejects "Order".
-// https://regex101.com/?regex=%5E%5Ba-z_%5D%7B1%2C40%7D%24
-const DATA_KEY = /^[a-z_]{1,40}$/;
+// A local part that can be delivered: plain ASCII, with no list or name marks unless it's all in quotes. Matches
+// "ana.b+1" and "\"a,b\""; rejects "a,b" and "josé".
+// https://regex101.com/?regex=%5E%28%22%5B%5Cx21-%5Cx7e%5D%2B%22%7C%5B%5E%5Cx00-%5Cx20%3C%3E%28%29%2C%3B%3A%5C%5C%22%5B%5C%5D%5Cx7f-%5Cuffff%5D%2B%29%24
+const LOCAL = /^("[\x21-\x7e]+"|[^\x00-\x20<>(),;:\\"[\]\x7f-\uffff]+)$/;
+// A domain with something between its dots. Matches "mail.acme.com"; rejects "acme..com" and "acme,.com".
+// https://regex101.com/?regex=%5E%5Ba-z0-9_-%5D%2B%28%5C.%5Ba-z0-9_-%5D%2B%29%2B%24
+const DOMAIN = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
+// An address in brackets, or with the dot that ended a sentence. Matches "<" and ">" in "<a@b.co>" and "." in "a@b.co.".
+// https://regex101.com/?regex=%5E%3C%28%5B%5E%3C%3E%5D%2B%29%3E%24
+const BRACKETS = /^<([^<>]+)>$/;
+// https://regex101.com/?regex=%5C.%24
+const LAST_DOT = /\.$/;
+// A data key, as {{fields}} are written: letters, numbers and underscores. Matches "order_id" and "orderId"; rejects "1st".
+// https://regex101.com/?regex=%5E%5BA-Za-z_%5D%5BA-Za-z0-9_%5D%7B0%2C59%7D%24
+const DATA_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,59}$/;
 // A custom header name: X- then letters, digits and dashes. Matches "X-Order-Id"; rejects "Subject" and "X-a b".
 // https://regex101.com/?regex=%5EX-%5BA-Za-z0-9-%5D%7B1%2C60%7D%24&flags=i
 const HEADER_NAME = /^X-[A-Za-z0-9-]{1,60}$/i;
@@ -74,6 +87,9 @@ const BASE64 = /^[A-Za-z0-9+/\r\n]*={0,2}\s*$/;
 // A slash of either kind, which a file name must not carry. Matches "a/b.pdf" and "a\\b.pdf"; rejects "receipt.pdf".
 // https://regex101.com/?regex=%5B%5C%5C%2F%5D
 const SLASH = /[\\/]/;
+/** Base64 holds 3 bytes in every 4 characters. */
+const B64_BYTES = 3;
+const B64_CHARS = 4;
 // Runs of white space, taken out of base64 content. Matches "\r\n" in "aGk=\r\n"; rejects nothing else.
 // https://regex101.com/?regex=%5Cs%2B&flags=g
 const SPACES = /\s+/g;
@@ -128,14 +144,55 @@ export function cleanData(raw: unknown): Record<string, string> | string {
   const entries = Object.entries(raw as Record<string, unknown>);
   if (entries.length > LIMITS.dataFields) return `Send up to ${LIMITS.dataFields} data fields.`;
   const badKey = entries.find(([k]) => !DATA_KEY.test(k));
-  if (badKey) return `Data field "${badKey[0]}" must be lowercase letters and underscores.`;
+  if (badKey) return `Data field "${badKey[0]}" must be letters, numbers and underscores, and not start with a number.`;
   const badValue = entries.find(([, v]) => v !== null && typeof v === "object");
   if (badValue) return `Data field "${badValue[0]}" must be text or a number.`;
   return Object.fromEntries(entries.filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, String(v).slice(0, LIMITS.dataValue)]));
 }
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-export const validAddress = (v: string) => v.length <= ADDRESS_MAX && ADDRESS.test(v);
+
+/** A domain in the letters DNS uses: "bücher.de" is "xn--bcher-kva.de". "" when it can't be one. */
+function dnsName(domain: string): string {
+  const d = domain.replace(LAST_DOT, "");
+  if (ASCII.test(d)) return d;
+  try {
+    return new URL(`http://${d}`).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** An address as it can be delivered, or null when no mail server could take it. */
+export function cleanAddress(raw: string): string | null {
+  const v = raw.trim().toLowerCase().replace(BRACKETS, "$1");
+  if (!ADDRESS.test(v)) return null;
+  const at = v.lastIndexOf("@");
+  const domain = dnsName(v.slice(at + 1));
+  const out = `${v.slice(0, at)}@${domain}`;
+  return LOCAL.test(v.slice(0, at)) && DOMAIN.test(domain) && out.length <= ADDRESS_MAX ? out : null;
+}
+export const validAddress = (v: string) => cleanAddress(v) !== null;
+
+const NUL = "\u0000";
+const DEEP = 8;
+/** The body without what the database can't keep: a NUL, and half of an emoji cut in two. */
+function tidy(v: unknown, deep = 0): unknown {
+  if (typeof v === "string") return (v.includes(NUL) ? v.replaceAll(NUL, "") : v).toWellFormed();
+  if (!v || typeof v !== "object" || deep > DEEP) return v;
+  if (Array.isArray(v)) return v.map((x) => tidy(x, deep + 1));
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x, deep + 1)]));
+}
+
+const HASH_CHARS = 64;
+/**
+ * The idempotency key as text. An order number may come as a number; 0 is taken as no key, so it can't hold back every
+ * email after the first. A key too long to keep ends in its hash, so two long keys that start the same stay apart.
+ */
+function keyOf(v: unknown): string {
+  const k = typeof v === "number" && Number.isFinite(v) && v !== 0 ? String(v) : text(v);
+  return k.length <= LIMITS.key ? k : `${k.slice(0, LIMITS.key - HASH_CHARS)}${createHash("sha256").update(k).digest("hex")}`;
+}
 
 function addresses(raw: unknown, field: string, errors: FieldError[]): string[] | undefined {
   if (raw === undefined || raw === null) return undefined;
@@ -148,8 +205,8 @@ function addresses(raw: unknown, field: string, errors: FieldError[]): string[] 
   if (all.length > LIMITS.copies) errors.push({ field, message: `Up to ${LIMITS.copies} addresses.` });
   const out: string[] = [];
   all.forEach((a, i) => {
-    const v = text(a).toLowerCase();
-    if (!validAddress(v)) errors.push({ field: `${field}[${i}]`, message: "Check this address." });
+    const v = cleanAddress(text(a));
+    if (!v) errors.push({ field: `${field}[${i}]`, message: "Check this address." });
     else if (!out.includes(v)) out.push(v);
   });
   return out.length ? out : undefined;
@@ -204,6 +261,14 @@ function tagsOf(raw: unknown, errors: FieldError[]): TxTag[] | undefined {
   return out.length ? out : undefined;
 }
 
+/** Base64 with no line breaks and the "=" at its end that some tools leave out; null when it isn't base64. */
+function padded(raw: string): string | null {
+  if (!BASE64.test(raw)) return null;
+  const s = raw.replace(SPACES, "").replace(PADDING, "");
+  const over = s.length % B64_CHARS;
+  return !s || over === 1 ? null : s + (over ? "=".repeat(B64_CHARS - over) : "");
+}
+
 function attachmentsOf(raw: unknown, errors: FieldError[]): TxAttachmentIn[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!Array.isArray(raw)) {
@@ -222,8 +287,9 @@ function attachmentsOf(raw: unknown, errors: FieldError[]): TxAttachmentIn[] | u
     }
     const type = text(f.content_type ?? f.type) || undefined;
     if (typeof f.content === "string" && f.content) {
-      if (!BASE64.test(f.content)) errors.push({ field: `${field}.content`, message: "Must be base64." });
-      else out.push({ filename, content: f.content.replace(SPACES, ""), type });
+      const content = padded(f.content);
+      if (!content) errors.push({ field: `${field}.content`, message: "Must be base64." });
+      else out.push({ filename, content, type });
       return;
     }
     if (typeof f.url === "string" && f.url) {
@@ -261,8 +327,8 @@ export type TxExtras = Pick<TxSendInput, "replyTo" | "cc" | "bcc" | "headers" | 
 export function extrasOf(b: Record<string, unknown>, errors: FieldError[], now = Date.now()): TxExtras {
   const input: TxExtras = {};
   if (b.reply_to !== undefined && b.reply_to !== null) {
-    const r = text(b.reply_to).toLowerCase();
-    if (!validAddress(r)) errors.push({ field: "reply_to", message: "Check this address." });
+    const r = cleanAddress(text(b.reply_to));
+    if (!r) errors.push({ field: "reply_to", message: "Check this address." });
     else input.replyTo = r;
   }
   input.cc = addresses(b.cc, "cc", errors);
@@ -303,19 +369,21 @@ export function fromNameOf(v: unknown, errors: FieldError[]): string | undefined
  * `subject`, `preheader`, `from`, `from_name`, `retry_unclear`, `replies`, `optional`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
  * `scheduled_at`. Answers the input, or every field error at once.
  */
-export function parseSend(body: unknown, o: { headerKey?: string | null; now?: number } = {}): { input: TxSendInput } | { errors: FieldError[] } {
+export function parseSend(raw: unknown, o: { headerKey?: string | null; now?: number } = {}): { input: TxSendInput } | { errors: FieldError[] } {
   const errors: FieldError[] = [];
+  const body = tidy(raw);
   if (!body || typeof body !== "object" || Array.isArray(body)) return { errors: [{ field: "body", message: "Send a JSON object." }] };
   const b = body as Record<string, unknown>;
   const email = text(b.email ?? b.draft);
   if (!email) errors.push({ field: "email", message: "Pass the transactional email's ID." });
-  const to = text(b.to).toLowerCase();
-  if (!to) errors.push({ field: "to", message: "Pass the address to send to." });
-  else if (!validAddress(to)) errors.push({ field: "to", message: "Check the to address." });
+  const typed = text(b.to);
+  const to = cleanAddress(typed) ?? "";
+  if (!typed) errors.push({ field: "to", message: "Pass the address to send to." });
+  else if (!to) errors.push({ field: "to", message: "Check the to address." });
   const data = cleanData(b.data ?? b.event_properties);
   if (typeof data === "string") errors.push({ field: b.data === undefined && b.event_properties !== undefined ? "event_properties" : "data", message: data });
-  const rawKey = text(b.idempotency_key) || text(o.headerKey);
-  const input: TxSendInput = { email, to, data: typeof data === "string" ? {} : data, key: rawKey ? rawKey.slice(0, LIMITS.key) : null };
+  const rawKey = keyOf(b.idempotency_key) || keyOf(o.headerKey);
+  const input: TxSendInput = { email, to, data: typeof data === "string" ? {} : data, key: rawKey || null };
 
   (["subject", "preheader"] as const).forEach((f) => {
     const v = b[f];
@@ -349,8 +417,5 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
   return errors.length ? { errors } : { input };
 }
 
-/** Base64 holds 3 bytes in every 4 characters. */
-const B64_BYTES = 3;
-const B64_CHARS = 4;
 /** The bytes a base64 string holds. */
 export const base64Bytes = (s: string) => Math.floor((s.replace(PADDING, "").length * B64_BYTES) / B64_CHARS);

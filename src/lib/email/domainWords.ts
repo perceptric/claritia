@@ -1,6 +1,7 @@
 // What Emails › Domains says about a sending domain (docs/transactional-build.md): pure, so it's tested on its own.
 
 import type { ShownRecord } from "./dnsTips.ts";
+import { typedHost } from "../pages/siteWords.ts";
 import type { DnsRecord } from "./domains.ts";
 
 export type DomainView = {
@@ -44,6 +45,27 @@ export function domainTags(d: DomainView, locale?: string): { tx: Tag; campaigns
     campaigns: by ?? (d.status === "verified" ? READY : d.tx_ready ? { label: "Needs DMARC", tone: "amber" } : wait),
   };
 }
+
+// "www." at the start: "www.acme.com" matches; "wwwacme.com" doesn't.
+// https://regex101.com/?flavor=javascript&regex=%5Ewww%5C.&testString=www.acme.com
+export const WWW = /^www\./;
+// A scheme at the start: "https://" in "https://acme.com" matches; "acme.com" has none.
+// https://regex101.com/?flavor=javascript&regex=%5E%5Ba-z%5D%2B%3A%5C%2F%5C%2F&flags=i&testString=https%3A%2F%2Facme.com
+const SCHEME = /^[a-z]+:\/\//i;
+/** The domain in what was typed: an address ("hello@acme.com") gives its domain, and "bücher.de" its DNS name. "" for neither. */
+export function sendingHost(raw: string): string {
+  const v = raw.trim().slice(raw.trim().lastIndexOf("@") + 1);
+  const host = typedHost(v);
+  if (host) return host;
+  try {
+    return typedHost(new URL(SCHEME.test(v) ? v : `http://${v}`).hostname);
+  } catch {
+    return "";
+  }
+}
+
+/** The last check's error. A domain only on Amazon SES has it under ses_error; one still moving shows that apart. */
+export const checkError = (d: Pick<DomainView, "error" | "ses_error" | "provider_id">): string | null => d.error ?? (d.provider_id ? null : (d.ses_error ?? null));
 
 /** The records that don't check out. */
 export const missing = (d: Pick<DomainView, "records">): DnsRecord[] => (d.records ?? []).filter((r) => !okay(r));

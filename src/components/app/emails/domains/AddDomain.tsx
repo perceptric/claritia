@@ -5,9 +5,9 @@
 // coming back later opens where it was left.
 
 import { useEffect, useState } from "react";
-import { domainNote, domainTags, missing, missingLine, recordsText, type DomainView } from "@/lib/email/domainWords";
+import { checkError, domainNote, domainTags, missing, missingLine, recordsText, sendingHost, WWW, type DomainView } from "@/lib/email/domainWords";
 import { recordsFor } from "@/lib/email/dnsTips";
-import { HOST_NAME, typedHost } from "@/lib/pages/siteWords";
+import { HOST_NAME } from "@/lib/pages/siteWords";
 import { BoxIcon } from "../../fieldIcons";
 import { useSiteHint } from "../../BrandLook";
 import { ArrowRight, Copy, ExternalLink } from "../../../Icons";
@@ -57,9 +57,11 @@ function Which({ sb, session, ws, navigate }: Props) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const host = typedHost(typed);
+  const host = sendingHost(typed);
+  const bare = WWW.test(host) ? sendingHost(host.replace(WWW, "")) : "";
   const registrar = useRegistrar(session, ws.id, host);
   const add = async () => {
+    if (!host) return setError("Enter a domain, such as yourcompany.com.");
     setBusy(true);
     setError("");
     try {
@@ -82,7 +84,7 @@ function Which({ sb, session, ws, navigate }: Props) {
       stage={<MailPicture name={ws.name} from={`hello@${host || "yourcompany.com"}`} blank={!host} />}
       onClose={() => navigate("emails", "domains")}
       footer={
-        <Button type="submit" form={FORM} busy={busy} disabled={!host} icon={<ArrowRight size={14} />}>
+        <Button type="submit" form={FORM} busy={busy} disabled={!typed.trim()} icon={<ArrowRight size={14} />}>
           Continue
         </Button>
       }
@@ -92,14 +94,14 @@ function Which({ sb, session, ws, navigate }: Props) {
         className="flex min-w-0 flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (host && !busy) void add();
+          if (typed.trim() && !busy) void add();
         }}
       >
         <BoxIcon label="Domain">
           <input
             autoFocus
             value={typed}
-            onChange={(e) => setTyped(e.target.value)}
+            onChange={(e) => (setTyped(e.target.value), setError(""))}
             placeholder={hint("mail.yourcompany.com")}
             aria-label="Domain"
             autoComplete="off"
@@ -108,6 +110,13 @@ function Which({ sb, session, ws, navigate }: Props) {
             className="h-12 w-full min-w-0 rounded-lg bg-card pr-3.5 pl-10 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover"
           />
         </BoxIcon>
+        {bare ? (
+          <div>
+            <Button size="sm" variant="ghost" onClick={() => setTyped(bare)}>
+              Use {bare}
+            </Button>
+          </div>
+        ) : null}
         {registrar ? <RegistrarRow registrar={registrar} /> : null}
         <ErrorNote message={error} />
       </form>
@@ -122,9 +131,10 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
   const [error, setError] = useState("");
   const registrar = useRegistrar(session, ws.id, d.domain);
   const checking = !!asked && asked.was === d.checked_at;
+  const failed = checkError(d);
   usePoll(reload, checking, { every: 1500, stopAfter: CHECK_MS });
   // Amazon SES makes the records a few seconds after the domain is added.
-  usePoll(reload, !checking && !d.records?.length && !d.error, { every: 2000, stopAfter: 60_000 });
+  usePoll(reload, !checking && !d.records?.length && !failed, { every: 2000, stopAfter: 60_000 });
   const leave = () => navigate("emails", `domains/${d.id}`);
   const records = recordsFor(d.records ?? [], registrar);
   // A GoDaddy domain on Cloudflare's name servers has its records at Cloudflare.
@@ -221,9 +231,9 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
             </Button>
           ) : null}
         </span>
-        <ErrorNote message={error || (missing(d).length ? domainNote(d.error) : "")} />
+        <ErrorNote message={error || (missing(d).length || !records.length ? domainNote(failed) : "")} />
         <DnsTip records={records} dns={registrar} />
-        {records.length ? <RecordList records={records} campaignsOnly="dmarc" checked={!!d.checked_at} /> : d.error ? null : <Loading />}
+        {records.length ? <RecordList records={records} campaignsOnly="dmarc" checked={!!d.checked_at} /> : failed ? null : <Loading />}
       </div>
     </Wizard>
   );

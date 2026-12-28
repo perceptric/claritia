@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { domainTags, missingLine, recordsText, removeLine, usedBy, type DomainView } from "../src/lib/email/domainWords.ts";
-import { dataState, dayLine, monthLine, pct, readSample, sendState, subjectOf, timeline, usageTone, whyNot, type TxSend } from "../src/lib/emails/txWords.ts";
+import { checkError, domainTags, missingLine, recordsText, removeLine, sendingHost, usedBy, type DomainView } from "../src/lib/email/domainWords.ts";
+import { dataState, dayLine, filledSample, LOG_STATES, maskCodes, monthLine, pct, readSample, resentLine, searchWhere, sendState, subjectOf, timeline, usageTone, whyNot, type TxSend } from "../src/lib/emails/txWords.ts";
 
 const NOW = Date.parse("2026-12-22T12:00:00Z");
 const send = (v: Partial<TxSend> = {}): TxSend => ({
@@ -98,4 +98,64 @@ test("a domain's lines: what's missing, what uses it, what removing it stops", (
   assert.equal(removeLine(domain({ emails: [{ id: "1", name: "A" }, { id: "2", name: "B" }] })), "2 emails send from it and will stop.");
   assert.equal(removeLine(domain()), "Emails from this domain will stop immediately.");
   assert.equal(recordsText([rec("spf", "missing")]), "TXT\tspf.x.com\tv");
+});
+
+test("a canceled send says so, once, and Logs' filter names every tag", () => {
+  const canceled = send({ status: "skipped", skip_reason: "canceled" });
+  assert.deepEqual([sendState(canceled, NOW), whyNot(canceled)], [{ label: "Canceled", tone: "gray" }, ""]);
+  assert.deepEqual(LOG_STATES.map((s) => s.label), ["Queued", "Sent", "Delivered", "Bounced", "Marked as spam", "Failed or rejected", "Possibly sent", "Blocked", "Not sent", "Canceled"]);
+});
+
+test("a copy's bounce is told apart from the email's own", () => {
+  const steps = timeline(send(), [{ id: 1, kind: "bounced", data: { bounce: "hard", copy: true }, at: "2026-12-22T10:01:00Z" }], NOW);
+  assert.equal(steps.find((s) => s.key.startsWith("bounced") || s.label.startsWith("Bounced"))?.note, "A cc or bcc address");
+});
+
+test("what a Resend did", () => {
+  assert.equal(resentLine({ status: "queued", left: [] }), "Resent");
+  assert.equal(resentLine({ status: "queued", left: ["copies", "attachments"] }), "Resent without copies or attachments");
+  assert.equal(resentLine({ status: "skipped", left: ["copies"] }), "Not sent. This address is blocked.");
+});
+
+test("the API call's data has every field the email needs", () => {
+  assert.deepEqual(filledSample({ order: "1042", name: "" }, ["order", "name", "total"]), { order: "1042", name: "name", total: "total" });
+  assert.deepEqual(filledSample(null, []), {});
+});
+
+test("the domain in what was typed, and the error of a domain only on Amazon SES", () => {
+  assert.equal(sendingHost("hello@Acme.com"), "acme.com");
+  assert.equal(sendingHost("https://www.acme.com/x"), "www.acme.com");
+  assert.equal(sendingHost("bücher.de"), "xn--bcher-kva.de");
+  assert.equal(sendingHost("mail.acme.com"), "mail.acme.com");
+  assert.equal(sendingHost("not a domain"), "");
+  assert.equal(sendingHost(""), "");
+  const d = { error: null, ses_error: "x", provider_id: null };
+  assert.equal(checkError(d), "x");
+  assert.equal(checkError({ ...d, provider_id: "r" }), null);
+});
+
+test("a sign-in code is covered in a subject, and no other number is", () => {
+  for (const [subject, shown] of [
+    ["148214 is your Acme sign-in code", "•••••• is your Acme sign-in code"],
+    ["Your verification code: 1482", "Your verification code: ••••••"],
+    ["Verify your email with 148-214", "Verify your email with ••••••"],
+    ["G-148214 is your login code", "G-•••••• is your login code"],
+    ["Your code is 148 214.", "Your code is ••••••."],
+    ["PIN 12345678", "PIN ••••••"],
+  ])
+    assert.equal(maskCodes(subject!), shown);
+  for (const same of ["Order #148214", "Order 148214 is on its way", "2025 report", "Your 2025 report is ready", "Sign in to see order #148214", "Verify order 148214", "Your code saves $1500", "Invoice no. 148214: sign in to pay", "Barcode 148214", "Your sign-in code", "Call 5551234567 to verify"]) assert.equal(maskCodes(same), same);
+});
+
+test("a send that hides its data shows no value in its subject, even while it waits", () => {
+  const m = send({ status: "queued", vars: { code: "AB-9" }, tx_extra: { hidden: true, subject: "AB-9 is yours" } });
+  assert.equal(subjectOf(m, "{{code}} is yours"), "•••••• is yours");
+  assert.equal(subjectOf(send({ vars: { code: "148214" } }), "{{code}} is your code"), "•••••• is your code");
+  assert.equal(subjectOf(send({ vars: {}, tx_extra: { finished: true, subject: "148214 is your code" } }), "Product"), "•••••• is your code");
+});
+
+test("a failed send says why; a search takes its marks as typed", () => {
+  assert.equal(whyNot(send({ status: "failed", error: "The address was refused" })), "The address was refused");
+  assert.equal(searchWhere('a_1"', ["e1", "e2"]), String.raw`to_email.ilike."%a\\_1\"%",tx_extra->>subject.ilike."%a\\_1\"%",email_id.in.(e1,e2)`);
+  assert.ok(!searchWhere("a", []).includes("email_id"));
 });

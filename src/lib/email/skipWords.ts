@@ -12,6 +12,7 @@ export const SKIP_WORDS: Record<string, string> = {
   not_member: "Not a member",
   no_contact: "No contact",
   email_changed: "Email changed",
+  canceled: "Canceled",
   paused: "Paused",
   no_settings: "Not set up",
 };

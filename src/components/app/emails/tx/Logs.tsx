@@ -1,117 +1,186 @@
 "use client";
 
-// Emails › Workflows › Logs (docs/transactional-build.md): every transactional send, newest first, with filters for the email,
-// its state and the address. A row opens the send: what happened and when, the email as that person got it, its data,
-// and Send again. An email that hides its data shows dots in its place and can't go again from here.
+// Emails › Workflows › Logs (docs/transactional-build.md): every transactional send, newest first, with tabs and
+// filters for its state, the time and the email, and a search of the address and subject. A row opens the send: what happened and when, the email as that person got it, its data,
+// and Send again, or Cancel while it's scheduled. An email that hides its data shows dots in its place and can't go again from here.
 
 import { useState } from "react";
-import { asWords, DATA_DAYS, dataState, sendState, subjectOf, timeline, whyNot, type TxEvent, type TxLog, type TxSend } from "@/lib/emails/txWords";
-import { Check } from "../../../Icons";
+import { asWords, DATA_DAYS, dataState, LOG_RANGES, LOG_STATES, LOG_TABS, maskCodes, resentLine, searchWhere, sendState, subjectOf, tabWhere, timeline, whyNot, type LogTab, type TxEvent, type TxLog, type TxSend } from "@/lib/emails/txWords";
 import { useNow } from "../../people";
+import { askConfirm } from "../../Dialogs";
 import { Select } from "../../Select";
 import { Sheet } from "../../Sheet";
 import { CodeBox } from "../../SharePieces";
 import { toast } from "../../Toaster";
-import { Badge, Button, Empty, ErrorNote, errorText, Input, invalidate, Loading, must, postJson, Td, Th, timeAgo, useDebounced, usePoll, useQuery, type ViewProps } from "../../ui";
+import { ListBar, SearchBox } from "../ListBar";
+import { Badge, Button, Empty, ErrorNote, errorText, invalidate, Loading, must, postJson, Tabs, Td, Th, timeAgo, useDebounced, usePoll, useQuery, type ViewProps } from "../../ui";
 import { Group, Mail, ROW_COLS, useKits, type TxEmail, type TxRow } from "./shared";
 
-const COLS = "id, to_email, status, skip_reason, error, created_at, send_after, sent_at, first_open_at, first_click_at, bot_open, test, email_id, vars, tx_extra, emails!inner(name, subject)";
-type Row = TxLog & { emails: { name: string; subject: string } };
+const COLS = "id, to_email, status, skip_reason, error, created_at, send_after, sent_at, first_open_at, first_click_at, bot_open, bounced, test, email_id, vars, tx_extra, emails!inner(name, subject)";
+type Row = TxLog & { bounced: string | null; emails: { name: string; subject: string } };
 const PAGE = 100;
 const ALL = "";
 /** The email filter's prefix for a transactional workflow: all of its emails, in every version. */
 const WF = "wf:";
-const STATES = [
-  { value: ALL, label: "Any status" },
-  { value: "queued", label: "Queued" },
-  { value: "sent", label: "Sent" },
-  { value: "delivered", label: "Delivered" },
-  { value: "bounced", label: "Bounced" },
-  { value: "complained", label: "Marked as spam" },
-  { value: "failed", label: "Failed" },
-  { value: "skipped", label: "Blocked" },
-];
-const PICK = "h-9 rounded-sm px-3 shadow-outline";
+const STATES = [{ value: ALL, label: "Any status" }, ...LOG_STATES.map(({ value, label }) => ({ value, label }))];
+const PICK = "h-8 rounded-sm px-3 shadow-outline";
+const DAY_MS = 86_400_000;
+/** The most sends in the range that the tabs still count. */
+const COUNT_MAX = 5000;
+/** Columns a phone shows under the address instead. */
+const WIDE = "max-md:hidden";
 
 const soon = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const Tick = ({ on, label }: { on: boolean; label: string }) => (on ? <Check size={14} className="text-ink" aria-label={label} /> : null);
+/** The most someone did with it. An open by a mail scanner isn't one. */
+const activityOf = (m: Row) => (m.first_click_at ? "Clicked" : m.first_open_at && !m.bot_open ? "Opened" : "");
 
 export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { emails: TxEmail[]; open?: string }) {
   const now = useNow();
+  const [tab, setTab] = useState<LogTab>("all");
+  const [range, setRange] = useState("7");
   const [only, setOnly] = useState(ALL);
   const [status, setStatus] = useState(ALL);
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const q = useDebounced(search.trim().toLowerCase());
+  const back = LOG_RANGES.find((r) => r.value === range)!;
   const flows = useQuery(`tx_flows:${ws.id}`, async () => (must(await sb.from("workflows").select("id, name").eq("workspace_id", ws.id).not("draft->tx", "is", null).order("name")) ?? []) as { id: string; name: string }[]);
-  const logs = useQuery(`tx_logs:${ws.id}:${only}:${status}:${limit}:${q}`, async () => {
-    let r = sb.from("email_messages").select(COLS).eq("workspace_id", ws.id).eq("tx", true);
-    if (only.startsWith(WF)) {
-      const sent = (must(await sb.from("workflow_emails").select("email_id").eq("workflow_id", only.slice(WF.length)).order("version", { ascending: false }).limit(PAGE)) ?? []) as { email_id: string }[];
-      r = r.in("email_id", sent.map((x) => x.email_id));
-    } else if (only) r = r.eq("email_id", only);
-    if (status) r = r.eq("status", status);
-    // The address as typed, its % _ and \ taken literally: "ana_1" finds "ana_1@x.com", never "anaX1@x.com".
-    if (q) r = r.ilike("to_email", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+  /** The picked workflow's emails, or null when no workflow is picked. */
+  const flowEmails = async () => {
+    if (!only.startsWith(WF)) return null;
+    const sent = (must(await sb.from("workflow_emails").select("email_id").eq("workflow_id", only.slice(WF.length)).order("version", { ascending: false }).limit(PAGE)) ?? []) as { email_id: string }[];
+    return sent.map((x) => x.email_id);
+  };
+  /** The sends of one tab, inside the filters. A schedule is ahead, so the time range isn't asked of it. */
+  const sends = (cols: string, t: LogTab, ids: string[] | null, head = false) => {
+    let r = sb.from("email_messages").select(cols, head ? { count: "exact", head } : {}).eq("workspace_id", ws.id).eq("tx", true);
+    if (ids) r = r.in("email_id", ids);
+    else if (only) r = r.eq("email_id", only);
+    if (back.days && t !== "scheduled") r = r.gte("created_at", new Date(Date.now() - back.days * DAY_MS).toISOString());
+    const where = tabWhere(t, Date.now());
+    if (where) r = r.or(where);
+    if (q) r = r.or(searchWhere(q, emails.filter((e) => e.subject.toLowerCase().includes(q)).map((e) => e.id)));
+    return r;
+  };
+  const filters = `${only}:${range}:${q}:${emails.length}`;
+  const logs = useQuery(`tx_logs:${ws.id}:${tab}:${status}:${limit}:${filters}`, async () => {
+    let r = sends(COLS, tab, await flowEmails());
+    const state = LOG_STATES.find((s) => s.value === status);
+    if (state) r = r.or(state.where);
     return (must(await r.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1)) ?? []) as unknown as Row[];
+  });
+  // Counting reads every send in the range, so it's left out for All time and for a workspace that sends a lot. Whether it
+  // does is one look along the index by date (199).
+  const counts = useQuery(back.days ? `tx_logs:${ws.id}:counts:${filters}` : null, async () => {
+    const from = new Date(Date.now() - back.days! * DAY_MS).toISOString();
+    const many = must(await sb.from("email_messages").select("id").eq("workspace_id", ws.id).eq("tx", true).gte("created_at", from).order("created_at", { ascending: false }).order("id", { ascending: false }).range(COUNT_MAX, COUNT_MAX)) as unknown[] | null;
+    if (many?.length) return {};
+    const ids = await flowEmails();
+    return Object.fromEntries(
+      await Promise.all(
+        LOG_TABS.map(async (t) => {
+          const { count, error } = await sends("id", t.value, ids, true);
+          if (error) throw error;
+          return [t.value, count ?? 0];
+        }),
+      ),
+    ) as Partial<Record<LogTab, number>>;
   });
   const rows = (logs.data ?? []).slice(0, limit);
   usePoll(logs.reload, rows.some((m) => m.status === "queued" || m.status === "sending"), { every: 5000, backoff: 1.4, max: 30_000, stopAfter: 10 * 60_000 });
-  const filtered = !!(only || status || q);
+  const activity = rows.some((m) => activityOf(m));
+  const filtered = !!(tab !== "all" || only || status || q);
+  const clear = () => (setTab("all"), setOnly(ALL), setStatus(ALL), setSearch(""));
+  const words = tab === "scheduled" ? "" : back.words;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+      <ListBar>
+        <Tabs<LogTab> inline value={tab} onChange={(t) => (setTab(t), setStatus(ALL))} tabs={LOG_TABS.map((t) => ({ ...t, count: counts.data?.[t.value] }))} />
+        <span className="flex-1" />
+        {tab === "scheduled" ? null : <Select<string> value={range} ariaLabel="Time" className={PICK} options={LOG_RANGES.map(({ value, label }) => ({ value, label }))} onChange={setRange} />}
         <Select<string> value={only} ariaLabel="Email" className={PICK} options={[{ value: ALL, label: "Every email" }, ...(flows.data ?? []).map((w) => ({ value: `${WF}${w.id}`, label: w.name })), ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
-        <Select<string> value={status} ariaLabel="Status" className={PICK} options={STATES} onChange={setStatus} />
-        <div className="w-60 max-w-full">
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by address" aria-label="Search by address" autoCapitalize="none" spellCheck={false} />
-        </div>
-      </div>
+        <Select<string> value={status} ariaLabel="Status" className={PICK} options={STATES} onChange={(v) => (setStatus(v), setTab("all"))} />
+        <SearchBox value={search} onChange={setSearch} placeholder="Search address or subject" />
+      </ListBar>
       <div className="min-h-0 flex-1 overflow-auto">
         <ErrorNote message={logs.error} onRetry={logs.reload} className="m-4" />
         {!logs.data && !logs.error ? <Loading /> : null}
-        {logs.data && !rows.length ? filtered ? <Empty drawing="nomatch" title="No sends match" /> : <p className="px-4 py-6 text-[13px] text-muted">No sends yet.</p> : null}
+        {logs.data && !rows.length ? (
+          <Empty
+            drawing="nomatch"
+            title={filtered ? "No sends match" : `No sends ${back.words}`}
+            action={
+              <>
+                {filtered ? (
+                  <Button variant="ghost" onClick={clear}>
+                    Clear filters
+                  </Button>
+                ) : null}
+                {back.days && tab !== "scheduled" ? (
+                  <Button variant="ghost" onClick={() => setRange("all")}>
+                    Show all time
+                  </Button>
+                ) : null}
+              </>
+            }
+          >
+            {filtered && back.days && words ? `Showing sends ${words}.` : null}
+          </Empty>
+        ) : null}
         {rows.length ? (
-          <table className="w-full min-w-[820px] border-collapse">
+          <table className="w-full border-collapse">
             <thead>
               <tr>
                 <Th>To</Th>
                 <Th>Status</Th>
-                <Th>Email</Th>
-                <Th>Subject</Th>
-                <Th>Sent</Th>
-                <Th>Opened</Th>
-                <Th>Clicked</Th>
+                <Th className={WIDE}>Email</Th>
+                <Th className={WIDE}>Subject</Th>
+                {activity ? <Th className={WIDE}>Activity</Th> : null}
+                <Th className={WIDE}>Sent</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((m) => {
                 const st = sendState(m, now);
                 const subject = subjectOf(m, m.emails.subject);
+                const why = whyNot(m);
+                const at = st.label === "Scheduled" ? m.send_after! : (m.sent_at ?? m.created_at);
+                const time = (
+                  <time dateTime={at} title={when(at)} className="whitespace-nowrap">
+                    {st.label === "Scheduled" ? soon(at) : timeAgo(at)}
+                  </time>
+                );
+                const did = activityOf(m);
                 return (
                   <tr key={m.id} onClick={() => navigate("emails", `transactional/logs/${m.id}`)} className={`cursor-pointer hover:bg-hover ${open === m.id ? "bg-hover" : ""}`}>
-                    <Td>
-                      <span className="flex min-w-0 items-center gap-2">
-                        <button type="button" title={m.to_email} className="max-w-[260px] truncate text-left font-medium text-ink">
+                    <Td className="max-md:py-2.5">
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                        <button type="button" title={m.to_email} className="rounded-sm text-left font-medium whitespace-normal text-ink [overflow-wrap:anywhere] focus-visible:shadow-focus md:max-w-[260px] md:truncate">
                           {m.to_email}
                         </button>
                         {m.test ? <Badge>Test</Badge> : null}
                       </span>
+                      <span className="block text-[13px] whitespace-normal text-muted [overflow-wrap:anywhere] md:hidden">
+                        {subject}
+                        <br />
+                        {time}
+                        {did ? ` · ${did}` : null}
+                      </span>
                     </Td>
-                    <Td>
+                    <Td className="max-md:py-2.5 max-md:align-top">
                       <Badge tone={st.tone}>{st.label}</Badge>
+                      {why ? (
+                        <span title={why} className="mt-0.5 line-clamp-2 max-w-[220px] text-[13px] whitespace-normal text-muted [overflow-wrap:anywhere] max-md:max-w-[130px]">
+                          {why}
+                        </span>
+                      ) : null}
                     </Td>
-                    <Td>{m.emails.name}</Td>
-                    <Td className="max-w-[300px] truncate text-body">
+                    <Td className={WIDE}>{m.emails.name}</Td>
+                    <Td className={`${WIDE} max-w-[300px] truncate text-body`}>
                       <span title={subject}>{subject}</span>
                     </Td>
-                    <Td className="text-muted">{st.label === "Scheduled" ? soon(m.send_after!) : timeAgo(m.sent_at ?? m.created_at)}</Td>
-                    <Td>
-                      <Tick on={!!m.first_open_at && !m.bot_open} label="Opened" />
-                    </Td>
-                    <Td>
-                      <Tick on={!!m.first_click_at} label="Clicked" />
-                    </Td>
+                    {activity ? <Td className={WIDE}>{did}</Td> : null}
+                    <Td className={`${WIDE} text-muted`}>{time}</Td>
                   </tr>
                 );
               })}
@@ -158,11 +227,27 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
     setBusy(true);
     setError("");
     try {
-      const r = await postJson<{ id: string }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "resend", id });
-      toast("Resent");
+      const r = await postJson<{ id: string; status: string; left: string[] }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "resend", id });
+      toast(resentLine(r));
       invalidate(`tx_logs:${ws.id}`);
       invalidate(`tx_usage:${ws.id}`);
       onSent(r.id);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancel = async () => {
+    if (!(await askConfirm("Cancel scheduled email", { ok: "Cancel email", cancel: "Keep", danger: true }))) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await postJson<{ canceled: boolean }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "cancel", id });
+      if (!r.canceled) setError("This email was already sent.");
+      invalidate(`tx_logs:${ws.id}`);
+      invalidate(`tx_usage:${ws.id}`);
+      send.reload();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -178,7 +263,13 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
       onClose={onClose}
       width={560}
       footer={
-        d && data === "here" && st?.label !== "Scheduled" ? (
+        st?.label === "Scheduled" ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" busy={busy} onClick={() => void cancel()}>
+              Cancel email
+            </Button>
+          </div>
+        ) : d && data === "here" ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" busy={busy} onClick={() => void again()}>
               Resend
@@ -231,7 +322,7 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
               </Group>
             ) : null}
             {data === "finished" ? (
-              <Group title={d.m.tx_extra?.subject ?? "Subject"} side={<Badge>Content deleted after sending</Badge>}>
+              <Group title={maskCodes(d.m.tx_extra?.subject ?? "Subject")} side={<Badge>Content deleted after sending</Badge>}>
                 {null}
               </Group>
             ) : (

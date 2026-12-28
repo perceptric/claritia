@@ -66,6 +66,7 @@ const ahead = (m: Pick<TxLog, "status" | "error" | "send_after">, now: number) =
 export function sendState(m: Pick<TxLog, "status" | "skip_reason" | "error" | "send_after">, now: number): { label: string; tone: Tone } {
   if (held(m)) return { label: "Waiting for the domain", tone: "amber" };
   if (ahead(m, now)) return { label: "Scheduled", tone: "sky" };
+  if (m.status === "skipped" && m.skip_reason === "canceled") return { label: "Canceled", tone: "gray" };
   if (m.status === "skipped") return m.skip_reason === "suppressed" ? { label: "Blocked", tone: "amber" } : { label: "Not sent", tone: "amber" };
   const all: Record<string, { label: string; tone: Tone }> = {
     queued: { label: "Queued", tone: "gray" },
@@ -76,16 +77,77 @@ export function sendState(m: Pick<TxLog, "status" | "skip_reason" | "error" | "s
     complained: { label: "Marked as spam", tone: "red" },
     rejected: { label: "Rejected", tone: "red" },
     failed: { label: "Failed", tone: "red" },
-    canceled: { label: "Canceled", tone: "gray" },
     unknown: { label: "Possibly sent", tone: "amber" },
   };
   return all[m.status] ?? { label: m.status, tone: "gray" };
 }
 
+/** Logs' status filter: each choice as the rows whose tag says it (sendState), in PostgREST's `or` words. */
+export const LOG_STATES: { value: string; label: string; where: string }[] = [
+  { value: "queued", label: "Queued", where: "status.eq.queued" },
+  { value: "sent", label: "Sent", where: "status.eq.sent" },
+  { value: "delivered", label: "Delivered", where: "status.eq.delivered" },
+  { value: "bounced", label: "Bounced", where: "status.eq.bounced" },
+  { value: "complained", label: "Marked as spam", where: "status.eq.complained" },
+  { value: "failed", label: "Failed or rejected", where: "status.in.(failed,rejected)" },
+  { value: "unknown", label: "Possibly sent", where: "status.eq.unknown" },
+  { value: "blocked", label: "Blocked", where: "and(status.eq.skipped,skip_reason.eq.suppressed)" },
+  { value: "not_sent", label: "Not sent", where: "and(status.eq.skipped,or(skip_reason.is.null,skip_reason.not.in.(suppressed,canceled)))" },
+  { value: "canceled", label: "Canceled", where: "and(status.eq.skipped,skip_reason.eq.canceled)" },
+];
+
+/** Logs' tabs: All, and the three that people look for. Scheduled reads the time, so it's a function of now. */
+export type LogTab = "all" | "delivered" | "problems" | "scheduled";
+export const LOG_TABS: { value: LogTab; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "delivered", label: "Delivered" },
+  { value: "problems", label: "Problems" },
+  { value: "scheduled", label: "Scheduled" },
+];
+export function tabWhere(tab: LogTab, now: number): string | null {
+  if (tab === "delivered") return "status.eq.delivered";
+  if (tab === "problems") return "status.in.(bounced,complained,failed,rejected,unknown),and(status.eq.skipped,or(skip_reason.is.null,skip_reason.neq.canceled))";
+  return tab === "scheduled" ? `and(status.eq.queued,error.is.null,send_after.gt.${new Date(now + SOON_MS).toISOString()})` : null;
+}
+
+/** How far back Logs looks. `words` ends "No sends …". */
+export const LOG_RANGES: { value: string; label: string; days: number | null; words: string }[] = [
+  { value: "1", label: "Last 24 hours", days: 1, words: "in the last 24 hours" },
+  { value: "7", label: "Last 7 days", days: 7, words: "in the last 7 days" },
+  { value: "30", label: "Last 30 days", days: 30, words: "in the last 30 days" },
+  { value: "all", label: "All time", days: null, words: "yet" },
+];
+
+// What a search for text must escape inside a quoted PostgREST value. Matches the quote in 'a"b'; rejects "ab".
+// https://regex101.com/?regex=%5B%5C%5C%22%5D&flags=g
+const QUOTED = /[\\"]/g;
+// The wildcards of ilike, taken as typed. Matches "_" in "ana_1"; rejects "ana1".
+// https://regex101.com/?regex=%5B%25_%5C%5C%5D&flags=g
+const WILD = /[%_\\]/g;
+/** A search of the address and the subject, in PostgREST's `or` words. `emails` are the ones whose own subject has it. */
+export function searchWhere(q: string, emails: string[]): string {
+  const like = `"%${q.replace(WILD, "\\$&").replace(QUOTED, "\\$&")}%"`;
+  return [`to_email.ilike.${like}`, `tx_extra->>subject.ilike.${like}`, ...(emails.length ? [`email_id.in.(${emails.join(",")})`] : [])].join(",");
+}
+
+/** What a Resend did, from the new send's state and what it went without. */
+export function resentLine(r: { status: string; left?: string[] }): string {
+  if (r.status === "skipped") return "Not sent. This address is blocked.";
+  return r.left?.length ? `Resent without ${r.left.join(" or ")}` : "Resent";
+}
+
+/** Sample data with a stand-in for every field the email needs and the sample leaves out, so the API call runs. */
+export function filledSample(sample: Record<string, unknown> | null, needed: string[]): Record<string, unknown> {
+  const gone = needed.filter((k) => (sample?.[k] ?? "") === "");
+  return { ...sample, ...Object.fromEntries(gone.map((k) => [k, k])) };
+}
+
 /** Why it didn't go, one line; empty when it did. */
-export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced">): string {
+export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced" | "error">): string {
   if (m.status === "skipped" && m.skip_reason === "suppressed") return "This address is blocked because of an earlier bounce or an opt-out.";
+  if (m.status === "skipped" && m.skip_reason === "canceled") return "";
   if (m.status === "skipped") return SKIP_WORDS[m.skip_reason ?? ""] ?? "";
+  if (m.status === "failed" || m.status === "rejected" || m.status === "unknown") return m.error ?? "";
   return m.status === "bounced" ? (m.bounced === "hard" ? "This mailbox doesn't exist." : "The mailbox rejected the email.") : "";
 }
 
@@ -93,8 +155,29 @@ export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced">): s
 export const dataState = (m: Pick<TxLog, "created_at" | "tx_extra">, now: number): "here" | "hidden" | "deleted" | "finished" =>
   m.tx_extra?.finished ? "finished" : m.tx_extra?.hidden ? "hidden" : Date.parse(m.created_at) < now - DATA_DAYS * DAY_MS ? "deleted" : "here";
 
-/** The subject as that person got it: the send's own, else the email's, filled with the send's data. */
-export const subjectOf = (m: Pick<TxLog, "tx_extra" | "vars">, subject: string) => fillData(m.tx_extra?.subject ?? subject, m.vars ?? {});
+const MASK = "••••••";
+// Words that come with a sign-in code. Matches "Your sign-in code"; rejects "Your order" and "barcode".
+// https://regex101.com/?regex=%5Cb%28codes%3F%7Cpasscode%7Cotp%7Cpin%7C2fa%7Cverif%28y%7Cication%29%7Clog%5B%20-%5D%3Fin%7Csign%5B%20-%5D%3Fin%29%5Cb&flags=i
+const CODE_WORD = /\b(codes?|passcode|otp|pin|2fa|verif(y|ication)|log[ -]?in|sign[ -]?in)\b/i;
+// 4 to 8 digits on their own, or two groups of three. Matches "148214", "148 214" and "G-148214"; rejects "#148214",
+// "$1482", "1482%", "12.1482" and "123456789".
+// https://regex101.com/?regex=%28%3F%3C%21%5B%5Cd%23%24%E2%82%AC%C2%A3.%2C%2F%5D%29%28%5Cd%7B3%7D%5B%20-%5D%5Cd%7B3%7D%7C%5Cd%7B4%2C8%7D%29%28%3F%21%5Cd%7C%5B.%2C%2F%5D%5Cd%7C%25%29&flags=g
+const CODE = /(?<![\d#$€£.,/])(\d{3}[ -]\d{3}|\d{4,8})(?!\d|[.,/]\d|%)/g;
+// A number that names a record instead, just before it. Matches "order " and "Invoice no. "; rejects "code ".
+// https://regex101.com/?regex=%5Cb%28order%7Cinvoice%7Creceipt%7Cticket%7Cbooking%7Ccase%7Crequest%29%28%20%28no%5C.%3F%7Cnumber%7Cid%29%29%3F%3A%3F%20%2B%24&flags=i
+const RECORD = /\b(order|invoice|receipt|ticket|booking|case|request)( (no\.?|number|id))?:? +$/i;
+/** A subject with the sign-in code in it covered, so no one who can open Logs can sign in as someone else. */
+export const maskCodes = (subject: string): string =>
+  CODE_WORD.test(subject) ? subject.replace(CODE, (code: string, _digits: string, at: number) => (RECORD.test(subject.slice(0, at)) ? code : MASK)) : subject;
+
+/**
+ * The subject as that person got it: the send's own, else the email's, filled with the send's data. A send that hides
+ * its data shows the email's own subject with every value covered, and a sign-in code is covered in any send.
+ */
+export function subjectOf(m: Pick<TxLog, "tx_extra" | "vars">, subject: string): string {
+  if (!m.tx_extra?.hidden) return maskCodes(fillData(m.tx_extra?.subject ?? subject, m.vars ?? {}));
+  return fillData(subject, Object.fromEntries(Object.keys(m.vars ?? {}).map((k) => [k, MASK])));
+}
 
 const EVENT_LABEL: Record<string, string> = { delivered: "Delivered", bounced: "Bounced", complained: "Marked as spam", rejected: "Rejected", delayed: "Delayed", clicked: "Clicked", unsubscribed: "Unsubscribed", opened: "Opened" };
 export type Step = { key: string; label: string; at: string; note?: string; bad?: boolean };
@@ -115,7 +198,7 @@ export function timeline(m: TxSend, events: TxEvent[], now: number): Step[] {
     // The first click is on the row already; an event with its link says more, and takes its place below.
     .filter((e) => !(e.kind === "clicked" && !e.data?.url && seen.has("clicked")))
     .map((e): Step => {
-      const note = [e.data?.url, e.data?.reason].find((x): x is string => typeof x === "string");
+      const note = e.data?.copy === true ? "A cc or bcc address" : [e.data?.url, e.data?.reason].find((x): x is string => typeof x === "string");
       return { key: `ev:${e.id}`, label: EVENT_LABEL[e.kind] ?? e.kind, at: e.at, ...(note ? { note } : {}), ...(["bounced", "rejected", "complained"].includes(e.kind) ? { bad: true } : {}) };
     });
   const named = more.some((e) => e.label === "Clicked");

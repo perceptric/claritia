@@ -48,6 +48,7 @@ test("the send code in every language names the URL, the key and the data", () =
   const curl = sendSnippet("curl", { base: "https://a.co", email: "x", data: { note: "it's" } });
   assert.ok(curl.includes("it'\\''s"), "a quote in the data is escaped for the shell");
   assert.ok(sendSnippet("python", { base: "https://a.co", email: "x", data: { paid: true, gone: null } }).includes('"paid": True'));
+  assert.ok(sendSnippet("python", { base: "https://a.co", email: "x", data: { note: "true, false or null" } }).includes('"note": "true, false or null"'), "words in the data stay as written");
   assert.ok(sendSnippet("php", { base: "https://a.co", email: "x", data: { order: "1042" } }).includes("'order' => '1042'"));
 });
 
