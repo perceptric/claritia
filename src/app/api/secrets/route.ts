@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser } from "@/lib/serverAuth";
 import { SECRET_NAME, seal } from "@/lib/seal";
 import { fail } from "@/lib/http";
@@ -8,7 +9,7 @@ const MAX_VALUE = 4096;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = await request.json().catch(() => ({}));
+  const body = await bodyOf(request);
   const { environmentId, name, value } = body as { environmentId?: unknown; name?: unknown; value?: unknown };
   if (typeof environmentId !== "string" || !environmentId) return Response.json({ error: "Missing environment." }, { status: 400 });
   if (typeof name !== "string" || !SECRET_NAME.test(name)) return Response.json({ error: "Use capital letters, numbers and _ for the name, such as LOGIN_PASSWORD." }, { status: 400 });

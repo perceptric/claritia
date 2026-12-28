@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { GUEST_KEY, guestKeyHash } from "@/lib/forms/guest";
 import { allowed, clientIp } from "@/lib/forms/server";
 import { requireUser } from "@/lib/serverAuth";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   if (!allowed(`claim:${clientIp(request)}`, 20)) return Response.json({ error: "Too many attempts. Wait a minute." }, { status: 429 });
-  const b = ((await request.json().catch(() => null)) ?? {}) as { key?: unknown };
+  const b = (await bodyOf(request)) as { key?: unknown };
   const key = typeof b.key === "string" ? b.key.trim() : "";
   if (!GUEST_KEY.test(key)) return Response.json({ error: "This claim link isn't valid." }, { status: 400 });
   const db = serviceClient();

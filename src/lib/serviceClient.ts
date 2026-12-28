@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "./serverAuth.ts";
+import { gateFetch } from "./text.ts";
 
 // One client for the whole process: it holds no session (the secret key is its only credential), so every request
 // can share it instead of building a new one.
@@ -14,7 +15,7 @@ export function serviceClient(): SupabaseClient | null {
   if (!url || !key) return null;
   const id = `${url}|${key}`;
   if (shared?.id === id) return shared.sb;
-  const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: gateFetch } });
   shared = { id, sb };
   return sb;
 }

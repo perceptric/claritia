@@ -3,7 +3,9 @@
 // that rules hid are dropped. Runs in the browser and on the server.
 
 import { FREE_TOP } from "../email/freeTop.ts";
-import { ADDRESS_PARTS, allFields, FILE_ANSWER, isChoice, isContent, nextStep, optionsFor, visibility, withCalcs, type Choice, type Field, type FieldKey, type Form, type RunCtx } from "./schema.ts";
+import { clip } from "../text.ts";
+import { COUNTRY_CODES } from "./countries.ts";
+import { ADDRESS_PARTS, allFields, FILE_ANSWER, isChoice, isContent, nextStep, numberOf, optionsFor, visibility, withCalcs, type Choice, type Field, type FieldKey, type Form, type RunCtx } from "./schema.ts";
 
 export type Answers = Record<string, unknown>;
 /** One clean answer: a value, a list, or for an address, a grid, a date range or group rows, words by part. */
@@ -17,6 +19,19 @@ export type Checked = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Whether it's a day that exists: "2026-02-31" isn't. */
+function realDay(v: string): boolean {
+  const t = DATE.test(v) && v >= "1000" ? Date.parse(v) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
+// Characters nobody sees: spaces, zero-width marks and text-direction marks.
+const UNSEEN = /[\s\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const unseen = (s: string) => !s.replace(UNSEEN, "");
+// A public host: acme.com, xn--mnchen-3ya.de or an IPv4 address. Not "." or "a..b".
+const HOST = /^(([a-z0-9_]([a-z0-9_-]*[a-z0-9_])?\.)+([a-z]{2,63}|xn--[a-z0-9-]+)|\d{1,3}(\.\d{1,3}){3})$/i;
+/** An extension after a phone number: "ext 5", "x5" or "#5". */
+const EXT = /\s*(ext\.?|extension|x|#)\s*\d{1,6}$/i;
+const COUNTRY = new Set(COUNTRY_CODES);
 const MAX = 5000;
 
 /** A website someone typed, as a full https address, or null. */
@@ -25,7 +40,7 @@ export function cleanWebsite(raw: string): string | null {
   if (!v || /\s/.test(v)) return null;
   try {
     const u = new URL(/^[a-z]+:\/\//i.test(v) ? v : `https://${v}`);
-    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) return null;
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password || !HOST.test(u.hostname)) return null;
     return u.href.slice(0, 1000);
   } catch {
     return null;
@@ -44,10 +59,10 @@ function one(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: s
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {});
-const words = (v: unknown, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : typeof v === "number" ? String(v) : "");
+const words = (v: unknown, n = 200) => (typeof v === "string" ? (unseen(v) ? "" : clip(v.trim(), n)) : typeof v === "number" ? String(v) : "");
 
 /** Whether an answer says nothing: no value, an empty list, or parts and rows with nothing typed in them. */
-export const isBlank = (x: unknown): boolean => (x && typeof x === "object" ? Object.values(x).every(isBlank) : x === undefined || x === null || (typeof x === "string" && !x.trim()));
+export const isBlank = (x: unknown): boolean => (x && typeof x === "object" ? Object.values(x).every(isBlank) : x === undefined || x === null || (typeof x === "string" && unseen(x)));
 
 /** The answers that are more than one value. Missing parts make no value, so "required" catches them. */
 function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: string } | null {
@@ -89,7 +104,7 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       const from = words(o.from, 10);
       const to = words(o.to, 10);
       if (!from && !to) return {};
-      if (!DATE.test(from) || !DATE.test(to) || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) return { error: "Select both dates." };
+      if (!realDay(from) || !realDay(to)) return { error: "Select both dates." };
       if (to < from) return { error: "The end date must be after the start date." };
       if (c.earliest && from < c.earliest) return { error: `Select ${c.earliest} or later.` };
       if (c.latest && to > c.latest) return { error: `Select ${c.latest} or earlier.` };
@@ -207,7 +222,7 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
     }
     return { value };
   }
-  const v = typeof raw === "string" ? raw.trim().slice(0, MAX) : typeof raw === "number" ? String(raw) : "";
+  const v = typeof raw === "string" ? (unseen(raw) ? "" : clip(raw.trim(), MAX)) : typeof raw === "number" ? String(raw) : "";
   if (!v) return {};
   const chars = (out: string) => {
     if (c.min !== undefined && out.length < c.min) return { error: `Use at least ${c.min} characters.` };
@@ -224,13 +239,14 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
       return { value: v };
     }
     case "phone": {
-      const digits = v.replace(/\D/g, "");
-      return digits.length >= 6 && digits.length <= 16 && /^[+\d\s().-]+$/.test(v) ? { value: v.slice(0, 50) } : { error: "Enter a valid phone number." };
+      const number = v.replace(EXT, "");
+      const digits = number.replace(/\D/g, "");
+      return digits.length >= 6 && digits.length <= 16 && /^\(?\+?[\d\s().-]+$/.test(number) ? { value: v.slice(0, 50) } : { error: "Enter a valid phone number." };
     }
     case "number":
     case "rating": {
-      const n = Number(v.replace(/,/g, ""));
-      if (!Number.isFinite(n)) return { error: "Enter a number." };
+      const n = numberOf(v);
+      if (n === null) return { error: "Enter a number." };
       if (f.type === "rating") {
         const scale = f.rating?.scale ?? 5;
         const low = f.rating?.zero ? 0 : 1;
@@ -244,12 +260,12 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
     case "date": {
       if (f.ui === "birth") {
         // A real day, in the past where they are (some places are a day ahead), and within a lifetime.
-        const t = DATE.test(v) ? Date.parse(v) : NaN;
-        if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== v) return { error: "Enter the full date, with a four-digit year." };
+        const t = Date.parse(v);
+        if (!realDay(v)) return { error: "Enter the full date, with a four-digit year." };
         if (t > Date.now() + 14 * 36e5) return { error: "Enter a date in the past." };
         if (Number(v.slice(0, 4)) < new Date().getUTCFullYear() - 120) return { error: "Check the year." };
       }
-      if (!DATE.test(v) || Number.isNaN(Date.parse(v))) return { error: "Enter a date." };
+      if (!realDay(v)) return { error: "Enter a date." };
       if (c.earliest && v < c.earliest) return { error: `Select ${c.earliest} or later.` };
       if (c.latest && v > c.latest) return { error: `Select ${c.latest} or earlier.` };
       const day = new Date(`${v}T00:00:00Z`).getUTCDay();
@@ -268,11 +284,11 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
     case "dropdown":
       return opts.some((o) => o.value === v) || isOther(f, v) ? { value: v } : { error: "Select from the list." };
     case "country":
-      return /^[A-Za-z]{2}$/.test(v) ? { value: v.toUpperCase() } : { error: "Select a country." };
+      return COUNTRY.has(v.toUpperCase()) ? { value: v.toUpperCase() } : { error: "Select a country." };
     case "textarea":
       return chars(v);
     default:
-      return chars(v.slice(0, 1000));
+      return chars(clip(v, 1000));
   }
 }
 
@@ -298,7 +314,7 @@ export function checkAnswers(form: Form, answers: Answers, opts: { hidden?: Reco
     if (isContent(f.type)) continue;
     if (f.type === "hidden") {
       const hv = opts.hidden?.[f.id];
-      if (typeof hv === "string" && hv.trim()) out.values[f.key] = hv.trim().slice(0, 500);
+      if (typeof hv === "string" && hv.trim()) out.values[f.key] = clip(hv.trim(), 500);
       continue;
     }
     if (!shown.has(f.id) || skipped.has(f.id) || opts.known?.has(f.id)) continue;

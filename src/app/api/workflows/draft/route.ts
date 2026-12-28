@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { briefDomains, claudeDrafter, draftSteps } from "@/lib/nurture/draft";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return bad("AI isn't configured on the server.", 503);
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; brief?: unknown; count?: unknown; existing?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; brief?: unknown; count?: unknown; existing?: unknown };
   const ws = typeof b.workspaceId === "string" ? b.workspaceId : "";
   if (!(await roleIn(auth, ws))) return bad("Workspace not found.", 404);
   const brief = typeof b.brief === "string" ? b.brief.trim().slice(0, 4000) : "";

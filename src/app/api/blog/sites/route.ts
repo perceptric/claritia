@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { fail } from "@/lib/http";
 import {
   blogContext,
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as ConnInput & {
+  const b = (await bodyOf(request)) as ConnInput & {
     workspaceId?: unknown;
   };
   try {

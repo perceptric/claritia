@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { prepareTable } from "@/lib/sources/dbRows";
 import { workbookFromLink } from "@/lib/sources/excel";
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; sourceId?: unknown; action?: unknown; name?: unknown; link?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; sourceId?: unknown; action?: unknown; name?: unknown; link?: unknown };
   const l = await load(request, b.workspaceId, b.sourceId);
   if ("denied" in l) return l.denied;
   // A file tool's new folder for a form's uploads (docs/integrations-plan.md, Next step 9).

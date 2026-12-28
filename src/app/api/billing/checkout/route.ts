@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { appBase, ensureProducts, ensureWebhook, isPaidPlan, linesFor, stripeClient } from "@/lib/billing";
 import { cleanPacks, isInterval } from "@/lib/plans";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
   const { user } = auth;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
   if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan)) return Response.json({ error: "Select a plan." }, { status: 400 });
   const plan = body.plan;
   const interval = isInterval(body.interval) ? body.interval : "month";

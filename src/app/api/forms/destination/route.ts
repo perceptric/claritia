@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { randomBytes } from "node:crypto";
 import { isMember } from "@/lib/contacts/server";
 import { hostIsPrivate } from "@/lib/privateNet";
@@ -20,7 +21,7 @@ import { bad, fail } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; formId?: unknown; id?: unknown; kind?: unknown; sourceId?: unknown; name?: unknown; url?: unknown; rules?: unknown; list?: unknown; tags?: unknown; target?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; formId?: unknown; id?: unknown; kind?: unknown; sourceId?: unknown; name?: unknown; url?: unknown; rules?: unknown; list?: unknown; tags?: unknown; target?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const kind = b.kind === "source" || b.kind === "slack" || b.kind === "webhook" ? b.kind : null;
   if (!kind) return bad("Select a destination.");

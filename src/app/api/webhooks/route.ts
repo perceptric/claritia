@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import type { Rpc } from "@/lib/jobs";
 import { publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
@@ -31,7 +32,7 @@ const ACTIONS: Record<string, (rpc: Rpc, a: Actor, b: Record<string, unknown>) =
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = (await bodyOf(request)) as Record<string, unknown>;
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Workspace not found." }, { status: NOT_FOUND });
   const db = serviceClient();
   if (!db) return Response.json({ error: "The server is not set up for this." }, { status: SERVER_ERROR });

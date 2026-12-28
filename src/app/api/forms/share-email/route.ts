@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { notReady, sendReady } from "@/lib/email/ready";
 import { extractLinks } from "@/lib/email/track";
 import { allowed } from "@/lib/forms/server";
@@ -21,7 +22,7 @@ import { bad, fail } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; formId?: unknown; to?: unknown; message?: unknown; subject?: unknown; from?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; formId?: unknown; to?: unknown; message?: unknown; subject?: unknown; from?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await roleIn(auth, ws))) return bad("Workspace not found.", 404);
   if (typeof b.formId !== "string" || !isUuid(b.formId)) return bad("Form not found.", 404);

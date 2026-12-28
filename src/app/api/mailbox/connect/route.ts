@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { appBase } from "@/lib/billing";
 import { isMember } from "@/lib/contacts/server";
 import { isProvider, mailboxUrl } from "@/lib/mailbox/server";
@@ -9,7 +10,7 @@ import { requireUser } from "@/lib/serverAuth";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = ((await request.json().catch(() => null)) ?? {}) as { workspaceId?: unknown; provider?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; provider?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
   if (!isProvider(b.provider)) return Response.json({ error: "Select Gmail or Outlook." }, { status: 400 });
   const url = mailboxUrl(b.provider, `${appBase()}/api/mailbox/callback`, { ws: b.workspaceId as string, user: auth.user.id });

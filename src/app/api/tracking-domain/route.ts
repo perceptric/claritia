@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { allows } from "@/lib/plans";
 import { linkTarget } from "@/lib/domains/check";
 import { cleanHostname, hostnameProblem } from "@/lib/domains/hostname";
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; action?: unknown; hostname?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; action?: unknown; hostname?: unknown };
   const c = await context(request, b.workspaceId);
   if ("denied" in c) return c.denied;
   const { db, ws, role } = c;

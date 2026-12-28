@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -11,7 +12,7 @@ import { cleanData, LIMITS, validAddress } from "@/lib/emails/txInput";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; emailId?: unknown; to?: unknown; data?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; emailId?: unknown; to?: unknown; data?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   const id = typeof b.emailId === "string" && isUuid(b.emailId) ? b.emailId : null;
   if (!ws || !id) return bad("Email not found.", 404);

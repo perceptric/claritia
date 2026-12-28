@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -15,7 +16,7 @@ const FAILED = 500;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Body;
+  const b = (await bodyOf(request)) as Body;
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await roleIn(auth, ws))) return bad("Workspace not found.", NOT_FOUND);
   if (b.action !== "resend") return bad("Unknown action.");

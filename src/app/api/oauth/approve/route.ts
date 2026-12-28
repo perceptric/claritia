@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { backTo, checkAuthorize, clientSecret, findClient, loadRegistered, newCode, sha256 } from "@/lib/oauth/clients";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -11,7 +12,7 @@ import { serviceClient } from "@/lib/serviceClient";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const b = (await bodyOf(request)) as Record<string, unknown>;
   const db = serviceClient();
   if (!db) return Response.json({ error: "Not set up." }, { status: 503 });
   const found = await findClient(b.client_id, loadRegistered(db)).catch(() => undefined);

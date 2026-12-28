@@ -2,6 +2,7 @@
 
 import type pg from "pg";
 import type { Rpc } from "../src/lib/jobs.ts";
+import { cleanDeep } from "../src/lib/text.ts";
 
 const NAME = /^[a-z_]+$/;
 
@@ -23,7 +24,7 @@ export function pgRpc(pool: pg.Pool): Rpc {
       // Objects, and arrays of objects, are jsonb; arrays of plain values are Postgres arrays.
       const value = (v: unknown) =>
         v !== null && typeof v === "object" && (!Array.isArray(v) || v.some((x) => x !== null && typeof x === "object")) ? JSON.stringify(v) : v;
-      const r = await pool.query(sql, keys.map((k) => value(args[k])));
+      const r = await pool.query(sql, keys.map((k) => value(cleanDeep(args[k]))));
       // A function of plain values comes back as one column named after it: one value, or a list of them for a set.
       if (r.fields.length !== 1 || r.fields[0].name !== fn) return { data: r.rows, error: null };
       const values = r.rows.map((row) => row[fn]);

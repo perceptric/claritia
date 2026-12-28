@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { chatName, nameDue, TITLE, type NamedChat } from "@/lib/agent/chatName";
 import { isMember } from "@/lib/contacts/server";
 import {
@@ -254,7 +255,7 @@ async function ownChat(request: Request, ws: unknown, chatId: unknown) {
 }
 
 export async function PATCH(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as {
+  const b = (await bodyOf(request)) as {
     workspaceId?: unknown;
     chatId?: unknown;
     title?: unknown;
@@ -320,7 +321,7 @@ async function nameChats(db: NonNullable<ReturnType<typeof serviceClient>>, ws: 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as {
+  const b = (await bodyOf(request)) as {
     workspaceId?: unknown;
     chatId?: unknown;
     planId?: unknown;

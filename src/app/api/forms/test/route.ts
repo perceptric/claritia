@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { randomBytes } from "node:crypto";
 import { cleaningCtx, isMember } from "@/lib/contacts/server";
 import { sampleAnswers } from "@/lib/forms/sample";
@@ -14,7 +15,7 @@ import { bad, fail } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; id?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; id?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   if (typeof b.id !== "string" || !isUuid(b.id)) return bad("Form not found.", 404);
   const db = serviceClient();

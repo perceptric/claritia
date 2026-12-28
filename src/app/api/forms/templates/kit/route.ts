@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { templateById } from "@/lib/forms/gallery/catalog";
 import { kitById } from "@/lib/forms/gallery/kits";
@@ -13,7 +14,7 @@ import { bad } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; kit?: unknown; kitId?: unknown; pages?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; kit?: unknown; kitId?: unknown; pages?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const k = typeof b.kit === "string" ? kitById(b.kit) : undefined;

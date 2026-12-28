@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isScope, makeKey } from "@/lib/apiKeys";
 import { requireUser } from "@/lib/serverAuth";
 import { fail } from "@/lib/http";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   // Making an API key is an owner-level action: Supabase Auth confirms the session is still live.
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; name?: unknown; expires?: unknown; scopes?: unknown; test?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown; name?: unknown; expires?: unknown; scopes?: unknown; test?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!name || name.length > NAME_MAX) return Response.json({ error: "Name the key (up to 60 characters)." }, { status: 400 });

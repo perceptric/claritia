@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { dbError } from "@/lib/errors";
 import { sendReady } from "@/lib/email/ready";
@@ -12,7 +13,7 @@ import { slackReady } from "@/lib/slack/app";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);

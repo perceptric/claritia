@@ -4,6 +4,7 @@ import { allowed, clientIp, cors, json, loadPublic } from "@/lib/forms/server";
 import { mailLook } from "@/lib/mail/brand";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
+import { jsonBody } from "@/lib/body";
 
 // Email and phone codes (docs/fields-plan.md Part 3, src/lib/forms/codes.ts). POST { field, to } sends a code to the
 // email or phone; POST { field, to, code } checks a typed one and answers { proof } for the send to carry.
@@ -14,12 +15,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
   const ip = clientIp(request);
-  let b: { field?: unknown; to?: unknown; code?: unknown };
-  try {
-    b = (await request.json()) as typeof b;
-  } catch {
-    return json({ error: "Bad request." }, 400);
-  }
+  const b = await jsonBody(request);
+  if (!b) return json({ error: "Bad request." }, 400);
   const to = typeof b.to === "string" ? b.to.trim().slice(0, 320) : "";
   const checking = typeof b.code === "string";
   // Sending: 3 a minute from one address and 5 to one email or phone; checking: 10 tries a minute.

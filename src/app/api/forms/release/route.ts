@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cleaningCtx, isMember } from "@/lib/contacts/server";
 import { queueNotify, releaseFill, type HeldFill } from "@/lib/forms/submit";
 import type { Form } from "@/lib/forms/schema";
@@ -16,7 +17,7 @@ import { publicMessage } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; ids?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; ids?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
   const ws = b.workspaceId as string;
   const ids = Array.isArray(b.ids) ? b.ids.filter((x): x is string => typeof x === "string" && isUuid(x)).slice(0, 100) : [];

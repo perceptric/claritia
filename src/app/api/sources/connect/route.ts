@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { appBase } from "@/lib/billing";
 import { CATALOG, entryOf } from "@/lib/sources/catalog";
 import { OWN_APP, viaComposio } from "@/lib/sources/composio";
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; kind?: unknown; keys?: Record<string, unknown>; hookSecret?: unknown; settings?: Settings };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown; kind?: unknown; keys?: Record<string, unknown>; hookSecret?: unknown; settings?: Settings };
   if (!(await isOwner(auth.sb, auth.user.id, body.workspaceId))) return bad("Only workspace owners can connect tools.", 403);
   const ws = body.workspaceId as string;
   const kind = typeof body.kind === "string" ? body.kind : "";

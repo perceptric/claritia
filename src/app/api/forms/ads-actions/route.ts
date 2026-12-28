@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { adsAccounts, adsActions, adsReady } from "@/lib/sources/ads";
 import { deps } from "@/lib/sources/run";
@@ -17,7 +18,7 @@ const bad = (error: string, status = 400) => Response.json({ error }, { status, 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; customer?: unknown; login?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; customer?: unknown; login?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   if (!adsReady()) return bad("Google Ads isn't configured on this server yet.", 503);
   const db = serviceClient();

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { fail } from "@/lib/http";
 import {
   blogContext,
@@ -32,7 +33,7 @@ export async function GET(request: Request, { params }: Params) {
 }
 
 export async function PATCH(request: Request, { params }: Params) {
-  const b = (await request.json().catch(() => ({}))) as PostPatch & {
+  const b = (await bodyOf(request)) as PostPatch & {
     workspaceId?: unknown;
     rev?: unknown;
   };

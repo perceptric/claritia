@@ -11,7 +11,9 @@ import { countryCode } from "../contacts/fields.ts";
 import { customValue, type CustomField } from "../records/fields.ts";
 import type { ContactInput } from "../contacts/import.ts";
 import { cleanEmail, isRejected } from "../email/address.ts";
+import { isRefused, newRef } from "../errors.ts";
 import { enqueueJob, type Rpc } from "../jobs.ts";
+import { clip } from "../text.ts";
 import type { Inputs, LiveRouter, SourceRef } from "../router/server.ts";
 import { applyMappings } from "../routing/mapping.ts";
 import { captureDisconnected, resolveSource, type SourceRow } from "../routing/sources.ts";
@@ -92,7 +94,7 @@ export function pageOnly(raw: unknown): string | undefined {
     const u = new URL(raw);
     if (!/^https?:$/.test(u.protocol)) return undefined;
     const keep = new URLSearchParams();
-    for (const k of UTM) if (u.searchParams.get(k)) keep.set(k, u.searchParams.get(k)!.slice(0, 200));
+    for (const k of UTM) if (u.searchParams.get(k)) keep.set(k, clip(u.searchParams.get(k)!, 200));
     const q = keep.toString();
     return `${u.origin}${u.pathname}${q ? `?${q}` : ""}`.slice(0, 1000);
   } catch {
@@ -117,7 +119,7 @@ export function prepareSubmit(
   if (Object.keys(answers).length > 60) return { error: "Bad request.", status: 400 };
   const hiddenIn = raw.hidden && typeof raw.hidden === "object" && !Array.isArray(raw.hidden) ? (raw.hidden as Record<string, unknown>) : {};
   const hidden: Record<string, string> = {};
-  for (const f of allFields(form)) if (f.type === "hidden" && typeof hiddenIn[f.id] === "string") hidden[f.id] = (hiddenIn[f.id] as string).slice(0, 500);
+  for (const f of allFields(form)) if (f.type === "hidden" && typeof hiddenIn[f.id] === "string") hidden[f.id] = clip(hiddenIn[f.id] as string, 500);
 
   // Spam is kept (7 days, in its own tab) but never becomes a contact or a delivery.
   const ms = typeof raw.ms === "number" ? raw.ms : 0;
@@ -162,8 +164,8 @@ export function prepareSubmit(
   const meta: Record<string, string> = {};
   const firstIn = raw.first && typeof raw.first === "object" ? (raw.first as Record<string, unknown>) : {};
   for (const k of [...UTM, ...CLICK]) {
-    if (typeof utmIn[k] === "string" && utmIn[k]) meta[k] = (utmIn[k] as string).slice(0, 200);
-    if (typeof firstIn[k] === "string" && firstIn[k]) meta[`first_${k}`] = (firstIn[k] as string).slice(0, 200);
+    if (typeof utmIn[k] === "string" && utmIn[k]) meta[k] = clip(utmIn[k] as string, 200);
+    if (typeof firstIn[k] === "string" && firstIn[k]) meta[`first_${k}`] = clip(firstIn[k] as string, 200);
   }
   const page = pageOnly(raw.page);
   const referrer = pageOnly(raw.referrer);
@@ -426,7 +428,16 @@ export async function acceptFill(
   const { data, error } = res;
   if (error) {
     if (/isn't taking answers|Unknown form version/.test(error.message)) return { status: 409, body: { error: "This form changed. Refresh the page and try again." } };
+    void Promise.resolve(rpc("ops_fail", { p_kind: "submission", p_name: isRefused(error) ? "refused" : "will retry", p_code: error.code ?? "" })).catch(() => undefined);
+    // The answers themselves were refused: sending them again can't work, so the visitor is told and keeps what they
+    // typed. The log has the form and the code, never the answers.
+    if (isRefused(error)) {
+      const ref = newRef();
+      console.error(`[error ${ref}] form ${f.id} v${f.version}: the database refused a submission (${error.code})`);
+      return { status: 422, body: { error: `Your answers couldn't be saved. Check them and try again. (Ref ${ref})` } };
+    }
     // Retryable: the browser keeps the fill and sends it again with the same key.
+    console.error(`form ${f.id}: a submission wasn't saved yet (${error.code || error.message})`);
     return { status: 503, body: { error: "Try again in a moment." } };
   }
   const saved = data as { id: string; contact_id?: string | null; repeat?: boolean; spam?: string | null };

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { signState } from "@/lib/github";
 import { appSlug, githubConfig } from "@/lib/githubApp";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   if ("denied" in auth) return auth.denied;
   const key = process.env.SECRETS_KEY?.trim() ?? "";
   if (!githubConfig() || !key) return Response.json({ error: "GitHub isn't configured on the server." }, { status: 500 });
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   if (!(await roleIn(auth, body.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
   try {

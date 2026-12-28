@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { bad, publicMessage } from "@/lib/http";
 import { addMedia, brandCaller, mediaList } from "@/lib/social/brandApi";
 import { gate, NO_STORE } from "@/lib/social/gate";
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const b = (await bodyOf(request)) as Record<string, unknown>;
   const g = await gate(request, b.workspaceId);
   if ("denied" in g) return g.denied;
   try {

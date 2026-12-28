@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { testEmail } from "@/lib/email/testMail";
 import { appBase } from "@/lib/billing";
 import { readEmailDoc } from "@/lib/design/email/doc";
@@ -33,7 +34,7 @@ async function send(db: Db, ws: string, user: string, values: Record<string, unk
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; subject?: unknown; doc?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown; subject?: unknown; doc?: unknown };
   const ws = typeof body.workspaceId === "string" && isUuid(body.workspaceId) ? body.workspaceId : null;
   if (!ws) return Response.json({ error: "Workspace not found." }, { status: 404 });
   const role = await roleIn(auth, ws);

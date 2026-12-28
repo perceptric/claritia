@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cleanPeople, parsePeople, type Given, type Pasted } from "@/lib/emails/people";
 import { dropDeadDomains } from "@/lib/emails/deadDomains";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -51,7 +52,7 @@ async function logImport(db: Db, row: Record<string, unknown>) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; listId?: unknown; text?: unknown; rows?: unknown; fileName?: unknown; consent?: unknown; importId?: unknown; action?: unknown; tags?: unknown; blankClears?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; listId?: unknown; text?: unknown; rows?: unknown; fileName?: unknown; consent?: unknown; importId?: unknown; action?: unknown; tags?: unknown; blankClears?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws) return bad("Workspace not found.", 404);
   const role = await roleIn(auth, ws);

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser } from "@/lib/serverAuth";
 import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
@@ -11,7 +12,7 @@ const slackText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; name?: unknown; note?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; name?: unknown; note?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   const name = typeof b.name === "string" ? b.name.trim().slice(0, 80) : "";
   const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";

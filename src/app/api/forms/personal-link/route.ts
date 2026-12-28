@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cleanEmail, isRejected } from "@/lib/email/address";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -13,7 +14,7 @@ import { bad } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; formId?: unknown; email?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; formId?: unknown; email?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await roleIn(auth, ws))) return bad("Workspace not found.", 404);
   if (typeof b.formId !== "string" || !isUuid(b.formId)) return bad("Form not found.", 404);

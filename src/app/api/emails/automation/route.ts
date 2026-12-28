@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cachedStep, hashKey, OutOfCredits } from "@/lib/ai/cache";
 import { CHAT_MODEL } from "@/lib/ai/chatModel";
 import { appBase } from "@/lib/billing";
@@ -17,7 +18,7 @@ import { bad, publicMessage } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; words?: unknown; tx?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; words?: unknown; tx?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const words = typeof b.words === "string" ? b.words.trim().slice(0, 2000) : "";

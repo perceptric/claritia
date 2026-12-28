@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { deps } from "@/lib/sources/run";
 import { isMoveKind, MOVERS, type Found } from "@/lib/sources/moves";
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; sourceId?: unknown; ids?: unknown; moveId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; sourceId?: unknown; ids?: unknown; moveId?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await isMember(auth, ws))) return bad("Workspace not found.", 404);
   if (typeof b.moveId === "string") {

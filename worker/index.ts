@@ -26,6 +26,7 @@ import { handleBrandScan } from "./brandScan.ts";
 import { storageSaver } from "./brandAssets.ts";
 import { claudeGuideWriter } from "../src/lib/brand/guides.ts";
 import { claudeBusinessReader } from "../src/lib/business/fromSite.ts";
+import { gateFetch } from "../src/lib/text.ts";
 import { handleFormQa } from "./formQa.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -52,7 +53,7 @@ createServer((req, res) => {
 if (missing.length) {
   log(`Waiting: add ${missing.join(", ")} to this service's environment.`);
 } else {
-  const sb = createClient(env("SUPABASE_URL").replace(/\/+$/, ""), supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const sb = createClient(env("SUPABASE_URL").replace(/\/+$/, ""), supabaseKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: gateFetch } });
   const effort = env("CLAUDE_EFFORT");
   const writer = env("ANTHROPIC_API_KEY")
     ? claudeWriter({ apiKey: env("ANTHROPIC_API_KEY"), model: env("CLAUDE_MODEL") || undefined, effort: effort === "low" || effort === "high" ? effort : "medium" })

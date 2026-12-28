@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireKey } from "@/lib/apiAuth";
 import { isUuid } from "@/lib/uuid";
 import { startRuns, type StartInput } from "@/lib/apiRuns";
@@ -13,7 +14,7 @@ import { logged } from "@/lib/api/log";
 async function post(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
-  const body = (await request.json().catch(() => ({}))) as StartInput;
+  const body = (await bodyOf(request)) as StartInput;
   const result = await startRuns(caller, body, "api");
   if ("error" in result) return Response.json({ error: result.error }, { status: result.status });
   return Response.json(result, { status: 201 });

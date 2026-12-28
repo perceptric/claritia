@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import Anthropic from "@anthropic-ai/sdk";
 import { cachedStep, hashKey, usageOf } from "@/lib/ai/cache";
 import { isMember } from "@/lib/contacts/server";
@@ -13,7 +14,7 @@ import { bad } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; text?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; text?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const text = typeof b.text === "string" ? b.text.trim().replace(/\s+/g, " ").slice(0, 300) : "";

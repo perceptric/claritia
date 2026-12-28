@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { channelsOf, deliver } from "@/lib/alertSender";
 import { SLACK_WEBHOOK } from "@/lib/alerts";
 import { seal } from "@/lib/seal";
@@ -13,7 +14,7 @@ import { bad, fail } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown; emails?: unknown; onFailure?: unknown; onHeal?: unknown; slackUrl?: unknown; test?: unknown };
+  const body = (await bodyOf(request)) as { projectId?: unknown; emails?: unknown; onFailure?: unknown; onHeal?: unknown; slackUrl?: unknown; test?: unknown };
   if (typeof body.projectId !== "string") return bad("Missing project.");
 
   if (body.test === true) {

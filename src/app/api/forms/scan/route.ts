@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { after } from "next/server";
 import { writeKitBook } from "@/lib/brand/bookServer";
@@ -17,7 +18,7 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; url?: unknown; kitId?: unknown; formId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; url?: unknown; kitId?: unknown; formId?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const raw = typeof b.url === "string" ? b.url.trim() : "";
   let u: URL;

@@ -1,7 +1,7 @@
 // <claritia-form> in a real browser against the real database (docs/form-builder.md Part 12). A small server stands
 // in for the two public routes, using the same checks they use (prepareSubmit) and the same database functions.
 // Cases: errors show before anything is sent; the server's own check lands on the right field; a double click sends
-// once; a send that can't reach us waits in localStorage and lands once after a reload; steps and the listbox work by
+// once; a send that can't reach us says so, waits in localStorage and lands once, while the page is open or after a reload; steps and the listbox work by
 // keyboard; a label with HTML in it stays text; the embed made before the builder (/f/embed.js) still frames the
 // form, sizes the frame, passes the page's UTMs, hands the email to the site script and opens the next page. The
 // region list follows the country picked, a calc total shows as the visitor answers and the server saves its own, and
@@ -170,7 +170,7 @@ try {
   const c = (await q(`select c.email_clean, c.first_name, k.wording from submissions s join contacts c on c.id = s.contact_id left join consents k on k.contact_id = c.id where s.form_id = $1`, [sales]))[0];
   check(c?.email_clean === "ana@acme.com" && c?.first_name === "Ana" && !!c?.wording, "the submission made the contact with its consent wording");
 
-  // Can't reach us: the visitor is done, the fill waits in localStorage, and lands once after a reload.
+  // Can't reach us: the visitor is told, the fill waits in localStorage, and lands once after a reload.
   down = true;
   await page.goto(`${base}/?form=${sales}`);
   await host.locator("form").waitFor();
@@ -180,9 +180,9 @@ try {
   await host.getByLabel(/^Company/).fill("Acme");
   await host.getByLabel(/^How can we help/).fill("Call me");
   await host.locator("button[type=submit]").click();
-  await host.locator("[role=status]").waitFor();
+  await host.getByText("Still sending. Keep this page open.").waitFor();
   const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("clr_form_queue") || "[]").length);
-  check(queued === 1 && (await fills(sales)) === 1, "a submission that can't be sent shows the thank-you and waits in the browser");
+  check(queued === 1 && (await fills(sales)) === 1 && !(await host.locator("[role=status]").count()), "a submission that can't be sent says so, with no thank-you, and waits in the browser");
   down = false;
   await page.reload();
   await host.locator("form").waitFor();
@@ -191,6 +191,19 @@ try {
   await host.locator("form").waitFor();
   await page.waitForTimeout(500);
   check((await fills(sales)) === 2, "after a reload the waiting fill lands once");
+
+  // Can't reach us, then back while the page is open: the thank-you comes once it's saved, and nothing waits.
+  down = true;
+  await page.waitForTimeout(1600);
+  await host.getByLabel(/^Name/).fill("Cy Roe");
+  await host.getByLabel(/^Work email/).fill("cy@acme.com");
+  await host.getByLabel(/^Company/).fill("Acme");
+  await host.getByLabel(/^How can we help/).fill("Call me");
+  await host.locator("button[type=submit]").click();
+  await host.getByText("Still sending. Keep this page open.").waitFor();
+  down = false;
+  await host.locator("[role=status]").waitFor({ timeout: 20_000 });
+  check((await fills(sales)) === 3 && !(await page.evaluate(() => localStorage.getItem("clr_form_queue"))), "back while the page is open, the fill lands once and then the thank-you shows");
 
   // Steps: Next checks the step, Back keeps the answers.
   await page.goto(`${base}/?form=${event}`);

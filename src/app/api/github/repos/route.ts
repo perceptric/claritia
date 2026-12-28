@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { gh, githubConfig, installationToken } from "@/lib/githubApp";
 import { requireUser } from "@/lib/serverAuth";
 import { fail } from "@/lib/http";
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   if (!githubConfig()) return Response.json({ configured: false, repos: [] });
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   // Row level security: only the caller's own workspace's installations come back.
   const { data: installs, error } = await auth.sb.from("github_installations").select("id, account_login").eq("workspace_id", body.workspaceId);

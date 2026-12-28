@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { fail } from "@/lib/http";
 import { blogContext, publishPost } from "@/lib/blog/server";
 
@@ -8,7 +9,7 @@ import { blogContext, publishPost } from "@/lib/blog/server";
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: Params) {
-  const b = (await request.json().catch(() => ({}))) as {
+  const b = (await bodyOf(request)) as {
     workspaceId?: unknown;
     cms?: unknown;
     live?: unknown;

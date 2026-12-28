@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { enqueueTiaTask, findPlan, getTask, writePieces } from "@/lib/campaigns/server";
 import { bad, fail } from "@/lib/http";
@@ -20,7 +21,7 @@ const PIECES_MAX = 50;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; taskId?: unknown; planId?: unknown; pieces?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; taskId?: unknown; planId?: unknown; pieces?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : "";
   if (!ws || !(await isMember(auth, ws))) return bad("Workspace not found.", NOT_FOUND);
   const db = serviceClient();

@@ -66,6 +66,13 @@ export function userMessage(e: unknown): string | null {
   return null;
 }
 
+// Codes that say the data itself was refused, so the same call can never work: a bad value (class 22), a missing one, or
+// one a rule forbids. Everything else (a timeout, a lost connection, a migration still to come) may work later.
+const REFUSED = /^(22...|23502|23514|PGRST102)$/;
+
+/** Whether the database refused the data itself. Never try such a call again, and never tell someone it's saved. */
+export const isRefused = (e: { code?: string } | null | undefined) => REFUSED.test(e?.code ?? "");
+
 /** A database error as an Error that keeps its code, so userMessage can read it. */
 export function dbError(e: { message: string; code?: string }): Error {
   return Object.assign(new Error(e.message), { code: e.code });

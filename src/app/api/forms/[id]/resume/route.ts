@@ -4,6 +4,7 @@ import { enqueueJob } from "@/lib/jobs";
 import { serviceClient } from "@/lib/serviceClient";
 import { savedStep } from "@/lib/forms/savedStep";
 import { isUuid } from "@/lib/uuid";
+import { parseObject } from "@/lib/body";
 
 // "Save and finish later" (docs/form-kinds-plan.md step 3). POST { email, answers, step, page } saves the fill and
 // emails a link (the form_resume job); GET ?t=<token> gives the answers and step back to the form that opens it. Only
@@ -19,12 +20,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!allowed(`resume:${id}:${ip}`, 5) || !allowed(`resume:${id}`, 100)) return json({ error: "Too many attempts. Wait a minute." }, 429, { "Retry-After": "60" });
   const text = await request.text();
   if (text.length > MAX_BODY) return json({ error: "This text is too long." }, 413);
-  let b: { email?: unknown; answers?: unknown; step?: unknown; page?: unknown };
-  try {
-    b = JSON.parse(text) as typeof b;
-  } catch {
-    return json({ error: "Bad request." }, 400);
-  }
+  const b = parseObject(text);
+  if (!b) return json({ error: "Bad request." }, 400);
   const email = typeof b.email === "string" ? b.email.trim().slice(0, 320) : "";
   if (!EMAIL.test(email)) return json({ error: "Enter a valid email." }, 400);
   const answers = b.answers && typeof b.answers === "object" && !Array.isArray(b.answers) ? (b.answers as Record<string, unknown>) : {};

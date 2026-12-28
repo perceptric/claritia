@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import Anthropic from "@anthropic-ai/sdk";
 import { tiaModelOf, type TiaModel } from "@/lib/ai/chatModel";
 import { cachedStep, hashKey, usageOf } from "@/lib/ai/cache";
@@ -90,7 +91,7 @@ async function ask(
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as Body;
+  const b = (await bodyOf(request)) as Body;
   const c = await blogContext(request, b.workspaceId);
   if ("denied" in c) return c.denied;
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();

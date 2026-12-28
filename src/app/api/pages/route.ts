@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { checkDoc, readDoc, slugProblem } from "@/lib/pages/blocks";
 import { dbError } from "@/lib/errors";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -22,7 +23,7 @@ type Body = { workspaceId?: unknown; action?: unknown; id?: unknown; name?: unkn
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Body;
+  const b = (await bodyOf(request)) as Body;
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await roleIn(auth, ws))) return bad("Workspace not found.", NOT_FOUND);
   const id = typeof b.id === "string" && isUuid(b.id) ? b.id : null;

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { readEmailDoc } from "@/lib/design/email/doc";
 import { buildForSend } from "@/lib/emails/server";
 import { notReady, sendReady } from "@/lib/email/ready";
@@ -20,7 +21,7 @@ import { knownSendError } from "@/lib/emails/sendErrors";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; emailId?: unknown; lists?: unknown; everyone?: unknown; topicId?: unknown; sendAt?: unknown; fromName?: unknown; fromEmail?: unknown; replyTo?: unknown; spreadHours?: unknown; smart?: unknown; ab?: unknown; setup?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; emailId?: unknown; lists?: unknown; everyone?: unknown; topicId?: unknown; sendAt?: unknown; fromName?: unknown; fromEmail?: unknown; replyTo?: unknown; spreadHours?: unknown; smart?: unknown; ab?: unknown; setup?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   const id = typeof b.emailId === "string" && isUuid(b.emailId) ? b.emailId : null;
   if (!ws || !id) return bad("Email not found.", 404);

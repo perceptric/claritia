@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isUuid } from "@/lib/uuid";
 import { bad, formsCaller } from "@/lib/hooks/v1";
 import { cleanEmail, isRejected } from "@/lib/email/address";
@@ -14,7 +15,7 @@ async function post(request: Request, { params }: { params: Promise<{ id: string
   if ("denied" in c) return c.denied;
   const { id } = await params;
   if (!isUuid(id)) return bad("Workflow not found.", 404);
-  const b = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const b = (await bodyOf(request)) as Record<string, unknown>;
   const e = cleanEmail(b.email);
   if (isRejected(e)) return bad("Send a valid email.");
   const name = (v: unknown) => (typeof v === "string" && v.trim() ? nameCase(v.trim().slice(0, 80)) : undefined);

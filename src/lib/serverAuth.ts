@@ -4,6 +4,7 @@ import { roles } from "./roleCache.ts";
 import { askAuth, verifyJwt, type Claims, type VerifyEnv } from "./verifyJwt.ts";
 import { isUuid } from "./uuid.ts";
 import { dbError } from "./errors.ts";
+import { gateFetch } from "./text.ts";
 
 export const supabaseUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") ?? "";
 
@@ -27,6 +28,7 @@ function userClient(url: string, key: string, token: string, exp: number): Supab
   const sb = createClient(url, key, {
     accessToken: async () => token,
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: gateFetch },
   });
   if (clients.size >= 500) {
     for (const [k, v] of clients) if (v.until <= now) clients.delete(k);

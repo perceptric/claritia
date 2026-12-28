@@ -337,6 +337,9 @@ function writeQueue(q: Queued[]) {
   } catch {}
 }
 
+/** Seconds between tries of a send the server didn't take: about 10 minutes in all. */
+const RESEND_S = [2, 4, 8, 15, 30, ...Array<number>(9).fill(60)];
+
 /** Send one queued fill. True when it's settled (accepted, or refused for good). */
 async function sendQueued(x: Queued): Promise<boolean> {
   try {
@@ -577,7 +580,6 @@ async function flushQueue() {
       if (ok) q.splice(i, 1);
       else q[i] = { ...x, tries: x.tries + 1 };
       writeQueue(q);
-      if (!ok) break;
     }
   } finally {
     flushing = false;
@@ -2549,11 +2551,28 @@ export class ClaritiaForm extends Base {
       t: d.body.track ? xOf()?.info?.(!!d.strict) : undefined,
     });
     const url = `${this.base}/api/forms/${d.id}/submit`;
-    let res: Response | null = null;
-    try {
-      res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, credentials: "omit", keepalive: true });
-    } catch {
-      res = null;
+    const post = () => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, credentials: "omit", keepalive: true }).catch(() => null);
+    const later = (r: Response | null) => !r || r.status >= 500 || r.status === 408 || r.status === 429;
+    let res = await post();
+    if (later(res)) {
+      // Not saved, so no thank-you yet. It's kept in this browser first, for a visitor who leaves; then the same send
+      // is tried again (the same key, so it lands once) while they wait.
+      const others = () => readQueue().filter((x) => x.key !== this.key);
+      writeQueue([...others(), { url, body, key: this.key, at: Date.now(), tries: 1 }]);
+      this.alert = "Still sending. Keep this page open.";
+      this.render();
+      for (const s of RESEND_S) {
+        await new Promise((r) => setTimeout(r, s * 1000));
+        res = await post();
+        if (!later(res)) break;
+      }
+      this.alert = "";
+      if (later(res)) {
+        this.sending = false;
+        this.alert = "Not sent yet. Your answers are saved in this browser. Try again, or open this page again later.";
+        return this.render();
+      }
+      writeQueue(others());
     }
     this.sending = false;
     if (res && res.status === 400) {
@@ -2573,11 +2592,7 @@ export class ClaritiaForm extends Base {
       this.alert = j.error ?? "This form isn't accepting submissions.";
       return this.render();
     }
-    if (!res || !res.ok) {
-      // Kept and sent later with the same key; the visitor is done either way.
-      writeQueue([...readQueue().filter((x) => x.key !== this.key), { url, body, key: this.key, at: Date.now(), tries: 1 }]);
-      setTimeout(() => void flushQueue(), 15_000);
-    } else {
+    if (res) {
       type Answer = { id?: string; pending?: boolean; message?: string; result?: ClaritiaForm["result"]; pay?: { url?: string; error?: string }; copy?: string };
       let j = (await res.json().catch(() => ({}))) as Answer;
       // Saved, still finishing: say so, and send the same request again (the same key, so the same submission and
@@ -2604,7 +2619,7 @@ export class ClaritiaForm extends Base {
       this.trk("submit", j.id);
       this.tellPage();
     }
-    // Sent, or kept to send again: either way the visitor finished the form.
+    // Saved: the visitor finished the form.
     this.summary(true);
     try {
       localStorage.setItem(`clr_sent_${d.id}`, "1");

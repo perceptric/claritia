@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser } from "@/lib/serverAuth";
 import { cleanBody } from "@/lib/workflows/check";
 import { dateMissed, fillMerge, tracePath, waitUntil } from "@/lib/workflows/engine";
@@ -18,7 +19,7 @@ const NAME_MAX = 120;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { body?: unknown; contactId?: unknown; form?: unknown };
+  const b = (await bodyOf(request)) as { body?: unknown; contactId?: unknown; form?: unknown };
   const id = typeof b.contactId === "string" && isUuid(b.contactId) ? b.contactId : "";
   if (!id) return bad("Select a contact.");
   const { data, error } = await auth.sb.rpc("workflow_preview_facts", { p_contact: id });

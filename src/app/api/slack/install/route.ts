@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { appBase } from "@/lib/billing";
 import { bad } from "@/lib/http";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -11,7 +12,7 @@ import { isUuid } from "@/lib/uuid";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; workflowId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; workflowId?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   const role = ws ? await roleIn(auth, ws) : null;
   if (!ws || !role) return bad("Workspace not found.", 404);

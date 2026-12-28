@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -7,7 +8,7 @@ import { serviceClient } from "@/lib/serviceClient";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = ((await request.json().catch(() => null)) ?? {}) as { workspaceId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return Response.json({ error: "Workspace not found." }, { status: 404 });
   const db = serviceClient();
   if (!db) return Response.json({ error: "Not set up." }, { status: 503 });

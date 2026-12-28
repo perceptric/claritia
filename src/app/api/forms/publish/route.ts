@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cleaningCtx, isMember } from "@/lib/contacts/server";
 import { allFields, checkForm, unsetConstants } from "@/lib/forms/schema";
 import { forgetPublic } from "@/lib/forms/server";
@@ -20,7 +21,7 @@ const bad = (error: string, status = 400, extra: object = {}) => Response.json({
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; id?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown; id?: unknown };
   if (!(await isMember(auth, body.workspaceId))) return bad("Workspace not found.", 404);
   if (typeof body.id !== "string" || !isUuid(body.id)) return bad("Form not found.", 404);
   const db = serviceClient();

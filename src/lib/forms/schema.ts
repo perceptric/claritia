@@ -11,6 +11,19 @@ import { ageOn } from "../studio/showIf.ts";
 import { cleanKeep, cleanNotify, cleanReply, cleanSites, type Keep, type Notify, type Reply } from "./notify.ts";
 import { isUuid } from "../uuid.ts";
 
+/**
+ * A number as people type one, or null: 1,234.5 and 1.234,5 and 1,5 (a comma then three digits is thousands, as in
+ * 1,234; any other single comma is a decimal). Answers, rules and calculations all read numbers here.
+ */
+export function numberOf(raw: string): number | null {
+  let s = raw.trim();
+  if (/^[+-]?\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/.test(s)) s = s.replace(/,/g, "");
+  else if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^[+-]?\d*,\d+$/.test(s)) s = s.replace(",", ".");
+  const n = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d{1,3})?$/i.test(s) ? Number(s) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
 export type FieldType =
   | "text"
   | "email"
@@ -1357,8 +1370,7 @@ function calcs(form: Pick<Form, "steps" | "constants">, answers: Record<string, 
     const score = (v: string) => (f.options ?? []).find((o) => o.value === v)?.score ?? (Number.isFinite(Number(v)) ? Number(v) : f.type === "multi" ? 0 : null);
     if (f.type === "multi") return list.reduce((a, v) => a + (score(v) ?? 0), 0);
     if (isChoice(f.type)) return score(list[0]!);
-    const n = Number(list[0]!.replace(/,/g, ""));
-    return Number.isFinite(n) ? n : null;
+    return numberOf(list[0]!);
   };
   for (const f of byId.values()) if (f.type === "calc") numOf(f.id);
   return out;
@@ -1451,9 +1463,9 @@ export function whenHits(when: Cond, v: unknown, ctx: RunCtx = {}): boolean {
     const age = ageOn(first, ctx.today && DAY_RE.test(ctx.today) ? ctx.today : utcDay());
     return age !== null && age < Number(val) === (op === "age_under");
   }
-  const n = Number(first.replace(/,/g, ""));
+  const n = numberOf(first);
   const x = Number(val);
-  if (!Number.isFinite(n)) return false;
+  if (n === null) return false;
   return op === "gt" ? n > x : op === "gte" ? n >= x : op === "lt" ? n < x : op === "lte" ? n <= x : n >= x && n <= Number(when.value2);
 }
 

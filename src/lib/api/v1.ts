@@ -31,11 +31,7 @@ export function apiError(rid: string, status: number, code: string, message: str
   return v2Error(type, code, message, { requestId: rid, status, errors: o.errors, headers: o.headers });
 }
 
-/** A JSON body, or null when it isn't an object. */
-export async function jsonBody(request: Request): Promise<Record<string, unknown> | null> {
-  const b = (await request.json().catch(() => null)) as unknown;
-  return b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : null;
-}
+export { jsonBody } from "../body.ts";
 
 /** A page's size from ?limit=, 1 to 100. */
 export const limitOf = (q: URLSearchParams, def = 50) => Math.min(Math.max(Number(q.get("limit")) || def, 1), 100);

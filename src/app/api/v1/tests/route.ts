@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { findProject, requireKey } from "@/lib/apiAuth";
 import { buildLock, firstError, parseLock } from "@/lib/lock";
 import { APP_URL } from "@/lib/site";
@@ -29,7 +30,7 @@ type RecordedStep = { kind: "do" | "check"; text: string; code: string[] };
 async function post(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
-  const body = (await request.json().catch(() => ({}))) as { project?: unknown; name?: unknown; use_case?: unknown; steps?: unknown };
+  const body = (await bodyOf(request)) as { project?: unknown; name?: unknown; use_case?: unknown; steps?: unknown };
   const project = await findProject(caller, body.project);
   if ("denied" in project) return project.denied;
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";

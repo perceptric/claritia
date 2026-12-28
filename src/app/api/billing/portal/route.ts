@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { appBase, ensurePortal, stripeClient } from "@/lib/billing";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 
@@ -6,7 +7,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
   const { sb } = auth;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown };
+  const body = (await bodyOf(request)) as { workspaceId?: unknown };
   if (typeof body.workspaceId !== "string") return Response.json({ error: "Missing workspace." }, { status: 400 });
   const stripe = stripeClient();
   if (!stripe) return Response.json({ error: "Billing isn't configured yet." }, { status: 503 });

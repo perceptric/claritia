@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { stripeClient } from "@/lib/billing";
 import { connectLink, disconnectStripe, refreshAccount } from "@/lib/pay/stripe";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -17,18 +18,10 @@ const BAD_GATEWAY = 502;
 
 type Body = { workspaceId?: unknown; action?: unknown };
 
-async function readBody(request: Request): Promise<Body> {
-  try {
-    return (await request.json()) as Body;
-  } catch {
-    return {};
-  }
-}
-
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = await readBody(request);
+  const body = (await bodyOf(request)) as Body;
   const ws = typeof body.workspaceId === "string" && isUuid(body.workspaceId) ? body.workspaceId : null;
   if (!ws) return bad("Workspace not found.", NOT_FOUND);
   const role = await roleIn(auth, ws, { fresh: true });

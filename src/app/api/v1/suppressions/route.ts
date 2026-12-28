@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/body";
 import { apiError, apiFail, apiJson, requestId } from "@/lib/api/errors";
 import { requireKey, requireScope, type ApiCaller } from "@/lib/apiAuth";
 import type { Scope } from "@/lib/apiKeys";
@@ -43,7 +44,7 @@ async function get_(request: Request) {
 async function post_(request: Request) {
   const v = await begin(request, "people:write");
   if ("denied" in v) return v.denied;
-  const b = (await request.json().catch(() => undefined)) as { emails?: unknown; email?: unknown } | undefined;
+  const b = (await jsonBody(request)) as { emails?: unknown; email?: unknown } | null;
   if (b === undefined) return apiError("invalid_request_error", "invalid_json", "Send a JSON body.", { requestId: v.rid });
   const raw = Array.isArray(b?.emails) ? b.emails : typeof b?.email === "string" ? [b.email] : null;
   if (!raw || !raw.length) return apiError("validation_error", "invalid_fields", "Pass emails: a list of addresses.", { requestId: v.rid, errors: [{ field: "emails", message: "Required." }] });

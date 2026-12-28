@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/body";
 import { fetchReceived, firstInbox } from "@/lib/inbound";
 import { serviceClient } from "@/lib/serviceClient";
 import { fail } from "@/lib/http";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const admin = serviceClient();
   if (!apiKey || !admin) return Response.json({ error: "Inboxes aren't set up." }, { status: 503 });
 
-  const event = (await request.json().catch(() => null)) as { type?: unknown; data?: { email_id?: unknown } } | null;
+  const event = (await jsonBody(request)) as { type?: unknown; data?: { email_id?: unknown } } | null;
   const id = event?.data?.email_id;
   if (event?.type !== "email.received" || typeof id !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return Response.json({ ignored: true });
 

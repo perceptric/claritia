@@ -40,6 +40,22 @@ export async function twilioRequest(request: Request): Promise<{ params: Record<
   return urlsOf(request).some((url) => signatureOk(token!, url, params, sig)) ? { params, db } : null;
 }
 
+/**
+ * Save what a webhook said, tried three times. False when it couldn't be saved: the route then answers 503, and Twilio
+ * sends it again when the webhook's address ends with #rc=3&rp=all (docs/forms-setup.md).
+ */
+export async function kept(what: string, save: () => PromiseLike<{ error: { message: string } | null }>, waitMs = 300): Promise<boolean> {
+  for (let i = 1; ; i++) {
+    const { error } = await save();
+    if (!error) return true;
+    if (i === 3) {
+      console.error(`${what} wasn't saved:`, error.message);
+      return false;
+    }
+    await new Promise((r) => setTimeout(r, waitMs * i));
+  }
+}
+
 export const twiml = (message?: string) =>
   new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${message ? `<Message>${message.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</Message>` : ""}</Response>`, {
     headers: { "content-type": "text/xml" },

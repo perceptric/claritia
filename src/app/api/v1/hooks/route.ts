@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/body";
 import { checkHook } from "@/lib/hooks/api";
 import { bad, formsCaller } from "@/lib/hooks/v1";
 import { newSecret, sealEndpoint } from "@/lib/webhooks/endpoints";
@@ -10,7 +11,7 @@ import { logged } from "@/lib/api/log";
 async function post(request: Request) {
   const c = await formsCaller(request);
   if ("denied" in c) return c.denied;
-  const h = checkHook(await request.json().catch(() => null));
+  const h = checkHook(await jsonBody(request));
   if ("error" in h) return bad(h.error);
   const secret = newSecret();
   const s = sealEndpoint(h.url, secret);

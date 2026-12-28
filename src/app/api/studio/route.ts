@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import Anthropic from "@anthropic-ai/sdk";
 import { cachedStep, hashKey, usageOf, type Usage } from "@/lib/ai/cache";
 import { sourceText } from "@/lib/brand/sourceSkin";
@@ -117,7 +118,7 @@ const tag = (text: string, name: string) => {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const b = (await bodyOf(request)) as Record<string, unknown>;
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const db = serviceClient();

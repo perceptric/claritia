@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { buildForSend } from "@/lib/emails/server";
 import { fromDb } from "@/lib/emails/transactional";
 import { LIMITS, validAddress } from "@/lib/emails/txInput";
@@ -24,7 +25,7 @@ const detailsIn = (raw: unknown): Record<string, string> =>
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const b = (await bodyOf(request)) as Record<string, unknown>;
   const id = typeof b.workflowId === "string" && isUuid(b.workflowId) ? b.workflowId : "";
   // Read through the person's own client: no row means not their workspace.
   const { data: w } = await auth.sb.from("workflows").select("id, name, workspace_id").eq("id", id).maybeSingle();

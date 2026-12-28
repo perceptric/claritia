@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { createHmac } from "node:crypto";
 import { cleanEmail, LINK_LIMITS, retryIn, trustedIp } from "@/lib/authLimits";
 import { cleanEmail as checkAddress, isRejected } from "@/lib/email/address";
@@ -39,7 +40,7 @@ async function take(b: string, l: Limit): Promise<number> {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { email?: unknown };
+  const body = (await bodyOf(request)) as { email?: unknown };
   const email = cleanEmail(body.email);
   if (!email) return Response.json({ error: "Enter your email address." }, { status: 400, headers: noStore });
   // Throwaway inboxes (the disposable-email list forms use) can't make accounts.

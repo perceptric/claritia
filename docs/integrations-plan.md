@@ -225,7 +225,8 @@ again; a run after a timeout looks for its Fill ID first and makes no second rec
   step, the latest consent counts, STOP and START, delivered never turns back.
 - **To go live:** run `129_texts.sql`. On claritia-intel, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
   `TWILIO_FROM` (the verified toll-free number) or `TWILIO_MESSAGING_SID`; on claritia-web, the same SID and token
-  for the webhooks. Point the number's incoming messages at `https://app.tryclaritia.com/api/texts/inbound`
+  for the webhooks. Point the number's incoming messages at `https://app.tryclaritia.com/api/texts/inbound#rc=3&rp=all`
+  (the ending has Twilio send a reply again when it couldn't be saved)
   (`docs/forms-setup.md`). Toll-free verification is free (check).
 
 ### 4. More CRMs: Zoho CRM, Dynamics 365, GoHighLevel, Freshsales, Copper, Keap, monday CRM (built)

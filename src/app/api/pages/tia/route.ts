@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import Anthropic from "@anthropic-ai/sdk";
 import { cachedStep, hashKey, usageOf } from "@/lib/ai/cache";
 import { blankDoc, readDoc } from "@/lib/pages/blocks";
@@ -61,7 +62,7 @@ async function ask(apiKey: string, content: string, effort: "low" | "medium") {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Body;
+  const b = (await bodyOf(request)) as Body;
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws || !(await roleIn(auth, ws))) return bad("Workspace not found.", NOT_FOUND);
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();

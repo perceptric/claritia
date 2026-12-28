@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/body";
 import { allowed, clientIp, cors, json } from "@/lib/forms/server";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -10,7 +11,7 @@ const PER_MINUTE = 20;
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const b = (await request.json().catch(() => null)) as { submission?: unknown } | null;
+  const b = (await jsonBody(request)) as { submission?: unknown } | null;
   if (!isUuid(id) || typeof b?.submission !== "string" || !isUuid(b.submission)) return json({}, 404);
   if (!allowed(`booked:ip:${clientIp(request)}`, PER_MINUTE)) return json({}, 429);
   const db = serviceClient();

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { runTiaTask } from "@/lib/campaigns/tiaTask";
 import { bad, fail } from "@/lib/http";
 import { serviceClient } from "@/lib/serviceClient";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", NOT_SET_UP);
   if (!(await fromDatabase(db, request))) return bad("Not allowed.", NOT_ALLOWED);
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; taskId?: unknown; resume?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; taskId?: unknown; resume?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : "";
   const task = typeof b.taskId === "string" && isUuid(b.taskId) ? b.taskId : "";
   if (!ws || !task) return bad("Pass workspaceId and taskId.");

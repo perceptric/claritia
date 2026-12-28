@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { allowed, clientIp, cors, json } from "@/lib/forms/server";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -11,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) return json({ error: "Form not found." }, 404);
   if (!allowed(`results:${clientIp(request)}`, 5)) return json({ error: "Too many attempts. Wait a minute." }, 429, { "Retry-After": "60" });
-  const b = (await request.json().catch(() => ({}))) as { submission?: unknown; key?: unknown };
+  const b = (await bodyOf(request)) as { submission?: unknown; key?: unknown };
   if (typeof b.submission !== "string" || !isUuid(b.submission) || typeof b.key !== "string" || !KEY.test(b.key)) return json({ error: "Bad request." }, 400);
   const db = serviceClient();
   if (!db) return json({ error: "Not set up." }, 503);

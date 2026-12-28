@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { firstError, parseLock } from "@/lib/lock";
 import { requireUser } from "@/lib/serverAuth";
 import { fail } from "@/lib/http";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const { sb } = auth;
-  const body = (await request.json().catch(() => ({}))) as { testId?: unknown; environmentId?: unknown };
+  const body = (await bodyOf(request)) as { testId?: unknown; environmentId?: unknown };
   if (typeof body.testId !== "string") return Response.json({ error: "Missing test." }, { status: 400 });
 
   const { data: test, error } = await sb.from("tests").select("id, project_id, steps, lock").eq("id", body.testId).maybeSingle();

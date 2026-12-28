@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { publishWorkflow } from "@/lib/workflows/publish";
@@ -13,7 +14,7 @@ const bad = (error: string, status = 400, extra: object = {}) => Response.json({
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workflowId?: unknown; note?: unknown };
+  const b = (await bodyOf(request)) as { workflowId?: unknown; note?: unknown };
   const id = typeof b.workflowId === "string" && isUuid(b.workflowId) ? b.workflowId : "";
   // Read through the person's own client: no row means not their workspace.
   const { data: w } = await auth.sb.from("workflows").select("id, workspace_id, draft, form_id").eq("id", id).maybeSingle();

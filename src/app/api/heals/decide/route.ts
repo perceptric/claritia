@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { lockSections, parseLock, replaceStepCode } from "@/lib/lock";
 import { requireUser } from "@/lib/serverAuth";
 import { fail } from "@/lib/http";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const { sb } = auth;
-  const body = (await request.json().catch(() => ({}))) as { healId?: unknown; decision?: unknown };
+  const body = (await bodyOf(request)) as { healId?: unknown; decision?: unknown };
   if (typeof body.healId !== "string" || (body.decision !== "approved" && body.decision !== "rejected")) return Response.json({ error: "Missing fix or decision." }, { status: 400 });
 
   const { data: heal, error } = await sb.from("heals").select("id, test_id, position, old_code, new_code, status").eq("id", body.healId).maybeSingle<Heal>();

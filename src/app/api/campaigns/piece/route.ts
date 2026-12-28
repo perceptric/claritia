@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { findItem, updateItem } from "@/lib/campaigns/server";
 import { suiteCall, suiteKey, SUITE_CONNECT, type SuiteApp } from "@/lib/agent/suite";
@@ -91,7 +92,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; pieceId?: unknown; social?: unknown; blog?: unknown; score?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; pieceId?: unknown; social?: unknown; blog?: unknown; score?: unknown };
   try {
     const s = await setup(request, b.workspaceId, b.pieceId);
     if ("denied" in s) return s.denied;

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser } from "@/lib/serverAuth";
 import { webhookSecret } from "@/lib/workflows/facts";
 import { isUuid } from "@/lib/uuid";
@@ -8,7 +9,7 @@ import { isUuid } from "@/lib/uuid";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workflowId?: unknown };
+  const b = (await bodyOf(request)) as { workflowId?: unknown };
   const id = typeof b.workflowId === "string" && isUuid(b.workflowId) ? b.workflowId : "";
   const { data: w } = await auth.sb.from("workflows").select("id").eq("id", id).maybeSingle();
   if (!w) return Response.json({ error: "Workflow not found." }, { status: 404 });

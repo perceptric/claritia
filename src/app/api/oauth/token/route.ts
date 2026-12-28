@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { makeKey } from "@/lib/apiKeys";
 import { allowed, clientIp } from "@/lib/forms/server";
 import { clientSecret, findClient, loadRegistered, pkceOk, sameSecret, sha256 } from "@/lib/oauth/clients";
@@ -13,7 +14,7 @@ const fail = (error: string, description: string, status = 400) => Response.json
 async function params(request: Request): Promise<Record<string, string>> {
   const type = request.headers.get("content-type") ?? "";
   if (type.includes("application/json")) {
-    const j = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const j = (await bodyOf(request)) as Record<string, unknown>;
     return Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === "string")) as Record<string, string>;
   }
   return Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")));

@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bad, publicMessage } from "@/lib/http";
 import { APP_URL } from "@/lib/site";
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; action?: unknown; network?: unknown; token?: unknown; ids?: unknown; channelId?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; action?: unknown; network?: unknown; token?: unknown; ids?: unknown; channelId?: unknown };
   const g = await gate(request, b.workspaceId);
   if ("denied" in g) return g.denied;
   try {

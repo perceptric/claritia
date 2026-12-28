@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { cachedStep, hashKey } from "@/lib/ai/cache";
 import { isMember } from "@/lib/contacts/server";
 import { EMAIL_CHAT_MODEL } from "@/lib/design/email/chat";
@@ -19,7 +20,7 @@ const MAX_ABOUT = 2000;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; template?: unknown; about?: unknown };
+  const b = (await bodyOf(request)) as { workspaceId?: unknown; template?: unknown; about?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const t = typeof b.template === "string" ? emailTemplateBySlug(b.template) : undefined;

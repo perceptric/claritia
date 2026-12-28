@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { requireUser } from "@/lib/serverAuth";
 import { importFiles } from "@/lib/transfer";
 import { fail } from "@/lib/http";
@@ -12,7 +13,7 @@ const MAX_BYTES = 2_000_000;
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown; files?: unknown };
+  const body = (await bodyOf(request)) as { projectId?: unknown; files?: unknown };
   if (typeof body.projectId !== "string") return Response.json({ error: "Missing project." }, { status: 400 });
   if (!Array.isArray(body.files) || !body.files.length) return Response.json({ error: "Select .yaml test files or Playwright specs." }, { status: 400 });
   if (body.files.length > MAX_FILES) return Response.json({ error: `Up to ${MAX_FILES} files at once.` }, { status: 400 });

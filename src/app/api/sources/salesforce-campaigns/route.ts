@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import { isMember } from "@/lib/contacts/server";
 import { deps } from "@/lib/sources/run";
 import { requireUser } from "@/lib/serverAuth";
@@ -55,7 +56,7 @@ type Body = { workspaceId?: string; sourceId?: string; kind?: string; thingId?: 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as Body;
+  const body = (await bodyOf(request)) as Body;
   const ws = body.workspaceId ?? "";
   const kind = body.kind ?? "";
   if (!(await isMember(auth, ws))) return json({ error: "Workspace not found." }, 404);

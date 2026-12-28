@@ -10,6 +10,7 @@ import { missingProofs } from "@/lib/forms/codes";
 import { formPayStripe } from "@/lib/pay/stripe";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
+import { parseObject } from "@/lib/body";
 
 // A fill from <claritia-form> (docs/form-builder.md Part 2). Checks everything again, then form_submit saves the
 // submission, the contact, the consent and one delivery per destination in one transaction. The same idem key
@@ -25,12 +26,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!allowed(`ip:${id}:${ip}`, 10) || !allowed(`form:${id}`, 600)) return json({ error: "Too many attempts. Wait a minute and try again." }, 429, { "Retry-After": "60" });
   const text = await request.text();
   if (text.length > MAX_BODY) return json({ error: "This text is too long." }, 413);
-  let raw: Incoming;
-  try {
-    raw = JSON.parse(text) as Incoming;
-  } catch {
-    return json({ error: "Bad request." }, 400);
-  }
+  const raw = parseObject(text) as Incoming | null;
+  if (!raw) return json({ error: "Bad request." }, 400);
   const db = serviceClient();
   if (!db) return json({ error: "Not set up." }, 503);
   try {
@@ -103,7 +100,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       },
     });
     return json(r.body, r.status);
-  } catch {
+  } catch (e) {
+    console.error(`form ${id}: a submission wasn't saved yet`, e);
     return json({ error: "Try again in a moment." }, 503);
   }
 }

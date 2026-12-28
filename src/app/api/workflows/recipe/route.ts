@@ -1,3 +1,4 @@
+import { bodyOf } from "@/lib/body";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMember } from "@/lib/contacts/server";
 import { dbError } from "@/lib/errors";
@@ -38,7 +39,7 @@ async function withoutReply(sb: SupabaseClient, ws: string, form: string) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as Record<"workspaceId" | "recipe" | "style" | "kitId" | "calendar" | "product" | "start" | "lead" | "folder", unknown>;
+  const b = (await bodyOf(request)) as Record<"workspaceId" | "recipe" | "style" | "kitId" | "calendar" | "product" | "start" | "lead" | "folder", unknown>;
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const r = typeof b.recipe === "string" ? recipeByKey(b.recipe) : undefined;
