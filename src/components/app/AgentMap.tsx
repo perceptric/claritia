@@ -42,7 +42,7 @@ export function AgentMap({ className = "" }: { className?: string }) {
 
       <div className="am-core absolute left-1/3 top-[41.667%] flex h-[16.667%] w-1/3 flex-col items-center justify-center gap-2 rounded-xl">
         <Mark size={36} />
-        <span className="text-[16px] font-semibold tracking-[-0.03em] text-ink">Claritia</span>
+        <span className="font-logo [font-feature-settings:'cv11','ss01'] text-[16px] font-semibold tracking-[-0.03em] text-ink">Claritia</span>
       </div>
 
       {NODES.map((n, k) => (

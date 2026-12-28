@@ -6,7 +6,7 @@ version 5 (`docs/redesign-plan.md`). The Claritia design system, with component 
 version 5 where the two differ: https://claude.ai/artifact/2ZKbX3ATfS3Fr7LnEVTUkA. tryclaritia.com follows its own
 `BRAND.md` (`claritia-site`).
 
-In short: Inter for every word, 14px text under 22px bold titles, a soft gray shell with the page as one white panel,
+In short: Aptos for text and Corbel for headings, 14px text under 22px bold titles, a soft gray shell with the page as one white panel,
 ring shadows with a clear edge in place of borders, and black for the one main button, switches and checkboxes that are
 on, and focus. What's open or picked is a white tile or an underline. Claritia green stays for the mark and live states.
 
@@ -58,7 +58,7 @@ Black is the one accent. Green only marks the logo and live states. Other hues o
 
 ### Type
 
-Inter for every word. Mono only for code, keys and ids; numbers use Inter with tabular figures (`.num`).
+Aptos for text and Corbel for headings (`h1` to `h3`, `--font-head`), the same as the website. Both are Microsoft's and not ours to serve, so readers without them get free stand-ins from `src/app/fonts`: Hanken Grotesk for Aptos and Mukta for Corbel. Mono only for code, keys and ids; numbers use the text font with tabular figures (`.num`). The logo stays in Inter, and so do published landing pages (`src/app/page-look.css`).
 
 | Role | Size and tracking | Weight |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ dark. `tests/charts.test.ts` fails on a bar built by hand.
 ## 7. Rules
 
 - Use the tokens in `src/app/globals.css`, never a hex.
-- Inter for every word.
+- Aptos for text, Corbel for headings, Inter for the logo.
 - Buttons, chips and segmented controls have 6px corners, like status tags. Round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
 - Raised things use ring shadows; dividers inside them stay hairlines.
 - Black is the one accent: one black primary button per view. Nothing open or picked is black (`tests/oneBlack.test.ts`). Green marks the logo, live states and charts only. No gradients. No emoji.
@@ -300,7 +300,7 @@ marks, slang, jokes or clipped questions.
 
 | Item | Beta (50 teams) | Growth (500 teams) |
 | --- | --- | --- |
-| Fonts (Inter, OFL, Google Fonts) | $0 | $0 |
+| Fonts (Hanken Grotesk, Mukta and Inter, OFL, served by the app) | $0 | $0 |
 | Shadows, tokens and drawings (CSS and SVG in the repo) | $0 | $0 |
 | Claude tokens | $0 | $0 |
 | **Added per month** | **$0** | **$0** |

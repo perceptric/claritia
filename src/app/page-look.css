@@ -2,6 +2,9 @@
    version 6 of the brand guide, so a change to the app never changes a customer's live site. On /l/<slug> and the
    editor's page through .page-look, and in the plain copy's stylesheet (scripts/build-pages-css.mts, light only). */
 .page-look {
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   --color-paper: #fafafa;
   --color-paper-deep: #f5f5f5;
   --color-card: #ffffff;
@@ -42,8 +45,17 @@
   --lift-modal: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 1px -0.5px rgb(0 0 0 / 0.04),
     0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.03),
     0 24px 24px -12px rgb(0 0 0 / 0.02), 0 32px 64px -16px rgb(0 0 0 / 0.18);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
   letter-spacing: -0.006em;
   font-variant-numeric: tabular-nums;
+}
+/* A page's headings take the page's font and figures, not the app's (globals.css) */
+@layer base {
+  .page-look :is(h1, h2, h3) {
+    font-family: inherit;
+    font-variant-numeric: inherit;
+  }
 }
 [data-theme="dark"] .page-look {
   --color-paper: #1a1a18;
