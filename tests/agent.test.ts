@@ -7,7 +7,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { agentConfirm, agentTurn, type AgentDeps } from "../src/lib/agent/agent.ts";
 import type { ApiCaller } from "../src/lib/apiAuth.ts";
 import type { Model } from "../src/lib/ai/chatModel.ts";
-import type { Tool } from "../src/lib/mcpProtocol.ts";
+import { ToolError, type Tool } from "../src/lib/mcpProtocol.ts";
 
 type Block = Anthropic.Beta.BetaContentBlock;
 const text = (t: string): Block => ({ type: "text", text: t, citations: null }) as Block;
@@ -143,4 +143,27 @@ test("an attached file's words reach Tia with the question", async () => {
   const sent = m.seen[0]!.at(-1)!.content as string;
   assert.ok(sent.includes("Ana,ana@example.com"));
   assert.ok(sent.length > 4000);
+});
+
+test("a card is pinned to what the tool will change, and one that can't be done goes back to Tia", async () => {
+  const ran: Record<string, unknown>[] = [];
+  const publish: Tool<ApiCaller> = {
+    name: "publish_workflows",
+    title: "Publish workflows",
+    description: "",
+    inputSchema: { type: "object" },
+    confirm: async (_c, a) => {
+      if (a.folder === "Empty") throw new ToolError("Nothing to publish.");
+      return { args: { workflows: ["w1", "w2"] }, summary: "Publish 2 workflows: Welcome, Receipt." };
+    },
+    run: async (_c, a) => (ran.push(a), { text: "Published 2 workflows." }),
+  };
+  const m = scripted([reply([use("publish_workflows", { folder: "Empty" }, "a")], "tool_use"), reply([use("publish_workflows", { all: true }, "b")], "tool_use")]);
+  const d = deps(m.model, "owner", [publish]);
+  const out = await agentTurn(d, { message: "Put all workflows live", history: [] });
+  assert.match(JSON.stringify(m.seen[1]!.at(-1)!.content), /Nothing to publish/);
+  assert.equal(out.pending?.summary, "Publish 2 workflows: Welcome, Receipt.");
+  assert.deepEqual(ran, []);
+  await agentConfirm(d, out.pending, out.pending!.token);
+  assert.deepEqual(ran, [{ workflows: ["w1", "w2"] }]);
 });

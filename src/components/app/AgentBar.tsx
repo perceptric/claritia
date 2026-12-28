@@ -151,6 +151,7 @@ const chatsChanged = () => window.dispatchEvent(new Event(CHATS_EVENT));
 export const workKey = (ws: string, id: string) => `tia_work:${ws}:${id}`;
 function madeChanged(ws: string, made: Made[]) {
   for (const m of made) {
+    if (m.kind === "Workflows") invalidate(`workflows_home:${ws}`);
     const work = workOf(m.href);
     if (!work) continue;
     invalidate(workKey(ws, work.id));
@@ -645,7 +646,7 @@ export function TiaThread({
         >
           <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
             <span className="text-[12px] font-medium text-muted">Confirm</span>
-            <p className="min-w-0 text-[14px] break-words text-ink">
+            <p className="max-h-60 min-w-0 overflow-y-auto text-[14px] break-words text-ink">
               {t.chat.pending.summary}
             </p>
           </div>
@@ -675,7 +676,7 @@ export function TiaThread({
           aria-label="Confirm"
           className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4 shadow-rest"
         >
-          <p className="min-w-0 text-[13px] break-words text-ink">
+          <p className="max-h-60 min-w-0 overflow-y-auto text-[13px] break-words text-ink">
             {t.chat.pending.summary}
           </p>
           <div className="flex min-w-0 flex-wrap gap-2">

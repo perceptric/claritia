@@ -71,3 +71,12 @@ Replies replayed from the step cache cost nothing.
 What Tia made adds no servers, services or model calls: the preview is two or three small reads of our own database. Her instructions grew by one line, about 60 tokens a step: at 50,000 messages of three steps and $3 per million tokens in ("check"), about $27 a month at Growth and $3 at Beta.
 
 Naming chats: about 1,000 tokens in and 40 out on Haiku, twice a chat, so about $0.0002 a chat. At 100 chats a team a month that is about $1 at Beta and about $12 at Growth ("check").
+
+## Tia and workflows
+
+Tia lists workflows, says what one does and what's missing, and publishes, pauses or resumes one, several, a folder or all
+of them (`src/lib/workflows/tiaTools.ts`). She can't change what's inside one. Only an owner can, through a Confirm card
+that says how many, what will happen and each name. The card is pinned to those workflows (`confirm` on the tool): one
+that changed since is left alone, and one with something missing stays a draft with its reason. These are Tia's tools
+only; the MCP server doesn't have them. No new running cost: $0 at Beta and Growth beyond the chat itself.
+Checked by `tests/agent.test.ts` and `scripts/workflows-publish-check.ts`.
