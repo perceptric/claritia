@@ -63,6 +63,8 @@ type PanelProps = {
   look: EmailState | undefined;
   onState: (s: EmailState | undefined) => void;
   assets?: AssetCtx;
+  /** Why the email can't be edited now, when it isn't sent or being written by Tia. */
+  heldWhy?: string;
 };
 
 export function Inspector({ onClose, draft, ...rest }: Omit<PanelProps, "draft"> & { draft: EmailDraft | null; onClose: () => void }) {
@@ -82,7 +84,7 @@ export function Inspector({ onClose, draft, ...rest }: Omit<PanelProps, "draft">
   );
 }
 
-function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, look, onState, assets }: PanelProps & { doc: EmailDoc }) {
+function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, look, onState, assets, heldWhy }: PanelProps & { doc: EmailDoc }) {
   const [levels, setLevels] = useState<Record<string, Level>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const id = pick.id === "email" || findEl(doc, pick.id) ? pick.id : "email";
@@ -141,7 +143,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, look, on
             <Badge key={m}>{m}</Badge>
           ))}
         </div>
-        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{draft.locked ? "Tia is editing this email" : "Sent emails can't be edited. Duplicate the email to make changes."}</p> : null}
+        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{heldWhy ?? (draft.locked ? "Tia is editing this email" : "Sent emails can't be edited. Duplicate the email to make changes.")}</p> : null}
         {ctx && !draft.readOnly ? (
           <>
             {spreads ? (

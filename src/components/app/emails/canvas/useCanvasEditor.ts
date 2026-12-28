@@ -329,6 +329,14 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Whether a change isn't saved yet: to this email or the brand's styles, or (without an id) to anything. */
+  const unsaved = useCallback((id?: string) => (id ? pending.current.has(id) || inflight.current.has(id) : pending.current.size + inflight.current.size > 0) || kitPending.current.size + kitInflight.current.size > 0, []);
+  /** Tries the failed saves again and saves everything else. True when nothing is left to save. */
+  const saveAll = useCallback(() => {
+    retry();
+    return flush();
+  }, [retry, flush]);
+
   // Changing --------------------------------------------------------------------------------------------------------
   /** Saves for a set of email changes: emails that gain blocks first, emails that lose blocks after them. */
   const scheduleOrdered = (changes: Record<string, { before: EmailDoc; after: EmailDoc }>) => {
@@ -538,6 +546,8 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     draft,
     flush,
     retry,
+    unsaved,
+    saveAll,
     saving: busy,
     failed: failedList,
     stylesChanged,

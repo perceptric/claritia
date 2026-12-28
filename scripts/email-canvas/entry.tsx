@@ -10,6 +10,7 @@ import { composeEmail, type ComposeSpec } from "../../src/lib/design/email/compo
 const SAMPLE = samples as unknown as Record<string, Record<string, unknown>>;
 const sample = (i: number) => structuredClone(SAMPLE[String(i)]!);
 import { DialogHost } from "../../src/components/app/Dialogs.tsx";
+import { mayLeave } from "../../src/components/app/ui.tsx";
 import { EmailCanvasPage } from "../../src/components/app/emails/canvas/EmailCanvasPage.tsx";
 
 type Row = Record<string, unknown>;
@@ -134,7 +135,7 @@ const regroup = (g: string | null) => {
 };
 // Test switches (docs/email-canvas-b4.md section 17.3): the next matching call answers a hiccup, "not a draft", or
 // nothing for 20 seconds.
-type Fail = { fn: string; email?: string; kind: "503" | "not a draft" | "hang" };
+type Fail = { fn: string; email?: string; kind: "503" | "not a draft" | "hang" | "refused" };
 (window as unknown as { failNext: Fail | null }).failNext = null;
 const rpc = async (fn: string, a: Row) => {
   const f = (window as unknown as { failNext: Fail | null }).failNext;
@@ -142,6 +143,11 @@ const rpc = async (fn: string, a: Row) => {
     (window as unknown as { failNext: Fail | null }).failNext = null;
     calls.push({ mode: `${fn}:${f.kind}`, body: a });
     if (f.kind === "503") return { data: null, error: { message: "Service unavailable" }, status: 503 };
+    // Refused until the switch is taken off.
+    if (f.kind === "refused") {
+      (window as unknown as { failNext: Fail | null }).failNext = f;
+      return { data: null, error: { message: "Permission denied" }, status: 403 };
+    }
     if (f.kind === "not a draft") return { data: null, error: { message: "This email is not a draft" }, status: 400 };
     await new Promise((r) => setTimeout(r, 20_000));
     return { data: null, error: { message: "Gateway timeout" }, status: 504 };
@@ -225,7 +231,8 @@ const props = {
   ws: { id: "ws1", name: "Juniper", features: [] },
   role: "owner" as const,
   id: "",
-  navigate: (r: string, i?: string, q?: string) => calls.push({ mode: "navigate", body: { r, i, q } }),
+  // Like the app's own: a page with unsaved changes may hold it.
+  navigate: (r: string, i?: string, q?: string) => void mayLeave().then((ok) => ok && calls.push({ mode: "navigate", body: { r, i, q } })),
 };
 createRoot(document.getElementById("root")!).render(
   <>
