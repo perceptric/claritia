@@ -75,17 +75,16 @@ Under 1,024 px wide it becomes a sheet from the bottom over the canvas.
 ┌─────────────────────────────────────────────┐
 │ [Element] [Layout]                        ✕ │
 │ T  Heading  in Section 2                    │  kind, icon, where it is (click "Section 2" to pick it)
-│ Style for  [This heading ▾]   Desktop|Phone │  the level, and which screen the styles are for
+│ Apply to   [This heading ▾]                 │  the level
 └─────────────────────────────────────────────┘
 ```
 
-- **Style for** picks where a change goes: **This heading** (the default), one of its **classes**, or **Every
-  heading** (every email on the brand). The last two show a line under the menu: "Changes every email that uses it."
+- **Apply to** (it was Style for) picks where a change goes: **This heading** (the default), one of its **classes**, or **All
+  headings** (every email on the brand). The whole email doesn't have it, and neither has it Part. The last two show a line under the menu: "Changes every email that uses it."
   This is the engine's element, class and global levels, named for people.
-- **Desktop | Phone** follows the canvas's Desktop and Phone switch. With Phone on, changes are written for phones
-  only, and the panel says so in the switch itself (green "Phone"). Values set only on desktop show gray on phone.
-- **Hover** and **Dark**: a small menu on the right with **Plain**, **Hover** (buttons and links) and **Dark** (when
-  the email has dark mode on). The canvas shows the picked email in that state while it's chosen.
+- **Phone** and **Dark** follow the board and the top bar, with no switch of their own here: a tag beside the title says
+  when changes are written for phones only, or for dark mode. Values set only on desktop show gray on phone.
+- **State** (Default, Hover) shows for buttons and links.
 
 ### 3.2 Groups
 

@@ -161,8 +161,9 @@ try {
   await q(`insert into contacts (workspace_id, email, email_clean, source) values ($1, 'ana@example.com', 'ana@example.com', 'api')`, [ws]);
   await send(await email("Client invoice", "transactional"), 4, { tx: true });
   await everyLook("four emails", "Emails sent");
-  check(/Contacts 1 .*Emails sent 4 Delivered 4 of 4 Opened – Not tracked Clicked 0 of 4 Unsubscribed – Not tracked/i.test(await strip()), `the numbers say what's known (${await strip()})`);
+  check(/Contacts 1 .*Emails sent 4 Delivered 4 of 4 Clicked 0 of 4$/i.test((await strip()).trim()), `the numbers say what's known (${await strip()})`);
   check((await rows("Emails sent").count()) === 4, "each of the four is listed");
+  check((await card("Emails sent").locator("th").allInnerTexts()).join() === "To,Email,Status,Clicked,Sent", "no column for opens nobody could see");
   await rows("Emails sent").first().click();
   await page.waitForURL(/\/emails\/transactional\/logs\/[0-9a-f-]{36}$/);
   check(true, "a send opens in Logs");

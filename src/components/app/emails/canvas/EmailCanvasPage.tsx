@@ -484,7 +484,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     }
   };
   /** Which screen size styles go to: the other board of the pair, or the other view. */
-  const setSide = (ph: boolean) => (mode === "both" ? switchSide(ph) : setMode(ph ? "phone" : "desktop"));
   const say = useCallback((t: string, ms = 2600) => {
     setNotice(t);
     window.setTimeout(() => setNotice((n) => (n === t ? "" : n)), ms);
@@ -2435,8 +2434,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                 ids={picks}
                 onPick={(id, part) => pickEl(id, part ?? null)}
                 phone={phone}
-                onPhone={setSide}
-                state={look}
+                look={look}
                 onState={setLook}
                 onClose={() => setPanel(false)}
                 assets={{ session, sb, workspaceId: ws.id, ...(library && elNow?.id === library.id ? { openLibrary: library.n } : {}) }}

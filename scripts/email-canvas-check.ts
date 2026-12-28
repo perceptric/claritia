@@ -3,7 +3,7 @@
 // the toolbar (and how it sticks to the top), Enter, drag to reorder (and Escape to cancel), resizing, Duplicate,
 // Delete, Add email, a row of 60 emails, Phone, a narrow screen, dark mode and reduced motion. Part B2
 // (docs/email-canvas-b2.md section 9): picking inside an email, hover, stepping out and in, reading order, the panel's
-// groups at each level and screen, Every heading and Publish styles, the layer tree, the keys that move, copy and
+// groups at each level and screen, All headings and Publish styles, the layer tree, the keys that move, copy and
 // delete, undo, a sent email's read-only panel, and the panel as a sheet on a phone. Part B3
 // (docs/email-canvas-b3.md section 7): typing in place, the format bar, links, merge values, paste rules, ending and
 // undo. The editor part (docs/email-editor-framer.md): the top bar, desktop beside phone, dragged spacing and columns,
@@ -449,14 +449,15 @@ part("pick", async (ctx) => {
   // 17. Phone on: a change saves under the phone styles only
   await q.mouse.click(h1.x, h1.y);
   await qclear();
-  await panel.locator("[role='radiogroup'][aria-label='Screen'] [role='radio']").nth(1).click();
+  await q.locator("[role='radiogroup'][aria-label='Size'] [aria-label='Phone']").click();
   await q.waitForTimeout(320);
   await setField(group("Text"), "Size", "22");
   await q.waitForTimeout(1100);
   const ps = await saves();
   const pst = (ps[ps.length - 1]?.body.p_doc as Doc | undefined)?.styles?.[h1.id];
   check(JSON.stringify(pst ?? {}).includes("22px") && JSON.stringify(pst ?? {}).includes("40px") && /phone/i.test(JSON.stringify(pst ?? {})), "with Phone on, the size saves for phones and desktop keeps its own");
-  await panel.locator("[role='radiogroup'][aria-label='Screen'] [role='radio']").nth(0).click();
+  check((await panel.getByText("Phone", { exact: true }).count()) === 1, "the panel says the styles are for phones");
+  await q.locator("[role='radiogroup'][aria-label='Size'] [aria-label='Desktop']").click();
   await q.waitForTimeout(320);
 
   // 18. Corners Round and Stroke Dashed on a button, padding Each side, Fit on a picture with a height
@@ -485,13 +486,26 @@ part("pick", async (ctx) => {
   await q.waitForTimeout(80);
   check((await css(0, `.c${lg.id}-image`, "object-fit")) === "cover", "Fit Cover on an image with a height");
 
-  // 19. Style for Every heading changes another email's heading and shows Publish styles
+  // 18b. Hover shows for a button and not for a picture; the whole email has no Apply to, Part or State
+  const row = (name: string) => panel.locator(`[aria-label='${name}']`).count();
+  check((await row("State")) === 0, "a picture has no hover");
+  await q.mouse.click(bt.x, bt.y);
+  await panel.getByRole("radio", { name: "Hover" }).click();
+  check((await panel.getByText("Hover styles are supported by Apple Mail only").count()) === 1, "a button can be styled for hover");
+  await panel.locator("[aria-label='State']").getByText("Default").click();
+  check((await panel.getByText("Hover styles are supported").count()) === 0, "and back");
+  await q.locator("[role='treeitem']").first().click();
+  await q.waitForTimeout(80);
+  check((await panel.getByText("Subject", { exact: true }).count()) === 1 && (await row("Apply to")) + (await row("Part")) + (await row("State")) === 0, "the whole email has no Apply to, Part or State");
+  if (shots) await q.screenshot({ path: `${shots}/7-b2-email.png` });
+
+  // 19. Apply to All headings changes another email's heading and shows Publish styles
   const other = await at(1, "heading");
   const hh = await at(0, "heading", 1);
   await q.mouse.click(hh.x, hh.y);
-  await panel.getByRole("button", { name: "Style for" }).click();
-  await q.getByRole("option", { name: "Every heading" }).click();
-  check((await panel.locator("text=Applies to every email that uses it.").count()) === 1, "Every heading says it changes every email");
+  await panel.getByRole("button", { name: "Apply to" }).click();
+  await q.getByRole("option", { name: "All headings" }).click();
+  check((await panel.locator("text=Applies to every email that uses it.").count()) === 1, "All headings says it changes every email");
   // The templates' headings set their own sizes (which win), so Case shows it.
   check((await css(1, `.c${other.id}-heading`, "text-transform")) === "none", "another email's heading starts in its own case");
   await group("Text").locator("[role='radio'][title='Uppercase']").click();
@@ -789,7 +803,7 @@ part("editor", async (ctx) => {
   // The phone board
   await click(await words(1, "Meet the new feature"));
   const id2 = (await e.locator("[data-canvas-pick]").getAttribute("data-canvas-pick"))!;
-  check((await e.locator("aside[aria-label='Settings'] [role='radiogroup'][aria-label='Screen'] [aria-checked='true']").textContent()) === "Phone", "a click on the phone board edits phones");
+  check((await e.locator("aside[aria-label='Settings']").getByText("Phone", { exact: true }).count()) === 1, "a click on the phone board edits phones");
   await size.fill("21");
   await size.press("Enter");
   await e.waitForTimeout(1000);

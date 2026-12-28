@@ -70,17 +70,19 @@ function openSend(m: Sent, navigate: ViewProps["navigate"]) {
   return m.kind === "broadcast" ? () => navigate("emails", `campaigns/${m.email_id}`) : undefined;
 }
 
-type Props = Pick<ViewProps, "sb" | "ws" | "navigate"> & { period: Period; onPeriod: (p: Period) => void; sent: number; recent: Sent[]; lastAt: string | null; domain: boolean; words: string };
+/** Whether any send of the period could show an open or a click. What couldn't gets no column. */
+type Seen = { opened: boolean; clicked: boolean };
+type Props = Pick<ViewProps, "sb" | "ws" | "navigate"> & { period: Period; onPeriod: (p: Period) => void; sent: number; recent: Sent[]; lastAt: string | null; domain: boolean; words: string; seen: Seen };
 
 export function PerformanceEmails(props: Props) {
-  const { navigate, sent, recent } = props;
+  const { navigate, sent, recent, seen } = props;
   const view = viewOf(sent);
   if (view === "none") return <Quiet {...props} />;
-  if (view === "sends") return <Sends title="Emails sent" rows={recent} navigate={navigate} />;
+  if (view === "sends") return <Sends title="Emails sent" rows={recent} seen={seen} navigate={navigate} />;
   return (
     <>
       <EmailTable {...props} />
-      {view === "both" ? <Sends title="Latest sends" rows={recent.slice(0, LATEST)} navigate={navigate} /> : null}
+      {view === "both" ? <Sends title="Latest sends" rows={recent.slice(0, LATEST)} seen={seen} navigate={navigate} /> : null}
     </>
   );
 }
@@ -111,7 +113,7 @@ function Quiet({ navigate, period, onPeriod, lastAt, domain, words }: Props) {
 const Mark = ({ on, seen, label }: { on: boolean; seen: boolean; label: string }) =>
   !seen ? <span title="Not tracked">–</span> : on ? <Check size={14} className="inline text-ink" aria-label={label} /> : null;
 
-function Sends({ title, rows, navigate }: { title: string; rows: Sent[]; navigate: ViewProps["navigate"] }) {
+function Sends({ title, rows, seen, navigate }: { title: string; rows: Sent[]; seen: Seen; navigate: ViewProps["navigate"] }) {
   const now = useNow();
   return (
     <Panel className="min-w-0 overflow-hidden">
@@ -128,8 +130,8 @@ function Sends({ title, rows, navigate }: { title: string; rows: Sent[]; navigat
             <Th>To</Th>
             <Th className={WIDE}>Email</Th>
             <Th>Status</Th>
-            <Th className={WIDE}>Opened</Th>
-            <Th className={WIDE}>Clicked</Th>
+            {seen.opened ? <Th className={WIDE}>Opened</Th> : null}
+            {seen.clicked ? <Th className={WIDE}>Clicked</Th> : null}
             <Th className="pr-4 text-right">Sent</Th>
           </tr>
         </thead>
@@ -148,12 +150,16 @@ function Sends({ title, rows, navigate }: { title: string; rows: Sent[]; navigat
                 <Td>
                   <Badge tone={st.tone}>{st.label}</Badge>
                 </Td>
-                <Td className={WIDE}>
-                  <Mark on={m.opened} seen={m.tracked} label="Opened" />
-                </Td>
-                <Td className={WIDE}>
-                  <Mark on={m.clicked} seen={m.clickable} label="Clicked" />
-                </Td>
+                {seen.opened ? (
+                  <Td className={WIDE}>
+                    <Mark on={m.opened} seen={m.tracked} label="Opened" />
+                  </Td>
+                ) : null}
+                {seen.clicked ? (
+                  <Td className={WIDE}>
+                    <Mark on={m.clicked} seen={m.clickable} label="Clicked" />
+                  </Td>
+                ) : null}
                 <Td className="pr-4 text-right text-muted">
                   <span>{timeAgo(m.sent_at)}</span>
                 </Td>
@@ -166,10 +172,12 @@ function Sends({ title, rows, navigate }: { title: string; rows: Sent[]; navigat
   );
 }
 
-function EmailTable({ sb, ws, navigate, period, words }: Props) {
+function EmailTable({ sb, ws, navigate, period, words, seen }: Props) {
   const [tab, setTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<{ by: Sort; turned: boolean }>({ by: "last", turned: false });
+  const [order, setSort] = useState<{ by: Sort; turned: boolean }>({ by: "last", turned: false });
+  // An order by a column this period doesn't have goes back to the latest first.
+  const sort = (order.by === "opened" && !seen.opened) || (order.by === "clicked" && !seen.clicked) ? { by: "last" as const, turned: false } : order;
   const [open, setOpen] = useState<Set<string>>(new Set());
   const q = useDebounced(search.trim());
   // The page belongs to what it's a page of: another period, tab, search or order starts at the first.
@@ -190,7 +198,7 @@ function EmailTable({ sb, ws, navigate, period, words }: Props) {
     });
   const head = (by: Sort, label: string, className = "") => (
     <Th className={`text-right ${className}`}>
-      <SortHead label={label} right on={sort.by === by} desc={!(sort.by === by && sort.turned)} onSort={() => setSort((s) => ({ by, turned: s.by === by && !s.turned }))} />
+      <SortHead label={label} right on={sort.by === by} desc={!(sort.by === by && sort.turned)} onSort={() => setSort({ by, turned: sort.by === by && !sort.turned })} />
     </Th>
   );
   return (
@@ -219,8 +227,8 @@ function EmailTable({ sb, ws, navigate, period, words }: Props) {
               <Th>Email</Th>
               {head("sent", "Sent", "max-md:pr-4")}
               <Th className={`text-right ${WIDE}`}>Delivered</Th>
-              {head("opened", "Opened", WIDE)}
-              {head("clicked", "Clicked", WIDE)}
+              {seen.opened ? head("opened", "Opened", WIDE) : null}
+              {seen.clicked ? head("clicked", "Clicked", WIDE) : null}
               {head("last", "Last sent", `pr-4 ${WIDE}`)}
             </tr>
           </thead>
@@ -246,9 +254,9 @@ function EmailTable({ sb, ws, navigate, period, words }: Props) {
                         </button>
                       ) : null}
                     </span>
-                    <Under e={e} />
+                    <Under e={e} seen={seen} />
                   </Td>
-                  <Figures e={e} />
+                  <Figures e={e} seen={seen} />
                 </Row>
                 {open.has(e.id)
                   ? e.steps.map((s) => (
@@ -258,9 +266,9 @@ function EmailTable({ sb, ws, navigate, period, words }: Props) {
                             <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}</span>
                             {s.attention ? <Badge tone="amber">Low delivery</Badge> : null}
                           </span>
-                          <Under e={s} />
+                          <Under e={s} seen={seen} />
                         </Td>
-                        <Figures e={s} />
+                        <Figures e={s} seen={seen} />
                       </tr>
                     ))
                   : null}
@@ -287,16 +295,16 @@ function EmailTable({ sb, ws, navigate, period, words }: Props) {
 }
 
 /** A phone's numbers, under the name. */
-const Under = ({ e }: { e: Numbers }) => (
+const Under = ({ e, seen }: { e: Numbers; seen: Seen }) => (
   <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] whitespace-nowrap text-muted tabular-nums md:hidden">
     <span>Delivered {shareCell(e.delivered, e.sent)}</span>
-    <span>Opened {shareCell(e.opened, e.tracked)}</span>
-    <span>Clicked {shareCell(e.clicked, e.clickable)}</span>
+    {seen.opened ? <span>Opened {shareCell(e.opened, e.tracked)}</span> : null}
+    {seen.clicked ? <span>Clicked {shareCell(e.clicked, e.clickable)}</span> : null}
   </span>
 );
 
 /** Its columns. A share shows its two counts on hover, and "–" says it isn't tracked. */
-function Figures({ e }: { e: Numbers }) {
+function Figures({ e, seen }: { e: Numbers; seen: Seen }) {
   const share = (part: number, whole: number) => (
     <Td className={`text-right tabular-nums ${WIDE}`}>
       <span title={whole ? `${num(part)} of ${num(whole)}` : "Not tracked"}>{shareCell(part, whole)}</span>
@@ -308,8 +316,8 @@ function Figures({ e }: { e: Numbers }) {
         <span title={num(e.sent)}>{big(e.sent)}</span>
       </Td>
       {share(e.delivered, e.sent)}
-      {share(e.opened, e.tracked)}
-      {share(e.clicked, e.clickable)}
+      {seen.opened ? share(e.opened, e.tracked) : null}
+      {seen.clicked ? share(e.clicked, e.clickable) : null}
       <Td className={`pr-4 text-right text-muted ${WIDE}`}>
         <span>{dayWords(e.last_at)}</span>
       </Td>
