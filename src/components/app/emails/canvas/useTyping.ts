@@ -7,9 +7,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addBlock, findEl, updateBlock } from "@/lib/design/email/ops";
-import { newBlock, type Block, type EmailDoc } from "@/lib/design/email/doc";
+import { EMAIL_LIMITS, newBlock, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { escapeText, safeHref } from "@/lib/design/email/html";
-import { cleanTyped, looksLikeMarkdown, markdownPaste, plainToRich, typeMode, typedPatch, typePart, typeSource, typable, type TypeMode } from "@/lib/design/email/typing";
+import { cleanPasted, cleanTyped, itemLines, looksLikeMarkdown, markdownPaste, plainToRich, typeMode, typedPatch, typePart, typeSource, typable, type TypeMode } from "@/lib/design/email/typing";
 import { askText, tell } from "../../Dialogs";
 
 export type Typing = { email: string; id: string; html: string; mode: TypeMode };
@@ -189,6 +189,8 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
       on("input", changed);
       on("selectionchange", readMarks);
       on("keydown", (e) => {
+        // Japanese, Chinese and Korean typing uses Enter, Escape and Tab to pick words.
+        if (e.isComposing) return;
         const mod = e.metaKey || e.ctrlKey;
         const k = e.key.toLowerCase();
         if (e.key === "Escape") return (e.preventDefault(), end());
@@ -212,12 +214,21 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
         c.plain = false;
         const text = e.clipboardData?.getData("text/plain") ?? "";
         const rich = e.clipboardData?.getData("text/html") ?? "";
-        if (mode === "line" || mode === "items") return (d.execCommand("insertText", false, text.replace(/\s+/g, " ").trim()), changed());
+        if (mode === "items") {
+          itemLines(text).forEach((l, i) => (i && d.execCommand("insertParagraph"), d.execCommand("insertText", false, l)));
+          return changed();
+        }
+        if (mode === "line") return (d.execCommand("insertText", false, text.replace(/\s+/g, " ").trim()), changed());
         if (mode === "lines" || plain) return (d.execCommand("insertText", false, text), changed());
-        if (rich) return (d.execCommand("insertHTML", false, cleanTyped(rich)), changed());
+        const put = (html: string) => {
+          if (cleanTyped(el.innerHTML).length + html.length > EMAIL_LIMITS.text) return void tell("Too long for one text block", "Press Esc, then paste it on the canvas. It's split into blocks there.");
+          d.execCommand("insertHTML", false, html);
+          changed();
+        };
+        if (rich) return put(cleanPasted(rich));
         if (looksLikeMarkdown(text)) {
           const m = markdownPaste(text);
-          if ("inline" in m) return (d.execCommand("insertHTML", false, m.inline), changed());
+          if ("inline" in m) return put(m.inline);
           // Headings and lists become blocks right after this one; typing ends on the last new block.
           commit();
           let next = opts.current.doc();
@@ -227,7 +238,12 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
           let last: string | null = null;
           for (const p of m.blocks) {
             const nb = { ...newBlock(p.type), ...p } as Block;
-            next = addBlock(next, nb, { column: f2.column.id, index: at++ });
+            const more: EmailDoc = addBlock(next, nb, { column: f2.column.id, index: at++ });
+            if (more === next) {
+              void tell("This email has reached its size limit", "The rest of what you pasted wasn't added.");
+              break;
+            }
+            next = more;
             last = nb.id;
           }
           opts.current.apply(next, cur.current!.run);
@@ -235,8 +251,7 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
           if (last) opts.current.onPick(last);
           return;
         }
-        d.execCommand(text.includes("\n") ? "insertHTML" : "insertText", false, text.includes("\n") ? plainToRich(text) : text);
-        changed();
+        put(text.includes("\n") ? plainToRich(text) : escapeText(text));
       });
       // A click outside the block ends typing; on another part it picks that part. Links never open.
       on(

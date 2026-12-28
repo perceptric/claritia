@@ -97,8 +97,11 @@ export function cleanPasted(html: string): string {
     if (BLOCKS.has(tag) && tag !== "ul" && tag !== "ol" && tag !== "table") {
       // Inside a list item or table cell its words stay on that line; around other blocks only those count.
       if (inside("li", "td", "th")) return ["", " "];
-      const next = [...rest.matchAll(TAG)].find((m) => BLOCKS.has(m[2]!.toLowerCase()));
-      if (next && !next[1]) return ["", ""];
+      for (const [, slash, name] of rest.matchAll(TAG)) {
+        if (!BLOCKS.has(name!.toLowerCase())) continue;
+        if (!slash) return ["", ""];
+        break;
+      }
       return HEADINGS.has(tag) ? ["<p><b>", "</b></p>"] : ["<p>", "</p>"];
     }
     if (tag === "b" || tag === "strong") return PLAIN.test(attrs) ? ["", ""] : ["<b>", "</b>"];
@@ -155,6 +158,12 @@ export function plainToRich(text: string): string {
     .map((p) => `<p>${escapeText(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
+
+// The bullet or number before a list line: "- one", "• one" and "2. one" match; "one" doesn't.
+// https://regex101.com/?regex=%5E%5Cs*(%3F%3A%5B-*%2B%E2%80%A2%5D%7C%5Cd%2B%5B.)%5D)%5Cs%2B&testString=-%20one
+const BULLET = /^\s*(?:[-*+•]|\d+[.)])\s+/;
+/** Pasted lines as list items, without their bullets or numbers. */
+export const itemLines = (text: string): string[] => text.split("\n").map((l) => oneLine(l.replace(BULLET, ""))).filter(Boolean);
 
 /** Rich text as pieces that each fit a Text block, cut between paragraphs and lists. */
 export function textPieces(html: string, max = EMAIL_LIMITS.text): string[] {
