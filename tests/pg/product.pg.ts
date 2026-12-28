@@ -170,3 +170,19 @@ test("Arrowsterr's emails: a draft sends nothing, a live one goes as an optional
   await q("update workflows set status = 'paused' where id = $1", [w.id]);
   await assert.rejects(call({ url: "https://a.co" }, { optional: true }), /workflow_paused/);
 });
+
+test("Omniscient's emails go in once, as drafts in their folders", async () => {
+  const a = await account();
+  const o = { name: "Omniscient", owner: a.email, reply: `help@${a.domain}`, address: "" };
+  const ws = get(await connect(pool, { name: o.name, owner: o.owner, from: `n@${a.domain}` }, ns), "workspace")![0];
+  assert.deepEqual(await workflows(pool, o), [["workflows", "43"]]);
+  assert.deepEqual(await workflows(pool, o), [["workflows", "kept"]]);
+  const folders = await q("select f.name, count(*)::int n, bool_and(w.status = 'draft') draft from workflows w join workflow_folders f on f.id = w.folder_id where w.workspace_id = $1 group by f.name order by f.name", [ws]);
+  assert.deepEqual(folders, [
+    { name: "Contracts", n: 9, draft: true },
+    { name: "Digests and alerts", n: 6, draft: true },
+    { name: "Getting started", n: 10, draft: true },
+    { name: "Sign-in and security", n: 17, draft: true },
+    { name: "Team", n: 1, draft: true },
+  ]);
+});
