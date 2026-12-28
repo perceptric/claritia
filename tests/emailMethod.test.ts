@@ -7,7 +7,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { EMAIL_CHAT_TOOLS, linkFor, runEmailChat, type EmailChatCtx, type Model } from "../src/lib/design/email/chat.ts";
 import { composeEmail, type ComposePart } from "../src/lib/design/email/compose.ts";
 import { readEmailDoc, type EmailDoc } from "../src/lib/design/email/doc.ts";
-import { layoutNotes, shapeOf } from "../src/lib/design/email/shape.ts";
+import { layoutNotes, shapeOf, wordsOnly } from "../src/lib/design/email/shape.ts";
 import { copiedFrom, FINISHED_KEYS, finishedEmail } from "../src/lib/design/email/shelf.ts";
 import { buildMessage } from "../src/lib/design/email/series.ts";
 import { readSystem } from "../src/lib/design/model.ts";
@@ -80,6 +80,24 @@ test("a flat layout goes back once, and she may lay her own email out again, onc
   assert.doesNotMatch(s.back[1]!, /shows anything|Replacing the email/);
   assert.match(s.back[2]!, /Replacing the email needs the person's yes/);
   assert.ok(shapeOf(r.doc).includes("photo"));
+});
+
+test("an email of only words goes back unwritten, once", async () => {
+  const memo: ComposePart[] = [{ kind: "hero", look: "color", title: "Your audit", button: "Order the audit" }, { kind: "text", heading: "Why now", paragraphs: ["Buyers ask AI first."] }, { kind: "button", label: "See a sample" }];
+  const fixed = scripted([written(memo, "f1")], [written([COVER, TILES], "f1")], []);
+  const good = await runEmailChat(fixed.model, "our audit", ctx());
+  assert.match(fixed.back[0]!, /Not written yet/);
+  assert.doesNotMatch(fixed.back[1]!, /Not written yet|Replacing the email/);
+  assert.ok(shapeOf(good.doc).includes("photo"));
+  assert.equal(good.lines.length, 1);
+  // Sent the same way again, it's her answer: nobody is left without an email.
+  const same = await runEmailChat(scripted([written(memo, "f1")], [written(memo, "f1")], []).model, "our audit", ctx());
+  assert.deepEqual(same.lines, ["Wrote the email"]);
+  assert.deepEqual(buttons(same.doc), [FORM.url, FORM.url]);
+
+  const [hero, text] = memo as [ComposePart, ComposePart];
+  assert.ok(wordsOnly([{ kind: "hero", look: "duo", title: "One week,", accent: "one list" }, text, { kind: "band", title: "Ready", text: "Go", button: "Go" }]));
+  for (const parts of [[text, { kind: "sign", name: "Ana" }], [{ kind: "hero", title: "A note from Ana" }, text], [{ kind: "hero", look: "huge", title: "20% off" }, text], [COVER, text], [hero, TILES], [hero, { kind: "photo", photo: "cafe-room" }]] as ComposePart[][]) assert.ok(!wordsOnly(parts), JSON.stringify(parts));
 });
 
 test("letters are left plain; the same layout as the last emails isn't", () => {

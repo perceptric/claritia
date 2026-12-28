@@ -27,6 +27,17 @@ const LETTER = new Set<ComposePart["kind"]>(["text", "button", "link", "sign", "
 const SHOWS = new Set<ComposePart["kind"]>(["photo", "photos", "split", "event", "receipt", "chart", "number", "card", "tiles", "timeline", "compare", "plans", "stages"]);
 /** Up to this many parts, one button is enough. */
 const SHORT = 7;
+/**
+ * A designed opening with nothing but words and buttons under it: a memo with a banner. Letters (a plain opening, or
+ * none) are meant to be words, and a huge "20% off" shows the offer by itself.
+ */
+export function wordsOnly(parts: ComposePart[]): boolean {
+  const hero = parts.find((p) => p.kind === "hero");
+  if (!hero?.look || hero.look === "plain" || hero.look === "huge" || hero.photo) return false;
+  return parts.every((p) => p === hero || p.kind === "band" || LETTER.has(p.kind));
+}
+export const WORDS_ONLY = `Not written yet: under the opening it's all words and buttons, so it reads like a memo with a banner. Send it again with its best real details drawn: what's in it as tiles or rows with icons, the price and dates as a card or details, what happens when as a timeline, two choices as compare. Or open with cover or beside and a photo that truly fits. Use only facts you were given. If this is a letter or hard news, open with the plain look and keep it to words.`;
+
 const labelOf = (p: ComposePart): string => (p.kind === "button" ? p.label : "button" in p && p.button ? p.button : "").trim().toLowerCase();
 
 /** What a designer would send back about a layout, each with what to do. `recent`: the shapes of the team's last emails, newest first. */
@@ -41,7 +52,7 @@ export function layoutNotes(spec: ComposeSpec, doc: EmailDoc, recent: string[][]
   const same = recent.some((r) => r.join() === shape.join());
   const opens = recent.length > 1 && recent.slice(0, 2).every((r) => r.slice(0, 2).join() === shape.slice(0, 2).join());
   return [
-    ...(!hero?.photo && !parts.some((p) => SHOWS.has(p.kind)) ? ["Nothing in this layout shows anything: it's words, a list and a button. Open with the cover or beside look and a photo that fits, or turn its best details into a card, tiles, a timeline or a comparison."] : []),
+    ...(!hero?.photo && !parts.some((p) => SHOWS.has(p.kind) || (p.kind === "rows" && p.items.every((x) => x.icon))) ? ["Nothing in this layout shows anything: it's words, a list and a button. Open with the cover or beside look and a photo that fits, or turn its best details into a card, tiles, a timeline or a comparison."] : []),
     ...(twice && parts.length <= SHORT ? [`The button "${twice}" is there twice in a short email. Keep the one that comes when the reader is ready.`] : []),
     ...(same ? ["This has the same layout as one of the team's last emails. Change the opening and one part in the middle."] : opens ? ["The team's last two emails open this way too. Give this one another opening."] : []),
   ];

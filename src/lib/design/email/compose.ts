@@ -451,16 +451,64 @@ function draw(p: ComposePart, a: Around): Section[][] {
   }
 }
 
+// Fitting the parts to each other ---------------------------------------------------------------------------------
+
+/** Openings on the brand's color. */
+const COLOR: (HeroLook | undefined)[] = ["cover", "beside", "color", "huge"];
+/** Parts whose own words are in the middle, and pictures, which suit either side. */
+const EITHER = new Set<ComposePart["kind"]>(["photo", "photos", "code", "quote", "answers"]);
+/** Parts on the brand's tint. */
+const TINTED = new Set<ComposePart["kind"]>(["list", "note", "quote", "receipt", "details", "event", "answers", "tiles", "cards", "card"]);
+const tinted = (p?: ComposePart) => !!p && (TINTED.has(p.kind) || (p.kind === "split" && !!p.panel));
+/** Words this short still read well in the middle. */
+const SHORT_WORDS = 160;
+
+/**
+ * Which parts sit in the middle. A centered opening carries on through short words and pictures; the first part that
+ * reads from the left ends it, so a button always lines up with what's above it.
+ */
+export function middles(parts: ComposePart[]): boolean[] {
+  let mid = false;
+  return parts.map((p) => {
+    if (p.kind === "hero") mid = p.look === "center" || p.look === "color" || p.look === "huge";
+    else if (p.kind === "text") mid &&= p.paragraphs.length === 1 && p.paragraphs[0]!.length <= SHORT_WORDS && !p.link;
+    else if (p.kind !== "button") mid &&= EITHER.has(p.kind);
+    return mid;
+  });
+}
+
+/** Up to this many parts, the words get more room around them. */
+const ROOMY = 5;
+/** One part's sections, with its words in the middle or with more room where the email around it asks for that. */
+function settle(p: ComposePart, sections: Section[], o: { mid: boolean; roomy: boolean; before?: ComposePart; last: boolean }): Section[] {
+  if (p.kind === "text" && o.mid)
+    for (const b of sections.flatMap((s) => s.columns.flatMap((c) => c.blocks))) if (b.type === "heading" || b.type === "text") kit.put(b.id, b.type, { base: kit.CENTER });
+  const only = sections[0];
+  if (!o.roomy || !only) return sections;
+  const opened = o.before?.kind === "hero" && COLOR.includes(o.before.look);
+  if (p.kind === "text") kit.put(only.id, "section", { base: { "padding-top": opened ? "44px" : "26px", ...(p.link ? {} : { "padding-bottom": "22px" }) } });
+  if (p.kind === "button" && o.last) kit.put(only.id, "section", { base: { "padding-bottom": "44px" } });
+  return sections;
+}
+
 /** The outline as an email: the header, the parts in order, then the footer. */
 export function composeEmail(spec: ComposeSpec): EmailDoc {
   const { parts } = spec;
   const hero = parts.find((p) => p.kind === "hero");
-  const mid = hero?.kind === "hero" && (hero.look === "center" || hero.look === "color" || hero.look === "huge");
+  const mids = middles(parts);
+  const roomy = !!hero && parts.length <= ROOMY;
   const make = () => {
-    const drawn = parts.flatMap((p, i) => draw(p, { mid, first: i === 0 && parts[1]?.kind === "hero", ...(i ? { after: parts[i - 1] } : {}) }));
-    return kit.parts(...(hero ? [] : [kit.top()]), ...drawn, kit.foot(spec.reason));
+    const drawn = parts.flatMap((p, i) => {
+      const before = i ? { before: parts[i - 1] } : {};
+      return draw(p, { mid: mids[i]!, first: i === 0 && parts[1]?.kind === "hero", ...(i ? { after: parts[i - 1] } : {}) }).map((s) => settle(p, s, { mid: mids[i]!, roomy, last: i === parts.length - 1, ...before }));
+    });
+    const foot = kit.foot(spec.reason);
+    if (mids.at(-1)) kit.put(foot[0]!.columns[0]!.blocks[0]!.id, "footer", { base: kit.CENTER });
+    return kit.parts(...(hero ? [] : [kit.top()]), ...drawn, foot);
   };
-  return kit.build({ make, preheader: spec.preheader }, newEmailId()).doc;
+  // A list with icons is one soft panel, unless a part beside it is on the tint already.
+  const crowded = parts.some((p, i) => p.kind === "rows" && (tinted(parts[i - 1]) || tinted(parts[i + 1])));
+  return kit.build({ make, preheader: spec.preheader }, newEmailId(), crowded ? "line" : "card").doc;
 }
 
 /** An empty email: the header and the footer, for Start blank. */

@@ -24,7 +24,7 @@ Ask what a person would look for first, and make that the biggest thing.
 - A personal follow-up: a letter. Text, one button and a sign. Leave the pictures out.
 
 ## Make it show something
-A title, some text and a button is a memo. Unless it's a letter, every email shows at least one thing: a photo that fits, or its best details drawn as a card, tiles, a timeline, a comparison, a receipt or a date. Turn a sentence that lists things into the part made for that list.
+A title, some text and a button is a memo. Unless it's a letter, every email shows at least one thing: a photo that fits, or its best details drawn as a card, tiles, a timeline, a comparison, a receipt or a date. Turn a sentence that lists things into the part made for that list. A designed opening with no photo and only words under it is sent back.
 
 ## Rhythm
 - Usually 4 to 7 parts. A short email with 4 good ones beats a long one.
