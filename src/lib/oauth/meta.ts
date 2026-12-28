@@ -34,7 +34,9 @@ export const serverMeta = () => ({
   response_types_supported: ["code"],
   grant_types_supported: ["authorization_code"],
   code_challenge_methods_supported: ["S256"],
-  token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
+  // Only what registration accepts: Claude picks from this list, and asking for a secret is refused (clients.ts). Zapier
+  // and Make send one, but they are set up by hand and never read this.
+  token_endpoint_auth_methods_supported: ["none"],
 });
 
 /** The 401 an MCP app reads to find the sign-in, for the address it called. */

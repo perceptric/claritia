@@ -86,7 +86,9 @@ test("the MCP server points to its sign-in, and the sign-in lists its addresses"
   assert.equal(resourceMeta("/.well-known/oauth-protected-resource/api/mcp").resource, "https://app.tryclaritia.com/api/mcp");
   const s = serverMeta();
   assert.deepEqual(s.code_challenge_methods_supported, ["S256"]);
-  assert.ok(s.token_endpoint_auth_methods_supported.includes("none"));
+  // Every way listed must be one an app can register with: Claude picked client_secret_post and was refused.
+  assert.deepEqual(s.token_endpoint_auth_methods_supported, ["none"]);
+  for (const m of s.token_endpoint_auth_methods_supported) assert.ok(!("error" in checkRegistration({ redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], token_endpoint_auth_method: m })), m);
   assert.equal(s.registration_endpoint, "https://app.tryclaritia.com/api/oauth/register");
   assert.equal(s.authorization_endpoint, "https://app.tryclaritia.com/oauth/authorize");
 });
