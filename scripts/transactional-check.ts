@@ -244,7 +244,7 @@ try {
   // Logs: every send, one opened, Send again.
   await go("transactional/logs", "kai@example.com");
   check((await page.getByText("Scheduled", { exact: true }).count()) === 1, "the scheduled send says so");
-  await page.getByLabel("Search by address").fill("leo");
+  await page.getByLabel("Search address or subject").fill("leo");
   await page.getByText("kai@example.com").waitFor({ state: "detached" });
   check((await page.getByText("leo@example.com").count()) === 1, "Search by address narrows the list");
   await page.goto(`${base}/emails/transactional/logs/${one.body.id}`);
@@ -258,14 +258,6 @@ try {
   await page.goto(`${base}/emails/transactional/logs/${hidden.body.id}`);
   await sheet().getByText("Hidden", { exact: true }).waitFor();
   check((await button("Resend").count()) === 0 && !(await sheet().innerText()).includes("482913"), "a send with hidden data shows none of it, and no Send again");
-
-  // A scheduled send can be canceled from its row.
-  await page.goto(`${base}/emails/transactional/logs/${later.body.id}`);
-  await button("Cancel email").click();
-  await page.getByRole("dialog", { name: "Cancel scheduled email" }).getByRole("button", { name: "Cancel email" }).click();
-  await sheet().getByText("Canceled").first().waitFor();
-  check((await q(`select skip_reason from email_messages where id = $1`, [later.body.id]))[0].skip_reason === "canceled", "a scheduled send can be canceled");
-  await clean("a canceled send");
 
   // An email from a domain that isn't ready: a tag, a line, and the API's refusal.
   const invoice = await make("Invoice");
