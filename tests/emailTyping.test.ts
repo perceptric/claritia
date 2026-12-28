@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newBlock, type Block } from "../src/lib/design/email/doc.ts";
-import { cleanTyped, inlineMarkdown, looksLikeMarkdown, markdownBlocks, markdownPaste, plainToRich, stripMarks, typeMode, typedPatch, typeSource, typable } from "../src/lib/design/email/typing.ts";
+import { cleanPasted, textPieces, cleanTyped, inlineMarkdown, looksLikeMarkdown, markdownBlocks, markdownPaste, plainToRich, stripMarks, typeMode, typedPatch, typeSource, typable } from "../src/lib/design/email/typing.ts";
 
 const B = (type: Block["type"], o: Partial<Block> = {}) => ({ ...newBlock(type, "b1"), ...o }) as Block;
 
@@ -65,4 +65,21 @@ test("Markdown: what counts, inline marks, and blocks", () => {
   assert.deepEqual(markdownPaste("a **b** c"), { inline: "a <b>b</b> c" });
   assert.ok("blocks" in markdownPaste("# T\nbody"));
   assert.ok("blocks" in markdownPaste("one\n\ntwo **x**"), "two paragraphs become a block");
+});
+
+test("a paste from Google Docs, Word or a web page keeps its bold, headings and rows", () => {
+  const docs = '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:400">Hello </span><span style="font-weight:700">bold</span><span style="font-style:italic"> it</span></p><br><p>Two</p></b><br class="Apple-interchange-newline">';
+  assert.equal(cleanPasted(docs), "<p>Hello <b>bold</b><i> it</i></p><p>Two</p>");
+  assert.equal(cleanPasted("<h1>Title</h1><h2>Sub</h2><p>x</p>"), "<p><b>Title</b></p><p><b>Sub</b></p><p>x</p>");
+  assert.equal(cleanPasted("<table><tr><td><p>Name</p></td><td><p>Price</p></td></tr><tr><td>A</td><td>5</td></tr></table>"), "<p>Name Price</p><p>A 5</p>");
+  assert.equal(cleanPasted("<div><div>a</div><div>b</div></div><ul><li><p>One</p></li></ul>"), "<p>a</p><p>b</p><ul><li>One</li></ul>");
+  assert.equal(cleanPasted("<b>Pasted</b><script>alert(1)</script> words"), "<p><b>Pasted</b> words</p>");
+});
+
+test("long pastes split into blocks, and nothing is cut", () => {
+  const p = `<p>${"a".repeat(8000)}</p>`;
+  assert.deepEqual(textPieces(p + p + p).map((x) => x.length), [p.length * 2, p.length]);
+  const items = markdownBlocks(Array.from({ length: 130 }, (_, i) => `- ${i}`).join("\n")).map((b) => (b.type === "list" ? b.items.length : 0));
+  assert.deepEqual(items, [100, 30]);
+  assert.equal((typedPatch(B("heading") as never, { html: "", text: "a".repeat(400) }) as { text: string }).text.length, 400);
 });

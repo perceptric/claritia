@@ -5,7 +5,7 @@
 
 import { htmlToText } from "./html.ts";
 import type { Block, EmailDoc, Section } from "./doc.ts";
-import { findEl, moveBlock, moveSection } from "./ops.ts";
+import { findEl, isLocked, moveBlock, moveSection } from "./ops.ts";
 import type { BlockType } from "./parts.ts";
 import { widgetDef } from "./widgets.ts";
 
@@ -53,7 +53,15 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   widget: "Block",
 };
 
-const fileName = (url: string) => decodeURIComponent(url.split(/[?#]/)[0]!.split("/").pop() ?? "");
+const fileName = (url: string) => {
+  const name = url.split(/[?#]/)[0]!.split("/").pop() ?? "";
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    // A plain % in the name, as in "50%-off.png".
+    return name;
+  }
+};
 
 const widgetWords = (kind: string, props: Record<string, unknown>) => {
   const def = widgetDef(kind);
@@ -172,16 +180,17 @@ export function siblingOf(doc: EmailDoc, id: string, dir: 1 | -1): string | null
 
 /**
  * Moves a block or section one step up or down. A block at the top or bottom of its column goes to the end of the
- * column before or the start of the column after (across sections); a section swaps with its neighbor.
+ * column before or the start of the column after (across sections, past components); a section swaps with its neighbor.
  */
 export function moveStep(doc: EmailDoc, id: string, dir: 1 | -1): EmailDoc {
   const f = findEl(doc, id);
   if (!f) return doc;
   if (!f.block) return f.column ? doc : moveSection(doc, id, f.si + (dir > 0 ? 2 : -1));
+  if (isLocked(f.section)) return doc;
   const col = f.column!;
   const inside = dir < 0 ? f.bi! > 0 : f.bi! < col.blocks.length - 1;
   if (inside) return moveBlock(doc, id, { column: col.id, index: f.bi! + (dir > 0 ? 2 : -1) });
-  const cols = doc.sections.flatMap((s) => s.columns);
+  const cols = doc.sections.flatMap((s) => (isLocked(s) ? [] : s.columns));
   const ci = cols.findIndex((c) => c.id === col.id);
   const to = cols[ci + dir];
   if (!to) return doc;
@@ -193,7 +202,9 @@ export type Drop = { section: number } | { column: string; index: number };
 export function canDrop(doc: EmailDoc, dragId: string, drop: Drop): boolean {
   const f = findEl(doc, dragId);
   if (!f || (f.column && !f.block)) return false;
-  return f.block ? "column" in drop && !!findEl(doc, drop.column)?.column : "section" in drop;
+  if (!f.block) return "section" in drop;
+  const to = "column" in drop ? findEl(doc, drop.column) : null;
+  return !!to?.column && !isLocked(to.section) && !isLocked(f.section);
 }
 export function applyDrop(doc: EmailDoc, dragId: string, drop: Drop): EmailDoc {
   if (!canDrop(doc, dragId, drop)) return doc;

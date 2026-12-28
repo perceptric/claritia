@@ -116,6 +116,9 @@ export function removeEl(doc: EmailDoc, id: string): EmailDoc {
   return next;
 }
 
+/** A component's section: its blocks come from the component, so none can go in or out here. */
+export const isLocked = (s: Section) => !!s.component && !s.component.edit;
+
 /** Copy a block or section right after itself; returns the copy's id too. */
 export function duplicateEl(doc: EmailDoc, id: string): { doc: EmailDoc; id: string | null } {
   const f = findEl(doc, id);

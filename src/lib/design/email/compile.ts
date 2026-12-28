@@ -10,7 +10,7 @@ import { allVariables, type DesignSystem, type Variable } from "../model.ts";
 import { cssName, propDef, type Client, type Prop } from "../props.ts";
 import type { Tokens } from "../../forms/brand.ts";
 import { expandComponents } from "./components.ts";
-import { condHolds, type Block, type EmailCond, type EmailDoc, type Section } from "./doc.ts";
+import { condHolds, EMAIL_LIMITS, lacksValue, type Block, type EmailCond, type EmailDoc, type Section } from "./doc.ts";
 import { escapeAttr, escapeText, htmlToText } from "./html.ts";
 import { emailPartsOf, type EmailPartKey } from "./parts.ts";
 import { resolveEmail, type EmailBp, type EmailState } from "./style.ts";
@@ -345,7 +345,11 @@ function widgetHtml(ctx: Ctx, b: Extract<Block, { type: "widget" }>, width: numb
 
 function widgetText(b: Extract<Block, { type: "widget" }>): string {
   const def = widgetDef(b.kind);
-  return def ? def.text(def.read(b.props), b.id) : "";
+  if (!def) return "";
+  const props = def.read(b.props);
+  const text = def.text(props, b.id);
+  // Conditional content keeps its condition in the plain text too.
+  return text ? conditional(text, props.cond as EmailCond | undefined) : "";
 }
 
 /** Whether a block looks different on a post's web page (a video plays there, a poll takes votes in place). */
@@ -359,12 +363,35 @@ function visibility(inner: string, hideOn: "phone" | "desktop" | undefined): str
 }
 const conditional = (inner: string, c: EmailCond | undefined) => (c ? `${IF_OPEN(c)}${inner}${IF_CLOSE}` : inner);
 
+const checkCond = (ctx: Ctx, id: string, c: EmailCond | undefined) => c && lacksValue(c) && ctx.notes.push({ level: "block", text: "A display condition has no value. Enter one or remove the condition.", id });
+
+/** What a block holds past the limits readEmailDoc cuts at: only an email being edited can be over them. */
+function tooLong(b: Block): string | null {
+  const over = (what: string, length: number, max: number) => (length > max ? `${what} is too long. Only the first ${max.toLocaleString("en-US")} characters are kept.` : null);
+  switch (b.type) {
+    case "heading":
+      return over("A heading", b.text.length, EMAIL_LIMITS.heading);
+    case "text":
+      return over("A text block", b.html.length, EMAIL_LIMITS.text);
+    case "button":
+    case "meeting":
+      return over("A button label", b.label.length, EMAIL_LIMITS.label);
+    case "quote":
+      return over("A quote", b.text.length, EMAIL_LIMITS.quote);
+    case "list":
+      return b.items.length > EMAIL_LIMITS.items ? `A list has over ${EMAIL_LIMITS.items} items. The rest aren't kept.` : over("A list item", Math.max(0, ...b.items.map((i) => i.length)), EMAIL_LIMITS.item);
+    default:
+      return null;
+  }
+}
+
 const BOX = "margin:8px 0;border:1px dashed #cfcfcf;border-radius:8px;box-sizing:border-box";
 /** Where an image will go, on the canvas only: an image block with nothing in it has to be seen to be picked. */
 const NO_IMAGE = `<div style="height:160px;line-height:158px;${BOX};text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#6b6b6b">Add an image</div>`;
 const EMPTY_BOX = (h: number) => `<div data-empty="" style="height:${h}px;${BOX}"></div>`;
 
 function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
+  checkCond(ctx, s.id, s.showIf);
   const sec = style(ctx, s.id, "section", isMargin);
   const padL = px(sec.base["padding-left"], 32);
   const padR = px(sec.base["padding-right"], 32);
@@ -411,6 +438,10 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
 function blockRow(ctx: Ctx, b: Block, width: number, mark: (id: string) => string): string {
   const parts = emailPartsOf(b.type);
   const outer = parts[0] ? values(ctx, b.id, parts[0]) : {};
+  checkCond(ctx, b.id, b.showIf);
+  if (b.type === "widget") checkCond(ctx, b.id, b.props.cond as EmailCond | undefined);
+  const long = tooLong(b);
+  if (long) ctx.notes.push({ level: "block", text: long, id: b.id });
   const inner = blockHtml(ctx, b, width);
   const pad = `${wrapperPadding(outer)}${b.type === "button" || b.type === "meeting" ? `text-align:${align(b.align)};` : ""}`;
   const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td${mark(b.id)}${pad ? ` style="${pad}"` : ""}>${inner}</td></tr></table>`;
@@ -447,7 +478,7 @@ export function compileEmail(system: DesignSystem, given: EmailDoc, opts: Compil
     "table{border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0}",
     "img{-ms-interpolation-mode:bicubic}",
     "a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}",
-    `@media (max-width:${PHONE}px){.clr-w{width:100%!important}.clr-stack{max-width:100%!important;display:block!important}.clr-hp{display:none!important}.clr-sp{display:block!important;max-height:none!important;overflow:visible!important}${phone.join("")}}`,
+    `@media (max-width:${PHONE}px){.clr-w{width:100%!important}.clr-stack{max-width:100%!important;display:block!important}.clr-gap{margin:16px 0 0!important}.clr-hp{display:none!important}.clr-sp{display:block!important;max-height:none!important;overflow:visible!important}${phone.join("")}}`,
     hover.length ? `@media (hover:hover){${hover.join("")}}` : "",
     dark.length ? (opts.forceDark ? dark.join("") : `@media (prefers-color-scheme:dark){${dark.join("")}}${ogsc.join("")}`) : "",
     phoneDark.length ? `@media (max-width:${PHONE}px)${opts.forceDark ? "" : " and (prefers-color-scheme:dark)"}{${phoneDark.join("")}}` : "",
