@@ -5,6 +5,7 @@
 
 import { button, col, edge, gap, heading, one, pad, part, picture, put, RIGHT, round, section, text, type Decls } from "../../src/lib/design/email/gallery/kit.ts";
 import type { Block, EmailCond, Section } from "../../src/lib/design/email/doc.ts";
+import { FOLDERS, type MailSpec, type Piece } from "./arrowsterrMails.ts";
 import type { Mail, Product } from "./types.ts";
 
 const APP = "https://app.arrowsterr.com";
@@ -42,17 +43,17 @@ const panel = (s: Section, top: number, bottom: number, last = false): Section =
 const plain = (blocks: Block[], top = 0, bottom = 0) => panel(one({}, blocks), top, bottom);
 
 /** The hero: the logo above it, then the animated scene, a tag, the title and one big value. */
-const hero = (o: { scene: string; alt: string; kicker: string; title: string; sub?: string; more?: Block[] }): Section[] => {
+const hero = (o: { scene: string; alt: string; kicker: string; title: string; sub?: string; subIf?: string; more?: Block[] }): Section[] => {
   const logo = picture({ src: `${APP}/brand/arrowsterr-logo-color.png`, alt: "Arrowsterr" }, "wide", 152);
   if (logo.type === "image") logo.align = "left";
   // Its dark words need a light plate in dark mode. A phone keeps its size.
   put(logo.id, "image", { "base:dark": { "background-color": C.white, ...pad(6, 8), ...round(6) }, phone: { "max-width": "152px" } });
   const head = one({ "margin-left": `${SIDE}px`, "margin-right": `${SIDE}px`, ...pad(32, 4, 20) }, [logo]);
   const title = heading(o.title, 27, 1, { s: { color: C.white, "font-size": "28px", "line-height": "34px", "letter-spacing": "-0.7px" }, dark: { color: C.white } });
-  const tag = text(o.kicker, { s: { "font-size": "12px", "line-height": "18px", "font-weight": "600", "letter-spacing": "0.5px", "text-transform": "uppercase", "text-align": "center", color: C.white, "background-color": C.pill, width: `${Math.round(o.kicker.length * 8.6 + 24)}px`, ...pad(3, 0), ...round(20) }, dark: { color: C.white } });
+  const tag = text(o.kicker, { s: { "font-size": "12px", "line-height": "18px", "font-weight": "600", "letter-spacing": "0.5px", "text-transform": "uppercase", "text-align": "center", color: C.white, "background-color": C.pill, width: `${Math.round(o.kicker.replace(/\{\{.*?\}\}/g, "Oct 26 to Nov 1").length * 8.6 + 24)}px`, ...pad(3, 0), ...round(20) }, dark: { color: C.white } });
   const body = one(
     { "background-color": C.blue, "background-image": HERO, "margin-left": `${SIDE}px`, "margin-right": `${SIDE}px`, "border-top-left-radius": "12px", "border-top-right-radius": "12px", "border-bottom-left-radius": "0px", "border-bottom-right-radius": "0px", ...pad(32, INNER, 30) },
-    [picture({ src: `${APP}/emails/${o.scene}.gif`, alt: o.alt }, "wide", HERO_WIDTH, round(12)), gap(24), tag, gap(14), title, ...(o.sub ? [gap(8), white(o.sub, { color: C.onBlue })] : []), ...(o.more?.length ? [gap(22), ...o.more] : [])],
+    [picture({ src: `${APP}/emails/${o.scene}.gif`, alt: o.alt }, "wide", HERO_WIDTH, round(12)), gap(24), tag, gap(14), title, ...(o.sub ? [gap(8), o.subIf ? when(known(o.subIf), white(o.sub, { color: C.onBlue })) : white(o.sub, { color: C.onBlue })] : []), ...(o.more?.length ? [gap(22), ...o.more] : [])],
     { phone: { "margin-left": "12px", "margin-right": "12px" } },
   );
   return part("hero", head, body);
@@ -70,8 +71,8 @@ const label = (words: string, c?: EmailCond) => {
   return part("label", c ? when(c, s) : s);
 };
 
-type Tone = "good" | "blue" | "spark" | "neutral";
-const TONES: Record<Tone, [back: string, front: string]> = { good: ["#e6f4ee", "#0b7a54"], blue: ["#e8eefa", "#0943b0"], spark: ["#fff4dc", "#8a4b00"], neutral: ["#f0f0f0", "#404040"] };
+type Tone = "good" | "bad" | "blue" | "spark" | "neutral";
+const TONES: Record<Tone, [back: string, front: string]> = { good: ["#e6f4ee", "#0b7a54"], bad: ["#fdecea", "#b42318"], blue: ["#e8eefa", "#0943b0"], spark: ["#fff4dc", "#8a4b00"], neutral: ["#f0f0f0", "#404040"] };
 type Line = { title: string; meta?: string; right?: string; tone?: Tone; url?: string; if?: EmailCond };
 /** Lines with a title, a quieter line under it, and a value or a tag on the right. */
 const lines = (...list: Line[]) =>
@@ -106,36 +107,32 @@ const box = (words: string, c?: EmailCond) => {
 };
 const note = (words: string) => part("note", plain([quiet(words, { "line-height": "20px" })], 14, 0));
 
-/** The button, the friendly last line, who it's from, and why the reader got it. */
-const end = (go: string, last: string, o: { more?: [words: string, key: string]; admin?: true } = {}): Section[] => {
-  const b = { ...button(go), url: e("url") } as Block;
-  put(b.id, "button", { base: { "background-color": C.blue, color: C.white, "font-size": "14px", "line-height": "20px", "font-weight": "500", ...pad(10, 20), ...round(100) }, "base:dark": { "background-color": D.btn, color: C.white } });
-  const more = o.more ? [gap(12), when(known(o.more[1]), quiet(`<a href="${e(o.more[1])}">${o.more[0]}</a>`, { "font-size": "14px" }))] : [];
-  const close = panel(
-    one({}, [
-      b,
-      ...more,
-      gap(14),
-      quiet(last, { "line-height": "20px" }),
-      gap(18),
-      ink("Talk soon,", { "line-height": "22px" }),
-      ink(e("sign", "Zippie and the Arrowsterr team"), { "line-height": "22px", "font-weight": "500" }),
-      when(known("sign_role"), quiet(e("sign_role", ""))),
-    ]),
-    22,
-    32,
-    true,
-  );
-  const why = o.admin
-    ? `You get this because you're an admin of this workspace. <a href="${e("url")}">Billing</a>`
-    : `You get tips and feature emails for this workspace. <a href="${e("stop_url")}">Unsubscribe</a> &nbsp; <a href="${e("emails_url")}">Choose your emails</a>`;
-  const foot = [why, `Arrowsterr, AI visibility and SEO in one place. &nbsp; <a href="https://docs.arrowsterr.com">Help</a> &nbsp; <a href="https://arrowsterr.com/privacy">Privacy</a>`].map((w) => {
+/** The button and the rest of the white panel, then why the reader got it. `links`: what the last line offers. */
+const finish = (o: { go?: string; more?: Block[]; sign?: boolean; why: string; links: string }): Section[] => {
+  const act: Block[] = [];
+  if (o.go) {
+    const b = { ...button(o.go), url: e("url") } as Block;
+    put(b.id, "button", { base: { "background-color": C.blue, color: C.white, "font-size": "14px", "line-height": "20px", "font-weight": "500", ...pad(10, 20), ...round(100) }, "base:dark": { "background-color": D.btn, color: C.white } });
+    act.push(b);
+  }
+  const signed = () => [gap(18), ink("Talk soon,", { "line-height": "22px" }), ink(e("sign", "Zippie and the Arrowsterr team"), { "line-height": "22px", "font-weight": "500" }), when(known("sign_role"), quiet(e("sign_role", "")))];
+  const close = panel(one({}, [...act, ...(o.more ?? []), ...(o.sign === false ? [] : signed())]), 22, 32, true);
+  const offers: Record<string, string> = { billing: ` <a href="${e("billing_url", `${APP}/settings/billing`)}">Billing</a>`, stop: ` <a href="${e("stop_url")}">Unsubscribe</a> &nbsp; <a href="${e("emails_url")}">Choose your emails</a>` };
+  const foot = [`${o.why}${offers[o.links] ?? ""}`, `Arrowsterr, AI visibility and SEO in one place. &nbsp; <a href="https://docs.arrowsterr.com">Help</a> &nbsp; <a href="https://arrowsterr.com/privacy">Privacy</a>`].map((w) => {
     const t = quiet(w, { "font-size": "12px" });
     put(t.id, "link", { base: { color: C.quiet, "font-weight": "400" }, "base:dark": { color: D.quiet } });
     return t;
   });
   return part("end", close, one({ "margin-left": `${SIDE}px`, "margin-right": `${SIDE}px`, ...pad(20, 4, 40) }, [foot[0]!, gap(12), foot[1]!]));
 };
+/** The end of a getting-started email: its button, a quieter link, a friendly last line and who it's from. */
+const end = (go: string, last: string, o: { more?: [words: string, key: string]; admin?: true } = {}): Section[] =>
+  finish({
+    go,
+    more: [...(o.more ? [gap(12), when(known(o.more[1]), quiet(`<a href="${e(o.more[1])}">${o.more[0]}</a>`, { "font-size": "14px" }))] : []), gap(14), quiet(last, { "line-height": "20px" })],
+    why: o.admin ? "You get this because you're an admin of this workspace." : "You get tips and feature emails for this workspace.",
+    links: o.admin ? "billing" : "stop",
+  });
 
 /** What each plan includes: the details' names, then the trial, Starter and Pro. */
 const plans = (n: number) =>
@@ -152,6 +149,62 @@ const plans = (n: number) =>
 const all = (...parts: Section[][]) => parts.flat();
 const mail = (subject: string, preheader: string, make: () => Section[]): Mail => ({ mail: subject, preheader, to: APP, make });
 const flow = (name: string, event: string, m: Mail): Product["workflows"][number] => ({ name, event, instant: true, steps: [m] });
+
+// The other emails: their words are in arrowsterrMails.ts -------------------------------------------------------------------
+
+const safe = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** A part that may be left out can't make a detail required, so there every one has words for when it's missing: none. */
+const soft = (s: string, key?: string) => safe(key ? s.replace(/\{\{event\.(\w+)\}\}/g, "{{event.$1|}}") : s);
+const orHome = (url: string) => url.replace(/^\{\{event\.(\w+)\}\}$/, `{{event.$1|${APP}}}`);
+const maybe = <T extends Block | Section>(key: string | undefined, x: T): T => (key ? when(known(key), x) : x);
+/** One piece as a block of its own, for under the button. */
+const block = (p: Piece): Block[] => {
+  if ("code" in p) return [maybe(p.if, ink(soft(p.code, p.if), { "font-size": "28px", "line-height": "36px", "font-weight": "600", "letter-spacing": "4px" }))];
+  if ("label" in p) return [gap(14), maybe(p.if, quiet(soft(p.label, p.if)))];
+  return "small" in p ? [gap(14), maybe(p.if, quiet(soft(p.small, p.if), { "line-height": "20px" }))] : [];
+};
+const pieces = (list: Piece[], greet: boolean): Section[][] => {
+  const out: Section[][] = [];
+  let words: Block[] = greet ? [ink(`Hi ${e("first_name", "there")},`, { "margin-bottom": "12px" })] : [];
+  const flush = () => {
+    if (words.length) out.push(part("words", plain(words, out.length ? 14 : 28, 0)));
+    words = [];
+  };
+  for (const p of list) {
+    if ("p" in p) {
+      words.push(maybe(p.if, ink(soft(p.p, p.if), { "margin-bottom": "12px" })));
+      continue;
+    }
+    flush();
+    if ("label" in p) out.push(label(soft(p.label, p.if), p.if ? known(p.if) : undefined));
+    else if ("callout" in p) out.push(box(soft(p.callout, p.if), p.if ? known(p.if) : undefined));
+    else if ("lines" in p) out.push(lines(...p.lines.map((l) => ({ ...l, title: soft(l.title, l.if), meta: l.meta && soft(l.meta, l.if), right: l.right && soft(l.right, l.if), url: l.url && orHome(l.url), if: l.if ? known(l.if) : undefined }))));
+    else if ("small" in p) out.push(part("note", maybe(p.if, plain([quiet(soft(p.small, p.if), { "line-height": "20px" })], 14, 0))));
+  }
+  flush();
+  return out;
+};
+const drawn = (m: MailSpec): Product["workflows"][number] => ({
+  name: m.name,
+  event: m.event,
+  instant: true,
+  ...(m.hide ? { hide: true as const } : {}),
+  steps: [
+    mail(m.subject, m.preheader, () =>
+      all(
+        hero({ scene: m.scene, alt: m.alt, kicker: safe(m.kicker), title: safe(m.title), sub: m.sub && soft(m.sub, m.subIf), subIf: m.subIf, more: m.visual && big(soft(m.visual.value, m.visual.if), soft(m.visual.words, m.visual.if)).map((b) => maybe(m.visual!.if, b)) }),
+        ...pieces(m.blocks, m.greet !== false),
+        finish({
+          go: m.button,
+          more: [...(m.link ? [gap(12), maybe(m.link[1]!.match(/event\.(\w+)/)?.[1], quiet(`<a href="${orHome(m.link[1]!)}">${safe(m.link[0]!)}</a>`, { "font-size": "14px" }))] : []), ...m.after.flatMap(block)],
+          sign: m.sign,
+          why: safe(m.foot),
+          links: m.links,
+        }),
+      ),
+    ),
+  ],
+});
 
 // Pieces that a few emails share -------------------------------------------------------------------------------------------
 
@@ -356,5 +409,5 @@ export const ARROWSTERR: Product = {
         end("See what changed →", "We kept everything running while you were away. Welcome back!"),
       ),
     )),
-  ],
+  ],  more: Object.entries(FOLDERS).map(([folder, mails]) => ({ folder, workflows: mails.map(drawn) })),
 };

@@ -141,7 +141,15 @@ test("Arrowsterr's emails: a draft sends nothing, a live one goes as an optional
   const o = { name: "Arrowsterr", owner: a.email, reply: `help@${a.domain}`, address: "" };
   const ws = get(await connect(pool, { name: o.name, owner: o.owner, from: `n@${a.domain}` }, ns), "workspace")![0];
   await q("update sending_domains set status = 'verified', tx_ready = true where workspace_id = $1", [ws]);
-  assert.deepEqual(await workflows(pool, o), [["workflows", "16"]]);
+  assert.deepEqual(await workflows(pool, o), [["workflows", "83"]]);
+  const folders = await q("select f.name, count(w.id)::int n from workflow_folders f left join workflows w on w.folder_id = f.id where f.workspace_id = $1 group by f.name", [ws]);
+  assert.equal(folders.length, 8);
+  assert.ok(folders.every((f) => f.n > 0));
+  // A folder the workspace doesn't have yet still goes in; the ones it has stay the team's.
+  await q("delete from workflows where workspace_id = $1 and folder_id = (select id from workflow_folders where workspace_id = $1 and name = 'Milestones')", [ws]);
+  await q("delete from workflow_folders where workspace_id = $1 and name = 'Milestones'", [ws]);
+  assert.deepEqual(await workflows(pool, o), [["workflows", "5"]]);
+  assert.deepEqual(await workflows(pool, o), [["workflows", "kept"]]);
   const w = (await q("select id, draft from workflows where workspace_id = $1 and name = 'Add your brand'", [ws]))[0]!;
   const body = cleanBody(w.draft) as Body;
   const event = body.trigger.kind === "event" ? body.trigger.name : "";

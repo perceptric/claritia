@@ -16,7 +16,8 @@ import { ARROWSTERR } from "../worker-intel/products/arrowsterr.ts";
 
 const GMAIL = 95 * 1024;
 const { tokens } = cleanTokens(ARROWSTERR.look);
-const made = ARROWSTERR.workflows.map((w) => ({ w, body: bodyOf(w, "owner", ARROWSTERR.page) }));
+const FLOWS = [...ARROWSTERR.workflows, ...ARROWSTERR.more!.flatMap((g) => g.workflows)];
+const made = FLOWS.map((w) => ({ w, body: bodyOf(w, "owner", ARROWSTERR.page) }));
 const sent = (event: string, vars: Record<string, string>) => {
   const { body } = made.find((m) => m.w.event === event)!;
   const step = body.steps[0]!;
@@ -26,7 +27,7 @@ const sent = (event: string, vars: Record<string, string>) => {
 };
 
 test("each is one transactional email under its own event, with every style kept, that fits Gmail", () => {
-  assert.equal(new Set(made.map((m) => m.w.event)).size, 16);
+  assert.equal(new Set(made.map((m) => m.w.event)).size, 83);
   for (const { w, body } of made) {
     assert.deepEqual(problems(body), [], w.name);
     assert.equal(txEmails(body).size, 1, w.name);
@@ -58,4 +59,19 @@ test("a condition can test what the app sent, by either name", () => {
   assert.equal(condHolds(c, { days: "3" }), false);
   assert.equal(readCond({ field: "event.bad key", op: "is_set" }), undefined);
   assert.equal(condWords(c), "days left is known");
+});
+
+test("a part that may be left out never makes its details required", () => {
+  // The getting-started ones name a few details the app always sends.
+  for (const { w, body } of made.filter((m) => !ARROWSTERR.workflows.includes(m.w))) {
+    const step = body.steps[0]!;
+    assert.ok(step.kind === "email" && step.email.doc);
+    const parts = step.email.doc.sections.flatMap((s) => [...(s.showIf ? [s] : []), ...s.columns.flatMap((c) => c.blocks.filter((b) => b.showIf))]);
+    for (const x of parts) assert.doesNotMatch(JSON.stringify(x), /\{\{event\.\w+\}\}/, `${w.name}: ${JSON.stringify(x).slice(0, 200)}`);
+  }
+});
+
+test("only the emails with a way in hide their details", () => {
+  assert.deepEqual(FLOWS.filter((w) => w.hide).map((w) => w.event).sort(), ["email_change", "email_change_new", "security_code", "sign_in_confirm", "sign_in_invite", "sign_in_link", "sign_in_recovery"]);
+  for (const { w, body } of made) assert.deepEqual(body.tx, { hide: w.hide === true });
 });

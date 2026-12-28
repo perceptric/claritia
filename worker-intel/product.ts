@@ -165,7 +165,7 @@ export function bodyOf(w: Product["workflows"][number], owner: string, page?: Pr
     steps: w.steps.map(step),
     goals: [],
     entry: w.again ? { mode: "repeat", gapDays: w.again } : { mode: "once", gapDays: 30 },
-    ...(w.instant ? { tx: { hide: false } } : { stopOn: [] }),
+    ...(w.instant ? { tx: { hide: w.hide === true } } : { stopOn: [] }),
   };
 }
 
@@ -181,18 +181,22 @@ export async function workflows(pool: pg.Pool, o: { name: string; owner: string;
     if (!ws) throw new ProductError(`There's no workspace named ${o.name}.`);
     await c.query("select send_settings_of($1)", [ws]);
     await c.query("update send_settings set reply_to = $2, address = coalesce(nullif($3, ''), address), updated_at = now() where workspace_id = $1", [ws, reply, address]);
-    // The folder says it was done before: what's there now is the team's, edited or deleted.
-    if ((await c.query("select 1 from workflow_folders where workspace_id = $1 and name = $2", [ws, product.folder])).rowCount) return [["workflows", "kept"]];
+    // A folder says it was done before: what's there now is the team's, edited or deleted.
+    const have = new Set((await c.query<{ name: string }>("select name from workflow_folders where workspace_id = $1", [ws])).rows.map((f) => f.name));
+    const groups = [{ folder: product.folder, workflows: product.workflows }, ...(product.more ?? [])].filter((g) => !have.has(g.folder));
+    if (!groups.length) return [["workflows", "kept"]];
     const branded = await c.query("select 1 from brand_kits where workspace_id = $1 and tokens <> '{}'::jsonb", [ws]);
     if (!branded.rowCount) await c.query("insert into brand_kits (workspace_id, name, tokens) values ($1, $2, $3)", [ws, o.name.trim(), JSON.stringify(cleanTokens(product.look).tokens)]);
     for (const [label, type] of product.fields)
       if (!(await c.query("select 1 from fields where workspace_id = $1 and object = 'contact' and label = $2", [ws, label])).rowCount) await c.query("select audience_field_save($1, null, $2, $3, '[]')", [ws, label, type]);
-    const folder = (await c.query<{ id: string }>("select workflow_folder_save($1, null, $2) id", [ws, product.folder])).rows[0].id;
-    for (const w of product.workflows) {
-      const { rows } = await c.query<{ r: { id: string } }>("select workflow_save($1, null, $2, $3, null) r", [ws, w.name, JSON.stringify(bodyOf(w, user, product.page))]);
-      await c.query("select workflow_set_folder($1, $2, $3)", [ws, rows[0].r.id, folder]);
+    for (const g of groups) {
+      const folder = (await c.query<{ id: string }>("select workflow_folder_save($1, null, $2) id", [ws, g.folder])).rows[0].id;
+      for (const w of g.workflows) {
+        const { rows } = await c.query<{ r: { id: string } }>("select workflow_save($1, null, $2, $3, null) r", [ws, w.name, JSON.stringify(bodyOf(w, user, product.page))]);
+        await c.query("select workflow_set_folder($1, $2, $3)", [ws, rows[0].r.id, folder]);
+      }
     }
-    return [["workflows", String(product.workflows.length)]];
+    return [["workflows", String(groups.reduce((n, g) => n + g.workflows.length, 0))]];
   });
 }
 
