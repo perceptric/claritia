@@ -11,7 +11,7 @@ import { BLOCK_TYPES, type BlockType } from "./parts.ts";
 import { isUuid } from "../../uuid.ts";
 import { widgetDef } from "./widgets.ts";
 
-export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_000, html: 50_000 };
+export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_000, html: 50_000, heading: 500, label: 80, quote: 1000, items: 100, item: 500 };
 
 /** The contact fields a condition can test: what the send knows about each person. */
 export const COND_FIELDS = ["first_name", "last_name", "company", "title"] as const;
@@ -104,7 +104,10 @@ const img = (v: unknown) => {
 };
 const ALIGNS = ["left", "center", "right"] as const;
 
-/** A condition, made safe; undefined when it isn't one. */
+/** Whether a condition still needs its value: "Company is" with nothing after it. An email doesn't send with one. */
+export const lacksValue = (c: EmailCond) => c.op !== "is_set" && c.op !== "is_not_set" && !c.value?.trim();
+
+/** A condition, made safe; undefined when it isn't one. One without its value stays, so its part never shows to everyone. */
 export function readCond(raw: unknown): EmailCond | undefined {
   const r = obj(raw);
   if (!r) return undefined;
@@ -112,7 +115,6 @@ export function readCond(raw: unknown): EmailCond | undefined {
   const op = pick(r.op, ALL_COND_OPS, "" as EmailCond["op"]);
   if (!field || !op) return undefined;
   const value = line(r.value, 200);
-  if ((op === "is" || op === "is_not" || op === "contains" || op === "not_contains") && !value) return undefined;
   return { field, op, ...(op === "is_set" || op === "is_not_set" ? {} : { value }) };
 }
 
@@ -136,11 +138,11 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
   const align = pick(r.align, ALIGNS, "left");
   switch (type) {
     case "heading":
-      return { ...base, type, text: line(r.text, 500), level: pick(r.level, [1, 2, 3, 4, 5, 6] as const, 2) };
+      return { ...base, type, text: line(r.text, EMAIL_LIMITS.heading), level: pick(r.level, [1, 2, 3, 4, 5, 6] as const, 2) };
     case "text":
       return { ...base, type, html: cleanHtml(str(r.html, EMAIL_LIMITS.text), "rich") };
     case "button":
-      return { ...base, type, label: line(r.label, 80), url: href(r.url), align, ...(r.full === true ? { full: true } : {}) };
+      return { ...base, type, label: line(r.label, EMAIL_LIMITS.label), url: href(r.url), align, ...(r.full === true ? { full: true } : {}) };
     case "image": {
       const url = href(r.url);
       const width = r.width === undefined ? undefined : num(r.width, 20, 1400, 600);
@@ -157,10 +159,10 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
     case "spacer":
       return { ...base, type, height: num(r.height, 4, 200, 24) };
     case "list":
-      return { ...base, type, items: (Array.isArray(r.items) ? r.items : []).slice(0, 30).map((x) => line(x, 500)), ordered: r.ordered === true };
+      return { ...base, type, items: (Array.isArray(r.items) ? r.items : []).slice(0, EMAIL_LIMITS.items).map((x) => line(x, EMAIL_LIMITS.item)), ordered: r.ordered === true };
     case "quote": {
       const cite = line(r.cite, 120);
-      return { ...base, type, text: str(r.text, 1000).trim(), ...(cite ? { cite } : {}) };
+      return { ...base, type, text: str(r.text, EMAIL_LIMITS.quote).trim(), ...(cite ? { cite } : {}) };
     }
     case "social":
       return {
@@ -188,7 +190,7 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
       return { ...base, type, title: line(r.title, 120), when: line(r.when, 120), url: href(r.url), button: r.button === "" ? "" : line(r.button, 60) || "Register now", ...(where ? { where } : {}) };
     }
     case "meeting":
-      return { ...base, type, label: line(r.label, 80) || "Book a meeting", url: href(r.url), align };
+      return { ...base, type, label: line(r.label, EMAIL_LIMITS.label) || "Book a meeting", url: href(r.url), align };
     case "signature": {
       const title = line(r.title, 120);
       const company = line(r.company, 120);

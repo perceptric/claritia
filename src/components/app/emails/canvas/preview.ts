@@ -14,8 +14,9 @@ import { fillData } from "@/lib/workflows/merge";
 export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown; /** Shown where there's no logo, as in the email that goes out. */ brand_name?: string | null };
 export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** The draft's revision (177). */ draft_rev?: number; /** A transactional email's sample data. */ sample_data?: Record<string, unknown> | null };
 
-/** Merge tags as a reader sees them: the fallback, a sample address, a dead unsubscribe link. */
-export const filled = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k: string, f?: string) => (k === "company_address" ? "" : k === "unsubscribe_url" ? "#" : (f ?? "")));
+const tagWords = (k: string) => `${k[0]!.toUpperCase()}${k.slice(1).replace(/_/g, " ")}`;
+/** Merge tags as a reader sees them: the fallback (or the tag's name, "First name", where there's none), a sample address, a dead unsubscribe link. */
+export const filled = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k: string, f?: string) => (k === "company_address" ? "" : k === "unsubscribe_url" ? "#" : (f ?? tagWords(k))));
 
 /** A transactional email as its sample data fills it: {{order}} and {{event.order}} take the sample, the rest their fallback. */
 export function sampleFilled(html: string, sample: Record<string, unknown> | null): string {

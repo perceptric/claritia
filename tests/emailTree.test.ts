@@ -96,3 +96,21 @@ test("heading levels 4 to 6 and an image's loading read and build; an image with
   assert.match(html, /<img [^>]*loading="lazy"/);
   assert.match(html, /height:120px[^"]*object-fit:cover|object-fit:cover[^"]*height:120px/);
 });
+
+test("a % in a picture's name doesn't break the layer tree", () => {
+  const d: EmailDoc = { ...readEmailDoc({}), sections: [newSection([B("image", "img", { src: "https://cdn.x/50%-off.png", alt: "" })], "s1")] };
+  assert.equal(layerTree(d).children[0]!.children[0]!.children[0]!.words, "50%-off.png");
+});
+
+test("blocks move past a component, never into or out of it", () => {
+  const comp = { ...newSection([B("text", "inside")], "comp"), component: { id: "head" } };
+  const d: EmailDoc = { ...readEmailDoc({}), sections: [newSection([B("text", "a")], "s1"), comp, newSection([B("text", "z")], "s3")] };
+  const down = moveStep(d, "a", 1);
+  assert.deepEqual(down.sections.map((s) => s.columns[0]!.blocks.map((b) => b.id)), [[], ["inside"], ["a", "z"]]);
+  assert.equal(moveStep(d, "inside", 1), d);
+  assert.equal(canDrop(d, "a", { column: comp.columns[0]!.id, index: 0 }), false);
+  assert.equal(canDrop(d, "inside", { column: d.sections[0]!.columns[0]!.id, index: 0 }), false);
+  assert.equal(canDrop(d, "comp", { section: 0 }), true, "the component itself still moves");
+  const editing: EmailDoc = { ...d, sections: [d.sections[0]!, { ...comp, component: { id: "head", edit: { inside: "x" } } }, d.sections[2]!] };
+  assert.equal(canDrop(editing, "a", { column: comp.columns[0]!.id, index: 0 }), true, "one being edited takes blocks");
+});

@@ -3,7 +3,7 @@
 // the Text block's allow list, plain text as paragraphs, Markdown as inline formatting or as new blocks). Pure; no DOM.
 
 import { cleanHtml, escapeText, safeHref } from "./html.ts";
-import type { Block } from "./doc.ts";
+import { EMAIL_LIMITS, type Block } from "./doc.ts";
 
 export type TypeMode = "line" | "rich" | "items" | "lines";
 type Typable = Extract<Block, { type: "heading" | "text" | "button" | "meeting" | "list" | "quote" }>;
@@ -65,16 +65,76 @@ export function cleanTyped(html: string): string {
   return h;
 }
 
+// One tag, its slash, name and attributes in groups 1 to 3: '<b class="x">' and "</p>" match; "a < b" doesn't.
+// https://regex101.com/?regex=%3C(%5C%2F%3F)(%5Ba-z%5D%5Ba-z0-9%5D*)%5Cb(%5B%5E%3C%3E%5D*)%3E&testString=%3Cb%20class%3D%22x%22%3E
+const TAG = /<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>/gi;
+// A style that makes words bold: "font-weight:700" and "font-weight: bold" match; "font-weight:400" doesn't.
+// https://regex101.com/?regex=font-weight%3A%5Cs*(%3F%3Abold%7C%5B6-9%5D00)&testString=font-weight%3A700
+const BOLD = /font-weight:\s*(?:bold|[6-9]00)/i;
+// One that makes a bold tag plain, as around everything Google Docs copies: "font-weight:normal" matches; "font-weight:700" doesn't.
+// https://regex101.com/?regex=font-weight%3A%5Cs*(%3F%3Anormal%7C%5B1-5%5D00)&testString=font-weight%3Anormal
+const PLAIN = /font-weight:\s*(?:normal|[1-5]00)/i;
+// "font-style:italic" matches; "font-style:normal" doesn't. https://regex101.com/?regex=font-style%3A%5Cs*italic&testString=font-style%3Aitalic
+const ITALIC = /font-style:\s*italic/i;
+// Line breaks right after a paragraph or list, as Google Docs puts between them: "</p><br>" matches; "a<br>" doesn't.
+// https://regex101.com/?regex=(%3C%5C%2F(%3F%3Ap%7Cul%7Col)%3E)(%3F%3A%5Cs*%3Cbr%3E)%2B&testString=%3C%2Fp%3E%3Cbr%3E
+const LOOSE_BREAKS = /(<\/(?:p|ul|ol)>)(?:\s*<br>)+/g;
+const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+const BLOCKS = new Set([...HEADINGS, "p", "div", "blockquote", "section", "article", "ul", "ol", "table"]);
+
+/**
+ * What another app or a web page copied, as the Text block keeps it. Google Docs and Word write bold and italic as
+ * styles, so those become tags; a heading becomes a bold paragraph, and a table a line per row.
+ */
+export function cleanPasted(html: string): string {
+  // Each open tag, and what closes it here.
+  const open: { tag: string; close: string }[] = [];
+  const inside = (...tags: string[]) => open.some((o) => tags.includes(o.tag));
+  const body = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(style|script|head)\b[\s\S]*?<\/\1\s*>/gi, "");
+  const start = (tag: string, attrs: string, rest: string): [string, string] => {
+    if (tag === "tr") return ["<p>", "</p>"];
+    if (tag === "td" || tag === "th") return ["", " "];
+    if (BLOCKS.has(tag) && tag !== "ul" && tag !== "ol" && tag !== "table") {
+      // Inside a list item or table cell its words stay on that line; around other blocks only those count.
+      if (inside("li", "td", "th")) return ["", " "];
+      for (const [, slash, name] of rest.matchAll(TAG)) {
+        if (!BLOCKS.has(name!.toLowerCase())) continue;
+        if (!slash) return ["", ""];
+        break;
+      }
+      return HEADINGS.has(tag) ? ["<p><b>", "</b></p>"] : ["<p>", "</p>"];
+    }
+    if (tag === "b" || tag === "strong") return PLAIN.test(attrs) ? ["", ""] : ["<b>", "</b>"];
+    if (tag === "span") {
+      const marks = [...(BOLD.test(attrs) && !open.some((o) => o.close.includes("</b>")) ? ["b"] : []), ...(ITALIC.test(attrs) ? ["i"] : [])];
+      return [marks.map((m) => `<${m}>`).join(""), marks.reverse().map((m) => `</${m}>`).join("")];
+    }
+    return [`<${tag}${attrs}>`, `</${tag}>`];
+  };
+  const out = body.replace(TAG, (_m, slash: string, name: string, attrs: string, at: number) => {
+    const tag = name.toLowerCase();
+    if (tag === "br" || tag === "img" || tag === "hr" || tag === "meta" || tag === "col") return tag === "br" ? "<br>" : "";
+    if (!slash) {
+      const [first, close] = start(tag, attrs, body.slice(at + _m.length));
+      open.push({ tag, close });
+      return first;
+    }
+    const i = open.map((o) => o.tag).lastIndexOf(tag);
+    return i < 0 ? "" : open.splice(i).reverse().map((o) => o.close).join("");
+  });
+  return cleanTyped(out).replace(LOOSE_BREAKS, "$1").replace(/ {2,}/g, " ").replace(/\s+<\/(p|li)>/g, "</$1>");
+}
+
 const oneLine = (t: string) => t.replace(/\s+/g, " ").trim();
 
 /** The block change from what was typed: `html` is the part's HTML, `text` its words with line breaks. */
 export function typedPatch(b: Typable, typed: { html: string; text: string; items?: string[] }): Partial<Block> {
   switch (b.type) {
     case "heading":
-      return { text: oneLine(typed.text).slice(0, 300) } as Partial<Block>;
+      return { text: oneLine(typed.text) } as Partial<Block>;
     case "button":
     case "meeting":
-      return { label: oneLine(typed.text).slice(0, 80) } as Partial<Block>;
+      return { label: oneLine(typed.text) } as Partial<Block>;
     case "text":
       return { html: cleanTyped(typed.html) } as Partial<Block>;
     case "list": {
@@ -97,6 +157,23 @@ export function plainToRich(text: string): string {
     .filter(Boolean)
     .map((p) => `<p>${escapeText(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
+}
+
+// The bullet or number before a list line: "- one", "• one" and "2. one" match; "one" doesn't.
+// https://regex101.com/?regex=%5E%5Cs*(%3F%3A%5B-*%2B%E2%80%A2%5D%7C%5Cd%2B%5B.)%5D)%5Cs%2B&testString=-%20one
+const BULLET = /^\s*(?:[-*+•]|\d+[.)])\s+/;
+/** Pasted lines as list items, without their bullets or numbers. */
+export const itemLines = (text: string): string[] => text.split("\n").map((l) => oneLine(l.replace(BULLET, ""))).filter(Boolean);
+
+/** Rich text as pieces that each fit a Text block, cut between paragraphs and lists. */
+export function textPieces(html: string, max = EMAIL_LIMITS.text): string[] {
+  const out: string[] = [];
+  for (const part of html.split(/(?<=<\/(?:p|ul|ol)>)/)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && last.length + part.length <= max) out[out.length - 1] = last + part;
+    else out.push(part);
+  }
+  return out.filter(Boolean);
 }
 
 /** Markdown's inline marks as the Text block's HTML: bold, italic, strike and links (unsafe links stay words). */
@@ -131,7 +208,7 @@ export function markdownBlocks(text: string): PasteBlock[] {
   let list: { items: string[]; ordered: boolean } | null = null;
   const flushPara = () => {
     const ps = para.join("\n").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-    if (ps.length) out.push({ type: "text", html: ps.map((p) => `<p>${inlineMarkdown(p).replace(/\n/g, "<br>")}</p>`).join("") });
+    for (const html of textPieces(ps.map((p) => `<p>${inlineMarkdown(p).replace(/\n/g, "<br>")}</p>`).join(""))) out.push({ type: "text", html });
     para = [];
   };
   const flushList = () => {
@@ -144,11 +221,11 @@ export function markdownBlocks(text: string): PasteBlock[] {
     if (h) {
       flushPara();
       flushList();
-      out.push({ type: "heading", text: stripMarks(h[2]!).slice(0, 300), level: Math.min(6, h[1]!.length) as 1 | 2 | 3 | 4 | 5 | 6 });
+      out.push({ type: "heading", text: stripMarks(h[2]!), level: Math.min(6, h[1]!.length) as 1 | 2 | 3 | 4 | 5 | 6 });
     } else if (it) {
       flushPara();
       const ordered = !!it[1];
-      if (list && list.ordered !== ordered) flushList();
+      if (list && (list.ordered !== ordered || list.items.length >= EMAIL_LIMITS.items)) flushList();
       list ??= { items: [], ordered };
       list.items.push(stripMarks(it[2]!));
     } else {

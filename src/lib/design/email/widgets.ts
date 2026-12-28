@@ -215,7 +215,7 @@ const columns: WidgetDef = {
     const pic = (c: Cell) => (c.image ? k.image(c.image, c.alt, w, c.url || undefined) + (c.html ? k.gap(SMALL_GAP) : "") : "");
     const words = (c: Cell) => (c.html ? k.text("text", k.rich(c.html)) : "");
     const one = (c: Cell, i: number) =>
-      `<!--[if mso]><td width="${w}" valign="top"${i ? ` style="padding-left:${GAP}px"` : ""}><![endif]--><div class="clr-col clr-stack" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;${i ? `margin-left:${GAP}px;` : ""}">${pic(c) + words(c) || "&nbsp;"}</div><!--[if mso]></td><![endif]-->`;
+      `<!--[if mso]><td width="${w}" valign="top"${i ? ` style="padding-left:${GAP}px"` : ""}><![endif]--><div class="clr-col clr-stack${i ? " clr-gap" : ""}" style="display:inline-block;vertical-align:top;width:100%;max-width:${w}px;font-size:16px;${i ? `margin-left:${GAP}px;` : ""}">${pic(c) + words(c) || "&nbsp;"}</div><!--[if mso]></td><![endif]-->`;
     return `<div style="font-size:0"><!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->${cells.map(one).join("")}<!--[if mso]></tr></table><![endif]--></div>`;
   },
   text: (p) => (p.cells as Cell[]).map((c) => [plain(c.html), c.url].filter(Boolean).join("\n")).filter(Boolean).join("\n\n"),

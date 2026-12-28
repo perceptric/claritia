@@ -352,3 +352,45 @@ test("corners: a top-left default rounds all four, and cards keep their corners"
   for (const c of ["top-left", "top-right", "bottom-right", "bottom-left"]) assert.match(html, new RegExp(`border-${c}-radius:999px`), `button ${c}`);
   assert.match(html, /border-collapse:separate"><tr><td[^>]*border-top-left-radius:16px[^"]*border-bottom-right-radius:16px/, "the card's corners round");
 });
+
+test("a web address without https:// becomes a link; other words don't", () => {
+  assert.equal(safeHref("www.acme.com"), "https://www.acme.com");
+  assert.equal(safeHref(" acme.com/pricing?a=1 "), "https://acme.com/pricing?a=1");
+  for (const bad of ["acme", "hi@acme.com", "javascript:alert(1)", "/pricing", "https"]) assert.equal(safeHref(bad), null, bad);
+  const b = one([{ id: "b1", type: "image", src: "https://a.io/x.png", url: "www.acme.com" }, { id: "b2", type: "social", links: [{ kind: "x", url: "x.com/acme" }] }]).sections[0]!.columns[0]!.blocks;
+  assert.equal(b[0]!.type === "image" && b[0]!.url, "https://www.acme.com");
+  assert.equal(b[1]!.type === "social" && b[1]!.links[0]?.url, "https://x.com/acme");
+});
+
+test("conditional content keeps its condition in the plain text", () => {
+  const text = emailText(one([{ id: "w1", type: "widget", kind: "showto", props: { cond: { field: "company", op: "is", value: "Acme" }, html: "<p>Only Acme</p>" } }]));
+  assert.ok(applyConditions(text, { company: "Acme" }).includes("Only Acme"));
+  assert.ok(!applyConditions(text, { company: "Other" }).includes("Only Acme"));
+});
+
+test("a condition without its value stays, and stops the send", () => {
+  for (const block of [
+    { id: "b1", type: "text", html: "<p>x</p>", showIf: { field: "company", op: "is", value: "" } },
+    { id: "b1", type: "widget", kind: "showto", props: { cond: { field: "tags", op: "contains", value: "" }, html: "<p>x</p>" } },
+  ]) {
+    const notes = compileEmail(sys(), one([block])).notes.filter((n) => n.level === "block");
+    assert.deepEqual(notes.map((n) => n.id), ["b1"]);
+  }
+  const set = one([{ id: "b1", type: "text", html: "<p>x</p>", showIf: { field: "company", op: "is_set" } }]);
+  assert.ok(!compileEmail(sys(), set).notes.some((n) => n.level === "block"));
+});
+
+test("a block over the limits says so while it's edited", () => {
+  const d = one([{ id: "b1", type: "list", items: ["a"] }]);
+  const list = d.sections[0]!.columns[0]!.blocks[0]!;
+  assert.ok(!compileEmail(sys(), d).notes.some((n) => n.id === "b1"));
+  if (list.type === "list") list.items = Array.from({ length: 101 }, (_, i) => `${i}`);
+  assert.ok(compileEmail(sys(), d).notes.some((n) => n.id === "b1" && n.level === "block"));
+  assert.equal((one([{ id: "b1", type: "list", items: Array.from({ length: 40 }, () => "a") }]).sections[0]!.columns[0]!.blocks[0] as { items: string[] }).items.length, 40);
+});
+
+test("the Columns block's gap doesn't push its second column in on phones", () => {
+  const { html } = compileEmail(sys(), one([{ id: "w1", type: "widget", kind: "columns", props: { cells: [{ html: "<p>a</p>" }, { html: "<p>b</p>" }] } }]));
+  assert.equal((html.match(/class="clr-col clr-stack clr-gap"/g) ?? []).length, 1);
+  assert.ok(html.includes(".clr-gap{margin:16px 0 0!important}"));
+});

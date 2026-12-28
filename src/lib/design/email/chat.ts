@@ -16,7 +16,7 @@ import { componentUseOf, insertComponent, setProp as setUseProp } from "./compon
 import { BLOCK_TYPES, isEmailPart, type BlockType, type EmailPartKey } from "./parts.ts";
 import { newBlock, PROP_KEYS, readBlock, readEmailDoc, type Block, type EmailDoc } from "./doc.ts";
 import { addEmailClass, setEmailProp } from "./edit.ts";
-import { addBlock, findEl, moveBlock, removeEl, setColumns, setSettings, updateBlock } from "./ops.ts";
+import { addBlock, findEl, isLocked, moveBlock, removeEl, setColumns, setSettings, updateBlock } from "./ops.ts";
 import { composeEmail, PART_GUIDE, PART_KINDS, photoList, readComposeSpec } from "./compose.ts";
 import { emailText } from "./compile.ts";
 import { factsFrom, unknownIn } from "./gallery/words.ts";
@@ -305,7 +305,9 @@ function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, 
     case "move_block": {
       const id = str(input.block_id) ?? "";
       const after = findEl(doc, str(input.after_block_id) ?? "");
-      if (!findEl(doc, id)?.block || !after?.block) return { error: "Name two blocks." };
+      const moved = findEl(doc, id);
+      if (!moved?.block || !after?.block) return { error: "Name two blocks." };
+      if (isLocked(moved.section) || isLocked(after.section)) return { error: "A component's blocks can't be moved." };
       return { doc: moveBlock(doc, id, { column: after.column!.id, index: after.bi! + 1 }), system, line: "Moved a block" };
     }
     case "set_columns": {

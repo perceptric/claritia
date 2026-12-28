@@ -3,7 +3,8 @@
 // The edit fields of a widget (src/lib/design/email/widgets.ts), from its field list: the writer's edit box and the
 // canvas's Element panel both show these, so a new widget needs no screen of its own.
 
-import type { EmailCond } from "@/lib/design/email/doc";
+import { useState } from "react";
+import { lacksValue, type EmailCond } from "@/lib/design/email/doc";
 import { widgetDef, type FieldSpec } from "@/lib/design/email/widgets";
 import { Plus, Trash } from "../../Icons";
 import { Select } from "../Select";
@@ -171,8 +172,27 @@ function CondField({ spec, value, onChange }: FieldProps) {
       <div className="flex flex-col gap-2">
         <Select<CondKind> value={kind} options={COND_KINDS} onChange={(k) => onChange(FIRST_FIELD[k])} ariaLabel="Field" />
         {kind === "plan" ? plan : rest}
+        {kind !== "plan" && lacksValue(c) ? <p className="text-[12px] text-warning">Enter a value to send this email.</p> : null}
       </div>
     </Field>
+  );
+}
+
+/** A column's words as typed; the paragraphs made from them would lose a space or line break being typed. */
+function WordsArea({ html, onChange }: { html: string; onChange: (html: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <textarea
+      aria-label="Text"
+      rows={CELL_ROWS}
+      className={BOX}
+      value={typed ?? toText(html)}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        onChange(toHtml(e.target.value));
+      }}
+      onBlur={() => setTyped(null)}
+    />
   );
 }
 
@@ -194,7 +214,7 @@ function CellsField({ spec, value, onChange }: FieldProps) {
           </div>
           <Input aria-label="Image URL" placeholder="Image URL (https://)" value={c.image ?? ""} onChange={(e) => set(i, { image: e.target.value.trim() })} />
           <Input aria-label="Link" placeholder="Link (https://)" value={c.url ?? ""} onChange={(e) => set(i, { url: e.target.value.trim() })} />
-          <textarea aria-label="Text" rows={CELL_ROWS} className={BOX} value={toText(c.html ?? "")} onChange={(e) => set(i, { html: toHtml(e.target.value) })} />
+          <WordsArea html={c.html ?? ""} onChange={(html) => set(i, { html })} />
         </fieldset>
       ))}
       {cells.length < spec.max ? (
