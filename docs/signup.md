@@ -105,14 +105,15 @@ VPS database, then redeploy `claritia-intel` so it sends the welcome email.
 4. If the proxy in front of the app writes the visitor's IP to its own header, set `CLIENT_IP_HEADER` to that name.
    Empty, the last X-Forwarded-For address is used.
 
-### Sign-in emails through Resend
+### Sign-in emails through Amazon
 
-The sign-in service's built-in mailer is slow and limited (check). Send the
-sign-in links through Resend instead:
+The sign-in service sends its own emails, so people can sign in even when the app is down. It gives them to Amazon SES:
 
-1. In the sign-in service's settings, turn on Custom SMTP.
-   - Sender email: `signin@mail.tryclaritia.com` (a verified Resend domain). Sender name: `Claritia`.
-   - Host `smtp.resend.com`, port `465`, username `resend`, password: a Resend API key with sending access.
+1. On the server, `deploy/product-emails.sh Claritia` sends a test, switches the service's SMTP settings
+   (`GOTRUE_SMTP_*`: `email-smtp.us-east-2.amazonaws.com`, port `465`, with a password made from the app's own Amazon
+   key), asks for a real code, and puts the old settings back if it doesn't go.
+   Sender: `signin@mail.tryclaritia.com`, name `Claritia`. A new Amazon key means running it again: first remove the
+   `GOTRUE_SMTP_*` lines from the override file in the sign-in service's folder.
 2. Authentication › Rate Limits: raise "Rate limit for sending emails" to 100 an hour.
 3. Templates. The six sign-in emails live in `supabase/templates/` (copies of the files written by
    `tools/auth_emails.py` in `perceptric/claritia-site`; edit that script, not these files). The site serves them at

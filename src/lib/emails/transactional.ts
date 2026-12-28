@@ -223,6 +223,7 @@ export async function sendParsed(db: SupabaseClient, ws: string, input: TxSendIn
     from_name: input.fromName,
     key_domain: o.keyDomain ?? undefined,
     retry_unclear: input.retryUnclear || undefined,
+    optional: input.optional || undefined,
     reply_domain: replyDomain,
     body: input.html ? { html: input.html, text: input.text ?? htmlToText(input.html) } : undefined,
     fields: input.fields,

@@ -69,6 +69,8 @@ test("from is one bare address; retry_unclear and replies are true or false, and
   assert.deepEqual([i.from, i.retryUnclear, i.replies], ["codes@acme.com", true, true]);
   for (const from of ["Ana <a@b.co>", "a@b.co,c@d.co", "nope", 1, "a@b.co\r\nBcc: x@y.co"]) assert.deepEqual(fields({ ...b, from }), ["from"]);
   assert.deepEqual(fields({ ...b, retry_unclear: "yes" }), ["retry_unclear"]);
+  assert.equal(ok({ ...b, optional: true }).optional, true);
+  assert.deepEqual(fields({ ...b, optional: 1 }), ["optional"]);
   assert.deepEqual(fields({ ...b, replies: true, reply_to: "x@y.co" }), ["reply_to"]);
 });
 

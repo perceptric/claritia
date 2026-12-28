@@ -235,3 +235,12 @@ test("every migration file is named so deploy.sh will run it", () => {
     assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;|concurrently|vacuum/im, n);
   }
 });
+
+test("the script that sets up our own products' emails ships in the image, with its Namecheap helper", () => {
+  assert.match(dockerfile, /COPY deploy\/product-emails\.sh deploy\/claritia-dns\.py \.\/deploy\//);
+  const file = new URL("../deploy/product-emails.sh", import.meta.url).pathname;
+  assert.equal(spawnSync("bash", ["-n", file]).status, 0);
+  const said = spawnSync("bash", [file, "Nope"], { encoding: "utf8", env: { ...process.env, EMAILS_ANSWERS: "/dev/null" } });
+  assert.equal(said.status, 1);
+  assert.match(said.stderr, /no product named Nope/);
+});

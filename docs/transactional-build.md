@@ -70,9 +70,23 @@ From address (`244_finished_emails.sql`).
 - `retry_unclear: true` tries again, up to 3 times, when SES never answers. SES can't tell us whether the first one
   went, so the email may arrive twice. That's the right trade for a sign-in code. Without it, the send ends as Possibly
   sent and is never sent again.
+- `optional: true` is for emails people can do without (`255_optional_emails.sql`, below).
 - Every email webhook carries the send's `tags`, so the app can find its own record. The events: `email.sent`,
   `email.delivered`, `email.bounced`, `email.complained`, `email.suppressed` (a blocked address, nothing sent) and
   `email.failed`. They're about transactional emails only.
+
+## Optional emails
+
+An app's tips, trial reminders and digests can go through the same API as its sign-in codes, with `optional: true`:
+
+- A spam complaint about one unsubscribes that address: no more optional emails, but codes and receipts still arrive.
+- They count and pause with campaigns and workflows, so a bad week of tips never stops a code. Codes go first.
+- A hard bounce blocks everything, because the address doesn't exist.
+- The app still adds its own unsubscribe link (`List-Unsubscribe`) and decides who gets what.
+
+Amazon keeps a block list of its own for the whole account, across every workspace. In SES (us-east-2), Suppression list ›
+Account-level settings, keep only **Bounces** on. With complaints on, one complaint anywhere blocks that person's codes in
+every app. Claritia's own list handles complaints.
 
 ## SMTP
 
@@ -146,6 +160,12 @@ emails. Its setup on the server makes everything with `worker-intel/product.ts`,
     docker exec <claritia-intel> node worker-intel/product.ts connect <name> <owner's email> <from address>
     docker exec <claritia-intel> node worker-intel/product.ts keys <name> <owner's email> <webhook address>
     docker exec <claritia-intel> node worker-intel/product.ts workflows <name> <owner's email> <address for replies> <company address>
+
+`deploy/product-emails.sh` does all of this on the server for Omniscient, Arrowsterr and Punchy Mango, and moves
+Claritia's own sign-in emails to Amazon (docs/signup.md). It adds the DNS records when Namecheap runs the domain
+(`deploy/claritia-dns.py`), and puts back what a step breaks. The image carries both files; the script's first lines say
+how to run it. Another product needs its facts in `facts()` there, the routes for sign-in and events in its app, and
+`optional: true` on what people can turn off.
 
 - `connect` makes the workspace, puts it on Scale without billing, sets its sender, adds the domain, and lists the DNS
   records with their state. Run it again to see how the domain is doing. A plan someone pays for stays.

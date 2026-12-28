@@ -18,6 +18,8 @@ COPY --from=build /app/public ./public
 RUN useradd --create-home web && chown -R web /app
 # The server's deploy script, so deploy/deploy.sh on the server can update itself from the newest image.
 COPY deploy/deploy.sh ./deploy/deploy.sh
+# What sets up our own products' emails on the server (docs/transactional-build.md, "Our own products").
+COPY deploy/product-emails.sh deploy/claritia-dns.py ./deploy/
 # The database migrations, which deploy.sh runs before the apps restart.
 COPY supabase/migrations ./supabase/migrations
 # Which commit this image is, for /api/version (src/app/api/version/route.ts). Last, so it never busts the cache above.

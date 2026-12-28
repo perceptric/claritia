@@ -63,7 +63,7 @@ back, fitted to today's `provider.ts`. `sending_domains` still has `mail_from` a
 3. SNS topic `claritia-ses-events`, with a delivery policy that retries for 24 hours.
 4. Configuration set `claritia`: event destination SNS for Bounce, Complaint, Delivery, Reject, DeliveryDelay and
    RenderingFailure. Engagement tracking off (Claritia tracks clicks itself).
-5. Account settings: account-level suppression list on for bounces and complaints; Auto Validation off.
+5. Account settings: account-level suppression list on for bounces only (complaints are kept per workspace, `docs/transactional-build.md`, "Optional emails"); Auto Validation off.
 6. IAM user `claritia-ses` with the policy in section 7, one access key.
 7. SES › SMTP settings: SMTP credentials (for Step 5).
 8. CloudWatch alarms: `Reputation.BounceRate` at 4% and `Reputation.ComplaintRate` at 0.08%, to SNS and the team's
