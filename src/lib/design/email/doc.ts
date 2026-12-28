@@ -22,11 +22,15 @@ export const MEETING_COND_FIELDS = ["meeting_link", "reschedule_link", "about", 
  * (paid or free) and custom fields as field.<key>. Emails that test these get them per message (200, reader_vars).
  */
 export const READER_COND_FIELDS = ["email", "tags", "plan"] as const;
-export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number] | (typeof READER_COND_FIELDS)[number] | `field.${string}`;
+export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number] | (typeof READER_COND_FIELDS)[number] | `field.${string}` | `event.${string}`;
 const ALL_COND_FIELDS: readonly CondField[] = [...COND_FIELDS, ...MEETING_COND_FIELDS, ...READER_COND_FIELDS];
 // A custom field's key as a condition names it: "field.favorite_color" matches; "field.Bad Key" doesn't.
 // https://regex101.com/?regex=%5Efield%5C.%5Ba-z0-9_%5D%7B1%2C40%7D%24&testString=field.favorite_color
 const CUSTOM_FIELD = /^field\.[a-z0-9_]{1,40}$/;
+// A detail the app sends with its event or API call: "event.days_left" matches; "event.bad key" doesn't.
+// https://regex101.com/?regex=%5Eevent%5C.%5BA-Za-z0-9_%5D%7B1%2C60%7D%24&testString=event.days_left
+const EVENT_FIELD = /^event\.[A-Za-z0-9_]{1,60}$/;
+const EVENT = "event.";
 export const isReaderField = (f: string) => (READER_COND_FIELDS as readonly string[]).includes(f) || CUSTOM_FIELD.test(f);
 export type EmailCond = { field: CondField; op: "is" | "is_not" | "contains" | "not_contains" | "is_set" | "is_not_set"; value?: string };
 /** The tests people pick in Show if. "not_contains" only comes from Show to and snippets' else and unless. */
@@ -104,7 +108,7 @@ const ALIGNS = ["left", "center", "right"] as const;
 export function readCond(raw: unknown): EmailCond | undefined {
   const r = obj(raw);
   if (!r) return undefined;
-  const field = typeof r.field === "string" && CUSTOM_FIELD.test(r.field) ? (r.field as CondField) : pick(r.field, ALL_COND_FIELDS, "" as CondField);
+  const field = typeof r.field === "string" && (CUSTOM_FIELD.test(r.field) || EVENT_FIELD.test(r.field)) ? (r.field as CondField) : pick(r.field, ALL_COND_FIELDS, "" as CondField);
   const op = pick(r.op, ALL_COND_OPS, "" as EmailCond["op"]);
   if (!field || !op) return undefined;
   const value = line(r.value, 200);
@@ -390,7 +394,8 @@ export function newWidget(kind: string, id = newEmailId()): Block {
 /** Whether a condition holds for one person. Missing values are empty. Tags hold one tag each, so "contains" and
  * "is" ask whether the person has that tag. */
 export function condHolds(c: EmailCond, vars: Record<string, string | null | undefined>): boolean {
-  const v = (vars[c.field] ?? "").trim().toLowerCase();
+  // A transactional send holds its details without the prefix (dataKey in workflows/merge.ts).
+  const v = (vars[c.field] ?? (c.field.startsWith(EVENT) ? vars[c.field.slice(EVENT.length)] : undefined) ?? "").trim().toLowerCase();
   const want = (c.value ?? "").trim().toLowerCase();
   const has = c.field === "tags" ? v.split(",").some((t) => t.trim() === want) : !!want && v.includes(want);
   switch (c.op) {

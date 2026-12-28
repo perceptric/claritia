@@ -244,7 +244,7 @@ function Who({ show, hide, onShow, onHide }: { show?: EmailCond; hide?: "phone" 
       {show ? (
         <div className="flex flex-col gap-1.5">
           <div className="grid grid-cols-2 gap-1.5">
-            <Select<string> value={show.field} options={COND_FIELDS.map((f) => ({ value: f, label: COND_LABEL[f]! }))} onChange={(v) => onShow({ ...show, field: v as EmailCond["field"] })} ariaLabel="Field" className={PICK} />
+            <Select<string> value={show.field} options={[...COND_FIELDS.map((f) => ({ value: f as string, label: COND_LABEL[f]! })), ...(COND_LABEL[show.field] ? [] : [{ value: show.field, label: show.field.replace(/^(?:field|event)\./, "").replace(/_/g, " ") }])]} onChange={(v) => onShow({ ...show, field: v as EmailCond["field"] })} ariaLabel="Field" className={PICK} />
             <Select<string>
               value={show.op}
               options={COND_OPS.map((o) => ({ value: o, label: COND_LABEL[o]! }))}

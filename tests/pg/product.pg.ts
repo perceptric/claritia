@@ -135,3 +135,30 @@ test("a product's workflows go in once, as drafts in a folder, with every field 
   await workflows(pool, { ...o, address: "" });
   assert.equal((await q("select address from send_settings where workspace_id = $1", [ws]))[0].address, "2 Example Street, City 10001");
 });
+
+test("Arrowsterr's emails: a draft sends nothing, a live one goes as an optional email with its own unsubscribe, a paused one is refused", async () => {
+  const a = await account();
+  const o = { name: "Arrowsterr", owner: a.email, reply: `help@${a.domain}`, address: "" };
+  const ws = get(await connect(pool, { name: o.name, owner: o.owner, from: `n@${a.domain}` }, ns), "workspace")![0];
+  await q("update sending_domains set status = 'verified', tx_ready = true where workspace_id = $1", [ws]);
+  assert.deepEqual(await workflows(pool, o), [["workflows", "16"]]);
+  const w = (await q("select id, draft from workflows where workspace_id = $1 and name = 'Add your brand'", [ws]))[0]!;
+  const body = cleanBody(w.draft) as Body;
+  const event = body.trigger.kind === "event" ? body.trigger.name : "";
+  const step = body.steps[0]!;
+  assert.ok(step.kind === "email");
+  const headers = { "List-Unsubscribe": "<https://a.co/stop>" };
+  const call = (props: object, opts: object) => q("select api_event_send($1, $2, 'ana@example.com', $3, '{}', false, null, $4, null) r", [ws, event, JSON.stringify(props), JSON.stringify(opts)]);
+  await assert.rejects(call({ url: "https://a.co" }, { optional: true, headers }), /transactional_only/, "a draft sends nothing");
+
+  const email = { step: step.id, name: w.name, subject: step.email.subject, preheader: "", doc: step.email.doc, html: "<p>{{event.url}}</p>", text: "{{event.url}}", links: [], tx: true, marketing: false, needs: ["url"] };
+  await q("select set_config('request.jwt.claim.sub', $1, false)", [a.user]);
+  await q("select workflow_publish($1, $2, $3, $4)", [w.id, a.user, JSON.stringify(body), JSON.stringify([email])]).catch((e) => assert.fail(e.message));
+  await assert.rejects(call({}, { optional: true }), /missing_data:url/);
+  const [{ r }] = await call({ url: "https://a.co" }, { optional: true, headers, from_name: "Sam at Us" });
+  assert.equal(r.emails.length, 1);
+  const [m] = await q("select status, tx_optional(tx_extra) optional, tx_extra, from_name from email_messages where id = $1", [r.emails[0].id]);
+  assert.deepEqual([m.status, m.optional, m.tx_extra.headers, m.from_name], ["queued", true, headers, "Sam at Us"]);
+  await q("update workflows set status = 'paused' where id = $1", [w.id]);
+  await assert.rejects(call({ url: "https://a.co" }, { optional: true }), /workflow_paused/);
+});

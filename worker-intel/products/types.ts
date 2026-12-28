@@ -15,6 +15,8 @@ export type Product = {
   fields: [label: string, type: "text" | "number"][];
   /** Its emails' look, for a workspace with no brand yet. */
   look: Partial<Tokens>;
+  /** The color around and behind its emails, when it isn't the brand's own background. */
+  page?: { light: string; dark: string };
   /** `instant`: the emails before the first wait answer what the person just did, so they go at once, at any hour. `again`: a person can start it again after this many days. */
   workflows: { name: string; event: string; instant?: true; again?: number; steps: Step[] }[];
 };

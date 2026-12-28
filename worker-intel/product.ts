@@ -16,6 +16,7 @@ import type { DnsRecord } from "../src/lib/email/domains.ts";
 import { cleanTokens } from "../src/lib/forms/brand.ts";
 import { recipeEmail } from "../src/lib/workflows/recipes/make.ts";
 import { newStepId, type Body, type Step } from "../src/lib/workflows/types.ts";
+import { ARROWSTERR } from "./products/arrowsterr.ts";
 import { FLEXMATICA } from "./products/flexmatica.ts";
 import type { Product, Step as ProductStep } from "./products/types.ts";
 
@@ -29,7 +30,7 @@ const EVENTS = ["email.bounced", "email.complained", "email.suppressed", "email.
 const PLAN = "scale";
 /** What a product's key may do: send its emails, and say what its people did. */
 const SCOPES = ["emails:send", "events:write"];
-const PRODUCTS: Record<string, Product> = { flexmatica: FLEXMATICA };
+const PRODUCTS: Record<string, Product> = { arrowsterr: ARROWSTERR, flexmatica: FLEXMATICA };
 const ADDRESS = /^[^\s@<>"]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 type Db = pg.PoolClient;
@@ -144,10 +145,17 @@ export async function keys(pool: pg.Pool, o: { name: string; owner: string; webh
 }
 
 /** A product's workflow as a draft. */
-export function bodyOf(w: Product["workflows"][number], owner: string): Body {
+export function bodyOf(w: Product["workflows"][number], owner: string, page?: Product["page"]): Body {
   const step = (s: ProductStep): Step => {
     const id = newStepId();
-    if ("mail" in s) return { id, kind: "email", from: "team", approved: false, email: recipeEmail({ key: id, subject: s.mail, preheader: s.preheader, make: s.make }, null, { calendar: s.to }) };
+    if ("mail" in s) {
+      const email = recipeEmail({ key: id, subject: s.mail, preheader: s.preheader, make: s.make }, null, { calendar: s.to });
+      if (page) {
+        const rule = { base: { "background-color": page.light }, "base:dark": { "background-color": page.dark } };
+        email.doc.styles = { ...email.doc.styles, email: { body: { base: { ...rule.base, "padding-top": "0px", "padding-bottom": "0px" }, "base:dark": rule["base:dark"] }, content: rule } };
+      }
+      return { id, kind: "email", from: "team", approved: false, email };
+    }
     if ("alert" in s) return { id, kind: "slack", to: owner, text: s.alert };
     if ("days" in s) return { id, kind: "wait", days: s.days, hours: 0, weekday: [1, 2, 3, 4, 5], at: "09:00" };
     return { id, kind: "branch", match: "all", conds: s.if, yes: s.yes.map(step), no: s.no.map(step) };
@@ -181,7 +189,7 @@ export async function workflows(pool: pg.Pool, o: { name: string; owner: string;
       if (!(await c.query("select 1 from fields where workspace_id = $1 and object = 'contact' and label = $2", [ws, label])).rowCount) await c.query("select audience_field_save($1, null, $2, $3, '[]')", [ws, label, type]);
     const folder = (await c.query<{ id: string }>("select workflow_folder_save($1, null, $2) id", [ws, product.folder])).rows[0].id;
     for (const w of product.workflows) {
-      const { rows } = await c.query<{ r: { id: string } }>("select workflow_save($1, null, $2, $3, null) r", [ws, w.name, JSON.stringify(bodyOf(w, user))]);
+      const { rows } = await c.query<{ r: { id: string } }>("select workflow_save($1, null, $2, $3, null) r", [ws, w.name, JSON.stringify(bodyOf(w, user, product.page))]);
       await c.query("select workflow_set_folder($1, $2, $3)", [ws, rows[0].r.id, folder]);
     }
     return [["workflows", String(product.workflows.length)]];

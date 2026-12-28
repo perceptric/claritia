@@ -39,7 +39,7 @@ const PLAIN_LIMIT = 120;
 /**
  * An event that starts workflows (T10, 233), with events:write: { event, email, properties?, fields?, add_contact?,
  * idempotency_key? }. Each live workflow with an Event trigger for this name starts at once. A transactional workflow
- * also takes reply_to, cc, bcc, headers, tags, attachments and scheduled_at for its first email, needs no contact, and
+ * also takes reply_to, from_name, cc, bcc, headers, tags, attachments, scheduled_at and optional for its first email, needs no contact, and
  * refuses the call when its email can't go. Answers 202 { id, event, contact_id, workflows, emails, repeat }. The same
  * key within 24 hours answers the first call again, with Idempotent-Replay: true.
  * Every name that arrives is noted (250, docs/connect-your-app.md), also when nothing could go. An event whose workflow
@@ -64,7 +64,7 @@ async function post(request: Request) {
       p_ws: c.workspaceId, p_name: e.event, p_email: e.email, p_props: e.properties, p_fields: e.fields, p_add: e.addContact, p_key: e.key,
       p_opts: {
         test_key: c.test, rate: true, key_id: c.keyId, tx_only: !allowed(`v1:events:${c.keyId}`, PLAIN_LIMIT),
-        reply_to: x.replyTo, cc: x.cc, bcc: x.bcc, headers: x.headers, tags: x.tags, send_at: x.sendAt, attachments_meta: meta.length ? meta : undefined,
+        reply_to: x.replyTo, cc: x.cc, bcc: x.bcc, headers: x.headers, tags: x.tags, send_at: x.sendAt, optional: x.optional, from_name: x.fromName, attachments_meta: meta.length ? meta : undefined,
       },
       p_files: files.length ? files : null,
       ...(e.consent ? { p_consent: e.consent } : {}),

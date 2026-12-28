@@ -289,6 +289,15 @@ function finishedOf(b: Record<string, unknown>, input: TxSendInput, errors: Fiel
   if (Object.keys(input.data).length) errors.push({ field: "data", message: "An email sent with html takes no data." });
 }
 
+/** The sender's name for one send, or undefined for the workspace's own. */
+export function fromNameOf(v: unknown, errors: FieldError[]): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "string" || CONTROL.test(v.trim())) errors.push({ field: "from_name", message: "Must be one line of text." });
+  else if (v.trim().length > LIMITS.fromName) errors.push({ field: "from_name", message: `Up to ${LIMITS.fromName} characters.` });
+  else return v.trim() || undefined;
+  return undefined;
+}
+
 /**
  * One send's body: `email` (or `draft`), `to`, `data` (or `event_properties`), `idempotency_key` (or the header),
  * `subject`, `preheader`, `from`, `from_name`, `retry_unclear`, `replies`, `optional`, `html` and `text` (a finished email), `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
@@ -315,11 +324,7 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
     else if (v.length > LIMITS[f]) errors.push({ field: f, message: `Up to ${LIMITS[f]} characters.` });
     else if (v.trim()) input[f] = v.trim();
   });
-  if (b.from_name !== undefined && b.from_name !== null) {
-    if (typeof b.from_name !== "string" || CONTROL.test(b.from_name.trim())) errors.push({ field: "from_name", message: "Must be one line of text." });
-    else if (b.from_name.trim().length > LIMITS.fromName) errors.push({ field: "from_name", message: `Up to ${LIMITS.fromName} characters.` });
-    else if (b.from_name.trim()) input.fromName = b.from_name.trim();
-  }
+  input.fromName = fromNameOf(b.from_name, errors);
   if (b.from !== undefined && b.from !== null) {
     const from = text(b.from).toLowerCase();
     if (!validAddress(from) || !ASCII.test(from) || FROM_BAD.test(from)) errors.push({ field: "from", message: "Pass one address. The name goes in from_name." });

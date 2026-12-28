@@ -3,9 +3,9 @@
 // for its name. Runs anywhere.
 
 import type { FieldError } from "../api/errors.ts";
-import { extrasOf, type TxExtras } from "../emails/txInput.ts";
+import { extrasOf, fromNameOf, type TxExtras } from "../emails/txInput.ts";
 
-export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; /** The person agreed to emails, and how (248). */ consent: Consent | null; key: string | null; /** For a transactional workflow's first email (233). */ extras: TxExtras };
+export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; /** The person agreed to emails, and how (248). */ consent: Consent | null; key: string | null; /** For a transactional workflow's first email (233). */ extras: TxExtras & { optional?: boolean; fromName?: string } };
 /** `opt_in`: they asked for emails. `soft_opt_in`: a customer who was told and could say no. */
 export type Consent = "opt_in" | "soft_opt_in";
 export type EventProblem = { status: number; code: string; message: string; field?: string; errors?: FieldError[]; retryAfterS?: number };
@@ -33,7 +33,9 @@ export function checkEvent(b: Record<string, unknown>, header: string | null): E
   const rawKey = typeof b.idempotency_key === "string" ? b.idempotency_key : header;
   const key = rawKey?.trim().slice(0, 200) || null;
   const errors: FieldError[] = [];
-  const extras = extrasOf(b, errors);
+  // `optional`: a tip people can do without (255), so a complaint about it never stops a code.
+  if (b.optional !== undefined && b.optional !== null && typeof b.optional !== "boolean") errors.push({ field: "optional", message: "Must be true or false." });
+  const extras = { ...extrasOf(b, errors), optional: b.optional === true || undefined, fromName: fromNameOf(b.from_name, errors) };
   if (errors.length) return { status: 400, code: "validation_error", message: errors[0]!.message, errors };
   return { event, email, properties, fields, addContact: b.add_contact === true, consent, key, extras };
 }

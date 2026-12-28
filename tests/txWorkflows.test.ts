@@ -82,3 +82,15 @@ test("the call to paste, in every language, carries the details as samples", () 
     assert.ok(!s.includes("clr_"), "no key in it");
   }
 });
+
+test("an event's email can be optional and carry a sender's name", () => {
+  const ok = checkEvent({ event: "a", email: "a@x.com", optional: true, from_name: " Sam at Us " }, null);
+  assert.ok(!("code" in ok));
+  assert.deepEqual([ok.extras.optional, ok.extras.fromName], [true, "Sam at Us"]);
+  const plain = checkEvent({ event: "a", email: "a@x.com", optional: false }, null);
+  assert.ok(!("code" in plain) && plain.extras.optional === undefined);
+  for (const [bad, field] of [[{ optional: "yes" }, "optional"], [{ from_name: "a\nb" }, "from_name"]] as const) {
+    const r = checkEvent({ event: "a", email: "a@x.com", ...bad }, null);
+    assert.ok("code" in r && r.errors?.[0]?.field === field);
+  }
+});

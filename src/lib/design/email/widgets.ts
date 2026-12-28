@@ -130,8 +130,9 @@ const WWW = /^www\./;
 // A YouTube video's address, its id in group 1: "https://youtu.be/dQw4w9WgXcQ" matches; "https://vimeo.com/1" doesn't.
 // https://regex101.com/?regex=(%3F%3Ayoutube%5C.com%5C%2F(%3F%3Awatch%5C%3F(%3F%3A.*%26)%3Fv%3D%7Cembed%5C%2F%7Cshorts%5C%2F)%7Cyoutu%5C.be%5C%2F)(%5BA-Za-z0-9_-%5D%7B6%2C20%7D)&testString=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 const YOUTUBE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/;
-// The field. before a custom field's key: "field.color" matches; "color" doesn't. https://regex101.com/?regex=%5Efield%5C.&testString=field.color
-const FIELD_PREFIX = /^field\./;
+// The field. or event. before a key: "field.color" and "event.days_left" match; "color" doesn't.
+// https://regex101.com/?regex=%5E(%3F%3Afield%7Cevent)%5C.&testString=field.color
+const FIELD_PREFIX = /^(?:field|event)\./;
 // Underscores in a field key: "first_name" matches; "name" doesn't. https://regex101.com/?regex=_&testString=first_name
 const UNDERSCORE = /_/g;
 
