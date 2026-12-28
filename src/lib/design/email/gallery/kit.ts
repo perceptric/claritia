@@ -50,20 +50,23 @@ const linked = (label: string) => `<a href="${TODO_URL}">${label}</a>`;
 export type Look = { s?: Decls; dark?: Decls; phone?: Decls };
 const TITLE_DARK = { color: DARK.title };
 
-/** A title's last two words stay together, so a line never ends with one alone. */
-const together = (s: string) => (s.split(" ").length > 3 ? s.replace(/ (\S{1,12})$/, "\u00a0$1") : s);
+/** The room a title has across a phone, in pixels. */
+const PHONE = 342;
+/** A title's last two words stay together, so a line never ends with one alone, unless the pair is too wide for a phone and would break inside a word. */
+const together = (s: string, phone: number) => (s.split(" ").length > 3 ? s.replace(/(\S+) (\S{1,12})$/, (all, a: string, b: string) => (all.length * phone * 0.56 <= PHONE ? `${a}\u00a0${b}` : all)) : s);
 
 /** How big a title can go: short ones fill the space, and the longest word always fits a phone. */
 export const fit = (words: string, most = 56) => Math.min(most, words.length <= 20 ? 56 : words.length <= 34 ? 48 : words.length <= 48 ? 42 : 38);
 const longest = (words: string) => Math.max(...words.split(/\s+/).map((w) => w.length));
 
 export function heading(text: string, size: number, level: 1 | 2 | 3, o: Look = {}): Block {
-  const b: Block = { id: id(), type: "heading", text: size >= 28 ? together(text) : text, level };
   const big = size >= 34;
+  const phone = big ? Math.round(size > 90 ? size * 0.6 : Math.min(size * 0.78, PHONE / (longest(text) * 0.62))) : size;
+  const b: Block = { id: id(), type: "heading", text: size >= 28 ? together(text, phone) : text, level };
   put(b.id, "heading", {
     base: { "font-size": `${size}px`, "line-height": big ? "1.08" : "1.28", "font-weight": "700", "letter-spacing": `${big ? -(size / 36).toFixed(1) : size >= 22 ? -0.4 : 0}px`, ...o.s },
     "base:dark": o.dark ?? TITLE_DARK,
-    ...(o.phone || big ? { phone: { ...(big ? { "font-size": `${Math.round(size > 90 ? size * 0.6 : Math.min(size * 0.78, 342 / (longest(text) * 0.62)))}px` } : {}), ...o.phone } } : {}),
+    ...(o.phone || big ? { phone: { ...(big ? { "font-size": `${phone}px` } : {}), ...o.phone } } : {}),
   });
   return b;
 }

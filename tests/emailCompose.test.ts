@@ -3,7 +3,7 @@
 // stands in when there's no brand.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankEmail, composeEmail, dayIn, PART_KINDS, photoList, readComposeSpec, type ComposePart } from "../src/lib/design/email/compose.ts";
+import { blankEmail, composeEmail, dayIn, middles, PART_KINDS, photoList, readComposeSpec, type ComposePart } from "../src/lib/design/email/compose.ts";
 import { existsSync, readdirSync } from "node:fs";
 import { EMAIL_PHOTOS, emailPhotoUrl, TALL_PHOTOS, tallPhotoUrl } from "../src/lib/design/email/photos.ts";
 import { EMAIL_LOOK, emailTokens, washes, lightness } from "../src/lib/design/email/look.ts";
@@ -207,4 +207,43 @@ test("a panel has room around it, narrower on a phone, and its corners are the b
   const html = compileEmail(system, doc, { tokens: { ...tokens, radius: 12 } }).html;
   assert.match(html, /padding:12px 40px 30px 40px;"><table role="presentation"[^>]*border-collapse:separate"><tr><td[^>]*border-top-left-radius:12px/);
   assert.match(html, /-section-in\{padding:12px 24px 30px 24px !important\}/);
+});
+
+test("a button lines up with what's above it, and a short centered email stays centered to its end", () => {
+  const hero: ComposePart = { kind: "hero", look: "color", title: "Open Sundays" };
+  const short: ComposePart = { kind: "text", paragraphs: ["Bread is ready when the door opens."] };
+  const long: ComposePart = { kind: "text", paragraphs: ["You've asked for this for a while.", "So we're setting the alarm."] };
+  const go: ComposePart = { kind: "button", label: "Get directions" };
+  const steps: ComposePart = { kind: "steps", items: [{ title: "Come in", text: "Any time" }, { title: "Eat", text: "Slowly" }] };
+  assert.deepEqual(middles([hero, short, go]), [true, true, true]);
+  assert.deepEqual(middles([hero, { kind: "photo", photo: "cafe-room" }, short, go]), [true, true, true, true]);
+  assert.deepEqual(middles([hero, long, go]), [true, false, false]);
+  assert.deepEqual(middles([hero, steps, short, go]), [true, false, false, false]);
+  assert.deepEqual(middles([{ kind: "hero", look: "cover", title: "Open", lead: "Sundays" }, short, go]), [false, false, false]);
+
+  const look = (parts: ComposePart[]) => {
+    const doc = composeEmail({ preheader: "", parts });
+    const all = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
+    const of = (type: string, part = type) => (doc.styles as Record<string, Record<string, { base?: Record<string, string> }>>)[all.filter((b) => b.type === type).at(-1)!.id]?.[part]?.base?.["text-align"];
+    const button = all.find((b) => b.type === "button") as { align: string };
+    return [of("text"), button.align, of("footer")];
+  };
+  assert.deepEqual(look([hero, short, go]), ["center", "center", "center"]);
+  assert.deepEqual(look([hero, long, go]), [undefined, "left", "left"]);
+});
+
+test("a list with icons is a soft panel, unless its neighbor is on the tint", () => {
+  const rows: ComposePart = { kind: "rows", heading: "What we read", items: [{ icon: "target", title: "Ads", text: "Who saw them" }, { icon: "globe", title: "Website", text: "Where people stop" }] };
+  const panels = (parts: ComposePart[]) => {
+    const doc = composeEmail({ preheader: "", parts: [{ kind: "hero", look: "duo", title: "One week,", accent: "one list", lead: "Yours." }, ...parts] });
+    return Object.values(doc.styles as Record<string, { section?: { base?: Record<string, string> } }>).filter((s) => s.section?.base?.["margin-left"]).length;
+  };
+  assert.equal(panels([rows]), 2);
+  assert.equal(panels([rows, { kind: "note", title: "One thing", text: "Bring access." }]), 1, "only the note");
+});
+
+test("a title's last two words stay together only where the pair fits a phone", () => {
+  const title = (words: string) => (blocks(composeEmail({ preheader: "", parts: [{ kind: "hero", look: "color", title: words }] })).find((b) => b.type === "heading") as { text: string }).text;
+  assert.equal(title("Marketing is the new competitive advantage"), "Marketing is the new competitive advantage");
+  assert.equal(title("Your table is ready on Friday"), "Your table is ready on\u00a0Friday");
 });

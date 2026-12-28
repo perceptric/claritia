@@ -22,7 +22,7 @@ import { emailText } from "./compile.ts";
 import { factsFrom, unknownIn } from "./gallery/words.ts";
 import { inboxNotes, tellsIn } from "./review.ts";
 import { copiedFrom, FINISHED_KEYS, finishedEmail, finishedList } from "./shelf.ts";
-import { layoutNotes } from "./shape.ts";
+import { layoutNotes, WORDS_ONLY, wordsOnly } from "./shape.ts";
 import { EMAIL_DESIGN, EMAIL_PLAYBOOKS, EMAIL_WRITING, type EmailPlaybook } from "./skillText.ts";
 import { scopeBreach, scopeContext, scopeRefusal, type Scope } from "./scope.ts";
 
@@ -415,6 +415,8 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
   /** The finished emails she opened, and how many times she wrote the whole email this turn. */
   const studied = new Set<string>();
   let composed = 0;
+  /** An email of only words goes back unwritten, once: a second one like it is her answer. */
+  let sentBack = false;
   /** Notes she's been given already: each is said once. */
   const told = new Set<string>();
   const fresh = (layout: string[] = []) => {
@@ -486,6 +488,14 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
       if (refused) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: refused, is_error: true });
         continue;
+      }
+      if (c.name === "compose_email" && !sentBack && !composed && !ctx.image) {
+        const spec = readComposeSpec(input);
+        if (!("error" in spec) && wordsOnly(spec.parts)) {
+          sentBack = true;
+          results.push({ type: "tool_result", tool_use_id: c.id, content: WORDS_ONLY, is_error: true });
+          continue;
+        }
       }
       // Her own email from this turn can be laid out again, once.
       const r = applyTool(c.name, input, doc, system, { ...ctx, asked: message }, composed === 1);
