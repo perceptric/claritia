@@ -30,6 +30,7 @@ export function TestSheet({ sb, session, ws, navigate, email, sample, before, on
   const domainError = /domain/i.test(error);
 
   const send = async () => {
+    if (busy) return;
     setError("");
     const data = readSample(text);
     if ("error" in data) return setError(data.error);

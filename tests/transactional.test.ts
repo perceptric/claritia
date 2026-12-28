@@ -44,7 +44,8 @@ test("an unknown email is a 404, and nothing is queued", async () => {
 
 test("data: lowercase keys, text or numbers", () => {
   assert.deepEqual(cleanData({ order: 1042, paid: true, note: null }), { order: "1042", paid: "true" });
-  assert.match(String(cleanData({ Order: "1" })), /lowercase/);
+  assert.deepEqual(cleanData({ orderId: "1", line1: "Elm" }), { orderId: "1", line1: "Elm" }, "names as an app writes them");
+  assert.match(String(cleanData({ "1st": "1" })), /letters, numbers and underscores/);
   assert.match(String(cleanData({ items: [1] })), /text or a number/);
   assert.match(String(cleanData("x")), /object/);
 });
@@ -92,6 +93,31 @@ test("Send again: refused once the data is hidden or deleted", async () => {
   await assert.rejects(again({ tx_extra: { hidden: true } }), code("data_hidden"));
   await assert.rejects(again({ created_at: new Date(Date.now() - 31 * 86_400_000).toISOString() }), code("data_deleted"));
   await assert.rejects(sendAgain(fakeDb(null).db, "ws", MSG), code("send_not_found"));
+});
+
+test("Send again: goes as the first one did, still optional, and says what it left out", async () => {
+  const row = (over: object) => ({ ...ROW, to_email: "ana@example.com", vars: { order: "1", total: "2" }, email_id: ROW.id, created_at: new Date().toISOString(), from_name: "Acme", reply_to: "help@acme.com", tx_extra: null, ...over });
+  const again = async (over: object) => {
+    const { db } = fakeDb(row(over));
+    const real = db.rpc.bind(db);
+    let opts: Record<string, unknown> = {};
+    db.rpc = ((name: string, args: { p_opts?: Record<string, unknown> }) => {
+      if (name === "transactional_send_v2") opts = args.p_opts ?? {};
+      return real(name, args);
+    }) as typeof db.rpc;
+    return { left: (await sendAgain(db, "ws", MSG)).left, opts };
+  };
+  const full = await again({ tx_extra: { optional: true, headers: { "X-A": "1" }, tags: [{ name: "plan", value: "pro" }], cc: ["leo@acme.com"], attachments: [{ filename: "a.pdf" }] } });
+  assert.equal(full.opts.optional, true, "so an unsubscribe since then still blocks it");
+  assert.deepEqual([full.opts.headers, full.opts.tags, full.opts.cc], [{ "X-A": "1" }, [{ name: "plan", value: "pro" }], undefined]);
+  assert.ok(JSON.stringify(full.opts).includes("help@acme.com") && JSON.stringify(full.opts).includes("Acme"));
+  assert.deepEqual(full.left, ["copies", "attachments"]);
+  process.env.REPLY_DOMAIN = "in.example.com";
+  const replies = await again({ reply_to: `r-${MSG}@in.example.com` });
+  assert.ok(!JSON.stringify(replies.opts).includes(`r-${MSG}`), "replies go to the new send, not the first");
+  assert.ok(JSON.stringify(replies.opts).includes("in.example.com"));
+  delete process.env.REPLY_DOMAIN;
+  assert.deepEqual(replies.left, []);
 });
 
 test("Send again: a finished email's content is gone once it's sent", async () => {

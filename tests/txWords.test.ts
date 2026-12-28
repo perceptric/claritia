@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { domainTags, missingLine, recordsText, removeLine, usedBy, type DomainView } from "../src/lib/email/domainWords.ts";
-import { dataState, dayLine, monthLine, pct, readSample, sendState, subjectOf, timeline, usageTone, whyNot, type TxSend } from "../src/lib/emails/txWords.ts";
+import { checkError, domainTags, missingLine, recordsText, removeLine, sendingHost, usedBy, type DomainView } from "../src/lib/email/domainWords.ts";
+import { dataState, dayLine, filledSample, LOG_STATES, monthLine, pct, readSample, resentLine, sendState, subjectOf, timeline, usageTone, whyNot, type TxSend } from "../src/lib/emails/txWords.ts";
 
 const NOW = Date.parse("2026-12-22T12:00:00Z");
 const send = (v: Partial<TxSend> = {}): TxSend => ({
@@ -98,4 +98,38 @@ test("a domain's lines: what's missing, what uses it, what removing it stops", (
   assert.equal(removeLine(domain({ emails: [{ id: "1", name: "A" }, { id: "2", name: "B" }] })), "2 emails send from it and will stop.");
   assert.equal(removeLine(domain()), "Emails from this domain will stop immediately.");
   assert.equal(recordsText([rec("spf", "missing")]), "TXT\tspf.x.com\tv");
+});
+
+test("a canceled send says so, once, and Logs' filter names every tag", () => {
+  const canceled = send({ status: "skipped", skip_reason: "canceled" });
+  assert.deepEqual([sendState(canceled, NOW), whyNot(canceled)], [{ label: "Canceled", tone: "gray" }, ""]);
+  assert.deepEqual(LOG_STATES.map((s) => s.label), ["Queued", "Sent", "Delivered", "Bounced", "Marked as spam", "Failed or rejected", "Possibly sent", "Blocked", "Not sent", "Canceled"]);
+});
+
+test("a copy's bounce is told apart from the email's own", () => {
+  const steps = timeline(send(), [{ id: 1, kind: "bounced", data: { bounce: "hard", copy: true }, at: "2026-12-22T10:01:00Z" }], NOW);
+  assert.equal(steps.find((s) => s.key.startsWith("bounced") || s.label.startsWith("Bounced"))?.note, "A cc or bcc address");
+});
+
+test("what a Resend did", () => {
+  assert.equal(resentLine({ status: "queued", left: [] }), "Resent");
+  assert.equal(resentLine({ status: "queued", left: ["copies", "attachments"] }), "Resent without copies or attachments");
+  assert.equal(resentLine({ status: "skipped", left: ["copies"] }), "Not sent. This address is blocked.");
+});
+
+test("the API call's data has every field the email needs", () => {
+  assert.deepEqual(filledSample({ order: "1042", name: "" }, ["order", "name", "total"]), { order: "1042", name: "name", total: "total" });
+  assert.deepEqual(filledSample(null, []), {});
+});
+
+test("the domain in what was typed, and the error of a domain only on Amazon SES", () => {
+  assert.equal(sendingHost("hello@Acme.com"), "acme.com");
+  assert.equal(sendingHost("https://www.acme.com/x"), "www.acme.com");
+  assert.equal(sendingHost("bücher.de"), "xn--bcher-kva.de");
+  assert.equal(sendingHost("mail.acme.com"), "mail.acme.com");
+  assert.equal(sendingHost("not a domain"), "");
+  assert.equal(sendingHost(""), "");
+  const d = { error: null, ses_error: "x", provider_id: null };
+  assert.equal(checkError(d), "x");
+  assert.equal(checkError({ ...d, provider_id: "r" }), null);
 });

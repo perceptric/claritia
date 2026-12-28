@@ -2,12 +2,13 @@
 
 // Emails › Workflows › Logs (docs/transactional-build.md): every transactional send, newest first, with filters for the email,
 // its state and the address. A row opens the send: what happened and when, the email as that person got it, its data,
-// and Send again. An email that hides its data shows dots in its place and can't go again from here.
+// and Send again, or Cancel while it's scheduled. An email that hides its data shows dots in its place and can't go again from here.
 
 import { useState } from "react";
-import { asWords, DATA_DAYS, dataState, sendState, subjectOf, timeline, whyNot, type TxEvent, type TxLog, type TxSend } from "@/lib/emails/txWords";
+import { asWords, DATA_DAYS, dataState, LOG_STATES, resentLine, sendState, subjectOf, timeline, whyNot, type TxEvent, type TxLog, type TxSend } from "@/lib/emails/txWords";
 import { Check } from "../../../Icons";
 import { useNow } from "../../people";
+import { askConfirm } from "../../Dialogs";
 import { Select } from "../../Select";
 import { Sheet } from "../../Sheet";
 import { CodeBox } from "../../SharePieces";
@@ -21,16 +22,7 @@ const PAGE = 100;
 const ALL = "";
 /** The email filter's prefix for a transactional workflow: all of its emails, in every version. */
 const WF = "wf:";
-const STATES = [
-  { value: ALL, label: "Any status" },
-  { value: "queued", label: "Queued" },
-  { value: "sent", label: "Sent" },
-  { value: "delivered", label: "Delivered" },
-  { value: "bounced", label: "Bounced" },
-  { value: "complained", label: "Marked as spam" },
-  { value: "failed", label: "Failed" },
-  { value: "skipped", label: "Blocked" },
-];
+const STATES = [{ value: ALL, label: "Any status" }, ...LOG_STATES.map(({ value, label }) => ({ value, label }))];
 const PICK = "h-9 rounded-sm px-3 shadow-outline";
 
 const soon = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -50,13 +42,16 @@ export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps
       const sent = (must(await sb.from("workflow_emails").select("email_id").eq("workflow_id", only.slice(WF.length)).order("version", { ascending: false }).limit(PAGE)) ?? []) as { email_id: string }[];
       r = r.in("email_id", sent.map((x) => x.email_id));
     } else if (only) r = r.eq("email_id", only);
-    if (status) r = r.eq("status", status);
+    const state = LOG_STATES.find((s) => s.value === status);
+    if (state) r = r.or(state.where);
     // The address as typed, its % _ and \ taken literally: "ana_1" finds "ana_1@x.com", never "anaX1@x.com".
     if (q) r = r.ilike("to_email", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
     return (must(await r.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1)) ?? []) as unknown as Row[];
   });
   const rows = (logs.data ?? []).slice(0, limit);
   usePoll(logs.reload, rows.some((m) => m.status === "queued" || m.status === "sending"), { every: 5000, backoff: 1.4, max: 30_000, stopAfter: 10 * 60_000 });
+  // Opens are only counted for emails that apply marketing preferences, so without one the column would always be empty.
+  const opens = emails.some((e) => e.marketing) || rows.some((m) => m.first_open_at);
   const filtered = !!(only || status || q);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -80,7 +75,7 @@ export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps
                 <Th>Email</Th>
                 <Th>Subject</Th>
                 <Th>Sent</Th>
-                <Th>Opened</Th>
+                {opens ? <Th>Opened</Th> : null}
                 <Th>Clicked</Th>
               </tr>
             </thead>
@@ -106,9 +101,11 @@ export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps
                       <span title={subject}>{subject}</span>
                     </Td>
                     <Td className="text-muted">{st.label === "Scheduled" ? soon(m.send_after!) : timeAgo(m.sent_at ?? m.created_at)}</Td>
-                    <Td>
-                      <Tick on={!!m.first_open_at && !m.bot_open} label="Opened" />
-                    </Td>
+                    {opens ? (
+                      <Td>
+                        <Tick on={!!m.first_open_at && !m.bot_open} label="Opened" />
+                      </Td>
+                    ) : null}
                     <Td>
                       <Tick on={!!m.first_click_at} label="Clicked" />
                     </Td>
@@ -158,11 +155,27 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
     setBusy(true);
     setError("");
     try {
-      const r = await postJson<{ id: string }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "resend", id });
-      toast("Resent");
+      const r = await postJson<{ id: string; status: string; left: string[] }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "resend", id });
+      toast(resentLine(r));
       invalidate(`tx_logs:${ws.id}`);
       invalidate(`tx_usage:${ws.id}`);
       onSent(r.id);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancel = async () => {
+    if (!(await askConfirm("Cancel scheduled email", { ok: "Cancel email", cancel: "Keep", danger: true }))) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await postJson<{ canceled: boolean }>(session, "/api/emails/transactional", { workspaceId: ws.id, action: "cancel", id });
+      if (!r.canceled) setError("This email was already sent.");
+      invalidate(`tx_logs:${ws.id}`);
+      invalidate(`tx_usage:${ws.id}`);
+      send.reload();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -178,7 +191,13 @@ function SendSheet({ sb, session, ws, id, onClose, onSent }: Pick<ViewProps, "sb
       onClose={onClose}
       width={560}
       footer={
-        d && data === "here" && st?.label !== "Scheduled" ? (
+        st?.label === "Scheduled" ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" busy={busy} onClick={() => void cancel()}>
+              Cancel email
+            </Button>
+          </div>
+        ) : d && data === "here" ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" busy={busy} onClick={() => void again()}>
               Resend

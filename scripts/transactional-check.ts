@@ -259,6 +259,14 @@ try {
   await sheet().getByText("Hidden", { exact: true }).waitFor();
   check((await button("Resend").count()) === 0 && !(await sheet().innerText()).includes("482913"), "a send with hidden data shows none of it, and no Send again");
 
+  // A scheduled send can be canceled from its row.
+  await page.goto(`${base}/emails/transactional/logs/${later.body.id}`);
+  await button("Cancel email").click();
+  await page.getByRole("dialog", { name: "Cancel scheduled email" }).getByRole("button", { name: "Cancel email" }).click();
+  await sheet().getByText("Canceled").first().waitFor();
+  check((await q(`select skip_reason from email_messages where id = $1`, [later.body.id]))[0].skip_reason === "canceled", "a scheduled send can be canceled");
+  await clean("a canceled send");
+
   // An email from a domain that isn't ready: a tag, a line, and the API's refusal.
   const invoice = await make("Invoice");
   await go(`transactional/${invoice}`, "Invoice");

@@ -66,6 +66,7 @@ const ahead = (m: Pick<TxLog, "status" | "error" | "send_after">, now: number) =
 export function sendState(m: Pick<TxLog, "status" | "skip_reason" | "error" | "send_after">, now: number): { label: string; tone: Tone } {
   if (held(m)) return { label: "Waiting for the domain", tone: "amber" };
   if (ahead(m, now)) return { label: "Scheduled", tone: "sky" };
+  if (m.status === "skipped" && m.skip_reason === "canceled") return { label: "Canceled", tone: "gray" };
   if (m.status === "skipped") return m.skip_reason === "suppressed" ? { label: "Blocked", tone: "amber" } : { label: "Not sent", tone: "amber" };
   const all: Record<string, { label: string; tone: Tone }> = {
     queued: { label: "Queued", tone: "gray" },
@@ -76,15 +77,41 @@ export function sendState(m: Pick<TxLog, "status" | "skip_reason" | "error" | "s
     complained: { label: "Marked as spam", tone: "red" },
     rejected: { label: "Rejected", tone: "red" },
     failed: { label: "Failed", tone: "red" },
-    canceled: { label: "Canceled", tone: "gray" },
     unknown: { label: "Possibly sent", tone: "amber" },
   };
   return all[m.status] ?? { label: m.status, tone: "gray" };
 }
 
+/** Logs' status filter: each choice as the rows whose tag says it (sendState), in PostgREST's `or` words. */
+export const LOG_STATES: { value: string; label: string; where: string }[] = [
+  { value: "queued", label: "Queued", where: "status.eq.queued" },
+  { value: "sent", label: "Sent", where: "status.eq.sent" },
+  { value: "delivered", label: "Delivered", where: "status.eq.delivered" },
+  { value: "bounced", label: "Bounced", where: "status.eq.bounced" },
+  { value: "complained", label: "Marked as spam", where: "status.eq.complained" },
+  { value: "failed", label: "Failed or rejected", where: "status.in.(failed,rejected)" },
+  { value: "unknown", label: "Possibly sent", where: "status.eq.unknown" },
+  { value: "blocked", label: "Blocked", where: "and(status.eq.skipped,skip_reason.eq.suppressed)" },
+  { value: "not_sent", label: "Not sent", where: "and(status.eq.skipped,or(skip_reason.is.null,skip_reason.not.in.(suppressed,canceled)))" },
+  { value: "canceled", label: "Canceled", where: "and(status.eq.skipped,skip_reason.eq.canceled)" },
+];
+
+/** What a Resend did, from the new send's state and what it went without. */
+export function resentLine(r: { status: string; left?: string[] }): string {
+  if (r.status === "skipped") return "Not sent. This address is blocked.";
+  return r.left?.length ? `Resent without ${r.left.join(" or ")}` : "Resent";
+}
+
+/** Sample data with a stand-in for every field the email needs and the sample leaves out, so the API call runs. */
+export function filledSample(sample: Record<string, unknown> | null, needed: string[]): Record<string, unknown> {
+  const gone = needed.filter((k) => (sample?.[k] ?? "") === "");
+  return { ...sample, ...Object.fromEntries(gone.map((k) => [k, k])) };
+}
+
 /** Why it didn't go, one line; empty when it did. */
 export function whyNot(m: Pick<TxSend, "status" | "skip_reason" | "bounced">): string {
   if (m.status === "skipped" && m.skip_reason === "suppressed") return "This address is blocked because of an earlier bounce or an opt-out.";
+  if (m.status === "skipped" && m.skip_reason === "canceled") return "";
   if (m.status === "skipped") return SKIP_WORDS[m.skip_reason ?? ""] ?? "";
   return m.status === "bounced" ? (m.bounced === "hard" ? "This mailbox doesn't exist." : "The mailbox rejected the email.") : "";
 }
@@ -115,7 +142,7 @@ export function timeline(m: TxSend, events: TxEvent[], now: number): Step[] {
     // The first click is on the row already; an event with its link says more, and takes its place below.
     .filter((e) => !(e.kind === "clicked" && !e.data?.url && seen.has("clicked")))
     .map((e): Step => {
-      const note = [e.data?.url, e.data?.reason].find((x): x is string => typeof x === "string");
+      const note = e.data?.copy === true ? "A cc or bcc address" : [e.data?.url, e.data?.reason].find((x): x is string => typeof x === "string");
       return { key: `ev:${e.id}`, label: EVENT_LABEL[e.kind] ?? e.kind, at: e.at, ...(note ? { note } : {}), ...(["bounced", "rejected", "complained"].includes(e.kind) ? { bad: true } : {}) };
     });
   const named = more.some((e) => e.label === "Clicked");
