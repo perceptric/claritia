@@ -82,7 +82,9 @@ export const routerTools: Tool<ApiCaller>[] = [
     name: "route_suggest",
     title: "Propose a router change",
     description: "Save a full router body (the JSON shape get_router returns) as the draft. A person reviews it with Replay and publishes it in Claritia; this never changes live routing.",
+    about: "Save a full router body (the JSON shape get_router returns) as the draft, replacing the draft that was there. Live routing doesn't change until a person publishes the draft in Claritia.",
     inputSchema: { type: "object", properties: { router: { type: "object" }, why: { type: "string" } }, required: ["router"] },
+    destructive: true,
     async run(ctx, args) {
       const body = cleanBody(args.router);
       const { revision } = await A.saveDraft(rpcOf(ctx), caller(ctx), body, null);

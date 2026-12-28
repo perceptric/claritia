@@ -43,6 +43,7 @@ const guestTools: Tool<GuestCtx>[] = [
       properties: { name: { ...str, description: "The form's title." }, template: str, html: str, css: { ...str, description: "Extra CSS for the page (optional)." }, style: { type: "string", enum: STYLE_IDS } },
       required: ["name"],
     },
+    openWorld: true,
     async run(ctx, args) {
       const name = typeof args.name === "string" && args.name.trim() ? args.name.trim().slice(0, 120) : "Untitled form";
       const made = guestForm({ name, template: typeof args.template === "string" ? args.template : undefined, html: typeof args.html === "string" ? args.html : undefined, css: typeof args.css === "string" ? args.css : undefined, style: typeof args.style === "string" ? args.style : undefined });
@@ -63,6 +64,8 @@ const guestTools: Tool<GuestCtx>[] = [
     title: "Update a form",
     description: "Change a form made with create_form before it's claimed: a new template, new html, a new style or name. Pass the form_id and key create_form gave. The live link stays the same.",
     inputSchema: { type: "object", properties: { form_id: str, key: str, name: str, template: str, html: str, css: str, style: { type: "string", enum: STYLE_IDS } }, required: ["form_id", "key"] },
+    destructive: true,
+    openWorld: true,
     async run(ctx, args) {
       const id = typeof args.form_id === "string" ? args.form_id.trim() : "";
       const key = typeof args.key === "string" ? args.key.trim() : "";

@@ -97,6 +97,19 @@ test("the handshake, ping, tool list and notifications work as MCP clients expec
   assert.equal(batch.length, 1);
 });
 
+test("the tools are labelled and described as the Claude directory asks", async () => {
+  const tools = (await call("tools/list")).result.tools as Row[];
+  const names = (hint: string) => tools.filter((t) => t.annotations[hint]).map((t) => t.name);
+  assert.deepEqual(names("destructiveHint"), ["save_test", "verify_change", "edit_form", "set_form_page", "publish_form", "route_suggest", "change_email", "schedule_campaign"]);
+  assert.deepEqual(names("openWorldHint"), ["verify_change", "publish_form", "send_test", "schedule_campaign"]);
+  for (const t of tools) {
+    assert.ok(t.title, t.name);
+    assert.ok(!(t.annotations.readOnlyHint && t.annotations.destructiveHint), t.name);
+    // Advice for the AI goes in the server's instructions, never in a tool's description.
+    assert.doesNotMatch(t.description, /start here|ask the person|use it first|read it before|call this|you must/i, t.name);
+  }
+});
+
 test("list_projects and list_tests only show the key's workspace", async () => {
   const p = await tool("list_projects");
   assert.match(p.content[0]!.text, /Shop\n {2}staging: https:\/\/staging.shop.com/);

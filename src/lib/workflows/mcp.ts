@@ -41,7 +41,7 @@ export const appTools: Tool<ApiCaller>[] = [
   {
     name: "list_app_emails",
     title: "Emails an app can send",
-    description: "The ready-made emails an app sends (welcome, password reset, receipt, order, booking and more), each with its event, when the app sends it and the details it carries, and which ones this workspace has. Start here to connect an app to Claritia.",
+    description: "The ready-made emails an app sends (welcome, password reset, receipt, order, booking and more), each with its event, when the app sends it and the details it carries, and which ones this workspace has.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
     async run(ctx) {
@@ -53,7 +53,7 @@ export const appTools: Tool<ApiCaller>[] = [
   {
     name: "create_app_emails",
     title: "Create app emails",
-    description: "Make the picked emails as draft workflows in the workspace's brand. Nothing is sent until a person publishes them. Ask the person which emails they want first.",
+    description: "Make the picked emails as draft workflows in the workspace's brand. Nothing is sent until a person publishes them.",
     inputSchema: {
       type: "object",
       properties: {
@@ -93,7 +93,7 @@ export const appTools: Tool<ApiCaller>[] = [
   {
     name: "get_app_events",
     title: "Events to send, and what arrived",
-    description: "Every event the app must send, how to send one, the rules to follow, and which have arrived with every detail. Read it before writing the code and again after sending a test event of each.",
+    description: "Every event the app must send, how to send one, the rules to follow, and which have arrived with every detail.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
     async run(ctx) {
@@ -115,7 +115,7 @@ export const appTools: Tool<ApiCaller>[] = [
   {
     name: "report_app_events",
     title: "Report where events are sent",
-    description: "Say which events are in the app's code and in which file, once the code is written. Each shows as Code added until its first real event arrives.",
+    description: "Record which events are in the app's code and in which file. Each shows as Code added until its first real event arrives.",
     inputSchema: { type: "object", properties: { events: { type: "array", items: { type: "object", properties: { event: { type: "string" }, file: { type: "string", description: "Path in the repository." } }, required: ["event"] } } }, required: ["events"] },
     async run(ctx, args) {
       const items = readAdded(args.events);

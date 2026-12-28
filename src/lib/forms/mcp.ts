@@ -76,6 +76,7 @@ export const formTools: Tool<ApiCaller>[] = [
     name: "create_form",
     title: "Create a form",
     description: `Make a draft Form Studio form, blank or from a starting point: ${TEMPLATES.map((t) => t.key).join(", ")}. Change it with set_form_page (its HTML), then publish_form.`,
+    about: `Make a draft Form Studio form, blank or from a starting point: ${TEMPLATES.map((t) => t.key).join(", ")}. It isn't live until it's published.`,
     inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: TEMPLATES.map((t) => t.key) }, piece: PIECE_ARG }, required: ["name"] },
     async run(ctx, args) {
       const name = typeof args.name === "string" && args.name.trim() ? args.name.trim().slice(0, 120) : "Untitled form";
@@ -109,6 +110,7 @@ export const formTools: Tool<ApiCaller>[] = [
     description:
       "Change a form's draft with ops, applied in order. Each op is one of: add_field {field: {type, label, key?, required?, options?: [{value, label, score?}], calc?: {formula, format?, currency?, decimals?}, optionsBy?: {field, map?: {answer: [{value, label}]}, preset?: regions}}}, update_field {id, patch}, remove_field {id}, move_field {id, step, index}, add_step {title?}, update_step {index, title, skip?: {when, to}}, remove_step {index}, set_rule {rule: {when: {field, op, value?, value2?, values?}, group?: {logic: all|any, when: [conditions]}, then: {action, field}}}, remove_rule {id}, set_layout {labels?, width?, mode?: screens|null, auto?, cover?: {title, text?, button?}|null}, set_constants {constants: [{id, name, value|null, format?: money|percent, private?}]}, set_results {results: {show: instant|after_contact, outcomes: [{id, title, text?, when?: {logic: all|any, conds: [conditions]}, meeting?}]} | null} (the last outcome has no when: everyone else), set_copy {title?, intro?, submit?}, set_consent {mode?, label?}, set_spam {minSeconds?, turnstile?}, set_after {end}. Rule ops: is, is_not, filled, empty, contains, not_contains, starts_with, ends_with, gt, gte, lt, lte, between (value and value2), before, after, within_days (value is days), any_of, none_of (values). A calc formula reads other fields as {id} and settings as {@id}: + - * / ( ), comparisons, and, or, min, max, sum, round, ceil, floor, abs, pow, if, ifempty. Fields can also be type html (content: {html}, a cleaned full-width section) and type result (result: {kind: metric|meter|summary|bars|outcome|email, field?, fields?, max?}) on a step with result: true; choices can take cards: true, image and needs; numbers can take slider: true with valid min and max, and unit money|percent. An op that would add a problem is refused and nothing after it applies.",
     inputSchema: { type: "object", properties: { form: { type: "string" }, ops: { type: "array", items: { type: "object" }, minItems: 1, maxItems: 50 } }, required: ["form", "ops"] },
+    destructive: true,
     async run(ctx, args) {
       const f = await findForm(ctx, args.form);
       if (f.draft?.page) throw new ToolError("This form is a Form Studio page. Change it with set_form_page (its HTML), or in the app.");
@@ -133,7 +135,9 @@ export const formTools: Tool<ApiCaller>[] = [
     title: "Set a form's page",
     description:
       "Write a Form Studio form's page: its whole HTML (and, optionally, its own CSS). The contract is Tia's: inputs with unique names and labels, data-cl-save on contact answers, data-cl-step sections with data-cl-next and data-cl-back, data-cl-show-if conditions, a <section data-cl-thanks hidden>, and Claritia blocks as <div data-cl-field=\"TYPE\" data-cl-name=\"...\" data-cl-label=\"...\">, where TYPE is file, phone, address, date, time, daterange, rating, signature, country, calc (data-cl-formula=\"{guests} * 38\"), payment (data-cl-from=\"calc name\" or data-cl-amount), result, grid, ranking or hidden. Questions keep their ids by data-cl-id. Words are professional and polite: whole questions (\"How would you like to meet?\", never \"Meet how?\") or standard field names, and buttons with standard verbs. The brand's stylesheet stays as it is.",
+    about: "Replace a draft form's page with new HTML and, optionally, its own CSS. The live form stays as it is until the draft is published. The HTML has inputs with unique names and labels, data-cl-save on contact answers, data-cl-step sections with data-cl-next and data-cl-back, data-cl-show-if conditions, a <section data-cl-thanks hidden>, and Claritia blocks as <div data-cl-field=\"TYPE\" data-cl-name=\"...\" data-cl-label=\"...\">, where TYPE is file, phone, address, date, time, daterange, rating, signature, country, calc (data-cl-formula=\"{guests} * 38\"), payment (data-cl-from=\"calc name\" or data-cl-amount), result, grid, ranking or hidden. Questions keep their ids by data-cl-id. The brand's stylesheet stays as it is.",
     inputSchema: { type: "object", properties: { form: { type: "string" }, html: { type: "string" }, css: { type: "string" } }, required: ["form", "html"] },
+    destructive: true,
     async run(ctx, args) {
       const f = await openForm(ctx, args.form);
       const page = f.draft?.page;
@@ -177,7 +181,10 @@ export const formTools: Tool<ApiCaller>[] = [
     name: "publish_form",
     title: "Publish a form",
     description: "Make the draft live. Needs a key made by a workspace owner. Returns the embed code.",
+    about: "Make a form's draft live, so anyone with its link can fill it in, and start the form's own workflow (its thank-you and team emails). Only a workspace owner can publish. Returns the link and the embed code.",
     inputSchema: { type: "object", properties: { form: { type: "string" } }, required: ["form"] },
+    destructive: true,
+    openWorld: true,
     async run(ctx, args) {
       const f = await openForm(ctx, args.form);
       const { data: key } = ctx.userId ? { data: { created_by: ctx.userId } } : await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();

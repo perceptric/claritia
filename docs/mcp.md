@@ -65,7 +65,18 @@ Someone asks ChatGPT or Claude for a form, and it goes live at once, before they
 - A form nobody owns can't ask for a password, sign-in, card or bank details, or codes (`guestRisk` in
   `src/lib/forms/guest.ts`), checked on the page as written and on each question's name.
 
-Next: the Claude and ChatGPT directory listings.
+## The Claude directory
+
+The listing's server address is `https://app.tryclaritia.com/api/mcp/workspace`. `/api/mcp` shows a signed-out app the
+guest tools alone, so a reviewer there would see five tools of the 29.
+
+- A tool that sends, publishes or replaces something is `destructive`; one that reaches people or sites outside the
+  workspace is `openWorld` (`src/lib/mcpProtocol.ts`). Claude and ChatGPT ask the person before running those.
+- A tool's description says only what it does. Tia reads the same tools, so where hers holds guidance, outside apps read
+  `about` in its place. Advice for the AI goes in the server's instructions (`src/lib/mcpTools.ts`).
+- The listing's text names everything the tools can send, publish or change. Anthropic refuses one that leaves any out.
+
+This adds $0 at Beta and Growth.
 
 ## Tools
 

@@ -11,8 +11,14 @@ export type Tool<C> = {
   name: string;
   title: string;
   description: string;
+  /** What outside apps read in place of `description`, when that one guides Tia: only what the tool does (docs/mcp.md). */
+  about?: string;
   inputSchema: Record<string, unknown>;
   readOnly?: boolean;
+  /** It sends, publishes or replaces what was there, so an app asks the person first. */
+  destructive?: boolean;
+  /** It reaches people or sites outside the workspace. */
+  openWorld?: boolean;
   run: (ctx: C, args: Record<string, unknown>) => Promise<ToolResult>;
 };
 
@@ -50,9 +56,9 @@ export function mcpServer<C>(opts: { name: string; title: string; version: strin
           tools: opts.tools.map((t) => ({
             name: t.name,
             title: t.title,
-            description: t.description,
+            description: t.about ?? t.description,
             inputSchema: t.inputSchema,
-            annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: false, openWorldHint: false },
+            annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, openWorldHint: !!t.openWorld },
           })),
         });
       case "tools/call": {
