@@ -55,7 +55,6 @@ import { Badge, Button, ErrorBoundary, ErrorNote, errorText, invalidate, Loading
 import { toast } from "../../Toaster";
 import type { Kit } from "../../forms/shared";
 import { Artboard } from "./Artboard";
-import { CanvasSend } from "./CanvasSend";
 import { Inspector } from "./Inspector";
 import { LayerTree } from "./LayerTree";
 import { Overlay } from "./Overlay";
@@ -278,7 +277,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const templateBrand = useTemplateBrand(sb, ws.id, ws.name);
   // The draft a failed write made, so trying again fills it in place of making another.
   const composed = useRef<string | null>(null);
-  const [sending, setSending] = useState<CanvasRow | null>(null);
   const [code, setCode] = useState<{ html: string; name: string } | null>(null);
   // The classic editor (the block builder) open on one email.
   const [classic, setClassic] = useState<string | null>(null);
@@ -2137,7 +2135,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const curDraft = !!cur && status(cur) === "draft";
   const oneDark = look === "dark";
   const toggleDark = cur ? () => setLook(oneDark ? undefined : "dark") : undefined;
-  const sendNow = (r: CanvasRow) => void run(async () => (await saved(r.id), setSending(rowsNow().find((x) => x.id === r.id) ?? r)));
+  // Its campaign's page has who gets it, the sender and when.
+  const sendNow = (r: CanvasRow) => void run(async () => (await saved(r.id), navigate("emails", `campaigns/${r.id}/overview`)));
   const round = "flex size-8 shrink-0 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink";
   const emailActions = cur ? (
     <span role="toolbar" aria-label="Email actions" className="flex min-w-0 flex-wrap items-center gap-1">
@@ -2591,19 +2590,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             ))}
           </div>
         </Popover>
-      ) : null}
-      {sending ? (
-        <CanvasSend
-          sb={sb}
-          session={session}
-          ws={ws.id}
-          row={sending}
-          onClose={() => setSending(null)}
-          onSent={() => {
-            setSending(null);
-            reload();
-          }}
-        />
       ) : null}
       {finding ? (
         <EditorSearch
