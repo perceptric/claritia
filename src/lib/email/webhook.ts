@@ -12,6 +12,10 @@ export type EmailEvent = {
   kind: "delivered" | "bounced" | "complained" | "rejected" | "delayed";
   bounce?: "hard" | "soft";
   to: string | null;
+  /** Our own id for the message, from the tag every email carries: it finds the send before the provider's id is saved. */
+  message_id?: string;
+  /** Whom the event is about, when the provider says: a cc or bcc isn't the person the email was sent to. */
+  recipients?: string[];
   at: string;
   detail: Record<string, unknown>;
 };
@@ -48,6 +52,7 @@ type Raw = {
     email_id?: string;
     to?: string[] | string;
     created_at?: string;
+    tags?: Record<string, string> | { name?: string; value?: string }[];
     bounce?: { type?: string; subType?: string; message?: string };
     failed?: { reason?: string };
     complaint?: { type?: string };
@@ -65,7 +70,9 @@ export function parseResendEvent(eventId: string, body: string): EmailEvent | nu
   const id = r.data?.email_id;
   if (!id || !r.type) return null;
   const to = Array.isArray(r.data?.to) ? (r.data?.to[0] ?? null) : (r.data?.to ?? null);
-  const base = { event_id: eventId, provider_id: id, to: to ? to.toLowerCase() : null, at: r.created_at ?? r.data?.created_at ?? new Date().toISOString() };
+  const tags = r.data?.tags;
+  const message = Array.isArray(tags) ? tags.find((t) => t.name === "message")?.value : tags?.message;
+  const base = { ...(message ? { message_id: message } : {}), event_id: eventId, provider_id: id, to: to ? to.toLowerCase() : null, at: r.created_at ?? r.data?.created_at ?? new Date().toISOString() };
   switch (r.type) {
     case "email.delivered":
       return { ...base, kind: "delivered", detail: {} };
