@@ -15,7 +15,7 @@ Every email Claritia itself sends, and how to change one. Emails a customer writ
 |---|---|
 | New submission, contact alert, auto-reply, results, save and finish later, email code | `src/lib/forms/mails.ts` |
 | Share a form by email | `src/lib/share/shareMail.ts` |
-| Getting started (nine) | `src/lib/tips/mail.ts` (`docs/getting-started-emails.md`) |
+| Getting started (nine) and the free trial (two) | `src/lib/tips/mail.ts` (`docs/getting-started-emails.md`) |
 | Welcome after setup, invite | `src/lib/team/welcome.ts`, `src/lib/team/invite.ts` (`docs/signup.md`) |
 | New lead, response time | `src/lib/router/emails.ts` |
 | Campaign alerts | `src/lib/campaigns/alertMail.ts` |

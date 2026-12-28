@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { SendError } from "../src/lib/email/provider.ts";
 import { TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipState } from "../src/lib/tips/plan.ts";
-import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, trialEndedMail, trialEndingMail, welcomeMail } from "../src/lib/tips/mail.ts";
 import { readTipsToken, tipsToken } from "../src/lib/tips/token.ts";
 import { tipOne, tipsConfig, tipsCover, type Db } from "../src/lib/tips/send.ts";
 
-const base: TipState = { ageHours: 1, setupDone: false, paid: false, forms: 0, responses: 0, followups: 0, members: 1, invites: 0, monthResponses: 0, cap: 250, idleDays: 0, newSinceSeen: 0, localHour: 10, sent: new Set(), sentRecently: false };
+const base: TipState = { ageHours: 1, setupDone: false, paid: false, forms: 0, responses: 0, followups: 0, members: 1, invites: 0, monthResponses: 0, cap: 250, idleDays: 0, newSinceSeen: 0, localHour: 10, sent: new Set(), sentRecently: false, trialDays: 20 };
 const at = (days: number, more: Partial<TipState> = {}, sent: string[] = ["welcome"]): TipState => ({ ...base, ageHours: days * 24, sent: new Set(sent), ...more });
 
 test("the welcome waits for the setup or an hour, goes at any hour, and never after 2 days", () => {
@@ -80,6 +80,33 @@ test("the template count in the emails is the gallery's", () => {
   assert.equal(TEMPLATES.length, TEMPLATE_COUNT);
 });
 
+test("the trial's end: one email in its last 3 days, one once it's over, and nothing long after", () => {
+  const quiet = { forms: 1, responses: 5, followups: 1, members: 2 };
+  const done = ["welcome", "form", "share", "responses", "followup", "team"];
+  const go = (trialDays: number | null, more: Partial<TipState> = {}, sent = done) => pickStep(at(12, { ...quiet, trialDays, ...more }, sent));
+  assert.equal(go(3.1), null);
+  assert.equal(go(3), "ending");
+  assert.equal(go(0.1), "ending");
+  assert.equal(go(2, {}, [...done, "ending"]), null, "once");
+  assert.equal(go(0, {}, [...done, "ending"]), "ended");
+  assert.equal(go(-2.9), "ended", "also when the first one was missed");
+  assert.equal(go(-1, {}, [...done, "ended"]), null, "once");
+  assert.equal(go(-3.1), null, "a trial that ended before these emails existed gets nothing");
+  assert.equal(go(-40), null);
+  assert.equal(go(null, { paid: true }), null, "a plan");
+  assert.equal(go(2, { localHour: 3 }), null, "working hours");
+  assert.equal(go(2, { sentRecently: true }), null, "one a day");
+  assert.equal(go(2, { trialOnly: true }, []), "ending");
+  assert.equal(pickStep({ ...base, trialOnly: true, setupDone: true }), null, "no welcome for a workspace the rest leave out");
+  assert.equal(pickStep(at(2, { trialOnly: true })), null);
+});
+
+test("once the trial is over, nothing says it still runs or that hidden answers can be read", () => {
+  const over = { trialDays: -10, forms: 1, responses: 9, followups: 1, members: 2 };
+  assert.equal(pickStep(at(24, { ...over, monthResponses: 240 })), null);
+  assert.equal(pickStep(at(30, { ...over, idleDays: 16, newSinceSeen: 4 })), null);
+});
+
 const SECRET = "x".repeat(40);
 const WS = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const USER = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
@@ -107,6 +134,8 @@ const all = {
   followup: followupMail({ ready: ["Form follow-up"], url }, foot),
   team: teamMail({ you: "Ana Lima", workspace: "Acme", perks: [{ main: "Build and edit forms together", plan: "Every plan" }], url }, foot),
   limit: limitMail({ used: 212, cap: 250, ends: "Dec 30", cols: ["Free trial", "Growth", "Pro"], rows: [{ label: "Responses", values: ["250", "2,000", "10,000"] }], pick: 1, price: 49, yearlyOff: 20, url }, foot),
+  ending: trialEndingMail({ workspace: "Acme", ends: "Jan 11", url }, foot),
+  ended: trialEndedMail({ workspace: "Acme", url }, foot),
   help: helpMail({ url, sign: { name: "Ana Lima", role: "Founder" } }, foot),
   away: awayMail({ responses: 14, live: 2, since: "Nov 2", latest: [], url }, foot),
 };
@@ -133,6 +162,9 @@ test("the emails carry the workspace's real numbers and escape what people typed
   assert.match(all.limit.subject, /212 of 250 trial responses used/);
   assert.match(all.limit.html, /Your trial ends on Dec 30/);
   assert.match(all.limit.html, /Upgrade to Growth, \$49\/month/);
+  assert.equal(all.ending.subject, "Your Claritia trial ends on Jan 11");
+  for (const m of [all.ending, all.ended]) for (const copy of [m.text, m.html.replace(/&#39;/g, "'")]) assert.match(copy, /forms still collect answers, and you'll see the new ones once you choose a plan/);
+  assert.match(all.ended.text, /Sending has stopped in Acme/);
   assert.match(all.away.subject, /14 new submissions/);
   const x = shareMail({ form: "<b>Hi</b>", live: false, link: "https://app.tryclaritia.com/f/x", url }, foot);
   assert.doesNotMatch(x.html, /<b>Hi/);
@@ -210,6 +242,24 @@ test("an email another worker already claimed isn't sent", async () => {
   let sends = 0;
   assert.equal(await tipOne(db, who, opts({ send: async () => (sends++, "id") })), "skipped");
   assert.equal(sends, 0);
+});
+
+test("the trial emails go from the workspace's own date, and never once it had a plan", async () => {
+  const day = 864e5;
+  const log = [{ step: "welcome", period: "once", sent_at: new Date(Date.now() - 9 * day).toISOString() }];
+  const now = new Date();
+  now.setUTCHours(12, 0, 0, 0);
+  const run = async (left: number, state: Row = {}) => {
+    const { db, claims } = fakeDb({ log, state: { plan: "trial", forms: 1, responses: 3, followups: 1, members: 2, trial_end: new Date(now.getTime() + left * day), ...state } });
+    const sent: string[] = [];
+    await tipOne(db, { ...who, created_at: new Date(now.getTime() - 60 * day), trial_only: true }, { ...opts({ send: async (m) => (sent.push(m.raw), "id") }), now: () => now });
+    return [claims, sent.length];
+  };
+  assert.deepEqual(await run(2), [["ending"], 1]);
+  assert.deepEqual(await run(-1), [["ended"], 1]);
+  assert.deepEqual(await run(-20), [[], 0]);
+  assert.deepEqual(await run(2, { plan: "growth", billing_status: "trialing" }), [[], 0], "picked a plan and still in its free days");
+  assert.deepEqual(await run(-1, { billing_status: "canceled" }), [[], 0], "had a plan and canceled it");
 });
 
 test("nothing goes when nothing is due", async () => {

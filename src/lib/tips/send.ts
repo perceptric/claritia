@@ -1,12 +1,13 @@
 // Getting-started emails, the sender (docs/getting-started-emails.md). claritia-intel runs it every 15 minutes
 // (worker-intel/index.ts) under an advisory lock, so one worker sends at a time. Each email goes to the person who
 // made the workspace (its first owner), only for workspaces made on or after TIPS_START, and only when that person
-// wasn't already in an older workspace. Which one goes out when: src/lib/tips/plan.ts. The words and look:
+// wasn't already in an older workspace. The two trial emails also go to the workspaces that leaves out. Which one goes
+// out when: src/lib/tips/plan.ts. The words and look:
 // src/lib/tips/mail.ts. Each send is claimed in tips_log (170) first, so two workers never send the same one; a send
 // that fails is given back so a later run tries again, and one with no clear answer is kept, so nobody gets it twice.
 //
 // Settings (all optional):
-//   TIPS_START       only workspaces made on or after this time get them (default 2026-11-19)
+//   TIPS_START       only workspaces made on or after this time get them, but for the trial emails (default 2026-11-19)
 //   TIPS_FROM        the sender (default hello@mail.tryclaritia.com, on the verified sending domain)
 //   TIPS_REPLY_TO    where replies go (default hello@tryclaritia.com)
 //   TIPS_SIGN_NAME   a person shown on the help email ("Ana Lima"), with TIPS_SIGN_ROLE under it
@@ -16,9 +17,9 @@
 import { outcomeOf } from "../email/provider.ts";
 import { mime, validAddress } from "../email/mime.ts";
 import { mailLook } from "../mail/brand.ts";
-import { planById } from "../plans.ts";
-import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
-import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipStep } from "./plan.ts";
+import { hadPlan, planById } from "../plans.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, trialEndedMail, trialEndingMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
+import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, TRIAL_MAIL_DAYS, type TipStep } from "./plan.ts";
 import { tipsToken } from "./token.ts";
 import { isUuid } from "../uuid.ts";
 import { setTimeout as sleepFor } from "node:timers/promises";
@@ -64,20 +65,25 @@ export function tipsConfig(env: NodeJS.ProcessEnv = process.env): TipsConfig {
 /**
  * Workspaces whose maker gets getting-started emails: made on or after $1 (and $2 alone when it's given), the first
  * owner with tips on, who wasn't in an older workspace. `quiet` leaves out people emailed in the last 20 hours.
+ * `trials` adds every other workspace whose free trial is about to end or just did, marked trial_only.
  */
-const whoSql = (quiet: boolean) => `
+const COVERED = `(w.created_at >= $1::timestamptz
+  and not exists (select 1 from public.workspace_members x where x.user_id = m.user_id and x.created_at < m.created_at))`;
+const TRIAL_SOON = `(public.workspace_plan(w.id) = 'trial'
+  and public.plan_trial_end(w.id) between now() - interval '${TRIAL_MAIL_DAYS} days' and now() + interval '${TRIAL_MAIL_DAYS} days')`;
+const whoSql = (quiet: boolean, trials = false) => `
 select w.id::text as id, w.name, w.created_at, m.user_id::text as user_id, lower(u.email) as email,
-  coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'), ''), nullif(btrim(u.raw_user_meta_data->>'name'), '')) as person
+  coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'), ''), nullif(btrim(u.raw_user_meta_data->>'name'), '')) as person,
+  not ${COVERED} as trial_only
 from public.workspaces w
 join lateral (
   select o.user_id, o.created_at, o.tips from public.workspace_members o
   where o.workspace_id = w.id and o.role = 'owner' order by o.created_at, o.user_id limit 1
 ) m on true
 join auth.users u on u.id = m.user_id
-where w.created_at >= $1::timestamptz
-  and ($2::uuid is null or w.id = $2::uuid)
+where ($2::uuid is null or w.id = $2::uuid)
   and m.tips
-  and not exists (select 1 from public.workspace_members x where x.user_id = m.user_id and x.created_at < m.created_at)
+  and ${trials ? `(${COVERED} or ${TRIAL_SOON})` : COVERED}
   ${quiet ? "and not exists (select 1 from public.tips_log l where l.workspace_id = w.id and l.user_id = m.user_id and l.sent_at > now() - interval '20 hours')" : ""}
 order by w.created_at
 limit 5000`;
@@ -99,12 +105,13 @@ export async function tipsCover(db: Db, ws: string, env: NodeJS.ProcessEnv = pro
 
 // ─────────────── one workspace ───────────────
 
-type Who = { id: string; name: string; created_at: Date | string; user_id: string; email: string; person: string | null };
+type Who = { id: string; name: string; created_at: Date | string; user_id: string; email: string; person: string | null; trial_only?: boolean };
 
 const STATE_SQL = `
 select
   exists (select 1 from public.audit_log a where a.workspace_id = w.id and a.action = 'setup.done') as setup_done,
   public.workspace_plan(w.id) as plan,
+  (select b.status from public.workspace_billing b where b.workspace_id = w.id) as billing_status,
   w.booking_slug,
   (select count(*) from public.forms f where f.workspace_id = w.id)::int as forms,
   (select count(*) from public.forms f where f.workspace_id = w.id and f.status = 'live')::int as live,
@@ -136,6 +143,7 @@ order by s.created_at desc limit 3`;
 type State = {
   setup_done: boolean;
   plan: string | null;
+  billing_status?: string | null;
   booking_slug: string | null;
   forms: number;
   live: number;
@@ -241,6 +249,10 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
           f,
         );
     }
+    case "ending":
+      return (f) => trialEndingMail({ workspace: who.name, ends: fmt(new Date(s.trial_end!), tz, { month: "short", day: "numeric" }), url: `${app}/settings/billing` }, f);
+    case "ended":
+      return (f) => trialEndedMail({ workspace: who.name, url: `${app}/settings/billing` }, f);
     case "help":
       return (f) => helpMail({ url: `${app}/forms`, sign: cfg.sign }, f);
     case "away": {
@@ -294,6 +306,8 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
     newSinceSeen,
     localHour: hourIn(now, tz),
     sent: sentSteps(logged, now),
+    trialDays: !paid && !hadPlan(s.billing_status) && s.trial_end ? (new Date(s.trial_end).getTime() - now.getTime()) / DAY : null,
+    trialOnly: who.trial_only,
     sentRecently: logged.some((r) => now.getTime() - new Date(r.sent_at).getTime() < 20 * HOUR),
   });
   if (!step) return "skipped";
@@ -350,7 +364,7 @@ export async function sendTips(db: Db, o: TipsOpts): Promise<{ sent: number; fai
   if (cfg.off || !o.mailer) return out;
   let list: Who[];
   try {
-    list = (await db.query(whoSql(true), [cfg.start, null])).rows as Who[];
+    list = (await db.query(whoSql(true, true), [cfg.start, null])).rows as Who[];
   } catch (e) {
     // Before 170_getting_started.sql has run, the table and column aren't there yet.
     o.log?.("tips skipped", { error: e instanceof Error ? e.message : String(e) });

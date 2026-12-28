@@ -2,6 +2,7 @@
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key, email text);
 alter table auth.users add column if not exists raw_user_meta_data jsonb not null default '{}';
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create or replace function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('email', current_setting('request.jwt.claim.email', true)) $$;
 do $$ begin create role anon; exception when duplicate_object then null; end $$;

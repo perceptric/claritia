@@ -10,12 +10,16 @@
 // 8    team       the only member, with no open invite
 // any  limit      on the free trial with 80% of its responses used, once a month
 // 14   help       on Free and not seen in the last 7 days
-// 21+  away       not seen for 14 days and responses came in since, at most once every 90 days
+// 21+  away       not seen for 14 days and responses came in since, at most once every 90 days, while the trial is open
+// any  ending     the free trial ends within 3 days
+// any  ended      the free trial ended in the last 3 days
 //
+// The two trial emails go to every workspace on a trial, also those the rest leave out (made before TIPS_START, or by
+// someone who was already in another one), and never once it had a plan. A trial that ended longer ago gets nothing.
 // At most one a day, only 9:00 to 18:00 in the workspace's time zone (the welcome goes out at any hour). Paying
 // workspaces only get the welcome and the setup emails (form to team).
 
-export const TIP_STEPS = ["welcome", "form", "share", "responses", "followup", "team", "limit", "help", "away"] as const;
+export const TIP_STEPS = ["welcome", "form", "share", "responses", "followup", "team", "limit", "help", "away", "ending", "ended"] as const;
 export type TipStep = (typeof TIP_STEPS)[number];
 
 /** Steps that can go again: away every 90 days, limit once a month. The rest go once. */
@@ -48,7 +52,14 @@ export type TipState = {
   sent: ReadonlySet<string>;
   /** A getting-started email went to this person in the last 20 hours. */
   sentRecently: boolean;
+  /** Days until the free trial ends, negative once it has. Null with a plan, or when there was one before. */
+  trialDays: number | null;
+  /** Only the two trial emails: the workspace isn't one the getting-started emails cover. */
+  trialOnly?: boolean;
 };
+
+/** How many days before the trial's end the first trial email goes, and for how many after it the second still may. */
+export const TRIAL_MAIL_DAYS = 3;
 
 /** The share of the trial's responses that brings the limit email. */
 export const LIMIT_SHARE = 0.8;
@@ -56,10 +67,16 @@ export const LIMIT_SHARE = 0.8;
 export function pickStep(s: TipState): TipStep | null {
   const days = s.ageHours / 24;
   const due = (k: TipStep) => !s.sent.has(k);
-  if (due("welcome") && s.ageHours >= 0.25 && (s.setupDone || s.ageHours >= 1) && days < 2) return "welcome";
+  if (!s.trialOnly && due("welcome") && s.ageHours >= 0.25 && (s.setupDone || s.ageHours >= 1) && days < 2) return "welcome";
   if (s.sentRecently || s.localHour < 9 || s.localHour >= 18) return null;
 
-  if (due("limit") && !s.paid && s.cap !== null && s.cap > 0 && s.monthResponses >= Math.ceil(s.cap * LIMIT_SHARE)) return "limit";
+  const left = s.trialDays;
+  if (left !== null && due("ending") && left > 0 && left <= TRIAL_MAIL_DAYS) return "ending";
+  if (left !== null && due("ended") && left <= 0 && left >= -TRIAL_MAIL_DAYS) return "ended";
+  if (s.trialOnly) return null;
+  const over = left !== null && left <= 0;
+
+  if (due("limit") && !s.paid && !over && s.cap !== null && s.cap > 0 && s.monthResponses >= Math.ceil(s.cap * LIMIT_SHARE)) return "limit";
   if (due("form") && s.forms === 0 && days >= 1 && days < 5) return "form";
   if (due("share") && s.forms > 0 && s.responses === 0 && days >= 2 && days < 6) return "share";
   if (due("responses") && s.responses > 0 && days >= 3 && days < 9) return "responses";
@@ -68,7 +85,7 @@ export function pickStep(s: TipState): TipStep | null {
   if (s.paid) return null;
 
   if (due("help") && days >= 14 && days < 18 && (s.idleDays === null || s.idleDays > 7)) return "help";
-  if (due("away") && days >= 21 && s.idleDays !== null && s.idleDays >= 14 && s.newSinceSeen > 0) return "away";
+  if (due("away") && !over && days >= 21 && s.idleDays !== null && s.idleDays >= 14 && s.newSinceSeen > 0) return "away";
   return null;
 }
 

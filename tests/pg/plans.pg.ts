@@ -1,15 +1,18 @@
 // Plans on a real database (supabase/migrations/120_plans.sql, 225_package_pricing.sql, docs/pricing.md): the trial's
 // 250th fill is the last that shows, and two fills racing for it both save with exactly one under the cap; a repeat
 // send, spam and tests never count, a released spam fill does; an upgrade shows every hidden answer. Two Tia steps
-// racing for the last credits never both get them. The trial lasts 30 days, its limits cover both months it spans,
+// racing for the last credits never both get them. The trial lasts 14 days (30 for older workspaces, 254), its limits cover both months it spans,
 // and when it ends sending, Tia and new fills wait. Old plan ids map to the new ones; what Settings › Billing reads.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 import { uuid7 } from "./ids.ts";
 import { checkForm } from "../../src/lib/forms/schema.ts";
 import { prepareSubmit } from "../../src/lib/forms/submit.ts";
 import { TEMPLATES } from "../../src/lib/forms/templates.ts";
+import { sendTips } from "../../src/lib/tips/send.ts";
 import { ctxFor } from "../../worker-intel/jobs/ctx.ts";
 
 const url = process.env.PG_URL;
@@ -185,15 +188,15 @@ test("Settings › Billing reads the plan and this month; members only; old ids 
   }
 });
 
-test("the trial: 30 days from the start, its limits cover both months it spans, and when it ends work waits", async () => {
+test("the trial: 14 days from the start, its limits cover both months it spans, and when it ends work waits", async () => {
   const { ws } = await workspace();
   const s0 = (await q(`select plan_status($1) s`, [ws]))[0].s;
   assert.equal(s0.plan, "trial");
   assert.equal(s0.open, true);
   const days = (new Date(s0.trial_end).getTime() - Date.now()) / 86_400_000;
-  assert.ok(days > 29.9 && days <= 30, "30 days from when the workspace was made");
-  // A trial that started last month: what it used then counts against the same 30 days.
-  await q(`insert into workspace_billing (workspace_id, plan, trial_ends_at) values ($1, 'trial', now() + interval '3 days')`, [ws]);
+  assert.ok(days > 13.9 && days <= 14, "14 days from when the workspace was made");
+  // A trial that started last month: what it used then counts against the same trial.
+  await q(`insert into workspace_billing (workspace_id, plan, trial_ends_at) values ($1, 'trial', now() + interval '1 hour')`, [ws]);
   await q(`insert into plan_usage (workspace_id, month, ai_credits, sends, submissions) values ($1, (plan_month() - interval '1 month')::date, 95, 900, 249)`, [ws]);
   assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 100);
   assert.equal((await q(`select ai_credit_take($1, 6) ok`, [ws]))[0].ok, false, "95 used last month leaves 5");
@@ -221,7 +224,70 @@ test("the trial: 30 days from the start, its limits cover both months it spans, 
   assert.equal((await q(`select ai_credit_take($1, 900) ok`, [ws]))[0].ok, true, "Growth has 1,000 a month");
 });
 
-test("a workspace older than 30 days with no billing row has an ended trial", async () => {
+const DAYS_LEFT = `select extract(epoch from plan_trial_end($1) - now()) / 86400 d`;
+const daysLeft = async (ws: string) => Math.round(Number((await q(DAYS_LEFT, [ws]))[0].d));
+
+test("254: workspaces made before it keep 30 days, running it again changes nothing, and owners can't change theirs", async () => {
+  // As the database was before 254, with one workspace in it.
+  const c = await pool.connect();
+  try {
+    await c.query("begin");
+    await c.query("alter table workspaces drop column trial_days");
+    const [old, fresh] = [uuid7(), uuid7()];
+    await c.query(`insert into workspaces (id, name, created_at) values ($1, 'Old', now() - interval '20 days')`, [old]);
+    const sql = readFileSync(new URL("../../supabase/migrations/254_trial_14_days.sql", import.meta.url), "utf8");
+    await c.query(sql);
+    await c.query(`insert into workspaces (id, name) values ($1, 'New')`, [fresh]);
+    await c.query(sql);
+    const left = async (ws: string) => Math.round(Number((await c.query(DAYS_LEFT, [ws])).rows[0].d));
+    assert.equal(await left(old), 10, "30 days, 20 of them gone");
+    assert.equal(await left(fresh), 14);
+    // An unfinished checkout leaves a billing row with no date: the same trial.
+    await c.query(`insert into workspace_billing (workspace_id, stripe_customer_id) values ($1, 'cus_old')`, [old]);
+    assert.equal(await left(old), 10);
+  } finally {
+    await c.query("rollback");
+    c.release();
+  }
+  assert.equal((await q(`select has_column_privilege('authenticated', 'public.workspaces', 'trial_days', 'update') x`))[0].x, false);
+});
+
+test("254: a form made in chat and claimed late still gets a full trial, and never a shorter one", async () => {
+  const { user } = await workspace();
+  const claim = async (age: number, days: number) => {
+    const hash = createHash("sha256").update(uuid7()).digest("hex");
+    const ws = uuid7();
+    await q(`insert into workspaces (id, name, guest_token_hash, guest_until, created_at, trial_days) values ($1, 'Guest', $2, now(), now() - make_interval(days => $3), $4)`, [ws, hash, age, days]);
+    await q(`select guest_claim($1, $2)`, [hash, user]);
+    return daysLeft(ws);
+  };
+  assert.equal(await claim(13, 14), 14);
+  assert.equal(await claim(5, 30), 25, "made before 254: its 30 days");
+});
+
+test("the trial emails' list: every trial near its end, only once, and no one with a plan or an old trial", async () => {
+  const make = async (o: { end: string; plan?: string; tips?: boolean }) => {
+    const { ws, user } = await workspace();
+    // Made long before TIPS_START, so only the trial emails reach it.
+    await q(`update workspaces set created_at = '2026-01-01' where id = $1`, [ws]);
+    await q(`insert into workspace_billing (workspace_id, plan, trial_ends_at, status) values ($1, $2, now() + $3::interval, $4)`, [ws, o.plan ?? "trial", o.end, o.plan ? "trialing" : null]);
+    if (o.tips === false) await q(`update workspace_members set tips = false where workspace_id = $1`, [ws]);
+    return `${user}@t.io`;
+  };
+  const [ending, ended] = [await make({ end: "2 days" }), await make({ end: "-1 day" })];
+  const quiet = [await make({ end: "10 days" }), await make({ end: "-9 days" }), await make({ end: "2 days", plan: "growth" }), await make({ end: "2 days", tips: false })];
+  const got: string[] = [];
+  const now = new Date();
+  now.setUTCHours(12, 0, 0, 0);
+  const o = { mailer: { send: async (m: { to: string }) => (got.push(m.to), "id") }, base: "https://app.tryclaritia.com", secret: "x".repeat(40), env: {}, now: () => now, wait: async () => {} };
+  // Two workers at once, then a restart.
+  await Promise.all([sendTips(pool, o), sendTips(pool, o)]);
+  await sendTips(pool, o);
+  for (const to of [ending, ended]) assert.equal(got.filter((x) => x === to).length, 1, "exactly one email");
+  for (const to of quiet) assert.ok(!got.includes(to));
+});
+
+test("a workspace older than its trial with no billing row has an ended trial", async () => {
   const { ws } = await workspace();
   await q(`update workspaces set created_at = now() - interval '31 days' where id = $1`, [ws]);
   assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, false);

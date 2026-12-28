@@ -4,7 +4,7 @@
 
 import { emailTokens } from "../design/email/look.ts";
 import type { MailParts } from "../forms/notify.ts";
-import { bubble, card, compare, drawForm, esc, first, flow, FONT, iconTile, INK, join, label, layout, LINE, linkCard, MUTED, n, note, para, personCard, photoCard, plural, progress, prompt, quietLink, row, rows, sheets, stats, steps, table, type Parts, type Tone } from "../mail/kit.ts";
+import { bigNumber, bubble, card, compare, drawForm, esc, first, flow, FONT, iconTile, INK, join, label, layout, LINE, linkCard, MUTED, n, note, para, personCard, photoCard, plural, progress, prompt, quietLink, row, rows, sheets, stats, steps, table, type Parts, type Tone } from "../mail/kit.ts";
 import type { MailLook } from "../mail/brand.ts";
 
 export type Mail = MailParts;
@@ -174,6 +174,52 @@ export function limitMail(l: { used: number; cap: number; ends: string; cols: st
       button: { label: `Upgrade to ${l.cols[l.pick]}, $${n(l.price)}/month`, url: l.url },
       after: note(`Pay yearly and save ${l.yearlyOff}%.`),
       text: [`${n(l.used)} of ${n(l.cap)} responses used in your free trial. Every response is saved; past ${n(l.cap)} they stay hidden until you select a plan. Your trial ends on ${l.ends}.`, l.cols.join(" | "), ...l.rows.map((r) => `${r.label}: ${r.values.join(" | ")}`)],
+    },
+    f,
+  );
+}
+
+const TRIAL_AFTER = ["Emails, Tia and new social posts stop", "New submissions stop going to your tools", "Your forms still collect answers, and you'll see the new ones once you choose a plan"];
+
+/** Three days before the free trial ends. */
+export function trialEndingMail(t: { workspace: string; ends: string; url: string }, f: Foot): Mail {
+  const title = `Your free trial ends on ${t.ends}`;
+  return mail(
+    {
+      subject: `Your Claritia trial ends on ${t.ends}`,
+      preheader: "Choose a plan now and you still keep the free days you have left.",
+      kicker: "Your free trial",
+      title,
+      sub: `Choose a plan before then and ${t.workspace} keeps running without a break. You keep the free days you have left, so you won't be charged today.`,
+      panel: "butter",
+      visual: bigNumber({ value: t.ends, label: "The last day of your trial" }),
+      body: label("When the trial ends without a plan") + rows(TRIAL_AFTER.map((main) => ({ main }))),
+      button: { label: "Choose a plan", url: t.url },
+      text: ["When the trial ends without a plan:", ...TRIAL_AFTER.map((x) => `- ${x}`)],
+    },
+    f,
+  );
+}
+
+/** The free trial is over. */
+export function trialEndedMail(t: { workspace: string; url: string }, f: Foot): Mail {
+  const state = [
+    { main: "Emails, Tia and new social posts", now: "Stopped", tone: "butter" as Tone },
+    { main: "New submissions going to your tools", now: "Stopped", tone: "butter" as Tone },
+    { main: "Your forms", now: "Still collecting", tone: "green" as Tone },
+  ];
+  return mail(
+    {
+      subject: "Your Claritia trial has ended",
+      preheader: "Sending has stopped. Your forms still collect answers.",
+      kicker: "Your free trial",
+      title: "Your free trial has ended",
+      sub: `Sending has stopped in ${t.workspace}. Your forms still collect answers, and you'll see the new ones once you choose a plan.`,
+      panel: "butter",
+      visual: card(rows(state.map((x) => ({ main: x.main, tag: { text: x.now, tone: x.tone } }))), "4px 18px"),
+      body: para("Everything you built is still here. Choose a plan and it picks up again. If you have a question first, reply to this email and a person on our team will answer."),
+      button: { label: "Choose a plan", url: t.url },
+      text: [...state.map((x) => `- ${x.main}: ${x.now.toLowerCase()}`), "", "Everything you built is still here. Choose a plan and it picks up again. If you have a question first, reply to this email."],
     },
     f,
   );

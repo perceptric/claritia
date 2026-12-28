@@ -2,7 +2,7 @@
 // alerts have their own (scripts/alert-previews.ts).
 //   node scripts/mail-previews.ts   writes email-previews/*.html and .txt (ignored by git)
 import { mkdirSync, writeFileSync } from "node:fs";
-import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, trialEndedMail, trialEndingMail, welcomeMail } from "../src/lib/tips/mail.ts";
 import { TEMPLATE_COUNT } from "../src/lib/tips/plan.ts";
 import { emailMessage } from "../src/lib/alerts.ts";
 import { moveEmail } from "../src/lib/email/moveEmail.ts";
@@ -134,6 +134,8 @@ const tips = {
     },
     foot,
   ),
+  "11-trial-ending": trialEndingMail({ workspace: "Northwind Studio", ends: "Jan 11", url: `${app}/settings/billing` }, foot),
+  "12-trial-ended": trialEndedMail({ workspace: "Northwind Studio", url: `${app}/settings/billing` }, foot),
   "09-help": helpMail({ url: `${app}/forms`, sign: null }, foot),
   "10-away": awayMail(
     {
