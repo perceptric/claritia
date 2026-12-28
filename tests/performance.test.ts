@@ -8,16 +8,14 @@ const none: Counts = { sent: 0, delivered: 0, tracked: 0, opened: 0, clickable: 
 const all = (sent: number, o: Partial<Counts> = {}): Counts => ({ ...none, sent, delivered: sent, tracked: sent, clickable: sent, ...o });
 const cards = (now: Counts, before = none, people = 1, people_before = 0) => Object.fromEntries(cardsOf({ people, people_before, now, before }, "30 days", "Nov 27").map((c) => [c.label, [c.value, c.note, c.tone]]));
 
-test("four emails from an app: opens aren't tracked, so they're never 0", () => {
+test("four emails from an app: opens aren't tracked, so they're left out, never 0", () => {
   assert.deepEqual(cards({ ...all(4), tracked: 0 }), {
     Contacts: ["1", "+1 since Nov 27", "up"],
     "Emails sent": ["4", "", "same"],
     Delivered: ["4", "of 4", "same"],
-    Opened: ["–", "Not tracked", "same"],
     Clicked: ["0", "of 4", "same"],
-    Unsubscribed: ["–", "Not tracked", "same"],
   });
-  assert.equal(cards({ ...all(4), clickable: 0 }).Clicked![0], "–");
+  assert.equal(cards({ ...all(4), clickable: 0 }).Clicked, undefined);
 });
 
 test("counts turn into rates at 50, and a change needs 50 on both sides", () => {
@@ -31,8 +29,8 @@ test("counts turn into rates at 50, and a change needs 50 on both sides", () => 
 
 test("no sends says nothing about rates", () => {
   const c = cards(none, none, 5, 5);
-  assert.deepEqual(c.Opened, ["–", "", "same"]);
-  assert.deepEqual(c.Contacts, ["5", "No change", "same"]);
+  assert.deepEqual(c, { Contacts: ["5", "No change", "same"], "Emails sent": ["0", "", "same"] });
+  assert.deepEqual(cards(none, none, 0, 0).Contacts, ["0", "", "same"]);
 });
 
 test("numbers of every size", () => {

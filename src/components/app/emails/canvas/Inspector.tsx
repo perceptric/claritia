@@ -1,8 +1,8 @@
 "use client";
 
-// The editor's settings, on the right (docs/email-editor-framer.md): what's picked and where it sits, Style for (this
-// element, one of its saved styles or every one on the brand), Desktop or Phone, Plain, Hover or Dark, then groups that
-// open and close. Numbers drag, colors open a picker with the brand's own, fills can be a color, a gradient or a
+// The editor's settings, on the right (docs/email-editor-framer.md): what's picked and where it sits, Apply to (this
+// element, one of its saved styles or every one on the brand), Hover for buttons and links, then groups that open and
+// close. The screen and dark mode follow the board and the top bar, and a tag says when they're Phone or Dark. Numbers drag, colors open a picker with the brand's own, fills can be a color, a gradient or a
 // picture, and spacing sits on a drawing of the box. Several picked parts take a setting together. What some mail apps
 // leave out says so, with what people see instead. Every group writes through src/lib/design/email/edit.ts.
 
@@ -21,8 +21,9 @@ import { parseColor } from "@/lib/design/color";
 import { gradientFrom, parseGradient, writeGradient } from "@/lib/design/gradient";
 import { parseShadows, writeShadows } from "@/lib/design/shadow";
 import type { Prop } from "@/lib/design/props";
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Monitor, Phone, Plus, Refresh, X } from "../../../Icons";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Plus, Refresh, X } from "../../../Icons";
 import { Select } from "../../Select";
+import { Badge } from "../../ui";
 import { BlockSettings } from "../../email/BlockSettings";
 import { EmailStylePanel, emailStyleCtx } from "../../email/EmailStyle";
 import { ImagePicker, type AssetCtx } from "../../email/ImagePicker";
@@ -44,7 +45,11 @@ const SIZE_KINDS: Kind[] = ["image", "logo", "video", "button", "meeting", "divi
 const ROUND = "999px";
 
 const nameOf = (k: Kind) => (k === "email" ? "Email" : KIND_LABEL[k]);
-const every = (k: Kind) => (k === "email" ? "Every email" : `Every ${KIND_LABEL[k].toLowerCase()}`);
+/** Labels whose plural isn't the label and an s. */
+const PLURAL: Partial<Record<Kind, string>> = { text: "text", social: "social links", html: "HTML" };
+const allOf = (k: Kind) => `All ${PLURAL[k] ?? `${nameOf(k).toLowerCase()}s`}`;
+/** Parts a pointer can hover. */
+const HOVER_PARTS: EmailPartKey[] = ["button", "link"];
 
 type PanelProps = {
   draft: EmailDraft;
@@ -54,8 +59,8 @@ type PanelProps = {
   ids: string[];
   onPick: (id: string, part?: EmailPartKey | null) => void;
   phone: boolean;
-  onPhone: (v: boolean) => void;
-  state: EmailState | undefined;
+  /** Hover or dark, whichever the editor is in. */
+  look: EmailState | undefined;
   onState: (s: EmailState | undefined) => void;
   assets?: AssetCtx;
 };
@@ -77,28 +82,36 @@ export function Inspector({ onClose, draft, ...rest }: Omit<PanelProps, "draft">
   );
 }
 
-function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone, state, onState, assets }: PanelProps & { doc: EmailDoc }) {
+function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, look, onState, assets }: PanelProps & { doc: EmailDoc }) {
   const [levels, setLevels] = useState<Record<string, Level>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const id = pick.id === "email" || findEl(doc, pick.id) ? pick.id : "email";
   const ids = picked.filter((x) => findEl(doc, x));
+  const f = id === "email" ? null : findEl(doc, id);
   const several = ids.length > 1;
   const kind = (kindOf(doc, id) ?? "email") as Kind;
   const kindsOn = several ? ids.map((x) => kindOf(doc, x) as Kind) : [kind];
   const all = (list: Kind[]) => kindsOn.every((k) => list.includes(k));
   const parts = emailPartsOf(kind);
-  const part = pick.part && parts.includes(pick.part) ? pick.part : (parts[0] ?? null);
+  const pickedPart = pick.part && parts.includes(pick.part) ? pick.part : (parts[0] ?? null);
+  // The whole email is its white box here; the page around it is Fill's Page color, and All styles has the rest.
+  const part = kind === "email" ? "content" : pickedPart;
+  // A link is worth picking only where there is one.
+  const linked = !!f?.block && (f.block.type === "footer" || JSON.stringify(f.block).includes("<a "));
+  const pieces = kind === "email" ? [] : parts.filter((p) => p !== "link" || p === part || linked);
+  const hovers = !!part && HOVER_PARTS.includes(part);
+  const state = look === "hover" && !hovers ? undefined : look;
   const system = draft.system;
   const hasKit = !!draft.kit;
   const on = doc.classes?.[id] ?? [];
   const classes = system.email?.classes ?? [];
   let level = levels[id] ?? { kind: "element" };
-  if (!hasKit || several || (level.kind === "class" && !on.includes(level.id))) level = { kind: "element" };
+  const spreads = hasKit && !several && kind !== "email";
+  if (!spreads || (level.kind === "class" && !on.includes(level.id))) level = { kind: "element" };
   const bp = phone ? "phone" : "base";
   const edit = (e: EmailEdit, merge?: string) => draft.apply(e, merge);
   const ctxFor = (p: EmailPartKey) => emailStyleCtx({ system, doc, tokens: draft.tokens, level, id, ...(several ? { ids } : {}), part: p, bp, state, onEdit: edit });
   const ctx = part ? ctxFor(part) : null;
-  const f = id === "email" ? null : findEl(doc, id);
   const where = !several && f && (f.block || f.column) ? { id: f.section.id, label: `Section ${f.si + 1}` } : null;
   const same = several ? (sharedKind(doc, ids) as Kind | null) : null;
   const title = several ? `${ids.length} ${same ? `${nameOf(same).toLowerCase()}s` : "parts"}` : kind === "section" && f ? `Section ${f.si + 1}` : nameOf(kind);
@@ -109,8 +122,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
       {body}
     </Group>
   );
-  const darkOn = doc.settings.darkMode === "auto";
-  const stateValue = state === "dark" && !darkOn ? "" : (state ?? "");
+  const modes = [...(phone ? ["Phone"] : []), ...(state === "dark" ? ["Dark"] : [])];
 
   return (
     <div className="flex flex-col">
@@ -125,62 +137,50 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
               </button>
             </span>
           ) : null}
+          {modes.map((m) => (
+            <Badge key={m}>{m}</Badge>
+          ))}
         </div>
         {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{draft.locked ? "Tia is editing this email" : "Sent emails can't be edited. Duplicate the email to make changes."}</p> : null}
         {ctx && !draft.readOnly ? (
           <>
-            {several ? null : (
-              <Labeled label="Style for">
+            {spreads ? (
+              <Labeled label="Apply to">
                 <Select<string>
                   value={level.kind === "class" ? `c:${level.id}` : level.kind}
                   options={[
-                    { value: "element", label: kind === "email" ? "This email" : `This ${nameOf(kind).toLowerCase()}` },
-                    ...(hasKit
-                      ? on.flatMap((cid) => {
-                          const c = classes.find((x) => x.id === cid);
-                          return c ? [{ value: `c:${cid}`, label: c.name }] : [];
-                        })
-                      : []),
-                    ...(hasKit ? [{ value: "global", label: every(kind) }] : []),
+                    { value: "element", label: `This ${nameOf(kind).toLowerCase()}` },
+                    ...on.flatMap((cid) => {
+                      const c = classes.find((x) => x.id === cid);
+                      return c ? [{ value: `c:${cid}`, label: c.name }] : [];
+                    }),
+                    { value: "global", label: allOf(kind) },
                   ]}
                   onChange={(v) => setLevels((m) => ({ ...m, [id]: v === "global" ? { kind: "global" } : v.startsWith("c:") ? { kind: "class", id: v.slice(2) } : { kind: "element" } }))}
-                  ariaLabel="Style for"
+                  ariaLabel="Apply to"
                   className={PICK}
                 />
-              </Labeled>
-            )}
-            {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Applies to every email that uses it.</p> : null}
-            {parts.length > 1 && !several ? (
-              <Labeled label="Part">
-                <Select<EmailPartKey> value={part!} options={parts.map((x) => ({ value: x, label: emailPartDef(x).label }))} onChange={(p) => onPick(id, p)} ariaLabel="Part" className={PICK} />
               </Labeled>
             ) : null}
-            <div className="flex items-center gap-2">
-              <div role="radiogroup" aria-label="Screen" className="flex h-7 items-center gap-0.5 rounded-sm bg-paper-deep p-0.5">
-                {([false, true] as const).map((v) => (
-                  <button
-                    key={String(v)}
-                    type="button"
-                    role="radio"
-                    aria-checked={phone === v}
-                    onClick={() => onPhone(v)}
-                    className={`flex h-6 items-center gap-1 rounded-sm px-2 text-[12px] font-medium transition-colors duration-[140ms] ${phone === v ? "bg-tile text-ink shadow-tile" : "text-muted hover:text-ink"}`}
-                  >
-                    {v ? <Phone size={12} /> : <Monitor size={12} />}
-                    {v ? "Phone" : "Desktop"}
-                  </button>
-                ))}
-              </div>
-              <span className="min-w-0 flex-1">
-                <Select<string>
-                  value={stateValue}
-                  options={[{ value: "", label: "Default" }, { value: "hover", label: "Hover" }, ...(darkOn ? [{ value: "dark", label: "Dark" }] : [])]}
-                  onChange={(v) => onState(v ? (v as EmailState) : undefined)}
-                  ariaLabel="State"
-                  className={PICK}
+            {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Applies to every email that uses it.</p> : null}
+            {pieces.length > 1 && !several ? (
+              <Labeled label="Part">
+                <Select<EmailPartKey> value={part!} options={pieces.map((x) => ({ value: x, label: emailPartDef(x).label }))} onChange={(p) => onPick(id, p)} ariaLabel="Part" className={PICK} />
+              </Labeled>
+            ) : null}
+            {hovers ? (
+              <Labeled label="State">
+                <Seg
+                  label="State"
+                  value={state === "hover" ? "hover" : "default"}
+                  options={[
+                    { value: "default", label: "Default" },
+                    { value: "hover", label: "Hover" },
+                  ]}
+                  onChange={(v) => (v === "hover" ? onState("hover") : state === "hover" ? onState(undefined) : undefined)}
                 />
-              </span>
-            </div>
+              </Labeled>
+            ) : null}
             {state === "hover" ? <p className="text-[12px] text-warning">Hover styles are supported by Apple Mail only. Other clients display the default style.</p> : null}
           </>
         ) : null}
@@ -224,7 +224,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
                   ["background-color", "background-image", "background-size", "background-position", "background-repeat"],
                   <>
                     <FillGroup key={`${id}:${part}:${bp}:${state ?? ""}`} ctx={ctx} assets={assets} />
-                    {kind === "email" && part !== "body" ? <PropRow ctx={ctxFor("body")} prop="background-color" label="Page" /> : null}
+                    {kind === "email" ? <PropRow ctx={ctxFor("body")} prop="background-color" label="Page" /> : null}
                   </>,
                   kind === "section" || kind === "email",
                 )
@@ -235,7 +235,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, onPhone,
             {several ? null : (
               <Group label="All styles" ctx={null} props={[]} open={isOpen("all", false)} onOpen={(v) => setOpenG("all", v)}>
                 <div className="-mx-3 -my-3">
-                  <EmailStylePanel system={system} doc={doc} tokens={draft.tokens} bp={bp} hasKit={hasKit} selected={id === "email" ? null : id} part={part} onPart={(p) => onPick(id, p)} state={state} onState={onState} onEdit={edit} />
+                  <EmailStylePanel system={system} doc={doc} tokens={draft.tokens} bp={bp} hasKit={hasKit} selected={id === "email" ? null : id} part={pickedPart} onPart={(p) => onPick(id, p)} state={look} onState={onState} onEdit={edit} />
                 </div>
               </Group>
             )}

@@ -130,7 +130,7 @@ export function AnalyticsPage(props: ViewProps) {
           </Panel>
         ) : null}
         <Strip report={d} label={label} />
-        <PerformanceEmails {...props} period={period} onPeriod={setPeriod} sent={d.now.sent} recent={d.recent} lastAt={d.last_at} domain={d.domain} words={WORDS[period]} />
+        <PerformanceEmails {...props} period={period} onPeriod={setPeriod} sent={d.now.sent} recent={d.recent} lastAt={d.last_at} domain={d.domain} words={WORDS[period]} seen={{ opened: d.now.tracked > 0, clicked: d.now.clickable > 0 }} />
         {d.people >= RATES_FROM || d.now.sent >= RATES_FROM ? (
           <Panel>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-light px-4 py-3">
@@ -149,22 +149,13 @@ export function AnalyticsPage(props: ViewProps) {
             </div>
           </Panel>
         ) : null}
-        <div className="flex flex-wrap gap-4">
-          <Panel className="min-w-0 flex-[1_1_340px]">
-            <PartHead title="Contact sources" />
-            {d.sources.length ? (
+        <div className="flex flex-wrap gap-4 empty:hidden">
+          {d.sources.length ? (
+            <Panel className="min-w-0 flex-[1_1_340px]">
+              <PartHead title="Contact sources" />
               <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} />
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-[13px] text-muted">
-                <span className="min-w-0">{d.people ? `No new contacts in ${WORDS[period]}.` : "No contacts yet."}</span>
-                {d.people ? null : (
-                  <Button variant="ghost" size="sm" onClick={() => navigate("emails", "audiences")}>
-                    Add contacts
-                  </Button>
-                )}
-              </div>
-            )}
-          </Panel>
+            </Panel>
+          ) : null}
           {d.workflows.length ? (
             <Panel className="min-w-0 flex-[1_1_340px] overflow-hidden">
               <PartHead title="Workflows" />

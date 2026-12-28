@@ -43,9 +43,9 @@ const toneOf = (d: number, goodWhenUp = true): Tone => (d ? (d > 0 === goodWhenU
 const signed = (d: number, unit = "") => `${d > 0 ? "+" : "−"}${num(Math.abs(d))}${unit}`;
 const enough = (now: number, before: number) => now >= RATES_FROM && before >= RATES_FROM;
 
-/** A share as a number card: a count under 50, a rate from 50, its change once both periods have 50. */
-function shareCard(count: string, share: string, [part, whole]: [number, number], before: [number, number], sent: number, goodWhenUp = true): Cell {
-  if (!whole) return { label: count, value: "–", note: sent ? "Not tracked" : "", tone: "same" };
+/** A share as a number card, or none when nothing could be counted: a count under 50, a rate from 50, its change once both periods have 50. */
+function shareCard(count: string, share: string, [part, whole]: [number, number], before: [number, number], goodWhenUp = true): Cell | null {
+  if (!whole) return null;
   if (whole < RATES_FROM) return { label: count, value: num(part), note: `of ${num(whole)}`, tone: "same" };
   const card = { label: share, value: pct(part, whole), full: `${num(part)} of ${num(whole)}` };
   if (!enough(whole, before[1])) return { ...card, note: `${big(part)} of ${big(whole)}`, tone: "same" };
@@ -54,18 +54,18 @@ function shareCard(count: string, share: string, [part, whole]: [number, number]
 }
 
 type Totals = { people: number; people_before: number; now: Counts; before: Counts };
-/** The strip of numbers over the report. `label` is the period ("30 days"), `since` the day it started ("Nov 27"). */
+/** The strip of numbers over the report, without the ones nothing sent could show. `label` is the period ("30 days"), `since` the day it started ("Nov 27"). */
 export function cardsOf({ people, people_before, now, before }: Totals, label: string, since: string): Cell[] {
   const grew = people - people_before;
   const change = enough(now.sent, before.sent) ? Math.round(((now.sent - before.sent) / before.sent) * HUNDRED) : null;
   return [
-    { label: "Contacts", value: big(people), full: num(people), note: grew ? `${signed(grew)} since ${since}` : "No change", tone: toneOf(grew) },
+    { label: "Contacts", value: big(people), full: num(people), note: grew ? `${signed(grew)} since ${since}` : people ? "No change" : "", tone: toneOf(grew) },
     { label: "Emails sent", value: big(now.sent), full: num(now.sent), note: change === null ? "" : change ? `${signed(change, "%")} on last ${label}` : "No change", tone: toneOf(change ?? 0) },
-    shareCard("Delivered", "Delivery rate", [now.delivered, now.sent], [before.delivered, before.sent], now.sent),
-    shareCard("Opened", "Open rate", [now.opened, now.tracked], [before.opened, before.tracked], now.sent),
-    shareCard("Clicked", "Click rate", [now.clicked, now.clickable], [before.clicked, before.clickable], now.sent),
-    shareCard("Unsubscribed", "Unsubscribe rate", [now.unsubscribed, now.tracked], [before.unsubscribed, before.tracked], now.sent, false),
-  ];
+    shareCard("Delivered", "Delivery rate", [now.delivered, now.sent], [before.delivered, before.sent]),
+    shareCard("Opened", "Open rate", [now.opened, now.tracked], [before.opened, before.tracked]),
+    shareCard("Clicked", "Click rate", [now.clicked, now.clickable], [before.clicked, before.clickable]),
+    shareCard("Unsubscribed", "Unsubscribe rate", [now.unsubscribed, now.tracked], [before.unsubscribed, before.tracked], false),
+  ].filter((c) => c !== null);
 }
 
 export type Start = "domain" | "first" | null;

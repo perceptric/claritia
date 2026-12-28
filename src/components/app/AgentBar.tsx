@@ -32,6 +32,7 @@ import { AiAvatar, ClaudeLogo } from "./Ai";
 import { HueTile } from "./Hue";
 import { Reply } from "./Markdown";
 import { Select } from "./Select";
+import { useIsFullWindow } from "./fullWindow";
 import { TiaFoot, TiaSide, useAskTia } from "./tiaRoom";
 import {
   SkillGlyph,
@@ -1064,10 +1065,13 @@ export function AgentBar({
   title: string;
 }) {
   const [open, setOpen] = useState(false);
+  // An editor that takes the whole window has Tia in its own panel.
+  const fullWindow = useIsFullWindow();
+  const docks = !fullWindow && dockHere(route, id);
   const t = useTiaChat({
     session,
     ws,
-    on: open || dockHere(route, id),
+    on: open || docks,
     page: { route, id, title },
   });
   const input = useRef<HTMLTextAreaElement>(null);
@@ -1091,7 +1095,7 @@ export function AgentBar({
   }
 
   if (!open) {
-    if (!dockHere(route, id)) return null;
+    if (!docks) return null;
     // Asking from the box opens the panel, where the answer comes in.
     const docked: TiaChat = {
       ...t,
