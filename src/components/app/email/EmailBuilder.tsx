@@ -146,7 +146,9 @@ export function EmailBuilder({
       const now = Date.now();
       const joins = !!mergeOn && merge.current?.key === mergeOn && now - merge.current.at < 1000;
       merge.current = mergeOn ? { key: mergeOn, at: now } : null;
-      if (!joins) setPast((p) => [...p.slice(-99), { doc: latest.current, system: draft.current() }]);
+      // Read now: React may run the updater after `latest` has moved on.
+      const was = { doc: latest.current, system: draft.current() };
+      if (!joins) setPast((p) => [...p.slice(-99), was]);
       setFuture([]);
       if (next.doc && next.doc !== latest.current) put(next.doc, next.subject);
       if (next.system && next.system !== draft.current()) draft.set(next.system);
@@ -157,7 +159,8 @@ export function EmailBuilder({
     const snap = past[past.length - 1];
     if (!snap) return;
     merge.current = null;
-    setFuture((f) => [{ doc: latest.current, system: draft.current() }, ...f]);
+    const was = { doc: latest.current, system: draft.current() };
+    setFuture((f) => [was, ...f]);
     setPast((p) => p.slice(0, -1));
     put(snap.doc);
     if (snap.system !== draft.current()) draft.set(snap.system);
@@ -166,7 +169,8 @@ export function EmailBuilder({
     const snap = future[0];
     if (!snap) return;
     merge.current = null;
-    setPast((p) => [...p, { doc: latest.current, system: draft.current() }]);
+    const was = { doc: latest.current, system: draft.current() };
+    setPast((p) => [...p, was]);
     setFuture((f) => f.slice(1));
     put(snap.doc);
     if (snap.system !== draft.current()) draft.set(snap.system);
