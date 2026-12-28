@@ -198,7 +198,7 @@ function button(ctx: Ctx, id: string, label: string, url: string, where: string,
 function image(ctx: Ctx, id: string, src: string, alt: string, width: number, url?: string, where = "center", part: EmailPartKey = "image", loading?: "lazy" | "eager"): string {
   if (!src) {
     ctx.notes.push({ level: "warn", text: "An image block has no image.", id });
-    return "";
+    return ctx.opts.preview ? NO_IMAGE : "";
   }
   if (!alt) ctx.notes.push({ level: "warn", text: "An image has no alt text.", id });
   const s = style(ctx, id, part, isMargin);
@@ -359,7 +359,10 @@ function visibility(inner: string, hideOn: "phone" | "desktop" | undefined): str
 }
 const conditional = (inner: string, c: EmailCond | undefined) => (c ? `${IF_OPEN(c)}${inner}${IF_CLOSE}` : inner);
 
-const EMPTY_BOX = (h: number) => `<div data-empty="" style="height:${h}px;margin:8px 0;border:1px dashed #cfcfcf;border-radius:8px;box-sizing:border-box"></div>`;
+const BOX = "margin:8px 0;border:1px dashed #cfcfcf;border-radius:8px;box-sizing:border-box";
+/** Where an image will go, on the canvas only: an image block with nothing in it has to be seen to be picked. */
+const NO_IMAGE = `<div style="height:160px;line-height:158px;${BOX};text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#6b6b6b">Add an image</div>`;
+const EMPTY_BOX = (h: number) => `<div data-empty="" style="height:${h}px;${BOX}"></div>`;
 
 function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
   const sec = style(ctx, s.id, "section", isMargin);

@@ -1,35 +1,72 @@
 "use client";
 
-// An image field in the email builder (docs/design-system.md Part 6): the picture, an upload button and the
-// workspace's images to pick from, or a link typed in. Uploads go through /api/assets, which checks each file.
+// An image field in the email builder (docs/design-system.md Part 6): a wide place to drop a picture or click to upload
+// one, then the picture itself, with the workspace's library and a typed link under it. Uploads go through /api/assets,
+// which checks each file.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash, Upload } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { ErrorNote, errorText, must, Spinner, useQuery } from "../ui";
-import { Popover, Row, TextIn } from "../forms/controls";
+import { Popover, TextIn } from "../forms/controls";
 import { UserError } from "@/lib/errors";
+import type { EmailDoc } from "@/lib/design/email/doc";
+import { IMAGE_TYPES, uploadImage } from "./uploadImage";
 
 export type AssetCtx = {
   session: Session;
   sb: SupabaseClient;
   workspaceId: string;
-  /** A number that opens the library when it changes (the canvas: a double-click on a picture, a new Image block). */
+  /** A number that opens the picker when it changes (the canvas: a double-click on a picture): the library, or the
+   *  computer's files while there's no picture. */
   openLibrary?: number;
+  /** The email as it is now. An upload takes a while, and must not bring back the email it started from. */
+  latest?: () => EmailDoc | null;
 };
 type Asset = { id: string; url: string; name: string; width: number; height: number };
 
-export function ImagePicker({ label, value, onChange, ctx, placeholder }: { label: string; value: string; onChange: (url: string, merge?: string) => void; ctx?: AssetCtx; placeholder?: string }) {
+const BTN = "press inline-flex h-7 items-center gap-1 rounded-sm border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50";
+
+export function ImagePicker({
+  label,
+  value,
+  onChange,
+  ctx,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  /** `width` is the picture's own, when it's known. */
+  onChange: (url: string, merge?: string, width?: number) => void;
+  ctx?: AssetCtx;
+  /** What shows while it's empty, when that's something (the brand's logo). */
+  placeholder?: string;
+}) {
   const file = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [over, setOver] = useState(false);
+  // An upload ends with the field's newest onChange, never the one from when it began.
+  const change = useRef(onChange);
+  useEffect(() => {
+    change.current = onChange;
+  });
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
   // Opened from outside: once for each new number.
-  const [asked, setAsked] = useState<number | undefined>(undefined);
-  if (ctx?.openLibrary !== undefined && ctx.openLibrary !== asked) {
-    setAsked(ctx.openLibrary);
-    setOpen(true);
-  }
+  const asked = useRef<number | undefined>(undefined);
+  const ask = ctx?.openLibrary;
+  useEffect(() => {
+    if (ask === undefined || ask === asked.current) return;
+    asked.current = ask;
+    if (value) setOpen(true);
+    else file.current?.click();
+  }, [ask, value]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // The library, from the cache when opened again.
@@ -38,18 +75,14 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
   );
   const list = assets.data ?? [];
 
-  const upload = async (f: File) => {
-    if (!ctx) return;
+  const upload = async (f: File | undefined) => {
+    if (!ctx || !f || busy) return;
     setBusy(true);
     setError("");
     try {
-      const body = new FormData();
-      body.set("workspaceId", ctx.workspaceId);
-      body.set("file", f);
-      const res = await fetch("/api/assets", { method: "POST", headers: { Authorization: `Bearer ${ctx.session.access_token}` }, body });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw data.error ? new UserError(data.error) : new Error(`assets upload ${res.status}`);
-      onChange(data.url);
+      const up = await uploadImage(ctx.session, ctx.workspaceId, f);
+      // Gone by now, with no way to read the email as it is: the picture is in the library.
+      if (here.current || ctx.latest) change.current(up.url, undefined, up.width);
       assets.reload();
     } catch (e) {
       setError(errorText(e));
@@ -70,47 +103,84 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
     assets.reload();
   };
 
+  const link = <TextIn label={`${label} link`} value={value} placeholder="https://" mono onChange={(v) => onChange(v, "src")} />;
+  if (!ctx)
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] text-muted">{label}</span>
+        {link}
+      </div>
+    );
   return (
     <div className="flex flex-col gap-1.5">
-      <Row label={label}>
-        <TextIn label={label} value={value} placeholder={placeholder ?? "https://"} mono onChange={(v) => onChange(v, "src")} />
-      </Row>
-      {ctx ? (
-        <div className="flex items-center gap-1.5 pl-[84px]">
-          {value ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="size-8 shrink-0 rounded-sm border border-line object-cover" />
-          ) : null}
-          <input
-            ref={file}
-            type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) void upload(f);
-            }}
-          />
-          <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press inline-flex h-7 items-center gap-1 rounded-sm border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50">
-            {busy ? <Spinner size={11} /> : <Upload size={11} />}
-            {busy ? "Uploading…" : "Upload"}
-          </button>
-          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
+      <span className="text-[12px] text-muted">{label}</span>
+      <button
+        type="button"
+        aria-label={value ? `Replace ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
+        disabled={busy}
+        onClick={() => file.current?.click()}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setOver(false);
+          void upload(e.dataTransfer.files[0]);
+        }}
+        className={`group relative flex w-full items-center justify-center overflow-hidden rounded-md bg-paper-deep outline-none focus-visible:shadow-focus ${value ? "min-h-20 border border-line" : `h-[132px] border border-dashed ${over ? "border-ink" : "border-line-strong hover:border-ink"}`}`}
+      >
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="max-h-[180px] max-w-full object-contain" />
+        ) : null}
+        <span
+          className={`flex flex-col items-center justify-center gap-1 px-3 text-center text-[13px] ${value ? `absolute inset-0 text-paper transition-opacity ${busy || over ? "bg-ink/60 opacity-100" : "bg-ink/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}` : "text-ink"}`}
+        >
+          {busy ? <Spinner size={16} /> : <Upload size={16} />}
+          <span className="font-medium">{busy ? "Uploading…" : over ? "Drop image" : value ? "Replace" : "Upload or drop an image"}</span>
+          {!value && !busy && placeholder ? <span className="text-[12px] text-muted">{placeholder}</span> : null}
+        </span>
+      </button>
+      <input
+        ref={file}
+        type="file"
+        accept={IMAGE_TYPES}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          void upload(f);
+        }}
+      />
+      <div className="flex items-center gap-1.5">
+          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className={BTN}>
             Library
           </button>
-          <Popover anchor={lib} open={open} onClose={() => setOpen(false)} label="Images" width={288}>
+          <button type="button" aria-expanded={linking} onClick={() => setLinking((v) => !v)} className={BTN}>
+            Image URL
+          </button>
+          <span className="flex-1" />
+          {value ? (
+            <button type="button" aria-label={`Remove ${label.toLowerCase()}`} title="Remove" onClick={() => onChange("")} className="press flex size-7 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
+              <Trash size={12} />
+            </button>
+          ) : null}
+          <Popover anchor={lib} open={open} onClose={() => setOpen(false)} label="Images" width={360}>
             {assets.error ? (
               <ErrorNote message={assets.error} onRetry={assets.reload} className="m-1" />
             ) : list.length ? (
-              <div className="grid max-h-[300px] grid-cols-3 gap-1.5 overflow-y-auto p-1">
+              <div className="grid max-h-[380px] grid-cols-3 gap-1.5 overflow-y-auto p-1">
                 {list.map((a) => (
                   <div key={a.id} className="group relative">
                     <button
                       type="button"
                       title={a.name || `${a.width} by ${a.height}`}
                       onClick={() => {
-                        onChange(a.url);
+                        onChange(a.url, undefined, a.width);
                         setOpen(false);
                       }}
                       className="block aspect-square w-full overflow-hidden rounded-sm border border-line hover:border-ink"
@@ -128,9 +198,9 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
               <p className="px-3 py-6 text-center text-[13px] text-muted">No images yet</p>
             )}
           </Popover>
-        </div>
-      ) : null}
-      <ErrorNote message={error} onClose={() => setError("")} className="ml-[84px]" />
+      </div>
+      {linking ? link : null}
+      <ErrorNote message={error} onClose={() => setError("")} />
     </div>
   );
 }

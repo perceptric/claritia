@@ -38,11 +38,14 @@ const bundle = await build({
 const js = bundle.outputFiles[0]!.contents;
 const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
+const PIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Crect width='200' height='100' fill='%230c8c5e'/%3E%3C/svg%3E";
 const page = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app.css"><style>html,body,#root{height:100%;margin:0}</style></head><body class="bg-paper"><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
 const server = createServer((req, res) => {
   if (req.url?.startsWith("/app.css")) return void res.writeHead(200, { "content-type": "text/css" }).end(css);
   if (req.url?.startsWith("/app.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(js);
   if (req.url?.startsWith("/api/email/test")) return void res.writeHead(200, { "content-type": "application/json" }).end("{}");
+  // An upload: slow, so an edit can land while it runs. 200 by 100, unless the file says otherwise.
+  if (req.url?.startsWith("/api/assets")) return void setTimeout(() => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ url: PIC, width: 200, height: 100 })), 900);
   res.writeHead(200, { "content-type": "text/html" }).end(page);
 });
 await new Promise<void>((r) => server.listen(0, r));
@@ -1127,6 +1130,83 @@ part("resize", async (ctx) => {
   check(await rz.getByRole("dialog", { name: "Images" }).isVisible(), "a double-click on an image opens its library");
   if (shots) await rz.screenshot({ path: `${shots}/13-b4-resize.png` });
   await rz.close();
+});
+
+part("pictures", async (ctx) => {
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await openCanvas(p);
+  const panel = p.locator("aside[aria-label='Settings']");
+  const file = { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("89504e47", "hex") };
+  const docNow = () => p.evaluate(() => (window as unknown as W).calls.filter((c) => c.mode === "email_draft_save").at(-1)?.body.p_doc as Doc | undefined);
+  const pictures = (d?: Doc) => (d?.sections ?? []).flatMap((x) => x.columns.flatMap((c) => c.blocks)).filter((b) => b.type === "image") as { id: string; type: string; src?: string; width?: number }[];
+  const typed = (d?: Doc) => JSON.stringify(d ?? {}).includes("Typed while it uploads");
+  /** Drops or drags files at a point, as a person would from their computer. */
+  const dragFiles = (type: string, x: number, y: number, files: { name: string; type: string }[]) =>
+    p.evaluate(
+      ([t, px, py, fs]) => {
+        const dt = new DataTransfer();
+        for (const f of fs) dt.items.add(new File([new Uint8Array(30)], f.name, { type: f.type }));
+        const e = new DragEvent(t, { dataTransfer: dt, clientX: px, clientY: py, bubbles: true, cancelable: true });
+        document.elementFromPoint(px, py)!.dispatchEvent(e);
+        return e.defaultPrevented;
+      },
+      [type, x, y, files] as const,
+    );
+  const png = { name: "a.png", type: "image/png" };
+
+  // A new Image block shows where it is, with a wide place to upload
+  await p.locator("[data-email]").first().click({ position: { x: 200, y: 200 } });
+  await openInsert(p);
+  await p.locator("[data-canvas-ui], aside").getByRole("button", { name: "Image", exact: true }).first().click();
+  const drop = panel.getByRole("button", { name: "Upload image" });
+  await drop.waitFor();
+  const size = (await drop.boundingBox())!;
+  check(size.width > 260 && size.height > 120, `a new image has a wide place to upload (${Math.round(size.width)} by ${Math.round(size.height)})`);
+  const slot = p.locator("[data-email] iframe").first().contentFrame().getByText("Add an image");
+  check((await slot.boundingBox())!.height > 60, "an empty image shows on the canvas");
+  if (shots) await p.screenshot({ path: `${shots}/23-image-empty.png` });
+
+  // An edit made during an upload stays, and the picture lands on its own block, though another is picked by then
+  await panel.locator("input[type='file']").first().setInputFiles(file);
+  await panel.getByRole("textbox", { name: "Alt text" }).fill("Typed while it uploads");
+  await p.keyboard.press("Escape");
+  await p.locator("[role='application']").click({ position: { x: 5, y: 5 } });
+  await p.waitForTimeout(2200);
+  let d = await docNow();
+  check(typed(d) && pictures(d).some((b) => b.src === PIC), "an edit made while a picture uploads is kept, and so is the picture");
+  check(pictures(d).find((b) => b.src === PIC)?.width === 200, "a small picture keeps its own size");
+
+  // Dropped on the email: a new Image; on a picture: replaced; beside the email: nothing, and the editor stays
+  const before = pictures(d).length;
+  const at = (await p.locator("[data-email]").first().boundingBox())!;
+  const title = (await p.locator("[data-email] iframe").first().contentFrame().locator("[class*='-heading']").first().boundingBox())!;
+  const spot = { x: title.x + 20, y: title.y + title.height / 2 };
+  await dragFiles("dragover", spot.x, spot.y, [png]);
+  await p.waitForTimeout(80);
+  check((await p.getByText("Drop to add").count()) === 1, "the email says it takes the picture");
+  if (shots) await p.screenshot({ path: `${shots}/24-image-drop.png` });
+  await dragFiles("drop", spot.x, spot.y, [png, png]);
+  await p.waitForTimeout(2200);
+  d = await docNow();
+  check(pictures(d).length === before + 2, `two pictures dropped on an email go in (${before} to ${pictures(d).length})`);
+  check(await dragFiles("drop", at.x + at.width + 4, at.y - 30, [png]), "a picture dropped beside the email doesn't take the browser away");
+  await dragFiles("drop", spot.x, spot.y, [{ name: "a.pdf", type: "application/pdf" }]);
+  check((await p.getByText("Use a PNG, JPEG, GIF or WebP image.").count()) > 0, "another kind of file says what works");
+
+  // A pasted screenshot goes in, and one undo takes it out
+  const n = pictures(d).length;
+  await p.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(30)], "image.png", { type: "image/png" }));
+    document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await p.waitForTimeout(2200);
+  check(pictures(await docNow()).length === n + 1, "a pasted screenshot goes in as an Image");
+  await p.keyboard.press("Control+z");
+  await p.waitForTimeout(1100);
+  check(pictures(await docNow()).length === n, "one undo takes it out");
+  await p.close();
 });
 
 part("add", async (ctx) => {

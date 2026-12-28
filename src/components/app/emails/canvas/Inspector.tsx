@@ -215,7 +215,7 @@ function Settings({ draft, doc, kits, pick, ids: picked, onPick, phone, look, on
                   true,
                 )
               : null}
-            {all(SIZE_KINDS) ? g("size", "Size", ["width", "height", "object-fit"], <SizeGroup ctx={ctx} kind={kind} />, true) : null}
+            {all(SIZE_KINDS) ? g("size", "Size", ["width", "height", "object-fit"], <SizeGroup ctx={ctx} kind={kind} phone={phone} />, true) : null}
             {!kindsOn.includes("spacer") ? g("spacing", "Spacing", SIDES.flatMap((s) => [`padding-${s}`, `margin-${s}`] as Prop[]), <BoxModel ctx={ctx} margins={kind !== "email"} />, true) : null}
             {all(BOX_KINDS)
               ? g(
@@ -437,13 +437,15 @@ function TextGroup({ ctx }: { ctx: StyleCtx }) {
   );
 }
 
-function SizeGroup({ ctx, kind }: { ctx: StyleCtx; kind: Kind }) {
+function SizeGroup({ ctx, kind, phone }: { ctx: StyleCtx; kind: Kind; phone: boolean }) {
   const h = shown(ctx, "height");
+  // An image's and a logo's width is in Content; here only what a phone changes, or a style that beats it.
+  const wide = (kind !== "image" && kind !== "logo") || phone || !!shown(ctx, "width");
   const picture = kind === "image" || kind === "logo" || kind === "video";
   return (
     <>
       <div className="flex gap-3">
-        <Num ctx={ctx} prop="width" label="Width" glyph="W" />
+        {wide ? <Num ctx={ctx} prop="width" label="Width" glyph="W" /> : null}
         {kind !== "divider" ? <Num ctx={ctx} prop="height" label="Height" glyph="H" /> : null}
       </div>
       {picture && h && h !== "auto" ? (

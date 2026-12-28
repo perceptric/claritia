@@ -14,6 +14,7 @@ import { Plus, Save, Trash, X } from "../../Icons";
 import { askConfirm, askText, tell } from "../Dialogs";
 import { Select } from "../Select";
 import { ImagePicker, type AssetCtx } from "./ImagePicker";
+import { MIN_IMAGE } from "./uploadImage";
 import { AreaIn, NumRow, PICK, Row, Section as Group, Seg, Switch, TextIn } from "../forms/controls";
 import { widgetDef } from "@/lib/design/email/widgets";
 import { WidgetFields } from "./WidgetFields";
@@ -57,7 +58,7 @@ export function BlockSettings({
   const f = selected ? findEl(doc, selected) : null;
   if (!f) return <EmailSettings doc={doc} onChange={onChange} kits={kits} kitId={kitId} />;
   const use = selected ? componentUseOf(doc, system, selected) : null;
-  if (use) return <UseForm doc={doc} system={system} use={use} picked={f.block ? selected! : null} onChange={onChange} onEdit={onEdit} assets={assets} />;
+  if (use) return <UseForm key={use.section.id} doc={doc} system={system} use={use} picked={f.block ? selected! : null} onChange={onChange} onEdit={onEdit} assets={assets} />;
   const editing = f.section.component?.edit ? components(system).find((c) => c.id === f.section.component!.id) : undefined;
   const bar = editing ? (
     <Group title={`Editing ${editing.name}`} first>
@@ -77,7 +78,7 @@ export function BlockSettings({
     return (
       <>
         {bar}
-        <BlockForm doc={doc} b={f.block} onChange={onChange} assets={assets} />
+        <BlockForm key={f.block.id} doc={doc} b={f.block} onChange={onChange} assets={assets} />
       </>
     );
   return (
@@ -161,7 +162,7 @@ function UseForm({
               const base = String((b as Record<string, unknown>)[key] ?? "");
               const label = `${key === "html" ? "Text" : key[0]!.toUpperCase() + key.slice(1)}`;
               const set = (v: string) => onChange(setUseProp(doc, s.id, b.id, key, v === base ? "" : v), `${s.id}:${b.id}:${key}`);
-              if (key === "src" || key === "image" || key === "thumb") return <ImagePicker key={`${b.id}${key}`} label={label} value={value(b.id, key, base)} ctx={assets} onChange={set} />;
+              if (key === "src" || key === "image" || key === "thumb") return <ImagePicker key={`${b.id}${key}`} label={label} value={value(b.id, key, base)} ctx={assets} onChange={(v) => onChange(setUseProp(assets?.latest?.() ?? doc, s.id, b.id, key, v === base ? "" : v), `${s.id}:${b.id}:${key}`)} />;
               if (key === "html") return <RichText key={`${b.id}${key}`} value={value(b.id, key, base)} onChange={set} />;
               return (
                 <Row key={`${b.id}${key}`} label={label}>
@@ -297,7 +298,13 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
       <TextIn label={label} value={value ?? ""} placeholder={o.placeholder} mono={o.mono} onChange={(v) => set({ [key]: v }, key)} />
     </Row>
   );
-  const image = (label: string, key: string, value: string | undefined, placeholder?: string) => <ImagePicker label={label} value={value ?? ""} placeholder={placeholder} ctx={assets} onChange={(v, m) => set({ [key]: v }, m ? key : undefined)} />;
+  // A picture lands in the email as it is now: an upload may end long after it began. One smaller than the email keeps
+  // its own size, so it isn't stretched.
+  const place = (key: string, v: string, merge: string | undefined, own?: number) => {
+    const small = b.type === "image" && !b.width && own && own < doc.settings.width ? { width: Math.max(MIN_IMAGE, own) } : {};
+    onChange(updateBlock(assets?.latest?.() ?? doc, b.id, { [key]: v, ...small } as Partial<Block>), merge ? `${b.id}:${merge}` : undefined);
+  };
+  const image = (label: string, key: string, value: string | undefined, placeholder?: string) => <ImagePicker label={label} value={value ?? ""} placeholder={placeholder} ctx={assets} onChange={(v, m, own) => place(key, v, m ? key : undefined, own)} />;
   const align = (value: string) => (
     <Row label="Align">
       <Seg<string> label="Align" value={value} options={ALIGN.map((a) => ({ ...a }))} onChange={(v) => set({ align: v })} />
@@ -343,20 +350,8 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
             {image("Image", "src", b.src)}
             {text("Alt text", "alt", b.alt)}
             {text("Link", "url", b.url, { placeholder: "https://", mono: true })}
-            <NumRow label="Width" value={b.width} onChange={(v) => set({ width: v })} min={20} max={1400} empty unit="px" />
+            <NumRow label="Width" value={b.width} onChange={(v) => set({ width: v })} min={MIN_IMAGE} max={1400} empty unit="px" />
             {align(b.align)}
-            <Row label="Loading">
-              <Seg<string>
-                label="Loading"
-                value={b.loading ?? ""}
-                options={[
-                  { value: "", label: "Default" },
-                  { value: "lazy", label: "Lazy" },
-                  { value: "eager", label: "Eager" },
-                ]}
-                onChange={(v) => set({ loading: v === "lazy" || v === "eager" ? v : undefined })}
-              />
-            </Row>
           </>
         );
       case "logo":

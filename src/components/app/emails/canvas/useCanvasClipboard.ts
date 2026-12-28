@@ -10,6 +10,7 @@ import { CLIP_TYPE, clipFromClipboard, clipToClipboard, makeClip, pastePlace, pu
 import { newBlock, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, findEl, removeEl, type Place } from "@/lib/design/email/ops";
 import { cleanTyped, looksLikeMarkdown, markdownBlocks, plainToRich } from "@/lib/design/email/typing";
+import { imageFiles } from "../../email/uploadImage";
 import type { CanvasEditor } from "./useCanvasEditor";
 
 type Env = {
@@ -22,6 +23,8 @@ type Env = {
   /** The email a paste goes into when nothing is picked. */
   fallback: () => string | null;
   labelOf: (email: string, id: string) => string;
+  /** Pictures on the clipboard (a screenshot): they upload, then go in at the pick. */
+  onPictures: (files: File[], email: string, id: string | null) => void;
   onDone: (email: string, id: string, said: string) => void;
   onCut: (said: string) => void;
   say: (text: string) => void;
@@ -147,6 +150,14 @@ export function useCanvasClipboard(env: Env) {
       if (clip) {
         ev.preventDefault();
         return pasteClip(clip);
+      }
+      // A copied picture may come with HTML around it; words with a picture of them stay words.
+      const files = imageFiles(dt);
+      if (files.length && !text.trim()) {
+        const w = where();
+        if (!w) return;
+        ev.preventDefault();
+        return e.current.onPictures(files, w.email, w.id);
       }
       if (!text.trim() && !html.trim()) return;
       ev.preventDefault();

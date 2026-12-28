@@ -172,7 +172,7 @@ export function EmailBuilder({
     if (snap.system !== draft.current()) draft.set(snap.system);
   }, [future, draft, put]);
 
-  const assetCtx = useMemo(() => ({ session, sb, workspaceId }), [session, sb, workspaceId]);
+  const assetCtx = useMemo(() => ({ session, sb, workspaceId, latest: () => latest.current }), [session, sb, workspaceId]);
   const [rail, setRail] = useState<Rail>("add");
   const [side, setSide] = useState<"settings" | "style" | "ai">(startOn);
   const [device, setDevice] = useState<EmailBp>("base");
