@@ -65,11 +65,12 @@ begin
 end;
 $$;
 
--- Addresses blocked before today block their person too.
+-- Addresses blocked before today block their person too, except one with a +tag: it may be a test address, and blocking
+-- the person's own would also stop their receipts and sign-in codes.
 insert into suppressions (workspace_id, email_clean, reason, source, at)
 select s.workspace_id, email_block_clean(x.e), 'manual', 'block_list', min(s.at)
 from suppressions s, lateral (select regexp_replace(s.email_clean, '^[<"'']+|[>"'']+$', '', 'g') e) x
-where s.source = 'block_list' and s.reason = 'manual' and x.e ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and email_block_clean(x.e) <> s.email_clean
+where s.source = 'block_list' and s.reason = 'manual' and x.e ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and email_block_clean(x.e) <> s.email_clean and x.e not like '%+%@%'
 group by s.workspace_id, email_block_clean(x.e)
 on conflict (workspace_id, email_clean) do nothing;
 
