@@ -8,6 +8,8 @@ export type Person = { email: string; first_name?: string; last_name?: string; p
 
 export const FIELD_LABEL: Record<Field, string> = { email: "Email", first_name: "First name", last_name: "Last name", full_name: "Full name", phone: "Phone", title: "Title", country: "Country", custom: "Custom field", skip: "Exclude" };
 export const MAX_ROWS = 5000;
+/** Custom fields one import may fill. */
+export const MAX_CUSTOM = 50;
 
 export function parseCsv(raw: string): Csv {
   const text = raw.replace(/^﻿/, "");
@@ -46,7 +48,8 @@ export function parseCsv(raw: string): Csv {
   return { head, rows };
 }
 
-/** A field for each column from its header; a field already taken goes to the later column as a custom field. */
+/** A field for each column from its header; a field already taken goes to the later column as a custom field.
+ *  Columns past the most custom fields an import takes are left out. */
 export function guessFields(head: string[]): Field[] {
   const one = (h: string): Field => {
     const s = h.toLowerCase().replace(/[^a-z]/g, "");
@@ -60,16 +63,29 @@ export function guessFields(head: string[]): Field[] {
     return "custom";
   };
   const seen = new Set<Field>();
+  let custom = 0;
   return head.map((h) => {
     const f = one(h);
-    if (f !== "custom" && seen.has(f)) return "custom";
-    seen.add(f);
-    return f;
+    if (f !== "custom" && !seen.has(f)) {
+      seen.add(f);
+      return f;
+    }
+    custom += 1;
+    return custom > MAX_CUSTOM ? "skip" : "custom";
   });
 }
 
-/** A header as a custom field's key: lower case, words joined by _. */
-export const fieldKey = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "field";
+/** The header with each custom column named by its field's key (import_fields gives them in order), so its values go there. */
+export function keyedHead(head: string[], fields: Field[], keys: string[]): string[] {
+  let at = 0;
+  return head.map((h, i) => (fields[i] === "custom" ? (keys[at++] ?? h) : h));
+}
+
+// A field's key already (audience_field_save makes them). Matches "plan_2"; rejects "Plan".
+// https://regex101.com/?flavor=javascript&regex=%5E%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C39%7D%24&testString=plan_2
+const KEY = /^[a-z][a-z0-9_]{0,39}$/;
+/** A header as a custom field's key: lower case, words joined by _. A key stays as it is. */
+export const fieldKey = (h: string) => KEY.test(h) ? h : h.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "field";
 
 /** The people in the file, by the picked fields. Rows without an email column value come out with an empty email. */
 export function peopleFrom(csv: Csv, fields: Field[]): Person[] {

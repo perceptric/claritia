@@ -1,7 +1,7 @@
 // CSV files for Audiences › Import (src/lib/emails/csv.ts), and the people they make (src/lib/emails/people.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { guessFields, parseCsv, peopleFrom } from "../src/lib/emails/csv.ts";
+import { guessFields, keyedHead, MAX_CUSTOM, parseCsv, peopleFrom } from "../src/lib/emails/csv.ts";
 import { cleanPeople } from "../src/lib/emails/people.ts";
 
 test("quotes, commas, quotes in quotes and line breaks inside a value; Excel's mark; semicolons and tabs", () => {
@@ -25,4 +25,26 @@ test("people from the selected fields: full names split, custom fields keyed, th
   assert.deepEqual(r.rows.map((x) => x.email_clean), ["ana@gmail.com", "info@acme.io"]);
   assert.deepEqual([r.disposable, r.role, r.skipped], [1, 1, 2], "a.na@gmail.com is ana@gmail.com; the last row has no email");
   assert.deepEqual(cleanPeople([{ email: "x@acme.io", fields: { ok: "1", "Bad Key": "2", n: 3 } }]).rows[0]!.fields, { ok: "1" });
+});
+
+test("custom columns go to the fields the database gave, so two headers never share one", () => {
+  const c = parseCsv("Email,Город,Компания,Notes,Notes\na@acme.io,Москва,ООО,one,two");
+  const fields = guessFields(c.head);
+  const head = keyedHead(c.head, fields, ["f", "f_2", "notes", "notes_2"]);
+  assert.deepEqual(head, ["Email", "f", "f_2", "notes", "notes_2"]);
+  assert.deepEqual(peopleFrom({ ...c, head }, fields)[0]!.fields, { f: "Москва", f_2: "ООО", notes: "one", notes_2: "two" });
+  const wide = guessFields(["Email", ...Array.from({ length: MAX_CUSTOM + 2 }, (_, i) => `Extra ${i}`)]);
+  assert.equal(wide.filter((f) => f === "custom").length, MAX_CUSTOM);
+  assert.deepEqual(wide.slice(-2), ["skip", "skip"]);
+});
+
+test("a country's name becomes its code; what can't be used is named, never taken for a blank", () => {
+  const country = (v: string) => cleanPeople([{ email: "a@acme.io", country: v }]).rows[0]!;
+  assert.deepEqual([country("Germany").country, country("us").country, country("UK").country], ["DE", "US", "GB"]);
+  assert.deepEqual([country("Narnia").country, country("Narnia").unread], [undefined, ["country"]]);
+  assert.equal(country("").unread, undefined);
+  const many = Object.fromEntries(Array.from({ length: MAX_CUSTOM + 1 }, (_, i) => [`k${i}`, "v"]));
+  const row = cleanPeople([{ email: "a@acme.io", fields: many }]).rows[0]!;
+  assert.equal(Object.keys(row.fields!).length, MAX_CUSTOM);
+  assert.deepEqual(row.unread, [`f.k${MAX_CUSTOM}`]);
 });
