@@ -38,6 +38,7 @@ import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
 import { contactsImport, storageFromEnv } from "../src/lib/emails/fileImport.ts";
 import { exportStorageFromEnv, readerExport } from "../src/lib/emails/readerExport.ts";
+import { opsAlerts, opsEmails } from "./jobs/opsAlerts.ts";
 import { alertsEmailAlone, campaignDailyAlone, campaignTaskTia } from "./jobs/campaigns.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
@@ -217,6 +218,9 @@ const alertMail = every("alerts_email", 15 * 60_000, async () => {
   if (r && (r.sent || r.failed)) log("alerts_email", r);
 });
 
+// What failed, to OPS_EMAIL (252_steps_alone.sql): one email for everything new, each kind at most once an hour.
+const ops = every("failure emails", 5 * 60_000, () => opsAlerts(rpc, { mailer: mail.mailer, from: mail.from, to: opsEmails(), log }));
+
 // Tia's daily check on running campaigns (N6): looks every hour, runs at 7:40 in each workspace's time zone.
 const daily = every("campaign_daily", 60 * 60_000, async () => {
   const r = await campaignDailyAlone(pool, rpc);
@@ -238,6 +242,7 @@ const shutdown = async (sig: string) => {
   clearInterval(tips);
   clearInterval(tracking);
   clearInterval(alertMail);
+  clearInterval(ops);
   clearInterval(daily);
   clearInterval(txDaily);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
