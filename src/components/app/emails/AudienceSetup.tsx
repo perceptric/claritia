@@ -65,11 +65,12 @@ const download = (csv: string, name: string) => {
 };
 
 /** Downloads a segment's people, or everyone's when `segment` is null; a big one is built by a job and emailed. */
-/** Export CSV: a segment's people, a list's (215), or everyone. Small ones download at once; big ones are emailed. */
-export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: string } | null, list: { id: string; name: string } | null = null) =>
+/** Export CSV: a segment's people, a list's (215), or everyone, that fit the search and tags on screen. Small ones
+ *  download at once; big ones are emailed. */
+export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: string } | null, list: { id: string; name: string } | null = null, filter: { q: string; tags: string[] } = { q: "", tags: [] }) =>
   run(
     async () => {
-      const which = { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_list: list?.id ?? null };
+      const which = { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_list: list?.id ?? null, p_q: filter.q || null, p_tags: filter.tags.length ? filter.tags : null };
       const out = must(await sb.rpc("reader_export_rows", { ...which, p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
       if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? list?.name ?? "All contacts"}.csv`);
       must(await sb.rpc("reader_export_start", which));
@@ -497,7 +498,7 @@ export function CondParts({ cond, choices, onChange }: { cond: Cond; choices: Ch
   const set = (p: Raw) => onChange({ ...raw, ...p } as unknown as Cond);
   return (
     <>
-      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[150px]" />
+      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[190px]" />
       {PARTS[cond.kind](raw, set, choices)}
     </>
   );
@@ -509,7 +510,7 @@ function CondRow({ cond, choices, onChange }: { cond: Cond; choices: Choices; on
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="w-[120px] shrink-0 text-[13px] font-medium text-ink">{KINDS.find((k) => k.kind === cond.kind)?.label ?? "Paid plan"}</span>
-      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[140px]" />
+      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="Operator" className="w-[190px]" />
       {PARTS[cond.kind](raw, set, choices)}
       <IconButton label="Remove condition" onClick={() => onChange(null)}>
         <X size={14} />

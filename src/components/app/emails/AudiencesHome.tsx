@@ -24,10 +24,11 @@ import { toast } from "../Toaster";
 import { PLATFORM } from "../ads/AdsView";
 import { Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
 import { FileRuns } from "./AudienceParts";
-import { ButtonMenu, MoreMenu, type MenuItem } from "./AudienceMenus";
+import { ButtonMenu, ImportMenu, MoreMenu, type MenuItem } from "./AudienceMenus";
 import { PickSlot, ROW, ROW_MENU, SortHead } from "./AudienceRow";
 import { SegmentEditor, segmentsKey } from "./AudienceSetup";
 import { AudienceStart } from "./AudienceStart";
+import { PersonSheet } from "./AudienceTable";
 import { ImportSheet } from "./ImportSheet";
 import { ListBar, PickedBar, SearchBox } from "./ListBar";
 
@@ -76,6 +77,8 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   const [shut, setShut] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [importing, setImporting] = useState<{ id: string; name: string; members: number } | null>(null);
+  const [importMenu, setImportMenu] = useState<HTMLElement | null>(null);
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<{ id: string | null; name: string; rule: Rule } | null>(null);
   const data = useQuery(overviewKey(ws.id), async () => must(await sb.rpc("audiences_overview", { p_ws: ws.id })) as Overview);
   const readyCounts = useQuery(`audience_ready:${ws.id}`, async () => must(await sb.rpc("audience_ready_counts", { p_ws: ws.id })) as Record<ReadyKey, number>);
@@ -110,6 +113,11 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
       const l = await makeList();
       if (l) setImporting(l);
     });
+  /** Import: pick a list (or make one) from a menu under the button; with no lists yet, make one. */
+  const startImport = (el: HTMLElement) => {
+    if (!data.data?.lists.length) return void importCsv();
+    setImportMenu(importMenu ? null : el);
+  };
   const newFolder = () =>
     run(async () => {
       const name = (await askText("Folder name", { placeholder: "Customers", ok: "Create" }))?.trim();
@@ -125,6 +133,29 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
 
   const sheets = (
     <>
+      {importMenu ? (
+        <ImportMenu
+          anchor={importMenu}
+          lists={(data.data?.lists ?? []).map((l) => ({ id: l.id, name: l.name, members: l.people }))}
+          onClose={() => setImportMenu(null)}
+          onPick={(l) => (l ? setImporting(l) : void importCsv())}
+        />
+      ) : null}
+      {adding ? (
+        <PersonSheet
+          sb={sb}
+          session={session}
+          ws={ws.id}
+          person={null}
+          list={null}
+          onClose={() => setAdding(false)}
+          onSaved={(msg) => {
+            setAdding(false);
+            toast(msg);
+            changed();
+          }}
+        />
+      ) : null}
       {importing ? (
         <ImportSheet
           session={session}
@@ -182,7 +213,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     return (
       <Page title="Audiences" flush actions={newMenu}>
         <FileRuns sb={sb} ws={ws.id} />
-        <AudienceStart onImport={() => void importCsv()} onForms={() => navigate("forms")} onApps={() => navigate("apps")} onAdd={() => open("everyone")} />
+        <AudienceStart onImport={startImport} onForms={() => navigate("forms")} onApps={() => navigate("apps")} onAdd={() => setAdding(true)} />
         {sheets}
       </Page>
     );
@@ -438,7 +469,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
               { label: "Blocked addresses", icon: <Ban size={ICON} />, run: () => open("blocked") },
             ]}
           />
-          <Button variant="ghost" onClick={() => void importCsv()}>
+          <Button variant="ghost" aria-haspopup="menu" onClick={(e) => startImport(e.currentTarget)}>
             <Upload size={ICON} /> Import
           </Button>
           {newMenu}

@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import pg from "pg";
 import type { DnsLookup } from "../../src/lib/email/check.ts";
-import type { Job } from "../../src/lib/jobs.ts";
+import { runJob, type Job } from "../../src/lib/jobs.ts";
 import { contactsImport, IMPORT_MAX_ATTEMPTS, type Storage } from "../../src/lib/emails/fileImport.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 
@@ -275,4 +275,27 @@ test("the last failed try marks the import failed, keeps the history and deletes
   // A job that comes after the end does nothing.
   await run(s, id, storage(s.bytes).s);
   assert.equal((await fileRow(id)).status, "failed");
+});
+
+test("a deploy in the middle of an import, even on its last try, puts it back in line and it ends like any other", async () => {
+  const s = await setup();
+  const id = await start(s);
+  const st = storage(s.bytes);
+  const handler = contactsImport(rpc, { storage: st.s, dns: fakeDns(`dead-${s.tag}.io`), roundMs: LONG_ROUND_MS });
+  const claim = async (attempts: number): Promise<Job> =>
+    (await one<Job>(`update jobs set status = 'running', locked_by = 'w', locked_until = now() + interval '5 minutes', attempts = $3 where workspace_id = $1 and key = $2 and status = 'queued' returning *`, [s.ws, id, attempts]));
+  // The worker is told to stop while the first batch is being saved.
+  const stop = new AbortController();
+  const stopping: typeof rpc = async (fn, args) => {
+    if (fn === "contact_file_apply") stop.abort();
+    return rpc(fn, args);
+  };
+  const stopped = contactsImport(stopping, { storage: st.s, dns: fakeDns(`dead-${s.tag}.io`), roundMs: LONG_ROUND_MS });
+  assert.equal(await runJob(rpc, "w", await claim(LAST_TRY), stopped, undefined, { stop: stop.signal }), "released");
+  const halfway = await fileRow(id);
+  assert.deepEqual([halfway.status, halfway.rows_done, st.removed.length], ["running", FULL_BATCH, 0]);
+  assert.equal(await runJob(rpc, "w", await claim(LAST_TRY), handler), "done");
+  const o = await outcome(s, id);
+  assert.deepEqual([o.status, o.rows, o.logs], ["done", ROWS, 1]);
+  assert.equal(o.members, ROWS - (ROWS / CYCLE) * LEFT_OUT_KINDS);
 });

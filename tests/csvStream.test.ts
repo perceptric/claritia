@@ -47,3 +47,18 @@ test("bytes split inside a character are decoded whole", async () => {
   await eachCsvRows(async () => pieces.shift() ?? null, async (r) => void rows.push(...r));
   assert.deepEqual(rows, [["email", "name"], ["zoé@acme.com", "Zoé"]]);
 });
+
+test("a file saved by Excel as UTF-16 or Windows-1252 is read as it was written", async () => {
+  const text = "email;name\nzoe@acme.com;Zoé Müller\n";
+  const read = async (bytes: Uint8Array) => {
+    const rows: string[][] = [];
+    // Two pieces, cut inside a UTF-16 character.
+    const cut = bytes.length - 5;
+    const pieces = [bytes.slice(0, cut), bytes.slice(cut)];
+    await eachCsvRows(async () => pieces.shift() ?? null, async (r) => void rows.push(...r));
+    return rows;
+  };
+  const expected = [["email", "name"], ["zoe@acme.com", "Zoé Müller"]];
+  assert.deepEqual(await read(new Uint8Array(Buffer.from(text, "latin1"))), expected);
+  assert.deepEqual(await read(new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]))), expected);
+});

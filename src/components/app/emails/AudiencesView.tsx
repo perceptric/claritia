@@ -22,12 +22,11 @@ import { isRoleAddress } from "@/lib/emails/role";
 import { Download, Hash, Plus, Upload, UserPlus, X } from "../../Icons";
 import { AiMark } from "../Ai";
 import { askConfirm, askText } from "../Dialogs";
-import { Popover } from "../FilterBar";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { FileRuns, FillsFrom, ImportHistory } from "./AudienceParts";
 import { DupesArea } from "./DupesArea";
-import { ButtonMenu, FilterMenu, MenuRow, MoreMenu, type MenuItem } from "./AudienceMenus";
+import { ButtonMenu, FilterMenu, ImportMenu, MoreMenu, type MenuItem } from "./AudienceMenus";
 import { AudienceAds } from "./AudienceAds";
 import { AudiencesHome, overviewKey, refreshAudiences, ruleFromTia } from "./AudiencesHome";
 import { exportPeople, fieldsKey, SegmentEditor, segmentsKey, tagsKey, useChoices, type FieldRow, type SegmentRow, type TagRow } from "./AudienceSetup";
@@ -328,20 +327,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
         />
       ) : null}
       {importMenu ? (
-        <Popover anchor={importMenu} onClose={() => setImportMenu(null)} width={240}>
-          <div role="menu" aria-label="Import to" className="flex flex-col p-1">
-            <span className="px-2 py-1.5 text-[12px] font-medium text-muted">Import to</span>
-            {listed.map((l) => (
-              <MenuRow key={l.id} onClick={() => (setImportMenu(null), setImporting(l))}>
-                {l.name}
-              </MenuRow>
-            ))}
-            <hr className="mx-1 my-1 border-0 border-t border-line" />
-            <MenuRow onClick={() => (setImportMenu(null), void importInto(null))}>
-              <Plus size={ICON} /> New list
-            </MenuRow>
-          </div>
-        </Popover>
+        <ImportMenu anchor={importMenu} lists={listed} onClose={() => setImportMenu(null)} onPick={(l) => (l ? setImporting(l) : void importInto(null))} />
       ) : null}
     </>
   );
@@ -448,7 +434,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
                 Discard
               </Button>
               <Button size="sm" variant="ghost" onClick={() => void answer(h, "add")}>
-                Add statuses
+                Add contacts
               </Button>
             </span>
           </li>
@@ -499,13 +485,14 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
         picked={picked}
         setPicked={setPicked}
         limit={limit}
+        total={view === "everyone" ? total.data : count}
         more={() => setLimit((l) => Math.min(l + PAGE, MOST))}
         openId={open?.id ?? null}
         onOpen={setOpen}
         onImport={() => void importInto(list)}
         onEditRules={() => segment && setEditing({ id: segment.id, name: segment.name, rule: segment.rule })}
         onTia={() => void changeWithTia()}
-        onExport={() => void exportPeople(sb, ws.id, segment, list)}
+        onExport={() => void exportPeople(sb, ws.id, segment, list, { q: term, tags: tagIds })}
         onAddTo={(lid) => void addTo(lid)}
         onTag={(t) => void tagPicked(t)}
         onTakeOut={() => void takeOut()}
@@ -556,6 +543,8 @@ type AreaProps = {
   picked: Set<string>;
   setPicked: React.Dispatch<React.SetStateAction<Set<string>>>;
   limit: number;
+  /** How many people the view holds, when known. */
+  total: number | null;
   more: () => void;
   /** Whose panel is open, so their row stays marked. */
   openId: string | null;
@@ -687,7 +676,8 @@ function PeopleArea(a: AreaProps) {
         </span>
       ))}
       <FilterMenu tags={unpickedTags} onPick={(tid) => a.setTagIds((t) => [...t, tid])} onManage={() => a.navigate("settings", "tags")} />
-      {tagIds.length && !segment ? (
+      {/* A segment can't hold a search or a ready-made view, so with one of those it would take in more people than shown. */}
+      {tagIds.length && !segment && !a.ready && !a.q.trim() ? (
         <Button variant="plain" size="sm" onClick={a.onSaveSegment}>
           Save as segment
         </Button>
@@ -846,6 +836,9 @@ function PeopleArea(a: AreaProps) {
             Show more
           </Button>
         </div>
+      ) : null}
+      {rows.length >= MOST && a.total !== MOST ? (
+        <p className="px-4 py-3 text-center text-[13px] text-muted">{!filtered && a.total ? `Showing ${n(MOST)} of ${n(a.total)}. ` : `Showing the first ${n(MOST)}. `}Search or filter to find others.</p>
       ) : null}
     </>
   );
