@@ -4,7 +4,7 @@ import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 import { bad, publicMessage } from "@/lib/http";
 import { sendTests, TxError } from "@/lib/emails/transactional";
-import { cleanData, LIMITS, validAddress } from "@/lib/emails/txInput";
+import { cleanAddress, cleanData, LIMITS } from "@/lib/emails/txInput";
 
 // Test on an email sent by its ID (docs/transactional-build.md): POST { workspaceId, emailId, to:
 // [up to 5 addresses], data }. Each test is marked test: not counted against the month, left out of the totals, and
@@ -17,10 +17,11 @@ export async function POST(request: Request) {
   const id = typeof b.emailId === "string" && isUuid(b.emailId) ? b.emailId : null;
   if (!ws || !id) return bad("Email not found.", 404);
   if (!(await roleIn(auth, ws))) return bad("Workspace not found.", 404);
-  const to = (Array.isArray(b.to) ? b.to : []).map((x) => (typeof x === "string" ? x.trim().toLowerCase() : "")).filter(Boolean);
-  if (!to.length) return bad("Add an address.");
-  if (to.length > LIMITS.copies) return bad(`Up to ${LIMITS.copies} addresses.`);
-  const wrong = to.find((x) => !validAddress(x));
+  const typed = (Array.isArray(b.to) ? b.to : []).map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean);
+  const to = typed.flatMap((x) => cleanAddress(x) ?? []);
+  if (!typed.length) return bad("Add an address.");
+  if (typed.length > LIMITS.copies) return bad(`Up to ${LIMITS.copies} addresses.`);
+  const wrong = typed.find((x) => !cleanAddress(x));
   if (wrong) return bad(`Check ${wrong}.`);
   const data = cleanData(b.data);
   if (typeof data === "string") return bad(data);

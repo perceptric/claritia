@@ -94,3 +94,43 @@ test("scheduled_at: up to 7 days ahead; a time already passed sends now", () => 
   assert.deepEqual(fields({ email: "r", to: "a@b.co", scheduled_at: "2026-12-23T12:01:00Z" }), ["scheduled_at"]);
   assert.deepEqual(fields({ email: "r", to: "a@b.co", scheduled_at: "tomorrow" }), ["scheduled_at"]);
 });
+
+test("addresses are put as mail servers take them, and refused only when none could", () => {
+  const to = (v: string) => ok({ email: "r", to: v }).to;
+  assert.equal(to(" <Ana@B.co> "), "ana@b.co");
+  assert.equal(to("ana@b.co."), "ana@b.co");
+  assert.equal(to("ana@bücher.de"), "ana@xn--bcher-kva.de");
+  for (const v of ["a..b@c.co", "o'neil+x/y=z@c.co", "ana_b@my_host.co", "a@b-c.d.co", "\"a,b\"@c.co"]) assert.equal(to(v), v);
+  for (const v of ["ana@b..co", "ana@.co", "josé@b.co", "a,c@b.co", "ana<x>@b.co", "ana@b.co,", "ana@b.co;c@d.co", "ana@b"]) assert.deepEqual(fields({ email: "r", to: v }), ["to"], v);
+  const more = ok({ email: "r", to: "a@b.co", cc: ["<Leo@b.co>"], reply_to: "Help@b.co." });
+  assert.deepEqual([more.cc, more.replyTo], [["leo@b.co"], "help@b.co"]);
+});
+
+test("an idempotency key can be a number, and a long one isn't cut into another's", () => {
+  const key = (v: unknown, headerKey?: string) => {
+    const r = parseSend({ email: "r", to: "a@b.co", idempotency_key: v }, { headerKey, now: NOW });
+    assert.ok("input" in r);
+    return r.input.key;
+  };
+  assert.equal(key(1042), "1042");
+  assert.equal(key(0, "h-1"), "h-1");
+  assert.equal(key(true), null);
+  assert.equal(key("k".repeat(LIMITS.key)), "k".repeat(LIMITS.key));
+  const [a, b] = [key(`${"k".repeat(300)}1`), key(`${"k".repeat(300)}2`)];
+  assert.ok(a !== b && a!.length === LIMITS.key && b!.length === LIMITS.key);
+  assert.equal(a, key(`${"k".repeat(300)}1`));
+});
+
+test("base64 with no = at its end is taken, and what can't be base64 isn't", () => {
+  const at = (content: string) => ({ email: "r", to: "a@b.co", attachments: [{ filename: "a.pdf", content }] });
+  assert.equal(ok(at("aGk")).attachments![0]!.content, "aGk=");
+  assert.equal(ok(at("aA")).attachments![0]!.content, "aA==");
+  assert.equal(ok(at("aGkh")).attachments![0]!.content, "aGkh");
+  assert.deepEqual(fields(at("aGkha")), ["attachments[0].content"]);
+});
+
+test("text the database can't keep is cleaned, and a long value stays whole", () => {
+  const i = ok({ email: "r", to: "a@b.co", subject: "Hi\u0000 there", data: { name: "Ana\ud83d", note: "x".repeat(2500), face: "😀" } });
+  assert.equal(i.subject, "Hi there");
+  assert.deepEqual(i.data, { name: "Ana\ufffd", note: "x".repeat(2500), face: "😀" });
+});
