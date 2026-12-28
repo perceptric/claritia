@@ -135,6 +135,8 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "attachments", type: "array", description: "Transactional workflows: up to 5 files and 10 MB in total, as in a send." },
       { name: "tags", type: "array", description: "Transactional workflows: up to 5 { name, value } pairs." },
       { name: "headers", type: "object", description: "Transactional workflows: up to 10 headers, as in POST /api/v1/emails/send." },
+      { name: "from_name", type: "string", description: "Transactional workflows: the sender's name for this email." },
+      { name: "optional", type: "boolean", description: "Transactional workflows: true for an email people can do without, as in POST /api/v1/emails/send." },
       { name: "scheduled_at", type: "string", description: "Transactional workflows: ISO time, up to 7 days ahead." },
       { name: "idempotency_key", type: "string", description: "The same as the Idempotency-Key header." },
     ],

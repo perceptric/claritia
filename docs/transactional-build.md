@@ -171,6 +171,11 @@ how to run it. Another product needs its facts in `facts()` there, the routes fo
   records with their state. Run it again to see how the domain is doing. A plan someone pays for stays.
 - `keys` works once the domain is ready. It makes an API key that can send emails and events, and a webhook for
   emails that didn't arrive, and ends the ones it made before. It prints secrets, so its output goes into the product's settings only.
+- Arrowsterr's emails are 83 workflows of one email each, in eight folders (`products/arrowsterr.ts`, words in
+  `arrowsterrMails.ts`). Its sign-in emails hide their details, so a code never shows in Logs. Its app keeps
+  deciding who gets which and when, and calls each by its event. While one is a draft the app sends its own copy, once
+  it's live ours goes, and while it's paused nobody gets it. A line can be left out when its detail isn't sent
+  (`showIf` on `event.<detail>`).
 - `workflows` puts the product's workflows (`worker-intel/products/`) in its workspace once, as drafts in a folder, with
   the brand and the contact fields they use. After that they're edited in the app: the folder's name is what says it was
   done, so it never writes over them. It also sets the reply address and the postal address marketing emails need.
