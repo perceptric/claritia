@@ -1,4 +1,5 @@
 import { appBase, ensureWebhook, isPaidPlan, lineFor, stripeClient } from "@/lib/billing";
+import { refOf, withRefCode } from "@/lib/referral";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 
@@ -31,15 +32,16 @@ export async function POST(request: Request) {
 
   await ensureWebhook(stripe);
   const base = appBase();
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
+  const affiliate = await refOf(admin, body.workspaceId);
+  const params = {
+    mode: "subscription" as const,
     customer,
     client_reference_id: body.workspaceId,
     line_items: [lineFor(plan)],
-    subscription_data: { metadata: { workspace_id: body.workspaceId, plan } },
-    allow_promotion_codes: true,
+    subscription_data: { metadata: { workspace_id: body.workspaceId, plan, ...(affiliate ? { affiliate } : {}) } },
     success_url: `${base}/settings?billing=done`,
     cancel_url: `${base}/settings`,
-  });
+  };
+  const session = await withRefCode(affiliate, true, (code) => stripe.promotionCodes.list({ code, active: true }), (d) => stripe.checkout.sessions.create({ ...params, ...d }));
   return Response.json({ url: session.url });
 }

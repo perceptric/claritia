@@ -26,6 +26,7 @@ import { JourneysView, PagesView, ReportsView } from "./views/MarketingIntros";
 import { VisitorsView } from "./views/VisitorsView";
 import { SettingsView } from "./views/SettingsView";
 import { TestsView } from "./views/TestsView";
+import { holdRef, sendRef } from "@/lib/referral";
 
 // One icon per screen. Which screens a workspace sees comes from its features (src/lib/nav.ts): the testing product's
 // four modules (AI works inside each: the Writer in Authoring, the Healer in Execution, smart retries in Management
@@ -109,6 +110,14 @@ export function ClientApp({ config }: { config: SupaConfig }) {
   useEffect(() => {
     if (ws && route !== loc.route) window.history.replaceState(null, "", `/${route}`);
   }, [ws, route, loc.route]);
+
+  // An affiliate's link (?via=), kept through sign-in and saved with a new workspace.
+  const token = session?.access_token;
+  const wsId = ws?.id;
+  useEffect(holdRef, []);
+  useEffect(() => {
+    if (token && wsId) void sendRef(token, wsId);
+  }, [token, wsId]);
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setSession(data.session));
