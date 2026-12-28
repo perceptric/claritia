@@ -71,6 +71,34 @@ const openInsert = async (pg: pw.Page) => {
   else await pg.getByRole("button", { name: "Insert", exact: true }).click();
 };
 
+/** How far the picked email's box is from the email, at worst, over every frame while the canvas moves. */
+const boxLag = async (pg: pw.Page, move: () => Promise<void>) => {
+  await pg.evaluate(() => {
+    const w = window as unknown as { lag: { on: boolean; worst: number; moved: number } };
+    w.lag = { on: true, worst: 0, moved: 0 };
+    let was: number | null = null;
+    const look = () => {
+      const ring = document.querySelector("[data-board-ring]");
+      const mail = ring && document.querySelector("[data-email]");
+      if (ring && mail) {
+        const [a, b] = [mail.getBoundingClientRect(), ring.getBoundingClientRect()];
+        w.lag.worst = Math.max(w.lag.worst, Math.abs(a.left - b.left), Math.abs(a.right - b.right), Math.abs(a.top - b.top));
+        if (was !== null && was !== a.top) w.lag.moved++;
+        was = a.top;
+      }
+      if (w.lag.on) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await move();
+  await pg.waitForTimeout(300);
+  return pg.evaluate(() => {
+    const { lag } = window as unknown as { lag: { on: boolean; worst: number; moved: number } };
+    lag.on = false;
+    return lag;
+  });
+};
+
 // Each part has its own window, so it starts fresh; a few run at once. `node scripts/email-canvas-check.ts pick type`
 // runs just those.
 const parts: { name: string; run: (ctx: pw.BrowserContext) => Promise<void> }[] = [];
@@ -281,6 +309,36 @@ part("view", async (ctx) => {
   const narrow = (await art(0).boundingBox())!.width / (await zoom());
   check(Math.abs(narrow / wide - 390 / 600) < 0.03 || Math.abs(narrow / wide - 390 / 640) < 0.03, "Phone shows the emails at phone width");
   check(errors.length === 0, `no page errors (${errors.join(" | ")})`);
+});
+
+part("boxes", async (ctx) => {
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await openCanvas(p);
+  const first = (await p.locator("[data-email]").first().boundingBox())!;
+  await p.mouse.click(first.x + first.width / 2, first.y + 60);
+  await p.waitForTimeout(400);
+  // Somewhere empty: the tools over the canvas don't scroll it.
+  const spot = await p.evaluate(() => {
+    const s = document.querySelector("[role='application']")!.getBoundingClientRect();
+    for (let y = s.bottom - 30; y > s.top + 40; y -= 20)
+      for (let x = s.right - 30; x > s.left + 40; x -= 20) {
+        const e = document.elementFromPoint(x, y);
+        if (e?.closest("[role='application']") && !e.closest("[data-canvas-ui], [data-email]")) return { x, y };
+      }
+    return null;
+  });
+  if (!spot) throw new Error("no empty canvas to scroll on");
+  await p.mouse.move(spot.x, spot.y);
+  const wheel = async () => {
+    for (let i = 0; i < 20; i++) await p.mouse.wheel(0, i % 10 < 5 ? 20 : -20);
+  };
+  const pan = await boxLag(p, wheel);
+  check(pan.moved > 5 && pan.worst <= 1, `the picked email's box stays on it in every frame of a pan (${pan.moved} moves, ${pan.worst.toFixed(1)} px off at worst)`);
+  await p.keyboard.down("Control");
+  const zoomed = await boxLag(p, wheel);
+  await p.keyboard.up("Control");
+  check(zoomed.moved > 5 && zoomed.worst <= 1, `and in every frame of a zoom (${zoomed.moved} moves, ${zoomed.worst.toFixed(1)} px off at worst)`);
 });
 
 part("pick", async (ctx) => {
