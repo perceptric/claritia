@@ -114,7 +114,7 @@ const big = (value: string, words: string): Visual => ({ blocks: [heading(value,
 const stats = (...list: [n: string, words: string][]): Visual => ({
   rows: [
     dark(section({}, list.map(([n, w], i) => {
-      const side = i < list.length - 1 ? { "margin-right": "6px" } : {};
+      const side: Decls = i < list.length - 1 ? { "margin-right": "6px" } : {};
       return col(Math.floor(100 / list.length), heading(n, 26, 3, { s: { color: C.white, "background-color": HERO.tile, "font-weight": "600", "letter-spacing": "-0.8px", ...pad(14, 10, 0, 12), ...upper(14), ...side }, dark: { color: C.white, "background-color": HERO.tile } }), onHero(w, { "font-size": "12px", "line-height": "16px", "background-color": HERO.tile, ...pad(4, 10, 12, 12), ...lower(14), ...side }));
     }), { keep: true }), 0, 0),
   ],
@@ -144,7 +144,7 @@ const title = (words: string, o: { kicker?: string; initials?: string } = {}): S
 // The rest of the card ----------------------------------------------------------------------------------------------------
 
 type Line = string | [words: string, c: EmailCond];
-const words = (...list: Line[]): Section[] => part("words", plain(list.map((l, i) => { const s = i ? { "margin-top": "12px" } : {}; return typeof l === "string" ? body(l, s) : when(l[1], body(l[0], s)); }), 16, 0));
+const words = (...list: Line[]): Section[] => part("words", plain(list.map((l, i) => { const s: Decls = i ? { "margin-top": "12px" } : {}; return typeof l === "string" ? body(l, s) : when(l[1], body(l[0], s)); }), 16, 0));
 const label = (said: string, c?: EmailCond, above = 28): Section[] => part("label", when(c, plain([faint(said, { "line-height": "18px", "font-weight": "500" })], above, 8)));
 const air = (h: number): Section[] => part("air", plain([gap(h)]));
 
