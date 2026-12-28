@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Stripe from "stripe";
-import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_SEAT, setPacks, type Products } from "../src/lib/billing.ts";
-import { allows, cents, cleanPacks, creditCost, monthlyTotal, packCents, packMonthly, packSends, PACKS, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
+import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_SEAT, setPacks, subscriptionStart, type Products } from "../src/lib/billing.ts";
+import { allows, cents, cleanPacks, creditCost, freeUntil, hadPlan, monthlyTotal, packCents, packMonthly, packSends, PACKS, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
 import { fetchReceived, firstInbox, readRecipient } from "../src/lib/inbound.ts";
 
 
@@ -40,7 +40,7 @@ test("the plan list matches docs/pricing.md", () => {
     ["pro", 149, 119, 10000, 5000, 50000, 15],
     ["scale", 399, 319, null, 15000, 200000, 50],
   ]);
-  assert.equal(TRIAL_DAYS, 30);
+  assert.equal(TRIAL_DAYS, 14);
   // Yearly is 20% off, rounded to whole dollars.
   for (const p of PLANS) assert.ok(Math.abs(p.yearly - p.monthly * 0.8) < 1, p.id);
   assert.equal(planById("free").id, "trial", "old Free is the trial");
@@ -103,6 +103,31 @@ test("checkout: one plan line, and a line for each pack selected", () => {
   assert.deepEqual(packs.map((l) => [l.price_data?.product, l.price_data?.unit_amount, l.quantity]), [["prod_gp", 46800, 1], ["prod_10", 12000, 3], ["prod_100", 84000, 1]]);
 });
 
+const NOW = Date.parse("2026-12-28T12:00:00Z");
+const HOUR = 3_600_000;
+const inHours = (h: number) => new Date(NOW + h * HOUR).toISOString();
+
+test("free days left in the trial stay free, at least 49 hours, and only for a first plan", () => {
+  assert.equal(freeUntil(inHours(240), null, NOW)?.getTime(), NOW + 240 * HOUR, "10 days left");
+  assert.equal(freeUntil(inHours(50), null, NOW)?.getTime(), NOW + 50 * HOUR);
+  assert.equal(freeUntil(inHours(48), null, NOW)?.getTime(), NOW + 49 * HOUR, "too near for Stripe: never shorter than promised");
+  assert.equal(freeUntil(inHours(0.1), null, NOW)?.getTime(), NOW + 49 * HOUR);
+  assert.equal(freeUntil(inHours(0), null, NOW), null, "the trial is over: charged at once");
+  assert.equal(freeUntil(inHours(-24), null, NOW), null);
+  assert.equal(freeUntil(null, null, NOW), null);
+  for (const s of ["active", "trialing", "past_due", "canceled", "unpaid"]) assert.equal(freeUntil(inHours(240), s, NOW), null, `${s}: no second trial`);
+  assert.equal(hadPlan("incomplete_expired"), false, "a first payment that never went through isn't a plan");
+  assert.ok(freeUntil(inHours(240), "incomplete", NOW));
+});
+
+test("checkout passes the free days to Stripe in seconds, and nothing when there are none", () => {
+  const metadata = { workspace_id: "ws1", plan: "pro", interval: "year" };
+  assert.deepEqual(subscriptionStart("ws1", "pro", "year", inHours(240), null, NOW), { metadata, trial_end: (NOW + 240 * HOUR) / 1000 });
+  assert.deepEqual(subscriptionStart("ws1", "pro", "year", inHours(-1), null, NOW), { metadata });
+  assert.deepEqual(subscriptionStart("ws1", "pro", "year", inHours(240), "canceled", NOW), { metadata });
+  assert.deepEqual(subscriptionStart("ws1", "pro", "year", null, undefined, NOW), { metadata }, "on a plan already: no trial is read");
+});
+
 /** A stand-in for the admin Supabase client: workspace_billing. */
 function fakeAdmin(rows: Record<string, unknown>[] = []) {
   return {
@@ -141,6 +166,19 @@ test("a subscription sets the plan, interval and packs; canceling ends on the tr
   assert.equal(admin.rows[0]!.plan, "growth", "a missed payment keeps the plan while Stripe retries");
   await applySubscription(admin as never, sub("canceled", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth" }));
   assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.extra_sends, admin.rows[0]!.stripe_subscription_id], ["trial", 0, null]);
+});
+
+test("a plan picked during the trial is the full plan while its free days last, then active, past due or gone", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
+  const step = async (status: string) => {
+    await applySubscription(admin as never, sub(status, [item("si_p", 14900)], { plan: "pro", interval: "month" }));
+    return [admin.rows[0]!.plan, admin.rows[0]!.status, admin.rows[0]!.stripe_subscription_id];
+  };
+  assert.deepEqual(await step("trialing"), ["pro", "trialing", "sub_1"]);
+  assert.deepEqual(await step("active"), ["pro", "active", "sub_1"]);
+  assert.deepEqual(await step("past_due"), ["pro", "past_due", "sub_1"]);
+  assert.deepEqual(await step("canceled"), ["trial", "canceled", null]);
+  assert.equal(hadPlan(admin.rows[0]!.status as string), true, "buying again is charged at once");
 });
 
 test("an old per-seat subscription keeps its plan under the new name", async () => {
@@ -209,6 +247,16 @@ test("a plan change swaps our lines for new ones, prorated, keeps packs and othe
   const added = p.items.slice(2) as { quantity: number; price_data: { unit_amount: number; product: string } }[];
   assert.deepEqual(added.map((i) => [i.price_data.product, i.price_data.unit_amount, i.quantity]), [["prod_sp", 382800, 1], ["prod_10", 12000, 2]]);
   await assert.rejects(() => changePlan(stripe as never, fakeAdmin([{ workspace_id: "ws1", plan: "trial" }]) as never, "ws1", "pro", "month"), /no paid plan/);
+});
+
+test("a change during the free days keeps their end", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", plan: "growth", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
+  const end = 1_770_000_000;
+  for (const [status, want] of [["trialing", end], ["active", undefined]] as const) {
+    const stripe = fakeStripe({ ...sub(status, [item("si_p", 4900)], { plan: "growth", workspace_id: "ws1" }), trial_end: end } as Stripe.Subscription);
+    await changePlan(stripe as never, admin as never, "ws1", "pro", "year");
+    assert.equal((stripe.calls[0]![1] as { trial_end?: number }).trial_end, want, status);
+  }
 });
 
 test("setting packs keeps the plan and interval", async () => {

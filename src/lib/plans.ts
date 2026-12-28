@@ -12,7 +12,7 @@ export type Plan = {
   monthly: number;
   /** Dollars a month when billed yearly (20% off); the year is 12 times this. */
   yearly: number;
-  /** Null means no limit. On the trial, limits cover the whole 30 days (plan_carry in 225). */
+  /** Null means no limit. On the trial, limits cover the whole of it (plan_carry in 225). */
   submissions: number | null;
   aiCredits: number;
   /** Workflow and campaign emails a month (plan_sends in 225), before email packs. Past it they wait, never dropped. */
@@ -23,8 +23,27 @@ export type Plan = {
   testing: { projects: number | null; minutes: number | null; credits: number | null };
 };
 
-/** The free trial's length. When it ends, sending waits, Tia stops and new posts stop until a plan is picked. */
-export const TRIAL_DAYS = 30;
+/**
+ * The free trial's length for a new workspace. Workspaces made before supabase/migrations/254_trial_14_days.sql keep 30
+ * days, so a screen about one workspace reads its own end (plan_trial_end), never this. When it ends, sending waits, Tia
+ * stops and new posts stop until a plan is picked.
+ */
+export const TRIAL_DAYS = 14;
+
+/** Stripe takes a free period's end only when it's at least 48 hours away. The hour on top is for getting there. */
+const MIN_FREE_MS = 49 * 60 * 60 * 1000;
+
+/** Whether the workspace ever had a subscription, from its last one's status. One whose first payment never went through doesn't count. */
+export const hadPlan = (status: string | null | undefined): boolean => !!status && !status.startsWith("incomplete");
+
+/**
+ * When the first payment is due if a plan is picked now: the trial's end, or 49 hours from now when it's nearer. Null
+ * is right away: the trial is over, or the workspace had a plan before, so canceling and buying again is never free.
+ */
+export function freeUntil(trialEnd: string | null | undefined, status: string | null | undefined, now = Date.now()): Date | null {
+  const end = trialEnd ? new Date(trialEnd).getTime() : 0;
+  return end > now && !hadPlan(status) ? new Date(Math.max(end, now + MIN_FREE_MS)) : null;
+}
 
 export const PLANS: Plan[] = [
   { id: "trial", name: "Free trial", monthly: 0, yearly: 0, submissions: 250, aiCredits: 100, sends: 1000, socials: 3, testing: { projects: 1, minutes: 300, credits: 200 } },

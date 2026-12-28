@@ -12,10 +12,10 @@ is free.
 
 | | Free trial | Growth | Pro | Scale | Enterprise |
 |---|---|---|---|---|---|
-| Price a month (monthly / yearly) | $0 for 30 days | $49 / $39 | $149 / $119 | $399 / $319 | Custom |
-| Emails | 1,000 in the 30 days | 10,000/month | 50,000/month | 200,000/month | Custom |
-| AI credits | 100 in the 30 days | 1,000/month | 5,000/month | 15,000/month | Custom |
-| Form submissions | 250 in the 30 days | 2,000/month | 10,000/month | Unlimited | Unlimited |
+| Price a month (monthly / yearly) | $0 for 14 days | $49 / $39 | $149 / $119 | $399 / $319 | Custom |
+| Emails | 1,000 in the 14 days | 10,000/month | 50,000/month | 200,000/month | Custom |
+| AI credits | 100 in the 14 days | 1,000/month | 5,000/month | 15,000/month | Custom |
+| Form submissions | 250 in the 14 days | 2,000/month | 10,000/month | Unlimited | Unlimited |
 | Social accounts | 3 | 5 | 15 | 50 | Custom |
 | Teammates | Unlimited | Unlimited | Unlimited | Unlimited | Unlimited |
 | Claritia badge on forms | Yes | Removed | Removed | Removed | Removed |
@@ -34,11 +34,18 @@ is free.
   again works after an upgrade) and ad accounts stop being read. Added running cost: $0 at Beta (50 teams) and $0 at
   Growth (500 teams), as the calls go to the tools' own APIs and stop with the trial. Composio's price per connected
   account: check.
-- **The trial** is 30 days and needs no card. It starts when the workspace is made (or, for workspaces on the old Free
-  plan, on the day 225 runs). Its emails, credits and submissions count over the whole 30 days, across the two months
-  it may span (`plan_carry`). When it ends: sending waits (`send_month_room` is 0), Tia stops (`ai_credit_take`
+- **The trial** is 14 days and needs no card. It starts when the workspace is made, or when a form made in chat before
+  sign-up is claimed if that leaves more time. Workspaces made before `supabase/migrations/254_trial_14_days.sql` ran
+  keep the 30 days they were promised (`workspaces.trial_days`), and those on the old Free plan the date 225 gave them.
+  Its emails, credits and submissions count over the whole trial, across the two months it may span (`plan_carry`). When it ends: sending waits (`send_month_room` is 0), Tia stops (`ai_credit_take`
   refuses), new social posts stop (`mayPost` in `src/lib/social/brandApi.ts`), leads stop going to tools, and forms keep saving every answer,
   hidden until a plan is picked. Picking a plan opens everything and shows every hidden answer.
+- **Picking a plan during the trial** keeps the free days: Stripe's `trial_end` is the trial's end, or 49 hours from now
+  when that's nearer (Stripe needs 48). The plan's full limits open at once, and Settings › Billing says when the first
+  payment is. Only for a workspace that never had a plan (`freeUntil` and `hadPlan` in `src/lib/plans.ts`), so canceling
+  and buying again is charged at once. Changing plan or packs in those days keeps the date.
+- **Trial emails**: one 3 days before the end and one when it ends, once each, to every workspace still on the trial that
+  never had a plan (`docs/getting-started-emails.md`).
 - **Social accounts** past the plan's number can't be connected (`/api/social`, 402 with the line).
 - **Old plan ids** map over everywhere (`plan_norm` in SQL, `normPlan` in TypeScript): free to trial, starter to
   growth, team to pro, business to scale. A workspace_billing write with an old id is saved as the new one. A Stripe
@@ -74,7 +81,7 @@ Running cost: $0 at Beta (50 teams) and $0 at Growth (500 teams). The plan was a
 
 ### Margin, used to the limit
 
-| Cost a team a month | Trial (30 days) | Growth | Pro | Scale |
+| Cost a team a month | Trial (14 days) | Growth | Pro | Scale |
 |---|---|---|---|---|
 | Tia credits (about $0.0015 each at worst) | $0.15 | $1.50 | $7.50 | $22.50 |
 | Email on SES, about $0.10 per 1,000 (check) | $0.10 | $1 | $5 | $20 |
@@ -99,6 +106,18 @@ Mix assumed: Beta, 50 teams (20 on the trial, 15 Growth, 10 Pro, 5 Scale), about
 | **Added per month** | **About $570 plus Capybaroar** | **About $5,700 plus Capybaroar** |
 
 The code adds nothing to the server bill: no new service, job or table.
+
+### Running cost of the 14-day trial, free days kept and trial emails (December 28, 2026)
+
+| Item | Beta (50 teams) | Growth (500 teams) |
+|---|---|---|
+| Trial emails, 2 a new workspace, on the current Resend plan (check the monthly cap) | $0 | $0 |
+| Servers: one more small query in a run that's already there | $0 | $0 |
+| Plan limits used during free days, before the first payment | About $3 to $45 for each team that uses a whole month's limits | The same for each team |
+| **Added per month, normal use** | **About $0** | **About $0** |
+
+A shorter trial costs less: its limits are the same, over 14 days. The one open cost is email packs: a workspace in its
+free days can add up to 20 of each size, 3.2 million emails, before it has paid (about $320 on SES, check).
 
 ---
 

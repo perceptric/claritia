@@ -7,7 +7,7 @@
 
 import { Mail } from "../../Icons";
 import { useEffect, useRef, useState } from "react";
-import { amount, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
+import { amount, freeUntil, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
 import { Meter } from "../Chart";
 import { askConfirm } from "../Dialogs";
 import { PlanShelf } from "../PlanLock";
@@ -110,7 +110,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       if (trial || !s.subscription) return openUrl("/api/billing/checkout", { workspaceId: ws.id, plan: id, interval });
       const next = planById(id);
       const ok = await askConfirm(`Move to ${next.name}`, {
-        body: `${money(monthlyTotal(next, interval))}/month${interval === "year" ? ", billed yearly" : ""}. The difference is prorated.`,
+        body: `${money(monthlyTotal(next, interval))}/month${interval === "year" ? ", billed yearly" : ""}. ${s.status === "trialing" && s.period_end ? `You won't be charged until ${DATE.format(new Date(s.period_end))}.` : "The difference is prorated."}`,
         ok: `Move to ${next.name}`,
       });
       if (!ok) return;
@@ -133,6 +133,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
     });
   const daysLeft = s.trial_end ? Math.max(0, Math.ceil((new Date(s.trial_end).getTime() - now) / DAY)) : null;
   const ended = s.open === false;
+  const free = trial ? freeUntil(s.trial_end, s.status, now) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -158,7 +159,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           ) : (
             <span className="text-[13px] text-muted">
               {money(monthlyTotal(current, s.interval) + packMonthly(s.packs ?? {}))}/month
-              {s.period_end ? `, renews ${DATE.format(new Date(s.period_end))}` : ""}
+              {s.period_end ? `, ${s.status === "trialing" ? "first payment" : "renews"} ${DATE.format(new Date(s.period_end))}` : ""}
             </span>
           )}
         </div>
@@ -188,6 +189,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
             ]}
           />
         </CardHead>
+        {owner && free ? <p className="px-5 pt-4 text-[13px] text-body">You won&apos;t be charged until {DATE.format(free)}.</p> : null}
         <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           {PAID_PLANS.map((p) => {
             const on = p.id === s.plan && interval === s.interval;

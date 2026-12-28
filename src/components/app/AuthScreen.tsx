@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authMessage, linkLine } from "@/lib/authLimits";
 import { brandStart, type BrandStart } from "@/lib/brandStart";
 import { suggestEmail } from "@/lib/emailTypos";
+import { TRIAL_DAYS } from "@/lib/plans";
 import { Check } from "../Icons";
 import { Logo } from "../Logo";
 import { AgentMap } from "./AgentMap";
@@ -477,7 +478,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             <span className="text-muted"> back</span>
           </h1>
         )}
-        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for 30 days. No credit card required.</p> : null}
+        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for {TRIAL_DAYS} days. No credit card required.</p> : null}
         {start && mode === "signup" && !invite ? (
           <p className="mt-4 mb-2 flex items-start gap-2 rounded-lg bg-signal-pale px-3.5 py-2.5 text-[13px] text-signal-text">
             <Check size={14} className="mt-0.5 shrink-0" />

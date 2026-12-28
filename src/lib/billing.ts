@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cents, isInterval, isPaidPlan, normPlan, packCents, PACKS, packSends, planById, type Interval, type PackId, type PlanId } from "./plans.ts";
+import { cents, freeUntil, isInterval, isPaidPlan, normPlan, packCents, PACKS, packSends, planById, type Interval, type PackId, type PlanId } from "./plans.ts";
 import { APP_URL } from "./site.ts";
 import { UserError, dbError } from "./errors.ts";
 
@@ -87,6 +87,12 @@ export function linesFor(products: Products, plan: Paid, interval: Interval, pac
     { quantity: 1, price_data: planPrice(products, plan, interval) },
     ...PACKS.filter((p) => (packs[p.id] ?? 0) > 0).map((p) => ({ quantity: packs[p.id]!, price_data: packPrice(products, p.id, interval) })),
   ];
+}
+
+/** What a new subscription starts with: its workspace, plan and interval, and the free days left in the trial. */
+export function subscriptionStart(ws: string, plan: Paid, interval: Interval, trialEnd: string | null, status: string | null | undefined, now = Date.now()): Stripe.Checkout.SessionCreateParams.SubscriptionData {
+  const free = freeUntil(trialEnd, status, now);
+  return { metadata: { workspace_id: ws, plan, interval }, ...(free ? { trial_end: Math.floor(free.getTime() / 1000) } : {}) };
 }
 
 /**
@@ -219,7 +225,8 @@ async function paidSub(stripe: Stripe, admin: Admin, ws: string) {
 
 /**
  * Move a paying workspace to another paid plan or interval, and set its email packs (kept as they are when `packs`
- * is left out). Our lines are swapped for new ones in one update, prorated; every other line stays.
+ * is left out). Our lines are swapped for new ones in one update, prorated; every other line stays, and so do free
+ * days left from the trial.
  */
 export async function changePlan(stripe: Stripe, admin: Admin, ws: string, plan: Paid, interval: Interval, packs?: Packs): Promise<Stripe.Subscription> {
   const [{ sub, lines }, products] = await Promise.all([paidSub(stripe, admin, ws), ensureProducts(stripe)]);
@@ -232,6 +239,7 @@ export async function changePlan(stripe: Stripe, admin: Admin, ws: string, plan:
   return stripe.subscriptions.update(sub.id, {
     items,
     proration_behavior: "create_prorations",
+    ...(sub.status === "trialing" && sub.trial_end ? { trial_end: sub.trial_end } : {}),
     metadata: { ...sub.metadata, workspace_id: ws, plan, interval },
   });
 }
