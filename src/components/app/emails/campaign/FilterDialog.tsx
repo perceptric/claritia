@@ -8,7 +8,7 @@
 // once. Use this filter saves the rule on the draft; no conditions means everyone.
 
 import { useEffect, useState } from "react";
-import { cleanRule } from "@/lib/emails/campaignRule";
+import { cleanRule, withCap } from "@/lib/emails/campaignRule";
 import { CAMPAIGN_KINDS, checkRule, emptyRule, MAX_CONDS, MAX_GROUPS, newCond, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
 import { ArrowRight, Branch, CalendarIcon, Code, FormIcon, Funnel, Globe, Hash, ListIcon, Mail, Plus, Send, Signpost, Star, User, X } from "../../../Icons";
 import { AiMark, AiTag } from "../../Ai";
@@ -156,7 +156,8 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
       onAdd={(k) => addCond(gi, k)}
     />
   );
-  const people = count.data ? count.data.ready : null;
+  // Only this filter's own count: while a new one loads the last one's still in data.
+  const people = count.data && count.loaded && !count.error ? withCap(count.data, setup).ready : null;
 
   return (
     <Wizard

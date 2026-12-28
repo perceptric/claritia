@@ -33,6 +33,8 @@ export type Setup = {
   utm?: { on?: boolean; source?: string; medium?: string; campaign?: string } | null;
   /** Members of the team who get a copy when it sends. */
   cc?: string[];
+  /** The A/B test; null or missing is none. */
+  ab?: AbState | null;
 };
 
 export type CampaignRow = {
@@ -54,10 +56,10 @@ export type CampaignRow = {
 
 export type Domain = { domain: string; since: string; left_today: number | null };
 /** The workspace's sender from Settings › Sender, and its verified domains (email_sender_options). */
-export type Sender = { from_name: string | null; from_email: string | null; reply_to: string | null; domains: Domain[] };
+export type Sender = { from_name: string | null; from_email: string | null; reply_to: string | null; /** The physical address, "" when there's none; missing until it's read. */ address?: string; domains: Domain[] };
 
 /** email_campaign_preview: how many match, how many get it, and why the rest don't. */
-export type Preview = { total: number; ready: number; suppressed: number; no_consent: number; not_subscribed: number; invalid: number; room: number | null };
+export type Preview = { total: number; ready: number; suppressed: number; no_consent: number; not_subscribed: number; invalid: number; /** At the workspace's limit of marketing emails right now. */ capped?: number; room: number | null };
 
 export type CampaignProps = ViewProps & {
   row: CampaignRow;
