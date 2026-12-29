@@ -2,6 +2,7 @@ import "server-only";
 import { safeFetch } from "../safeFetch.ts";
 import { inTime } from "../inTime.ts";
 import { hostIsPrivate } from "../privateNet.ts";
+import { readUpTo } from "../readUpTo.ts";
 import { pickPages, readPage } from "./sitePages.ts";
 import type { Page, Sheet } from "./deep.ts";
 import { readBrand, stylesheets, type QuickBrand } from "./quick.ts";
@@ -30,7 +31,7 @@ export async function fetchText(url: string, accept: string, maxBytes: number, m
       continue;
     }
     if (!res.ok) return null;
-    return { url: u.href, text: (await res.text().catch(() => "")).slice(0, maxBytes) };
+    return { url: u.href, text: await readUpTo(res, maxBytes).then((r) => new TextDecoder().decode(r.bytes)).catch(() => "") };
   }
   return null;
 }
