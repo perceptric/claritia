@@ -4,7 +4,7 @@
 // views and Ads only once a list goes to one; its headers sort it and picking a row moves nothing. A click opens a list
 // on its own page (its forms, its check, Add contacts, Export CSV), a segment shows its rules with Edit with Tia,
 // Everyone shows its numbers and how active people are, a ready-made view lists only its people, and a click on a person
-// opens their panel. No page errors, nothing spilling out of its box and no name over the next column, at 1440px, 1024px
+// opens their panel, where an owner can erase them. No page errors, nothing spilling out of its box and no name over the next column, at 1440px, 1024px
 // and on a phone, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/audiences-check.ts   (SHOTS=dir saves screenshots)
 
@@ -334,6 +334,22 @@ try {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(SETTLE_MS);
   check((await page.getByRole("button", { name: "Edit" }).count()) === 0, "Escape closes the person panel");
+
+  // An owner erases someone for good: Cancel keeps them, Erase takes them off the table and out of the database.
+  const erase = async (answer: "Cancel" | "Erase") => {
+    await page.getByText("person5@acme.io").first().click();
+    await page.getByRole("button", { name: "Erase" }).first().click();
+    const ask = page.getByRole("dialog", { name: /^Erase / });
+    await ask.waitFor({ timeout: PAGE_WAIT_MS });
+    await shot("erase-light-1440");
+    await ask.getByRole("button", { name: answer, exact: true }).click();
+    await page.waitForTimeout(SETTLE_MS);
+    return (await q(`select 1 from contacts where email = 'person5@acme.io'`)).length;
+  };
+  check((await erase("Cancel")) === 1, "Cancel erases nobody");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(SETTLE_MS);
+  check((await erase("Erase")) === 0 && (await page.getByText("person5@acme.io").count()) === 0, "Erase deletes the person and takes them off the table");
 } catch (e) {
   check(false, `the run finished: ${(e as Error).message}`);
 } finally {
