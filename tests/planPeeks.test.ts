@@ -29,6 +29,6 @@ test("a plan sees only what it doesn't have, nearest plan first", () => {
 
 test("the sidebar's line names what the next plan adds", () => {
   assert.equal(peekWords(lockedPeeks("free")[0]!.peeks), "CRM sync, payments, signatures and no badge");
-  assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain, Deliverability and Partial submissions");
+  assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain and Deliverability");
   assert.equal(peekWords([]), "");
 });

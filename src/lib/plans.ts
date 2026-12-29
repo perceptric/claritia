@@ -104,7 +104,6 @@ export const FEATURES = {
   signatures: "growth",
   form_payments: "growth",
   no_badge: "growth",
-  partial: "pro",
   link_domain: "scale",
   // Routing: route by any answer and by past answers (a form's conditions, the router's rules)
   routing: "pro",
@@ -123,7 +122,6 @@ const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   signatures: { name: "Signatures", many: true },
   form_payments: { name: "Payments on forms", many: true },
   no_badge: { name: "Badge removal" },
-  partial: { name: "Partial submissions", many: true },
   link_domain: { name: "Custom domain" },
   routing: { name: "Conditional routing" },
   crm: { name: "CRM sync" },

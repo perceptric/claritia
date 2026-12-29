@@ -14,7 +14,6 @@ first, and can be finished later. Checks: `tests/formNextStep.test.ts`, `scripts
 | Easy questions first | 18 lead forms that opened on name and email ask what the person wants first. The phone is optional on 37 where nobody has to call | the templates |
 | Fewer questions | Six long forms ask only what applies | `show` on their questions |
 | Publish checks | Health records, ID numbers, logins, card and bank numbers stop `/api/forms/publish` and MCP's `publish_form`, as they stop the Studio | `src/lib/studio/publishCheck.ts` |
-| Left partway | On Pro and up, from Scale. No database change: the lock is `FEATURES.partial` in `src/lib/plans.ts` | `docs/pricing.md` |
 
 ## Rules it keeps
 
@@ -47,4 +46,4 @@ therapy, dental, nutrition and therapy intakes, treatment consent, the home care
 | Claude: one more line in Tia's form instructions, read from the prompt cache (check) | under $1 | under $5 |
 | **Total** | **about $1 a month** | **about $7 a month** |
 
-Moving Left partway to Pro costs nothing to run. It gives one less reason to pick Scale, so watch upgrades from Pro.
+

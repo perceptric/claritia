@@ -25,7 +25,6 @@ export const PEEKS: Peek[] = [
   { feature: "no_badge", title: "Forms without our badge", line: "Publish forms with your branding and no Claritia badge.", short: "no badge", drawing: "forms", hue: "sage" },
   { feature: "tracking_domain", title: "Custom tracking domain", line: "Use your own domain for links in your emails.", short: "Tracking domain", drawing: "patch", hue: "amber" },
   { feature: "inbox_health", title: "Deliverability", line: "Monitor bounces and spam complaints by mailbox provider.", short: "Deliverability", drawing: "dashboards", hue: "amber" },
-  { feature: "partial", title: "Partial submissions", line: "Identify the question where each respondent stopped.", short: "Partial submissions", drawing: "stops", hue: "sage" },
   { feature: "link_domain", title: "Custom domain", line: "Host your forms and pages on your own domain.", short: "Custom domain", drawing: "domains", hue: "sage" },
   { feature: "salesforce", title: "Salesforce", line: "Keep contacts synced with Salesforce in both directions.", short: "Salesforce", drawing: "settle", hue: "indigo" },
 ];

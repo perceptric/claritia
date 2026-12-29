@@ -24,7 +24,6 @@ export type DrawingKind =
   | "plug"
   | "posts"
   | "settle"
-  | "stops"
   | "vault"
   | "visitors"
   | "workflow"
@@ -105,7 +104,6 @@ export const DRAWINGS: Record<DrawingKind, () => Promise<SkillFigure>> = {
     range: [90, 120, 150],
     tour: [[360, 40], [320, 120], [203, 155], null],
   }),
-  stops: skill("where-people-stop"),
   vault: own(() => import("../../lib/hairline/figures/vault.ts"), {
     label: "A vault door. The pointer turns its dial, and on the right number the bolts draw back.",
     range: [250, 600, 1500],
