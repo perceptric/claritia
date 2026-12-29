@@ -6,10 +6,12 @@ import { quickFrom } from "../src/lib/brand/fetchSite.ts";
 import { cssRules } from "../src/lib/brand/quick.ts";
 import { inTime } from "../src/lib/inTime.ts";
 
+/** The processor time it took, so a busy machine doesn't fail these. */
 const ms = (run: () => unknown) => {
-  const t = performance.now();
+  const t = process.cpuUsage();
   run();
-  return performance.now() - t;
+  const { user, system } = process.cpuUsage(t);
+  return (user + system) / 1000;
 };
 const BIG = 2_000_000;
 
