@@ -5,7 +5,7 @@
 
 import { safeFetch } from "../safeFetch.ts";
 import { composioFetch } from "./composio.ts";
-import { OAUTH, oauthRefresh } from "./oauth.ts";
+import { OAUTH, OauthError, oauthRefresh } from "./oauth.ts";
 import { AuthError, RateLimited, Unclear, type Creds, type Ctx, type SourceRow } from "./types.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -14,6 +14,10 @@ export type CtxOpts = {
   creds: Creds;
   /** Save refreshed tokens (sealed by the caller). */
   saveCreds?: (c: Creds) => Promise<void>;
+  /** Take (true) or give back (false) the right to renew the sign-in, so two jobs never do it at once (264). */
+  claim?: (on: boolean) => Promise<boolean>;
+  /** The sign-in as it's saved now: another job may have renewed it. */
+  savedCreds?: () => Promise<Creds | null>;
   fetcher?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   signal?: AbortSignal;
@@ -31,6 +35,11 @@ const BACKOFF_S = [1, 5, 30];
 // is put back in line for then (worker-intel/jobs/sources.ts) and a person's request answers at once.
 const MAX_429_SLEEP_S = 5;
 const CALL_TIMEOUT_MS = 15_000;
+/** How long to wait for another job renewing the same sign-in: longer than its claim lasts (source_refresh_claim). */
+const RENEW_TRIES = 35;
+const RENEW_WAIT_MS = 1000;
+/** How long a sync waits once Salesforce's daily calls are used up. */
+const DAY_LIMIT_WAIT_S = 3600;
 
 export function makeCtx(o: CtxOpts): Ctx {
   const fetcher = o.fetcher ?? (o.local ? fetch : safeFetch);
@@ -42,11 +51,42 @@ export function makeCtx(o: CtxOpts): Ctx {
   const proxied = creds.type === "composio" ? composioFetch({ account: creds.account, user: creds.user, fetcher }) : null;
   const via = (auth: boolean) => (auth && proxied ? proxied : fetcher);
 
-  async function refreshNow() {
+  /** Takes the sign-in another job renewed since this one read it. */
+  async function renewed(): Promise<boolean> {
+    const now = await o.savedCreds?.();
+    if (now?.type !== "oauth" || creds.type !== "oauth" || now.access === creds.access) return false;
+    creds = now;
+    return true;
+  }
+
+  async function renew() {
     if (creds.type !== "oauth" || !creds.refresh) throw new AuthError("Sign in again. The tool rejected the connection.");
-    const t = o.refresh ? await o.refresh(creds.refresh) : await oauthRefresh(o.source.kind, creds.refresh, fetcher, { server: creds.extra?.server });
-    creds = { ...creds, access: t.access, refresh: t.refresh ?? creds.refresh, expiresAt: t.expiresAt };
+    try {
+      const t = o.refresh ? await o.refresh(creds.refresh) : await oauthRefresh(o.source.kind, creds.refresh, fetcher, { server: creds.extra?.server });
+      creds = { ...creds, access: t.access, refresh: t.refresh ?? creds.refresh, expiresAt: t.expiresAt };
+    } catch (e) {
+      if (!(e instanceof OauthError) || e.code !== "invalid_grant") throw e;
+      // Revoked or expired, unless someone signed in again a moment ago.
+      if (await renewed()) return;
+      throw new AuthError("Sign in again. The tool rejected the connection.");
+    }
     await o.saveCreds?.(creds);
+  }
+
+  // One job renews at a time, and the rest take what it saved: some tools' refresh tokens work once.
+  async function refreshNow() {
+    if (!o.claim) return renew();
+    for (let i = 0; (await o.claim(true)) === false; i++) {
+      if (o.signal?.aborted) throw new Error("Stopped");
+      if (i >= RENEW_TRIES) throw new Error("The sign-in is being renewed; trying again later.");
+      await sleep(RENEW_WAIT_MS);
+      if (await renewed()) return;
+    }
+    try {
+      if (!(await renewed())) await renew();
+    } finally {
+      await o.claim(false).catch(() => false);
+    }
   }
 
   async function token() {
@@ -113,6 +153,8 @@ export function makeCtx(o: CtxOpts): Ctx {
       } catch {
         data = text;
       }
+      // Salesforce answers 403 when the org's daily calls run out: that's a wait, not a refused sign-in.
+      if (res.status === 403 && text.includes("REQUEST_LIMIT_EXCEEDED")) throw new RateLimited("Salesforce's daily API limit is used up; trying again later.", DAY_LIMIT_WAIT_S);
       if (res.status === 401 || res.status === 403) throw new AuthError(messageOf(data) ?? "Sign in again. The tool rejected the connection.");
       // The status rides along, so a caller can tell "gone" (404, 410) from a refusal.
       if (!res.ok) throw Object.assign(new Error(messageOf(data) ?? `The tool answered ${res.status}.`), { status: res.status });

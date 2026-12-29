@@ -1,5 +1,6 @@
 // Running a source: load it with its unsealed credentials and mapping, then pull, push or apply hooks. Shared by
-// the claritia-intel jobs and the tests. Errors land on the source; five in a row turn its card to Error.
+// the claritia-intel jobs and the tests. Errors land on the source, and each in a row makes the next round wait longer;
+// five refused sign-ins turn its card to Error (264).
 
 import type { Ctx as CleanCtx } from "../contacts/import.ts";
 import { call, type Rpc } from "../jobs.ts";
@@ -44,6 +45,11 @@ export async function deps(o: RunOpts, sourceId: string): Promise<Deps | null> {
     refresh: o.refresh,
     local: o.local,
     saveCreds: async (c) => void (await call(o.rpc, "source_secret_save", { p_id: sourceId, p_sealed: seal(JSON.stringify(c)) })),
+    claim: (on) => call<boolean>(o.rpc, "source_refresh_claim", { p_id: sourceId, p_on: on }),
+    savedCreds: async () => {
+      const now = await call<Loaded | null>(o.rpc, "source_load", { p_id: sourceId });
+      return now?.sealed ? (JSON.parse(unseal(now.sealed)) as Creds) : null;
+    },
   });
   return { rpc: o.rpc, connector, ctx, clean: await o.clean(l.source.workspace_id), saved: l.mappings, now: o.now };
 }
@@ -74,11 +80,13 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
   const d = await deps(o, sourceId);
   if (!d) return null;
   if (d.ctx.source.status === "paused") return { more: false };
-  // Unsubscribes go first, before the day's limit is checked: they take one call and can't wait for tomorrow.
-  await pushConsents(d);
-  await needRoom(d);
   const started = new Date();
+  let ready = false;
   try {
+    // Unsubscribes go first, before the day's limit is checked: they take one call and can't wait for tomorrow.
+    await pushConsents(d);
+    await needRoom(d);
+    ready = true;
     if (retryIds?.length) {
       const c = await push(d, { ids: retryIds, options: SYNC_OPTIONS });
       await finish(o, d, "contacts", "out", started, c, null);
@@ -97,7 +105,8 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
     return { more: r.more || p.more };
   } catch (e) {
     const msg = String((e as Error).message ?? e).slice(0, 1000);
-    if (msg !== "Stopped") {
+    // The day's limit isn't a failure: the round waits for room.
+    if (msg !== "Stopped" && (ready || !(e instanceof RateLimited))) {
       await finish(o, d, "contacts", "in", started, {}, msg);
       await call(o.rpc, "source_ran", { p_id: sourceId, p_error: e instanceof AuthError ? `Reconnect: ${msg}` : msg });
     }
