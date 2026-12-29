@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Stripe from "stripe";
-import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_PACKS, OLD_PLAN, OLD_SEAT, setPacks, subscriptionStart, type Products } from "../src/lib/billing.ts";
+import { changePlan, handleWebhook, linesFor, linesOf, OLD_PACKS, OLD_PLAN, OLD_SEAT, setPacks, startCheckout, subscriptionStart, syncSubscription, type Products } from "../src/lib/billing.ts";
 import { allows, cents, cleanPacks, creditCost, fitPacks, freeUntil, hadPlan, monthlyTotal, packAdds, packCents, packMonthly, PACKS, PAID, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
 import { fetchReceived, firstInbox, readRecipient } from "../src/lib/inbound.ts";
 
@@ -142,51 +142,58 @@ test("checkout passes the free days to Stripe in seconds, and nothing when there
   assert.deepEqual(subscriptionStart("ws1", "pro", "year", null, undefined, NOW), { metadata }, "on a plan already: no trial is read");
 });
 
-/** A stand-in for the admin Supabase client: workspace_billing. */
+/** A stand-in for the admin Supabase client: workspace_billing, one row a workspace. Every workspace exists but "gone". */
 function fakeAdmin(rows: Record<string, unknown>[] = []) {
-  return {
-    rows,
-    rpc: async (fn: string) => ({ data: null, error: { message: `no ${fn}` } }),
-    from: () => ({
-      select: () => ({ eq: (k: string, v: unknown) => ({ maybeSingle: async () => ({ data: rows.find((r) => r[k] === v) ?? null, error: null }) }) }),
-      upsert: async (row: Record<string, unknown>) => {
-        const at = rows.findIndex((r) => r.workspace_id === row.workspace_id);
-        if (at >= 0) rows[at] = { ...rows[at], ...row };
-        else rows.push(row);
+  for (const r of rows) r.rev ??= 0;
+  const from = (table: string) => {
+    let patch: Record<string, unknown> | null = null;
+    const where: [string, unknown][] = [];
+    const hits = () => rows.filter((r) => where.every(([k, v]) => r[k] === v));
+    const run = () => {
+      const got = hits();
+      if (patch) for (const r of got) Object.assign(r, patch);
+      return { data: got.map((r) => ({ ...r })), error: null };
+    };
+    const q = {
+      select: () => q,
+      eq: (k: string, v: unknown) => (where.push([k, v]), q),
+      update: (p: Record<string, unknown>) => ((patch = p), q),
+      insert: async (row: Record<string, unknown>) => {
+        if (rows.some((r) => r.workspace_id === row.workspace_id)) return { error: { code: "23505", message: "duplicate" } };
+        rows.push({ rev: 0, plan: "trial", ...row });
         return { error: null };
       },
-      update: (patch: Record<string, unknown>) => ({
-        eq: async (k: string, v: unknown) => {
-          const r = rows.find((x) => x[k] === v);
-          if (r) Object.assign(r, patch);
-          return { error: null };
-        },
-      }),
-    }),
+      maybeSingle: async () => (table === "workspaces" ? { data: where[0]![1] === "gone" ? null : { id: where[0]![1] }, error: null } : { data: run().data[0] ?? null, error: null }),
+      then: (ok: (v: unknown) => unknown) => Promise.resolve(run()).then(ok),
+    };
+    return q;
   };
+  return { rows, rpc: async () => ({ data: "2020-01-01T00:00:00Z", error: null }), from };
 }
 type Item = { id: string; created: number; quantity: number; price: { unit_amount: number; recurring: { interval: string; interval_count: number } }; current_period_start: number; current_period_end: number };
 const item = (id: string, cents: number, quantity = 1, interval = "month", created = 1): Item => ({ id, created, quantity, price: { unit_amount: cents, recurring: { interval, interval_count: 1 } }, current_period_start: 1_760_000_000, current_period_end: 1_762_600_000 });
 const sub = (status: string, items: Item[], metadata: Record<string, string> = {}) => ({ id: "sub_1", status, customer: "cus_1", metadata, items: { data: items } }) as unknown as Stripe.Subscription;
+/** Copy `s` onto its workspace, as a webhook does. */
+const apply = (admin: ReturnType<typeof fakeAdmin>, s: Stripe.Subscription) => syncSubscription(fakeStripe(s) as never, admin as never, s.id);
 
 test("a subscription sets the plan, interval, packs and what it costs; canceling leaves no plan", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
-  await applySubscription(admin as never, sub("active", [item("si_p", 19900), item("si_k", 1000, 2), item("si_c", 2200, 3)], { plan: "pro", interval: "month" }));
+  await apply(admin, sub("active", [item("si_p", 19900), item("si_k", 1000, 2), item("si_c", 2200, 3)], { plan: "pro", interval: "month" }));
   assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.extra_credits, admin.rows[0]!.packs], ["pro", "month", 20000, 3000, { "10k": 2, credits: 3 }]);
   assert.deepEqual([admin.rows[0]!.plan_cents, admin.rows[0]!.extras_cents], [19900, 8600]);
   assert.equal(admin.rows[0]!.period_end, new Date(1_762_600_000_000).toISOString());
-  await applySubscription(admin as never, sub("active", [item("si_p", 478800, 1, "year")], { plan: "scale", interval: "year" }));
+  await apply(admin, sub("active", [item("si_p", 478800, 1, "year")], { plan: "scale", interval: "year" }));
   assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.plan_cents], ["scale", "year", 0, 39900]);
-  await applySubscription(admin as never, sub("past_due", [item("si_p", 4900)], { plan: "growth" }));
+  await apply(admin, sub("past_due", [item("si_p", 4900)], { plan: "growth" }));
   assert.equal(admin.rows[0]!.plan, "growth", "a missed payment keeps the plan while Stripe retries");
-  await applySubscription(admin as never, sub("canceled", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth" }));
+  await apply(admin, sub("canceled", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth" }));
   assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.extra_sends, admin.rows[0]!.stripe_subscription_id, admin.rows[0]!.plan_cents], ["trial", 0, null, null]);
 });
 
 test("a plan picked during the trial is the full plan while its free days last, then active, past due or gone", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
   const step = async (status: string) => {
-    await applySubscription(admin as never, sub(status, [item("si_p", 14900)], { plan: "pro", interval: "month" }));
+    await apply(admin, sub(status, [item("si_p", 14900)], { plan: "pro", interval: "month" }));
     return [admin.rows[0]!.plan, admin.rows[0]!.status, admin.rows[0]!.stripe_subscription_id];
   };
   assert.deepEqual(await step("trialing"), ["pro", "trialing", "sub_1"]);
@@ -198,28 +205,28 @@ test("a plan picked during the trial is the full plan while its free days last, 
 
 test("an old per-seat subscription keeps its plan under the new name", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
-  await applySubscription(admin as never, sub("active", [item("si_p", 3900, 5)], { plan: "pro", interval: "month" }));
+  await apply(admin, sub("active", [item("si_p", 3900, 5)], { plan: "pro", interval: "month" }));
   assert.equal(admin.rows[0]!.plan, "pro");
-  await applySubscription(admin as never, sub("active", [item("si_p", 14400, 3, "year")], { plan: "starter", interval: "year" }));
+  await apply(admin, sub("active", [item("si_p", 14400, 3, "year")], { plan: "starter", interval: "year" }));
   assert.equal(admin.rows[0]!.plan, "growth", "old Starter yearly is Growth");
-  await applySubscription(admin as never, sub("active", [item("si_p", 7900)], { plan: "business", interval: "month" }));
+  await apply(admin, sub("active", [item("si_p", 7900)], { plan: "business", interval: "month" }));
   assert.equal(admin.rows[0]!.plan, "scale", "old Business is Scale");
-  await applySubscription(admin as never, sub("active", [item("si_p", 3900)], { plan: "team" }));
+  await apply(admin, sub("active", [item("si_p", 3900)], { plan: "team" }));
   assert.equal(admin.rows[0]!.plan, "pro", "an old Team subscription at Pro's price is Pro");
 });
 
 test("a plan only counts at its own price", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
-  await applySubscription(admin as never, sub("active", [item("si_p", 4900)], { plan: "scale" }));
+  await apply(admin, sub("active", [item("si_p", 4900)], { plan: "scale" }));
   assert.equal(admin.rows[0]!.plan, "trial", "Scale paid at the Growth price never counts");
-  await applySubscription(admin as never, sub("active", [item("si_p", 11900)], { plan: "pro", interval: "month" }));
+  await apply(admin, sub("active", [item("si_p", 11900)], { plan: "pro", interval: "month" }));
   assert.equal(admin.rows[0]!.plan, "trial", "the yearly month's price billed monthly never counts");
-  await applySubscription(admin as never, sub("active", [item("si_k", 1000, 4)], { plan: "pro", interval: "month" }));
+  await apply(admin, sub("active", [item("si_k", 1000, 4)], { plan: "pro", interval: "month" }));
   assert.equal(admin.rows[0]!.plan, "trial", "packs alone are no plan");
-  await applySubscription(admin as never, sub("active", [item("si_p", 14900)], { plan: "trial" }));
+  await apply(admin, sub("active", [item("si_p", 14900)], { plan: "trial" }));
   assert.equal(admin.rows[0]!.plan, "trial", "only paid plans come from Stripe");
-  const none = await applySubscription(fakeAdmin() as never, sub("active", [item("si_p", 14900)], { plan: "pro" }));
-  assert.equal(none.ok, false);
+  const none = await apply(fakeAdmin(), sub("active", [item("si_p", 14900)], { plan: "pro" }));
+  assert.deepEqual(none, { ok: true, skipped: true }, "a subscription of something else sold on the same Stripe account: nothing to retry");
 });
 
 test("linesOf finds the plan line and the pack lines by price", () => {
@@ -238,6 +245,7 @@ function fakeStripe(s: Stripe.Subscription) {
     calls,
     subscriptions: {
       retrieve: async () => s,
+      list: async function* () { if (s.status !== "canceled") yield s; },
       update: async (id: string, p: unknown) => (calls.push(["sub.update", p]), s),
     },
     products: {
@@ -292,7 +300,7 @@ test("a team that pays an old price keeps its plan and its price until it change
   for (const plan of PAID) for (const i of ["month", "year"] as const) {
     const old = sub("active", [item("si_p", OLD_PLAN[plan][i], 1, i), item("si_h", i === "year" ? 48000 : 4000, 1, i)], { plan, interval: i, workspace_id: "ws1" });
     const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan, billing_interval: i, stripe_subscription_id: "sub_1" }]);
-    await applySubscription(admin as never, old);
+    await apply(admin, old);
     const r = admin.rows[0]!;
     assert.deepEqual([r.plan, r.extra_sends, r.packs, r.plan_cents, r.extras_cents], [plan, 50000, { "10k": 5 }, OLD_PLAN[plan][i] / (i === "year" ? 12 : 1), 4000], `${plan} ${i}`);
     // Adding AI credits leaves both old lines alone.
@@ -323,7 +331,7 @@ test("a per-seat team that adds packs keeps its seat price, even when the pack c
   // Stripe hands the lines back in either order.
   const lines = [item("si_seat", 1500, 5, "month", 1), item("si_k", 1500, 2, "month", 9)];
   for (const l of [lines, [...lines].reverse()]) {
-    await applySubscription(admin as never, sub("active", l, meta));
+    await apply(admin, sub("active", l, meta));
     const r = admin.rows[0]!;
     assert.deepEqual([r.plan, r.plan_cents, r.extra_sends, r.extras_cents], ["growth", 7500, 20000, 3000]);
   }
@@ -354,4 +362,103 @@ test("the webhook trusts only events it can fetch back from Stripe", async () =>
   await assert.rejects(() => handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "evt_fake" })));
   assert.equal((await handleWebhook(stripe as never, admin as never, "not json")).ok, false);
   assert.equal((await handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "../x" }))).ok, false);
+});
+
+// Two subscriptions, two events, two checkouts at once ------------------------------------------------------------
+
+/** Stripe with its own state: subscriptions by id, checkout sessions, and how long each read takes to answer. */
+function liveStripe(subs: Record<string, Stripe.Subscription>, delays: number[] = []) {
+  const sessions: { id: string; customer: string; mode: string; status: string; url: string }[] = [];
+  let customers = 0;
+  const later = <T>(v: T, ms = 0) => new Promise<T>((r) => setTimeout(() => r(v), ms));
+  return {
+    sessions,
+    subscriptions: {
+      retrieve: (id: string) => later(structuredClone(subs[id]!), delays.shift()),
+      list: async function* (p: { customer: string }) { yield* structuredClone(Object.values(subs).filter((s) => s.customer === p.customer && s.status !== "canceled")); },
+    },
+    events: { retrieve: async (id: string) => ({ type: "customer.subscription.updated", data: { object: { id: id.replace("evt_", "sub_") } } }) },
+    products: fakeStripe(null as never).products,
+    customers: { create: () => later({ id: `cus_${++customers}` }, 5) },
+    checkout: {
+      sessions: {
+        list: async function* (p: { customer: string; status: string }) { yield* sessions.filter((s) => s.customer === p.customer && s.status === p.status); },
+        create: async (p: { customer: string; mode: string }) => {
+          const s = { id: `cs_${sessions.length + 1}`, customer: p.customer, mode: p.mode, status: "open", url: `https://checkout.stripe.test/${sessions.length + 1}` };
+          sessions.push(s);
+          return later(s, 5);
+        },
+        expire: async (id: string) => {
+          const s = sessions.find((x) => x.id === id)!;
+          if (s.status !== "open") throw new Error("Only open sessions can be expired.");
+          s.status = "expired";
+        },
+      },
+    },
+  };
+}
+const planned = (id: string, plan: string, amount: number, created: number, status = "active") => ({ ...sub(status, [item(`si_${id}`, amount)], { plan, interval: "month", workspace_id: "ws1" }), id, created }) as Stripe.Subscription;
+const event = (stripe: unknown, admin: unknown, id: string) => handleWebhook(stripe as never, admin as never, JSON.stringify({ id }));
+
+test("the end of an old subscription leaves the newer paid one", async () => {
+  const subs = { sub_old: planned("sub_old", "growth", 5900, 1), sub_new: planned("sub_new", "scale", 49900, 2) };
+  const admin = fakeAdmin();
+  const stripe = liveStripe(subs);
+  const on = () => [admin.rows[0]!.plan, admin.rows[0]!.stripe_subscription_id];
+  await syncSubscription(stripe as never, admin as never, "sub_old");
+  await syncSubscription(stripe as never, admin as never, "sub_new");
+  assert.deepEqual(on(), ["scale", "sub_new"]);
+  await syncSubscription(stripe as never, admin as never, "sub_old");
+  assert.deepEqual(on(), ["scale", "sub_new"], "a late event of the old one changes nothing");
+  subs.sub_old = { ...subs.sub_old, status: "canceled" };
+  await syncSubscription(stripe as never, admin as never, "sub_old");
+  assert.deepEqual(on(), ["scale", "sub_new"]);
+  // The other way round: the one on the row ends, and one that still pays takes its place.
+  subs.sub_old = { ...subs.sub_old, status: "active" };
+  subs.sub_new = { ...subs.sub_new, status: "canceled" };
+  await syncSubscription(stripe as never, admin as never, "sub_new");
+  assert.deepEqual(on(), ["growth", "sub_old"]);
+  subs.sub_old = { ...subs.sub_old, status: "canceled" };
+  await syncSubscription(stripe as never, admin as never, "sub_old");
+  assert.deepEqual(on(), ["trial", null]);
+});
+
+test("two events at once: the older reading of Stripe never lands last", async () => {
+  const subs = { sub_1: planned("sub_1", "growth", 5900, 1) };
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "growth", stripe_subscription_id: "sub_1" }]);
+  // The first event's second read (the one it acts on) is asked for before the cancel and answers after it.
+  const stripe = liveStripe(subs, [0, 60]);
+  const slow = event(stripe, admin, "evt_1");
+  await new Promise((r) => setTimeout(r, 20));
+  subs.sub_1 = { ...subs.sub_1, status: "canceled" };
+  await event(stripe, admin, "evt_1");
+  await slow;
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.status, admin.rows[0]!.stripe_subscription_id], ["trial", "canceled", null]);
+});
+
+test("a subscription whose workspace is gone is left alone, and not sent again", async () => {
+  const admin = fakeAdmin();
+  const s = { ...planned("sub_1", "growth", 5900, 1), metadata: { plan: "growth", workspace_id: "gone" } } as unknown as Stripe.Subscription;
+  assert.deepEqual(await event(liveStripe({ sub_1: s }), admin, "evt_1"), { ok: true, skipped: true });
+  assert.equal(admin.rows.length, 0);
+});
+
+test("one checkout is open at a time, and none for a workspace that pays already", async () => {
+  const subs: Record<string, Stripe.Subscription> = {};
+  const admin = fakeAdmin();
+  const stripe = liveStripe(subs);
+  const open = (plan: "growth" | "pro") => startCheckout(stripe as never, admin as never, { ws: "ws1", email: "o@acme.com", plan, interval: "month" });
+  const urls = await Promise.all([open("growth"), open("pro")]);
+  assert.ok(urls.every((u) => u?.url));
+  const left = () => stripe.sessions.filter((s) => s.status === "open");
+  assert.equal(left().length, 1, "two at once: one stays open");
+  assert.equal(new Set(stripe.sessions.map((s) => s.customer)).size, 1, "on one Stripe customer");
+  const last = await open("growth");
+  assert.deepEqual(left().map((s) => s.url), [last!.url], "a new checkout closes the one before");
+  // It's paid, and the webhook hasn't come yet.
+  left()[0]!.status = "complete";
+  subs.sub_1 = { ...planned("sub_1", "growth", 5900, 1), customer: stripe.sessions[0]!.customer };
+  assert.equal(await open("pro"), null);
+  assert.equal(left().length, 0);
+  assert.equal(admin.rows[0]!.plan, "growth", "and its plan is on");
 });
