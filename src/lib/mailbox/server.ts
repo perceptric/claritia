@@ -22,9 +22,9 @@ export type Provider = keyof typeof MAILBOX_OAUTH;
 export const isProvider = (v: unknown): v is Provider => v === "gmail" || v === "outlook";
 
 /** The provider's sign-in link, or why it can't start. */
-export function mailboxUrl(provider: Provider, redirect: string, s: { ws: string; user: string }): string | null {
+export function mailboxUrl(provider: Provider, redirect: string, s: { ws: string; user: string; tied: string }): string | null {
   const kind = MAILBOX_OAUTH[provider];
-  return oauthReady(kind) ? oauthUrl(kind, redirect, { ws: s.ws, user: s.user, kind }) : null;
+  return oauthReady(kind) ? oauthUrl(kind, redirect, { ...s, kind }) : null;
 }
 
 /** The person came back with a code: trade it, read which mailbox it is, and keep it. */

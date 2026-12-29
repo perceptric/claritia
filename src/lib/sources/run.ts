@@ -1,8 +1,10 @@
 // Running a source: load it with its unsealed credentials and mapping, then pull, push or apply hooks. Shared by
-// the claritia-intel jobs and the tests. Errors land on the source; five in a row turn its card to Error.
+// the claritia-intel jobs and the tests. Errors land on the source, and each in a row makes the next round wait longer;
+// five refused sign-ins turn its card to Error (264).
 
 import type { Ctx as CleanCtx } from "../contacts/import.ts";
 import { call, type Rpc } from "../jobs.ts";
+import { cleanEmail, isRejected } from "../email/address.ts";
 import { seal, unseal } from "../seal.ts";
 import { makeCtx } from "./ctx.ts";
 import { isMoveKind, MOVERS, type Found } from "./moves.ts";
@@ -43,6 +45,11 @@ export async function deps(o: RunOpts, sourceId: string): Promise<Deps | null> {
     refresh: o.refresh,
     local: o.local,
     saveCreds: async (c) => void (await call(o.rpc, "source_secret_save", { p_id: sourceId, p_sealed: seal(JSON.stringify(c)) })),
+    claim: (on) => call<boolean>(o.rpc, "source_refresh_claim", { p_id: sourceId, p_on: on }),
+    savedCreds: async () => {
+      const now = await call<Loaded | null>(o.rpc, "source_load", { p_id: sourceId });
+      return now?.sealed ? (JSON.parse(unseal(now.sealed)) as Creds) : null;
+    },
   });
   return { rpc: o.rpc, connector, ctx, clean: await o.clean(l.source.workspace_id), saved: l.mappings, now: o.now };
 }
@@ -73,11 +80,13 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
   const d = await deps(o, sourceId);
   if (!d) return null;
   if (d.ctx.source.status === "paused") return { more: false };
-  // Unsubscribes go first, before the day's limit is checked: they take one call and can't wait for tomorrow.
-  await pushConsents(d);
-  await needRoom(d);
   const started = new Date();
+  let ready = false;
   try {
+    // Unsubscribes go first, before the day's limit is checked: they take one call and can't wait for tomorrow.
+    await pushConsents(d);
+    await needRoom(d);
+    ready = true;
     if (retryIds?.length) {
       const c = await push(d, { ids: retryIds, options: SYNC_OPTIONS });
       await finish(o, d, "contacts", "out", started, c, null);
@@ -96,7 +105,8 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
     return { more: r.more || p.more };
   } catch (e) {
     const msg = String((e as Error).message ?? e).slice(0, 1000);
-    if (msg !== "Stopped") {
+    // The day's limit isn't a failure: the round waits for room.
+    if (msg !== "Stopped" && (ready || !(e instanceof RateLimited))) {
       await finish(o, d, "contacts", "in", started, {}, msg);
       await call(o.rpc, "source_ran", { p_id: sourceId, p_error: e instanceof AuthError ? `Reconnect: ${msg}` : msg });
     }
@@ -133,9 +143,16 @@ export async function runBackfill(o: RunOpts, sourceId: string, cursor: string |
   const d = await deps(o, sourceId);
   if (!d?.connector.backfill || d.ctx.source.status === "paused") return null;
   const page = await d.connector.backfill(d.ctx, cursor);
-  if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: page.rows });
+  if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: keyed(page.rows) });
   return page.cursor;
 }
+
+/** Rows with the address each person is matched by, the same one every other way in uses. */
+const keyed = <T extends { email: string }>(rows: T[]) =>
+  rows.map((r) => {
+    const c = cleanEmail(r.email);
+    return isRejected(c) ? r : { ...r, email_clean: c.clean };
+  });
 
 type MoveLoad = { id: string; source_id: string; tool: string; status: string; pick: (Found & { cursor: string | null }) | null };
 
@@ -151,7 +168,7 @@ export async function runMove(o: RunOpts, moveId: string): Promise<{ more: boole
   const d = await deps(o, m.source_id);
   if (!d) throw new AuthError("Connect the tool again to finish the move.");
   const page = await MOVERS[m.tool].page(d.ctx, m.pick, m.pick.cursor);
-  return call<{ more: boolean }>(o.rpc, "move_apply", { p_move: moveId, p_rows: page.rows.length ? page.rows : null, p_issues: page.issues?.length ? page.issues : null, p_cursor: page.cursor });
+  return call<{ more: boolean }>(o.rpc, "move_apply", { p_move: moveId, p_rows: page.rows.length ? keyed(page.rows) : null, p_issues: page.issues?.length ? page.issues : null, p_cursor: page.cursor });
 }
 
 /** Staged webhook events, applied in order. */
@@ -163,9 +180,9 @@ export async function runHooks(o: RunOpts, sourceId: string): Promise<number> {
     const batch = await call<{ id: number; body: HookEvent }[]>(o.rpc, "hook_events_take", { p_source: sourceId, p_limit: 500 });
     if (!batch.length) break;
     // Ecommerce, sign-in and website tools save people through app_intake (186); the rest through the CRM-style path.
-    const intake = batch.flatMap((b) => (b.body.intake ? [b.body.intake] : []));
+    const intake = batch.flatMap((b) => (b.body.intake ? [{ ...b.body.intake, key: String(b.id) }] : []));
     const rest = batch.filter((b) => !b.body.intake).map((b) => b.body);
-    if (intake.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: intake });
+    if (intake.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: keyed(intake) });
     if (rest.length) await applyHooks(d, rest);
     await call(o.rpc, "hook_events_done", { p_ids: batch.map((b) => b.id) });
     n += batch.length;

@@ -83,7 +83,7 @@ const handlers = {
   // Check list in Audiences (docs/optimize-plan.md O2): DNS only, a short timeout per lookup.
   list_check: listCheck(rpc, { dns: systemLookup() }),
   // Big contact files in Audiences (docs/conversion-layout-plan.md Part 3): read from storage in parts, saved in batches.
-  contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup() }),
+  contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup(), fieldTypes: async (ws) => (await ctxFor(pool, ws)).custom }),
   // Big exports of a segment by email (docs/transactional-newsletter-v4-plan.md K10).
   reader_export: readerExport(rpc, { storage: exportStorageFromEnv(), mailer: mail.mailer, from: mail.from }),
   // Ads (docs/conversion-layout-plan.md Part 6): each ad account's numbers daily, and linked lists sent up as audiences.

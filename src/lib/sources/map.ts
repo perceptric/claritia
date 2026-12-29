@@ -189,6 +189,9 @@ export function toRemote(cols: Col[], c: Local & { email?: string | null }, send
 
 export type CompanyInput = { domain?: string; name?: string; industry?: string; size?: string; country?: string; fields: Record<string, unknown>; source_id: string };
 
+/** A page on one of these is a profile, not the company's website: two companies there aren't one. */
+const SOCIAL = new Set(["linkedin.com", "facebook.com", "instagram.com", "twitter.com", "x.com", "youtube.com", "tiktok.com", "linktr.ee"]);
+
 export function recordsToCompanies(records: RawRecord[], cols: Col[], custom: CustomField[], countryCode: (s: string) => string | undefined): CompanyInput[] {
   const keys = new Set(custom.map((f) => f.key));
   return records.map((r) => {
@@ -197,7 +200,10 @@ export function recordsToCompanies(records: RawRecord[], cols: Col[], custom: Cu
       const v = mapValue(cellOf(r.data[m.col]), m.valueMap);
       if (!v) continue;
       const t = m.target as CompanyTarget;
-      if (t === "domain") out.domain = domainOf(v) ?? undefined;
+      if (t === "domain") {
+        const site = domainOf(v);
+        if (site && !SOCIAL.has(site)) out.domain = site;
+      }
       else if (t === "country") out.country = countryCode(v);
       else if (t === "name" || t === "industry" || t === "size") out[t] = v;
       else if (t.startsWith("f.") && keys.has(t.slice(2))) out.fields[t.slice(2)] = v;

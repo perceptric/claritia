@@ -2,6 +2,8 @@
 // delimiter (comma, semicolon or tab) from the header line, quoted values with commas, quotes and line breaks inside,
 // and Excel's byte-order mark. Each column is matched to a field by its header, and a person can change the match.
 
+import { UserError } from "../errors.ts";
+
 export type Csv = { head: string[]; rows: string[][] };
 export type Field = "email" | "first_name" | "last_name" | "full_name" | "phone" | "title" | "country" | "custom" | "skip";
 export type Person = { email: string; first_name?: string; last_name?: string; phone?: string; title?: string; country?: string; fields?: Record<string, string> };
@@ -11,7 +13,17 @@ export const MAX_ROWS = 5000;
 /** Custom fields one import may fill. */
 export const MAX_CUSTOM = 50;
 
-export function parseCsv(raw: string): Csv {
+/** The file stops making sense at this row, counted from the header as 1: everything after it would go into one cell. */
+export const badQuote = (row: number) => new UserError(`Row ${row.toLocaleString("en-US")} has a quotation mark that doesn't close. Fix that row, then import the file again.`);
+
+/**
+ * Whether a value that just closed was opened by a stray quote: it ran over a line break, and what follows isn't the
+ * next cell. `"Acme\nben@acme.io,"` followed by `B` in `"Acme\nben@acme.io,"Beta"` is one; `"two\nlines",` isn't.
+ */
+export const strayQuote = (value: string, next: string | undefined, sep: string) => value.includes("\n") && next !== undefined && next !== sep && next.trim() !== "";
+
+/** `cut`: only the start of a file, so a value left open at its end is just cut short. */
+export function parseCsv(raw: string, cut = false): Csv {
   const text = raw.replace(/^﻿/, "");
   const first = text.slice(0, text.search(/\r?\n/) === -1 ? text.length : text.search(/\r?\n/));
   const count = (ch: string) => first.split(ch).length - 1;
@@ -20,14 +32,17 @@ export function parseCsv(raw: string): Csv {
   let row: string[] = [];
   let cur = "";
   let quoted = false;
+  let line = 1;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') {
         cur += '"';
         i++;
-      } else if (ch === '"') quoted = false;
-      else cur += ch;
+      } else if (ch === '"') {
+        if (strayQuote(cur, text[i + 1], sep)) throw badQuote(line);
+        quoted = false;
+      } else cur += ch;
     } else if (ch === '"' && cur.trim() === "") {
       quoted = true;
       cur = "";
@@ -40,8 +55,10 @@ export function parseCsv(raw: string): Csv {
       cur = "";
       if (row.some((x) => x !== "")) rows.push(row);
       row = [];
+      line++;
     } else cur += ch;
   }
+  if (quoted && !cut) throw badQuote(line);
   row.push(cur.trim());
   if (row.some((x) => x !== "")) rows.push(row);
   const head = (rows.shift() ?? []).map((h, i) => h || `Column ${i + 1}`);

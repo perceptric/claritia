@@ -3,6 +3,7 @@ import { getInstallation, userCanReach, userToken } from "@/lib/githubApp";
 import { serviceClient } from "@/lib/serviceClient";
 import { APP_URL } from "@/lib/site";
 import { publicMessage } from "@/lib/http";
+import { tiedHere } from "@/lib/sources/oauthTie";
 
 /**
  * Where GitHub sends people back after installing the app. The installation joins the workspace in the state,
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   // Changing which repositories the app can reach comes back here with no state. Nothing to save.
   if (q.get("setup_action") === "update" && !q.get("state")) return back();
   const state = readState(q.get("state"), process.env.SECRETS_KEY?.trim() ?? "");
-  if (!state) return back("The GitHub link has expired. Connect again from Settings.");
+  if (!state || !tiedHere(request, state.tied)) return back("The GitHub link has expired. Connect again from Settings.");
   const code = q.get("code");
   if (!installationId || !code) return back("The GitHub installation wasn't completed. Connect again from Settings.");
   const sb = serviceClient();

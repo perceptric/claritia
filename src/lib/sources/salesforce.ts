@@ -53,16 +53,29 @@ async function query(ctx: Ctx, soql: string, next: string | null): Promise<Query
   return ctx.api<QueryOut>(url);
 }
 
+// Salesforce drops a page link after a while: "invalid query locator". https://regex101.com/?flavor=javascript&flags=i&regex=query%20locator&testString=invalid%20query%20locator
+const LINK_GONE = /query locator/i;
+
+/** The next page of a read. When its link has expired, the read goes on from the last record's time instead. */
+async function nextPage(ctx: Ctx, soqlFrom: (since: string) => string, c: { next: string | null; max: string }, since: string): Promise<QueryOut> {
+  try {
+    return await query(ctx, soqlFrom(since), c.next);
+  } catch (e) {
+    if (!c.next || !LINK_GONE.test(String((e as Error).message))) throw e;
+    return query(ctx, soqlFrom(c.max || since), null);
+  }
+}
+
 async function pullPeople(ctx: Ctx, cursor: string | null): Promise<Page> {
   const c = readCursor<Cur>(cursor, { phase: "Lead", since: {}, next: null, max: "" });
   const since = c.since[c.phase] ?? "1970-01-01T00:00:00.000Z";
   // Converted Leads come too, so their links can move to the Contact. The Do not sync box is read where the org has it.
   const marked = (await hasBox(ctx, c.phase)) ? `, ${DO_NOT_SYNC}` : "";
-  const soql =
+  const soql = (from: string) =>
     c.phase === "Lead"
-      ? `SELECT ${LEAD}${marked} FROM Lead WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`
-      : `SELECT ${CONTACT}${marked} FROM Contact WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`;
-  const d = await query(ctx, soql, c.next);
+      ? `SELECT ${LEAD}${marked} FROM Lead WHERE SystemModstamp >= ${soqlTime(from)} ORDER BY SystemModstamp ASC`
+      : `SELECT ${CONTACT}${marked} FROM Contact WHERE SystemModstamp >= ${soqlTime(from)} ORDER BY SystemModstamp ASC`;
+  const d = await nextPage(ctx, soql, c, since);
   const records = d.records.map((r) => person(c.phase, r));
   const max = records.reduce((m, r) => ((r.updatedAt ?? "") > m ? (r.updatedAt as string) : m), c.max);
   if (!d.done && d.nextRecordsUrl) return { records, cursor: JSON.stringify({ ...c, next: d.nextRecordsUrl, max }), more: true };
@@ -73,7 +86,7 @@ async function pullPeople(ctx: Ctx, cursor: string | null): Promise<Page> {
 
 async function pullAccounts(ctx: Ctx, cursor: string | null): Promise<Page> {
   const c = readCursor<{ since: string; next: string | null; max: string }>(cursor, { since: "1970-01-01T00:00:00.000Z", next: null, max: "" });
-  const d = await query(ctx, `SELECT ${ACCOUNT} FROM Account WHERE SystemModstamp >= ${soqlTime(c.since)} ORDER BY SystemModstamp ASC`, c.next);
+  const d = await nextPage(ctx, (from) => `SELECT ${ACCOUNT} FROM Account WHERE SystemModstamp >= ${soqlTime(from)} ORDER BY SystemModstamp ASC`, c, c.since);
   const records = d.records.map((r) => ({ id: r.Id, updatedAt: r.SystemModstamp, deleted: !!r.IsDeleted, data: { Name: r.Name, Website: r.Website, Industry: r.Industry, NumberOfEmployees: r.NumberOfEmployees, BillingCountry: r.BillingCountry } }));
   const max = records.reduce((m, r) => (r.updatedAt > m ? r.updatedAt : m), c.max);
   if (!d.done && d.nextRecordsUrl) return { records, cursor: JSON.stringify({ ...c, next: d.nextRecordsUrl, max }), more: true };
@@ -86,7 +99,7 @@ const OPPORTUNITY = "Id, Name, Amount, StageName, CloseDate, Probability, IsClos
 
 async function pullOpportunities(ctx: Ctx, cursor: string | null): Promise<Page> {
   const c = readCursor<{ since: string; next: string | null; max: string }>(cursor, { since: "1970-01-01T00:00:00.000Z", next: null, max: "" });
-  const d = await query(ctx, `SELECT ${OPPORTUNITY} FROM Opportunity WHERE SystemModstamp >= ${soqlTime(c.since)} ORDER BY SystemModstamp ASC`, c.next);
+  const d = await nextPage(ctx, (from) => `SELECT ${OPPORTUNITY} FROM Opportunity WHERE SystemModstamp >= ${soqlTime(from)} ORDER BY SystemModstamp ASC`, c, c.since);
   const records = d.records.map((r) => {
     const roles = ((r.OpportunityContactRoles as { records?: { ContactId: string }[] } | null)?.records ?? []).map((x) => x.ContactId).filter(Boolean);
     return dealRecord(r.Id, r.SystemModstamp, !!r.IsDeleted, {

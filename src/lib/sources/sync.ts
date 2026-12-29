@@ -19,7 +19,7 @@ import { goesOut, pick, ruleOf, type Mode } from "./fieldRules.ts";
 
 export type Deps = { rpc: Rpc; connector: Connector; ctx: Ctx; clean: CleanCtx; saved: SavedMapping[]; now?: () => number };
 export type Counts = { pulled: number; written: number; skipped: number; errors: number };
-type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; blocked?: boolean; opt_in_due?: boolean; email_clean: string | null };
+type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; /** The person was deleted here. */ gone?: boolean; blocked?: boolean; opt_in_due?: boolean; email_clean: string | null };
 type LogRow = {
   direction: "in" | "out";
   object: string;
@@ -101,7 +101,8 @@ function applyRules(
 
 /**
  * Records the CRM merged into another (deleted with a master record): the Claritia people linked to both become one,
- * or the link moves to the master. Returns the ids handled, which are not deletes.
+ * or the link moves to the master. When one of them was deleted here, the other goes on alone. Returns the ids handled,
+ * which are not deletes.
  */
 async function followMerges(d: Deps, gone: RawRecord[]): Promise<Set<string>> {
   const src = d.ctx.source;
@@ -117,10 +118,12 @@ async function followMerges(d: Deps, gone: RawRecord[]): Promise<Set<string>> {
     const to = links[master];
     if (!from || from.deleted) return;
     if (to && !to.deleted && to.local_id !== from.local_id) {
-      await call(d.rpc, "contacts_merge_server", { p_keep: to.local_id, p_drop: from.local_id, p_why: "salesforce" });
-      await call(d.rpc, "source_links_delete", { p_source: src.id, p_object: "contact", p_external: [r.id] });
+      if (!to.gone && !from.gone) await call(d.rpc, "contacts_merge_server", { p_keep: to.local_id, p_drop: from.local_id, p_why: "salesforce" });
+      // Linking the master to someone lets go of the record merged away.
+      if (to.gone && !from.gone) await call(d.rpc, "source_links_put", { p_source: src.id, p_object: "contact", p_rows: [{ external_id: master, local_id: from.local_id, values: from.values }] });
+      else await call(d.rpc, "source_links_delete", { p_source: src.id, p_object: "contact", p_external: [r.id] });
     } else await call(d.rpc, "source_link_move", { p_source: src.id, p_from: r.id, p_to: master });
-    rows.push({ direction: "in", object: "contact", local_id: to?.local_id ?? from.local_id, external_id: master, action: "move", reason: "merged" });
+    rows.push({ direction: "in", object: "contact", local_id: to && !to.gone ? to.local_id : from.local_id, external_id: master, action: "move", reason: "merged" });
   }, Promise.resolve());
   if (rows.length) await log(d, rows);
   return new Set(merged.map((r) => r.id));
@@ -213,13 +216,24 @@ async function applyContacts(d: Deps, records: RawRecord[], settled = false): Pr
   if (signalsOnly(d)) return { ...c, pulled: 0, skipped: 0 };
 
   const links = await call<Record<string, Link>>(d.rpc, "source_links_get", { p_source: src.id, p_object: "contact", p_external: p.contacts.map((x) => x.source_id) });
+  const raw = new Map(live.map((r) => [r.id, r]));
+  // Who is here now, and the record each is linked to: for people deleted here, and Leads whose person is a Contact.
+  const isLead = (x: ContactInput) => !!rules && raw.get(x.source_id ?? "")?.data.Type === "Lead";
+  const linked = (x: ContactInput) => {
+    const l = links[x.source_id ?? ""];
+    return l && !l.deleted ? l : undefined;
+  };
+  const ask = p.contacts.filter((x) => links[x.source_id ?? ""]?.gone || (!linked(x) && isLead(x)));
+  const here = ask.length ? await call<Record<string, string | null>>(d.rpc, "source_links_by_email", { p_source: src.id, p_emails: ask.map((x) => x.email_clean) }) : {};
   const write: ContactInput[] = [];
   const meta: { x: ContactInput; values: Record<string, unknown>; before: Link | undefined }[] = [];
-  const raw = new Map(live.map((r) => [r.id, r]));
   for (const x of p.contacts) {
-    const link = links[x.source_id ?? ""];
-    const held = link && !link.deleted ? link : undefined;
-    if (held?.blocked) {
+    // Someone deleted here stays deleted until they're added again by hand or by a form. One email on a Lead and a
+    // Contact: the Contact is the person.
+    const removed = !!links[x.source_id ?? ""]?.gone && !(x.email_clean in here);
+    const beaten = !linked(x) && isLead(x) && !!here[x.email_clean]?.startsWith("003");
+    const held = linked(x)?.gone ? undefined : linked(x);
+    if (linked(x)?.blocked || removed || beaten) {
       c.skipped++;
       continue;
     }
@@ -259,8 +273,8 @@ async function applyContacts(d: Deps, records: RawRecord[], settled = false): Pr
   const force = new Map<string, Record<string, unknown>>();
   const linkedMeta = meta.filter((m) => m.before);
   if (linkedMeta.length) {
-    const here = await call<Candidate[]>(d.rpc, "push_candidates", { p_source: src.id, p_after: null, p_limit: 1000, p_ids: linkedMeta.map((m) => m.before!.local_id) });
-    const byLocal = new Map(here.map((h) => [h.id, h]));
+    const locals = await call<Candidate[]>(d.rpc, "push_candidates", { p_source: src.id, p_after: null, p_limit: 1000, p_ids: linkedMeta.map((m) => m.before!.local_id) });
+    const byLocal = new Map(locals.map((h) => [h.id, h]));
     for (const m of linkedMeta) {
       const h = byLocal.get(m.before!.local_id);
       if (!h) continue;
@@ -467,6 +481,22 @@ async function applyLists(d: Deps, cursor: string | null) {
   return page;
 }
 
+/** Companies never keep people from syncing: when a page can't be saved, the ones that can are, and the rest are logged. */
+async function companiesOrLog(d: Deps, records: RawRecord[]): Promise<Counts> {
+  try {
+    return await applyCompanies(d, records);
+  } catch (e) {
+    if (d.ctx.signal?.aborted) throw e;
+    if (records.length > 1) {
+      const half = Math.ceil(records.length / 2);
+      const [a, b] = [await companiesOrLog(d, records.slice(0, half)), await companiesOrLog(d, records.slice(half))];
+      return { pulled: a.pulled + b.pulled, written: a.written + b.written, skipped: a.skipped + b.skipped, errors: a.errors + b.errors };
+    }
+    await log(d, [{ direction: "in", object: "company", external_id: records[0]?.id, action: "error", error: String((e as Error).message ?? e).slice(0, 300) }]);
+    return { ...zero(), pulled: records.length, errors: 1 };
+  }
+}
+
 /** Pull every object that's on, page by page, saving the cursor after each. Stops when caught up or out of time. */
 export async function pull(d: Deps, budgetMs = 240_000): Promise<{ more: boolean; counts: Record<string, Counts> }> {
   const start = (d.now ?? Date.now)();
@@ -505,7 +535,7 @@ export async function pull(d: Deps, budgetMs = 240_000): Promise<{ more: boolean
           object === "contacts"
             ? await applyContacts(d, page.records)
             : object === "companies"
-              ? await applyCompanies(d, page.records)
+              ? await companiesOrLog(d, page.records)
               : object === "opportunities"
                 ? await applyOpportunities(d, page.records)
               : object === "events"

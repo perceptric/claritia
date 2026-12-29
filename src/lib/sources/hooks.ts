@@ -60,10 +60,12 @@ const parseJson = (body: string): unknown => {
 export async function sourceHook(db: SupabaseClient, kind: string, id: string, req: HookRequest): Promise<Response> {
   const c = connectorFor(kind);
   if (!c?.parse || !takesHooks(kind) || !isUuid(id)) return Response.json({ error: "Not found." }, { status: 404 });
-  const [{ data: src }, { data: sec }] = await Promise.all([
+  const [{ data: src, error: e1 }, { data: sec, error: e2 }] = await Promise.all([
     db.from("sources").select("kind, status").eq("id", id).maybeSingle(),
     db.from("source_secrets").select("hook_sealed").eq("source_id", id).maybeSingle(),
   ]);
+  // The database didn't answer: 503, so the tool sends it again. A 404 would tell it to stop.
+  if (e1 || e2) return Response.json({ error: "Try again." }, { status: 503, headers: { "retry-after": "60" } });
   if (!src || src.kind !== kind || src.status === "disconnected") return Response.json({ error: "Not found." }, { status: 404 });
   if (!sec?.hook_sealed) return Response.json({ error: "Not found." }, { status: 404 });
   const { token, secret } = JSON.parse(unseal(sec.hook_sealed)) as { token: string; secret: string | null };

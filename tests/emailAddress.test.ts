@@ -21,6 +21,7 @@ test("emails: trim, case, wrappers, provider rules", () => {
   assert.equal(clean("x@protonmail.com"), "x@proton.me free");
   assert.equal(clean("jane@bücher.de"), "jane@xn--bcher-kva.de work");
   assert.equal(clean("x@acme.com."), "x@acme.com work");
+  assert.equal(clean("\u200bjane@ac\u00adme.com\ufeff"), "jane@acme.com work", "characters that show as nothing go");
 });
 
 test("emails: classes", () => {

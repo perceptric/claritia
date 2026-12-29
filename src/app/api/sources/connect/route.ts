@@ -4,6 +4,7 @@ import { CATALOG, entryOf } from "@/lib/sources/catalog";
 import { OWN_APP, viaComposio } from "@/lib/sources/composio";
 import { connectLink } from "@/lib/sources/composioConnect";
 import { oauthReady, oauthUrl, signState } from "@/lib/sources/oauth";
+import { tieTo } from "@/lib/sources/oauthTie";
 import { connectSource, isOwner } from "@/lib/sources/server";
 import type { Creds, Settings } from "@/lib/sources/types";
 import { requireUser } from "@/lib/serverAuth";
@@ -62,21 +63,22 @@ export async function POST(request: Request) {
   const locked = await lockFor((fn, args) => db.rpc(fn, args), ws, toolFeature(kind));
   if (locked) return bad(locked, 402);
 
+  const { tied, headers } = tieTo(request);
   try {
     if (kind === "omniscient") {
       const base = omniscientBase();
-      const state = signState({ ws, user: auth.user.id, kind });
-      return Response.json({ url: `${base}/connect?${new URLSearchParams({ app: "claritia", redirect_uri: redirect, state })}` });
+      const state = signState({ ws, user: auth.user.id, kind, tied });
+      return Response.json({ url: `${base}/connect?${new URLSearchParams({ app: "claritia", redirect_uri: redirect, state })}` }, { headers });
     }
     const keys = body.keys && typeof body.keys === "object" ? body.keys : null;
     if (!keys && viaComposio(kind)) {
       // The way back carries the signed workspace and tool; the account it names is checked against them there.
-      const back = `${appBase()}/api/sources/composio?${new URLSearchParams({ state: signState({ ws, user: auth.user.id, kind }) })}`;
-      return Response.json({ url: (await connectLink(kind, ws, back)).url });
+      const back = `${appBase()}/api/sources/composio?${new URLSearchParams({ state: signState({ ws, user: auth.user.id, kind, tied }) })}`;
+      return Response.json({ url: (await connectLink(kind, ws, back)).url }, { headers });
     }
     if (e.oauth && !keys) {
       if (!oauthReady(kind)) return bad(`${e.label} sign-in isn't available yet. Use an API key instead.`);
-      return Response.json({ url: oauthUrl(kind, redirect, { ws, user: auth.user.id, kind }) });
+      return Response.json({ url: oauthUrl(kind, redirect, { ws, user: auth.user.id, kind, tied }) }, { headers });
     }
     let creds: Creds;
     if (e.hook) creds = { type: "hook" };

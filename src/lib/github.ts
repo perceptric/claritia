@@ -40,7 +40,7 @@ export function appJwt(appId: string, privateKey: string, now = Date.now()): str
   return jwtRs256({ iat, exp: iat + 600, iss: appId }, readPrivateKey(privateKey));
 }
 
-export type InstallState = { workspaceId: string; userId: string; exp: number };
+export type InstallState = { workspaceId: string; userId: string; /** Which browser started it (sources/oauthTie.ts). */ tied?: string; exp: number };
 
 /** The state sent to GitHub with the install link, signed so it comes back unchanged. Good for 30 minutes. */
 export const signState = (s: Omit<InstallState, "exp">, key: string, now = Date.now()): string => signToken({ ...s, exp: now + 30 * 60_000 }, key);

@@ -4,10 +4,12 @@
 // anywhere, inside a quoted value or between \r and \n; the reader carries the rest over to the next piece.
 
 import { sniffEncoding } from "../contacts/csv.ts";
-import { fieldKey, type Field, type Person } from "./csv.ts";
+import { badQuote, fieldKey, strayQuote, type Field, type Person } from "./csv.ts";
 
 /** How much text to wait for while looking for the end of the header line. */
 const MAX_HEADER = 1_000_000;
+/** No real cell is this long: one that is was opened by a stray quote. */
+const MAX_CELL = 1_000_000;
 const DELIMITERS = [",", ";", "\t"] as const;
 
 // A line break, either kind. Matches "\n" in "a\nb" and "\r\n" in "a\r\nb"; rejects "a b".
@@ -35,6 +37,8 @@ export class CsvStream {
   /** A \r seen as the last character of a piece: a following \n belongs to the same line break. */
   private crAtEnd = false;
   private started = false;
+  /** The row being read, the header as 1. */
+  private line = 1;
   private pending = "";
 
   /** The rows completed by this piece. */
@@ -58,6 +62,7 @@ export class CsvStream {
       this.quoted = false;
       this.quoteAtEnd = false;
     }
+    if (this.quoted) throw badQuote(this.line);
     const last = [...this.row, this.cur.trim()];
     this.row = [];
     this.cur = "";
@@ -76,6 +81,12 @@ export class CsvStream {
     this.cur = "";
     if (this.row.some((x) => x !== "")) rows.push(this.row);
     this.row = [];
+    this.line += 1;
+  }
+
+  private close(next: string | undefined) {
+    if (strayQuote(this.cur, next, this.sep)) throw badQuote(this.line);
+    this.quoted = false;
   }
 
   /** Reads one piece's characters; `skip` passes over the second character of a pair already handled. */
@@ -92,7 +103,7 @@ export class CsvStream {
       if (chars[0] === '"') {
         this.cur += '"';
         skip = true;
-      } else this.quoted = false;
+      } else this.close(chars[0]);
     }
     chars.forEach((ch, i) => {
       if (skip) {
@@ -107,7 +118,7 @@ export class CsvStream {
         else if (next === '"') {
           this.cur += '"';
           skip = true;
-        } else this.quoted = false;
+        } else this.close(next);
       } else if (ch === '"' && this.cur.trim() === "") {
         this.quoted = true;
         this.cur = "";
@@ -120,7 +131,29 @@ export class CsvStream {
         this.endRow(rows);
       } else this.cur += ch;
     });
+    if (this.quoted && this.cur.length > MAX_CELL) throw badQuote(this.line);
     return rows;
+  }
+}
+
+/** The first byte that isn't a plain letter, digit or sign. */
+const ASCII_END = 0x80;
+/** The most bytes one character takes in UTF-8. */
+const MAX_CHAR = 4;
+
+function joined(a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+}
+
+/** The bytes still waiting when the file ends: UTF-8 when they're whole characters of it. */
+function lastWord(held: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(held);
+  } catch {
+    return new TextDecoder("windows-1252").decode(held);
   }
 }
 
@@ -150,16 +183,29 @@ export function personFrom(head: string[], fields: Field[], r: string[]): Person
 /**
  * Every row of a file read a piece at a time: `read` gives the next piece of bytes (null at the end), and `onRows`
  * takes each piece's finished rows before the next piece is read. The first piece tells the encoding (UTF-8, UTF-16
- * or Windows-1252, what Excel saves), and a character split between two pieces is kept whole.
+ * or Windows-1252, what Excel saves), and a character split between two pieces is kept whole. A file that was plain
+ * letters so far reads as UTF-8 until its first accent, which may be Windows-1252 after all.
  */
 export async function eachCsvRows(read: () => Promise<Uint8Array | null>, onRows: (rows: string[][]) => Promise<void>): Promise<void> {
   let dec: TextDecoder | null = null;
+  let plain = true;
+  let held = new Uint8Array();
   const csv = new CsvStream();
   const step = async (): Promise<void> => {
     const piece = await read();
-    if (!piece) return onRows([...csv.push(dec?.decode() ?? ""), ...csv.end()]);
-    dec ??= new TextDecoder(sniffEncoding(piece));
-    await onRows(csv.push(dec.decode(piece, { stream: true })));
+    if (!piece) return onRows([...csv.push((dec?.decode() ?? "") + lastWord(held)), ...csv.end()]);
+    let bytes = piece;
+    if (plain) {
+      bytes = joined(held, piece);
+      const accent = bytes.findIndex((b) => b >= ASCII_END);
+      // An accent cut by the end of the piece looks the same in both: it waits for the next one.
+      const cut = accent >= 0 && accent > bytes.length - MAX_CHAR ? accent : bytes.length;
+      held = bytes.slice(cut);
+      bytes = bytes.slice(0, cut);
+      plain = accent < 0 || cut === accent;
+      dec = new TextDecoder(sniffEncoding(bytes));
+    }
+    await onRows(csv.push(dec!.decode(bytes, { stream: true })));
     return step();
   };
   return step();
