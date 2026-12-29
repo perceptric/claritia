@@ -3,13 +3,15 @@
 // picking from the list, ticking boxes, Next through the steps), send it, then wait for the fill to reach Claritia
 // and each destination. The fill is marked as a test, so it never counts as a lead.
 
-import pw from "playwright-core";
+import type pw from "playwright-core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sampleAnswers } from "../src/lib/forms/sample.ts";
 import { everyOption, type Form } from "../src/lib/forms/schema.ts";
 import { qaToken, type PublicForm } from "../src/lib/forms/submit.ts";
 import { JobError, type Job } from "../src/lib/jobs.ts";
+import { guardedBrowser } from "../src/lib/guardedBrowser.ts";
 import { isUuid } from "../src/lib/uuid.ts";
+import { isLocalHost } from "./tunnel.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
 export type QaOpts = { appUrl: string; secret: string; chromiumPath?: string; loadMs?: number; reachMs?: number; deliverMs?: number; pollMs?: number; log?: (...a: unknown[]) => void };
@@ -64,7 +66,7 @@ export async function handleFormQa(sb: SupabaseClient, job: Job, o: QaOpts): Pro
   const steps: Step[] = [];
   const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, ...(detail ? { detail: detail.slice(0, 300) } : {}) });
   let submission: string | null = null;
-  const browser = await pw.chromium.launch({ headless: true, executablePath: o.chromiumPath || undefined, args: ["--disable-dev-shm-usage"] });
+  const browser = await guardedBrowser({ executablePath: o.chromiumPath, allowPrivate: isLocalHost(new URL(o.appUrl).hostname) });
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, locale: "en-US" });
     const token = qaToken(formId, new Date().toISOString().slice(0, 10), o.secret);

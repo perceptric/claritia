@@ -24,7 +24,7 @@ export function judgeByRules(error: string): { verdict: Verdict; reason: string 
   const rules: [RegExp, string][] = [
     [/Claritia blocked .* private network address/i, "The site points to a private network address, which Claritia can't reach."],
     [/ERR_NAME_NOT_RESOLVED|ENOTFOUND|getaddrinfo/i, "The site's address doesn't resolve. Check the environment's address."],
-    [/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_ADDRESS_UNREACHABLE/i, "The site didn't accept the connection. It may be down or blocking Claritia."],
+    [/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_SOCKS_CONNECTION_FAILED|ERR_ADDRESS_UNREACHABLE/i, "The site didn't accept the connection. It may be down or blocking Claritia."],
     [/ERR_CERT_|SSL_ERROR|certificate/i, "The site's HTTPS certificate isn't valid."],
     [/Add [A-Z0-9_, ]+ to this environment/i, "A secret the test uses is missing from the environment."],
     [/AI credits are used up|cloud minutes are used up/i, "The plan's limit was reached."],

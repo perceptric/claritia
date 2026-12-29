@@ -4,9 +4,9 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import pw from "playwright-core";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { buildLock, lockSections, parseLock, type Action, type Arg, type Call } from "../src/lib/lock.ts";
+import { guardedBrowser } from "../src/lib/guardedBrowser.ts";
 import { cachedHostCheck } from "../src/lib/privateNet.ts";
 import { guardContext, type TunnelClient } from "./tunnel.ts";
 import type { Writer } from "./writer.ts";
@@ -434,7 +434,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
   const timer = new Promise<"timeout">((r) => (timerHandle = setTimeout(() => r("timeout"), runTimeout)));
 
   const body = async (): Promise<{ status: "passed" | "failed"; error: string | null }> => {
-    browser = await pw.chromium.launch({ headless: true, executablePath: input.chromiumPath || undefined, args: ["--disable-dev-shm-usage"] });
+    browser = await guardedBrowser({ executablePath: input.chromiumPath, allowPrivate: input.allowPrivate, onBlocked: (host) => blocked.add(host) });
     context = await browser.newContext({ viewport: VIEWPORT, recordVideo: { dir: videoDir, size: VIEWPORT }, acceptDownloads: false, serviceWorkers: "block" });
     context.setDefaultTimeout(actionTimeout);
     context.setDefaultNavigationTimeout(30_000);

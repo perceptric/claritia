@@ -3,6 +3,8 @@
 // answered this way (see executeRun), so nothing on the runner's own network is ever reached.
 
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { Duplex } from "node:stream";
 import type { BrowserContext } from "playwright-core";
 
@@ -178,6 +180,14 @@ export async function guardContext(
   o: { tunnel?: TunnelClient; allowPrivate?: boolean; isPrivate: (host: string) => Promise<boolean>; onTunnelError?: (e: unknown) => void; onBlocked?: (host: string) => void },
 ) {
   if (o.allowPrivate && !o.tunnel) return;
+  // The guarded browser's proxy looks names up, so Chromium can't say a name has no address. Said here instead.
+  const known = new Set<string>();
+  const unknown = async (host: string) => {
+    if (known.has(host) || isIP(host.replace(/^\[|\]$/g, ""))) return false;
+    const missing = await lookup(host).then(() => false, (e: { code?: string }) => e.code === "ENOTFOUND");
+    if (!missing) known.add(host);
+    return missing;
+  };
   await context.route("**/*", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -195,6 +205,7 @@ export async function guardContext(
       o.onBlocked?.(url.hostname);
       return route.abort("blockedbyclient");
     }
+    if (web && (await unknown(url.hostname))) return route.abort("namenotresolved");
     return route.continue();
   });
 }

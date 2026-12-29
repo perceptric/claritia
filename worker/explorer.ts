@@ -5,8 +5,8 @@
 
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import pw from "playwright-core";
 import type { Browser, BrowserContext, Page } from "playwright-core";
+import { guardedBrowser } from "../src/lib/guardedBrowser.ts";
 import { cachedHostCheck } from "../src/lib/privateNet.ts";
 import { guardContext, type TunnelClient } from "./tunnel.ts";
 import { isUuid } from "../src/lib/uuid.ts";
@@ -227,7 +227,7 @@ export async function explore(input: ExploreInput, onPage: (p: FoundPage) => Pro
   };
 
   try {
-    browser = await pw.chromium.launch({ headless: true, executablePath: input.chromiumPath || undefined, args: ["--disable-dev-shm-usage"] });
+    browser = await guardedBrowser({ executablePath: input.chromiumPath, allowPrivate: input.allowPrivate });
     context = await browser.newContext({ viewport: VIEWPORT, acceptDownloads: false, serviceWorkers: "block", ...(input.statePath ? { storageState: input.statePath } : {}) });
     context.setDefaultTimeout(10_000);
     // Pages that open new windows: close them, the crawl follows links in its own tabs.

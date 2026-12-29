@@ -3,8 +3,8 @@
 // is more exact than reading CSS files. What comes back is the fixed token list (src/lib/forms/brand.ts), checked and
 // fixed for contrast, plus the forms found on the site for the chat to read. Runs in the runner (playwright-core).
 
-import pw from "playwright-core";
 import { cleanColor, cleanFontUrl, cleanTokens, contrast, fixContrast, type Tokens } from "../forms/brand.ts";
+import { guardedBrowser } from "../guardedBrowser.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { READ_FACTS, secondPage, type RawFacts } from "./readFacts.ts";
 import type { PageData } from "../business/schemaOrg.ts";
@@ -268,11 +268,11 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
   }
   if (!/^https?:$/.test(u.protocol) || u.username) throw new ScanBlocked("Enter a valid website URL.");
   if (!opts.allowPrivate && (await hostIsPrivate(u.hostname))) throw new ScanBlocked("That address is on a private network.");
-  const browser = await pw.chromium.launch({ headless: true, executablePath: opts.chromiumPath || undefined, args: ["--disable-dev-shm-usage"] });
+  const browser = await guardedBrowser({ executablePath: opts.chromiumPath, allowPrivate: opts.allowPrivate });
   const timeout = opts.timeoutMs ?? 25_000;
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: "Mozilla/5.0 (compatible; ClaritiaBrandScan/1; +https://tryclaritia.com)" });
-    // Never let the page reach private addresses while it loads.
+    // Never let the page reach private addresses while it loads. The guarded browser stops the ones this can't see.
     if (!opts.allowPrivate)
       await ctx.route("**/*", async (route) => {
         const host = new URL(route.request().url()).hostname;
