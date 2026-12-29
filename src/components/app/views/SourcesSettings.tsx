@@ -12,8 +12,8 @@
 // page, and a card still signed in the old way offers Reconnect, which moves it there.
 // Zapier and Make connect from their own side (src/lib/oauth/apps.ts); signing in there makes an API key
 // with the app's name, and Disconnect here revokes it, which also removes the app's hooks.
-// Tools are on an open trial and on Growth and up, Salesforce on Scale (docs/pricing.md): on a lower plan a tool that isn't connected
-// shows its plan and Upgrade in place of Connect; one already connected keeps Disconnect.
+// CRMs are on Growth and up, Salesforce on Scale, every other tool on every plan (docs/pricing.md): on a lower plan one that isn't
+// connected shows its plan and Upgrade in place of Connect; one already connected keeps Disconnect.
 
 import { useEffect, useRef, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
@@ -35,8 +35,8 @@ import { ExternalLink, Lock, Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
-import { PlanPeek, planHas, usePlan, usePlanOpen } from "../PlanLock";
-import { planFor, toolFeature, type Feature } from "@/lib/plans";
+import { PlanPeek, planHas, usePlan } from "../PlanLock";
+import { lockLine, planFor, toolFeature, type Feature } from "@/lib/plans";
 
 type Source = { id: string; kind: string; name: string; account: string | null; status: string; settings?: { sync?: boolean } | null; last_run_at?: string | null };
 
@@ -124,10 +124,9 @@ export function SourcesSettings({
   const appKeys = useLoad(async () => must(await sb.from("api_keys").select("id, name").eq("workspace_id", ws.id).is("revoked_at", null)) as { id: string; name: string }[], ws.id);
   const owner = role === "owner";
   const plan = usePlan(sb, ws.id);
-  const planOpen = usePlanOpen(sb, ws.id);
   const lockOf = (kind: string): Feature | null => {
     const f = toolFeature(kind);
-    return f && !planHas(plan.data, f, planOpen) ? f : null;
+    return f && !planHas(plan.data, f) ? f : null;
   };
   const toBilling = () => onBilling?.();
   const pay = useStripe({ sb, session, ws, role });
@@ -322,8 +321,8 @@ export function SourcesSettings({
     setFormNote("");
     setOpen({ kind, form: false });
   };
-  // The plan most apps need is said once, over them; a card is tagged only when it needs another one.
-  const most = lockOf("hubspot");
+  // On Free the plan CRMs need is said once, over the apps, and on each card that needs a plan.
+  const crm = lockOf("hubspot");
   const sendTile = (e: Entry) => {
     const on = connected.get(e.kind);
     const lock = on ? null : lockOf(e.kind);
@@ -335,7 +334,7 @@ export function SourcesSettings({
         line={blurbOf(e)}
         account={readable(on?.account, e.label)}
         on={!!on && on.status !== "error"}
-        tag={lock && lock !== most ? <PlanTag plan={planFor(lock).name} /> : on?.status === "error" ? <Badge tone="red">Error</Badge> : null}
+        tag={lock ? <PlanTag plan={planFor(lock).name} /> : on?.status === "error" ? <Badge tone="red">Error</Badge> : null}
         onOpen={() => openSheet(e.kind)}
       >
         {on || lock ? null : buttonsOf(e)}
@@ -570,11 +569,11 @@ export function SourcesSettings({
           ready={read(sources) && read(appKeys) && read(plan) && (pay.loaded || !!pay.error) && apps.pickedReady}
           error={!open && (error || sources.error || appKeys.error) ? problem : null}
           notice={
-            most ? (
+            crm ? (
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-paper px-3.5 py-2.5 text-[13px] text-body">
                 <span className="flex min-w-0 flex-1 basis-56 items-center gap-2">
                   <Lock size={13} className="shrink-0 text-muted" />
-                  Most apps are included in {planFor(most).name}
+                  {lockLine(crm)}
                 </span>
                 {owner ? (
                   <Button variant="ghost" size="sm" onClick={toBilling}>

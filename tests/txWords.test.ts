@@ -55,13 +55,12 @@ test("data is here for 30 days, unless the email hides it", () => {
 });
 
 test("limits: the tag's color, the month's and the day's line", () => {
-  const u = { open: true, sends: 6240, cap: 10_000, today: 10, day_cap: null, next_day_cap: null, month: "2026-12-01" };
+  const u = { sends: 6240, cap: 10_000, today: 10, day_cap: null, next_day_cap: null, month: "2026-12-01" };
   assert.equal(usageTone(u), "gray");
   assert.equal(usageTone({ ...u, sends: 8000 }), "amber");
   assert.equal(usageTone({ ...u, today: 1000, day_cap: 1000 }), "red");
   assert.equal(monthLine(u, "Growth"), "Growth");
   assert.equal(monthLine({ ...u, sends: 10_000 }, "Growth"), "Limit reached. New sends are rejected until January 1.");
-  assert.equal(monthLine({ ...u, open: false }, "Free trial"), "The free trial has ended.");
   assert.equal(dayLine({ today: 3, day_cap: 1000, next_day_cap: 2000 }), "Rises to 2,000 next week");
   assert.equal(dayLine({ today: 1000, day_cap: 1000, next_day_cap: 2000 }), "Limit reached. Resets at midnight UTC.");
   assert.equal(pct(31, 200), "15.5%");

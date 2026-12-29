@@ -77,7 +77,7 @@ export const API_ROUTES: ApiRoute[] = [
     ],
     example: { email: "order-receipt", to: "ana@example.com", data: { order: "1042", total: "$18" }, idempotency_key: "order-1042" },
     answer: { status: HTTP.accepted, example: SEND_ANSWER },
-    errors: ["missing_data", "email_not_found", "invalid_fields", "domain_not_verified", "key_domain", "test_domain_only", "no_sender", "transactional_paused", "transactional_plan_ended", "daily_limit_exceeded", "transactional_quota_exceeded", "idempotency_in_progress"],
+    errors: ["missing_data", "email_not_found", "invalid_fields", "domain_not_verified", "key_domain", "test_domain_only", "no_sender", "transactional_paused", "daily_limit_exceeded", "transactional_quota_exceeded", "idempotency_in_progress"],
   },
   {
     method: "POST", path: "/api/v1/emails/send-batch", group: "Emails", scope: "emails:send", summary: "Send up to 100 emails in one request",

@@ -68,7 +68,6 @@ test("each refusal has its own code and status; limits are 429, and the daily on
     ["test_domain_only", 403, "test_domain_only"],
     ["no_sender", 403, "no_sender"],
     ["transactional_paused", 403, "transactional_paused"],
-    ["transactional_plan_ended", 403, "transactional_plan_ended"],
     ["daily_limit_exceeded:1000", 429, "daily_limit_exceeded"],
     ["transactional_quota_exceeded", 429, "transactional_quota_exceeded"],
     ["idempotency_in_progress", 409, "idempotency_in_progress"],

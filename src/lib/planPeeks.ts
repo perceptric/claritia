@@ -19,7 +19,7 @@ export type Peek = {
 
 /** In the order they're shown inside a plan. */
 export const PEEKS: Peek[] = [
-  { feature: "integrations", title: "Integrations", line: "Sync leads to HubSpot, Slack, Google Sheets and other tools.", short: "Integrations", drawing: "hub", hue: "indigo" },
+  { feature: "crm", title: "CRM sync", line: "Sync leads to HubSpot, Pipedrive, Attio and other CRMs.", short: "CRM sync", drawing: "hub", hue: "indigo" },
   { feature: "form_payments", title: "Payments on forms", line: "Collect payments in your forms through your Stripe account.", short: "payments", drawing: "vault", hue: "sage" },
   { feature: "signatures", title: "Signatures", line: "Collect electronic signatures in the form on any device.", short: "signatures", drawing: "write", hue: "sage" },
   { feature: "no_badge", title: "Forms without our badge", line: "Publish forms with your branding and no Claritia badge.", short: "no badge", drawing: "forms", hue: "sage" },
@@ -34,12 +34,12 @@ export const peekOf = (f: Feature): Peek | null => PEEKS.find((p) => p.feature =
 
 export type PeekGroup = { plan: PlanId; peeks: Peek[] };
 
-/** What the plan doesn't have yet, by the plan that adds it, nearest first. Empty on Scale. `open`: false once a trial has ended. */
-export function lockedPeeks(plan: string | null | undefined, open = true): PeekGroup[] {
-  return PAID.map((id) => ({ plan: id, peeks: PEEKS.filter((p) => FEATURES[p.feature] === id && !allows(plan, p.feature, open)) })).filter((g) => g.peeks.length);
+/** What the plan doesn't have yet, by the plan that adds it, nearest first. Empty on Scale. */
+export function lockedPeeks(plan: string | null | undefined): PeekGroup[] {
+  return PAID.map((id) => ({ plan: id, peeks: PEEKS.filter((p) => FEATURES[p.feature] === id && !allows(plan, p.feature)) })).filter((g) => g.peeks.length);
 }
 
-/** "Integrations, payments, signatures and no badge": what the next plan adds, in one line. */
+/** "CRM sync, payments, signatures and no badge": what the next plan adds, in one line. */
 export function peekWords(peeks: Peek[]): string {
   const words = peeks.map((p) => p.short);
   const line = words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;

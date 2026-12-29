@@ -75,7 +75,7 @@ export function LimitsSheet({ sb, ws, role, usage, navigate, onClose }: Pick<Vie
             </div>
           ) : null}
         </div>
-        {usage.sends >= usage.cap || !usage.open ? (
+        {usage.sends >= usage.cap ? (
           <div>
             <Button size="sm" variant="ghost" onClick={() => navigate("settings", "billing")}>
               Open Billing

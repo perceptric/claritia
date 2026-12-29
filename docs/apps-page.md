@@ -8,7 +8,7 @@
 - **Nine shelves** (`src/lib/sources/shelves.ts`) in place of the sixteen categories. Setup and Form › Sync still use the categories in `appGroups.ts`.
 - **Addresses:** `/apps/<shelf>`, `/apps/recommended`, `/apps/connected`, `/apps/migrate`. `/apps/move` opens Migrate, and an unknown one opens every app. Back returns to the part before.
 - **An app shows once on All apps.** Connected ones are on top with their status, last sync and Manage or Fix; ones picked in setup are under Finish connecting; the rest are on their shelves. A shelf opened on its own holds all of its apps, with a green dot on connected ones.
-- **One line for the plan** over the apps. A card has a tag only when it needs another plan than most (Salesforce, on Scale).
+- **One line for the plan** over the apps, on Free: CRM sync is on Growth and up. Each card that needs a higher plan has its tag (CRMs on Growth, Salesforce on Scale).
 - **A card** is a logo, a name and a few words (`APP_LINES`, 34 characters at most, never the app's name again). The whole card opens the app; Connect shows on hover or focus. On a touch screen the app's own page has it.
 - **Search** looks through every app from any part: names first, then kinds of app ("tickets"). Escape clears it.
 

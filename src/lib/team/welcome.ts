@@ -17,7 +17,7 @@ export function welcomeEmail(v: WelcomeView): MailParts {
   const next = [
     { title: "Publish your form", line: "Then send the link or add it to your website" },
     { title: "Turn on a follow-up email", line: "So everyone who writes to you hears back right away" },
-    { title: "Invite your team", line: "Every teammate is free" },
+    { title: "Invite your team", line: "Free on every paid plan" },
   ];
   const links = [form ?? `${base}/forms`, `${base}/emails/automations`, `${base}/settings/team`];
   return systemMail({

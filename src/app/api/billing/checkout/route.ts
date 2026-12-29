@@ -6,7 +6,7 @@ import { serviceClient } from "@/lib/serviceClient";
 import { fail } from "@/lib/http";
 
 /**
- * Start a Stripe checkout for a paid plan, monthly or yearly, with the plan line and any email packs picked. Only the
+ * Start a Stripe checkout for a paid plan, monthly or yearly, with the plan line and any packs picked. Only the
  * workspace's owner can. Free days left in the trial stay free (freeUntil in src/lib/plans.ts). Returns the checkout
  * page's address. A workspace already paying changes plan with /api/billing/change instead.
  */

@@ -112,7 +112,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       },
       // Signatures and payments are on Growth and up (docs/pricing.md): Add field marks the fields; publishing holds them.
       planLocks: async () => {
-        const r = await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle();
+        const r = await sb.rpc("plan_status", { p_ws: ws.id });
         const plan = r.error ? null : ((r.data as { plan?: string } | null)?.plan ?? "trial");
         const out: Record<string, { plan: string; line: string }> = {};
         for (const [type, f] of [["signature", "signatures"], ["payment", "form_payments"]] as const) if (!planHas(plan, f)) out[type] = { plan: planFor(f).name, line: lockLine(f) };

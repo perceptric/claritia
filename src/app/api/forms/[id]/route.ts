@@ -35,20 +35,19 @@ import { isUuid } from "@/lib/uuid";
 const keeping = new Set<string>();
 
 /**
- * What the plan changes on the live form, kept a minute: the Claritia badge (on the trial, none on a paid plan).
+ * What the plan changes on the live form, kept a minute: the Claritia badge (on Free, none on the trial or a paid plan).
  */
 type PlanLook = { badge: "full" | "small" | "none"; guestClosed: boolean };
 const planCache = new Map<string, { at: number; look: PlanLook }>();
 async function planLook(db: NonNullable<ReturnType<typeof serviceClient>>, ws: string): Promise<PlanLook> {
   const hit = planCache.get(ws);
   if (hit && Date.now() - hit.at < 60_000) return hit.look;
-  const [r, g] = await Promise.all([db.from("workspace_billing").select("plan").eq("workspace_id", ws).maybeSingle(), db.rpc("guest_state", { p_ws: ws })]);
+  const [r, g] = await Promise.all([db.rpc("workspace_plan", { p_ws: ws }), db.rpc("guest_state", { p_ws: ws })]);
   // A form made before sign-up (142) closes once its 14 days are up, until it's claimed. Unread, it stays open.
   const guestClosed = !g.error && (g.data as { open?: boolean } | null)?.open === false;
   // A plan that can't be read shows no badge, and isn't kept.
   if (r.error) return { badge: "none", guestClosed };
-  const plan = (r.data as { plan?: string } | null)?.plan ?? "trial";
-  const look: PlanLook = { badge: formBadge(plan), guestClosed };
+  const look: PlanLook = { badge: formBadge(r.data as string | null), guestClosed };
   if (planCache.size > 5000) planCache.clear();
   planCache.set(ws, { at: Date.now(), look });
   return look;

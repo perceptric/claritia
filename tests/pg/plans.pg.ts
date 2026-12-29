@@ -109,9 +109,15 @@ test("AI credits: two steps racing for the last ones never both get them", async
   assert.equal((await used(ws)).ai_credits, 92);
   assert.equal((await q(`select ai_credit_take($1, 0) ok`, [ws]))[0].ok, true, "a free step always goes");
   const pro = await workspace("pro");
-  await q(`insert into plan_usage (workspace_id, month, ai_credits) values ($1, plan_month(), 4995)`, [pro.ws]);
-  assert.equal((await q(`select ai_credit_take($1, 5) ok`, [pro.ws]))[0].ok, true, "Pro has 5,000");
+  await q(`insert into plan_usage (workspace_id, month, ai_credits) values ($1, plan_month(), 7495)`, [pro.ws]);
+  assert.equal((await q(`select ai_credit_take($1, 5) ok`, [pro.ws]))[0].ok, true, "Pro has 7,500");
   assert.equal((await q(`select ai_credit_take($1, 1) ok`, [pro.ws]))[0].ok, false);
+  // 1,000 bought on top: racing for the last ones, they still never pass it.
+  await q(`update workspace_billing set extra_credits = 1000 where workspace_id = $1`, [pro.ws]);
+  const more = await Promise.all([1, 2, 3].map(() => q(`select ai_credit_take($1, 500) ok`, [pro.ws]).then((r) => r[0].ok as boolean)));
+  assert.equal(more.filter(Boolean).length, 2);
+  await q(`update workspace_billing set status = 'trialing', trial_ends_at = now() + interval '5 days' where workspace_id = $1`, [pro.ws]);
+  assert.equal((await q(`select workspace_credits_cap($1) c`, [pro.ws]))[0].c, 7500, "extra credits wait for the first payment");
 });
 
 const type = (o: Record<string, unknown>) => JSON.stringify({ kind: "one", active: true, hosts: [], settings: {}, ...o });
@@ -164,7 +170,7 @@ test("Settings › Billing reads the plan and this month; members only; old ids 
   const s = (await q(`select plan_status($1) s`, [ws]))[0].s;
   assert.deepEqual(
     [s.plan, s.interval, s.submissions, s.submissions_cap, s.ai_credits, s.ai_credits_cap, s.sends_cap, s.socials_cap, s.open, s.trial_end],
-    ["pro", "year", 1, 10000, 3, 5000, 50000, 15, true, null],
+    ["pro", "year", 1, 10000, 3, 7500, 50000, 15, true, null],
   );
   const c = await pool.connect();
   try {
@@ -188,7 +194,7 @@ test("Settings › Billing reads the plan and this month; members only; old ids 
   }
 });
 
-test("the trial: 14 days from the start, its limits cover both months it spans, and when it ends work waits", async () => {
+test("the trial: 14 days from the start, its limits cover both months it spans, and when it ends the workspace is on Free", async () => {
   const { ws } = await workspace();
   const s0 = (await q(`select plan_status($1) s`, [ws]))[0].s;
   assert.equal(s0.plan, "trial");
@@ -207,21 +213,24 @@ test("the trial: 14 days from the start, its limits cover both months it spans, 
   assert.equal(await hidden(ws), 1, "fill 251 is saved and hidden");
   const s1 = (await q(`select plan_status($1) s`, [ws]))[0].s;
   assert.deepEqual([s1.ai_credits, s1.sends, s1.submissions], [100, 900, 251]);
-  // The trial ends: sending waits, Tia stops, every fill is saved and hidden.
+  // The trial ends: the workspace is on Free by itself, and its own month alone counts.
   await q(`update workspace_billing set trial_ends_at = now() - interval '1 minute' where workspace_id = $1`, [ws]);
-  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, false);
-  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 0);
-  assert.equal((await q(`select ai_credit_take($1, 1) ok`, [ws]))[0].ok, false);
-  assert.equal((await q(`select ai_credit_take($1, 0) ok`, [ws]))[0].ok, true, "a step that costs nothing still goes");
-  await fill(ws);
-  assert.equal(await hidden(ws), 2);
-  assert.equal((await q(`select plan_status($1) s`, [ws]))[0].s.open, false);
+  assert.equal((await q(`select workspace_plan($1) p`, [ws]))[0].p, "free");
+  assert.equal((await q(`select plan from workspace_billing where workspace_id = $1`, [ws]))[0].plan, "trial", "nothing had to be saved");
+  const f = (await q(`select plan_status($1) s`, [ws]))[0].s;
+  assert.deepEqual([f.plan, f.open, f.trial_end, f.sends, f.sends_cap, f.ai_credits, f.ai_credits_cap, f.submissions, f.submissions_cap, f.socials_cap], ["free", true, null, 0, 500, 5, 100, 2, 100, 1]);
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 500);
+  assert.equal((await q(`select ai_credit_take($1, 1) ok`, [ws]))[0].ok, true);
+  // Free shows 100 answers a month and saves the rest hidden: two racing for the last one, exactly one shows.
+  await q(`update plan_usage set submissions = 99 where workspace_id = $1 and month = plan_month()`, [ws]);
+  await Promise.all([fill(ws), fill(ws)]);
+  assert.equal(await hidden(ws), 2, "one from the trial, one from Free");
   // Picking a plan opens everything and shows every hidden fill; last month's use no longer counts.
   await q(`update workspace_billing set plan = 'growth' where workspace_id = $1`, [ws]);
   assert.equal(await hidden(ws), 0);
   assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, true);
   assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 10000);
-  assert.equal((await q(`select ai_credit_take($1, 900) ok`, [ws]))[0].ok, true, "Growth has 1,000 a month");
+  assert.equal((await q(`select ai_credit_take($1, 900) ok`, [ws]))[0].ok, true, "Growth has 2,000 a month");
 });
 
 const DAYS_LEFT = `select extract(epoch from plan_trial_end($1) - now()) / 86400 d`;
@@ -293,7 +302,7 @@ test("254: a plan picked during the trial sends Growth's emails at most until it
     await q(`insert into workspace_billing (workspace_id, plan, status, extra_sends, trial_ends_at, period_start) values ($1, $2, $3, $4, now(), now() + $5::interval)`, [ws, plan, status, extra, periodStart]);
     return (await q(`select workspace_sends_cap($1) c`, [ws]))[0].c;
   };
-  assert.equal(await room("trial", null), 1000);
+  assert.equal(await room("trial", null), 500, "its trial ends now: Free");
   assert.equal(await room("growth", "trialing"), 10000);
   assert.equal(await room("scale", "trialing", 3_000_000), 10000, "packs wait for the first payment too");
   assert.equal(await room("scale", "active", 50000), 250000);
@@ -302,9 +311,32 @@ test("254: a plan picked during the trial sends Growth's emails at most until it
   assert.equal(await room("pro", null), 50000, "a plan given by hand has no status");
 });
 
-test("a workspace older than its trial with no billing row has an ended trial", async () => {
+test("a workspace older than its trial with no billing row is on Free", async () => {
   const { ws } = await workspace();
   await q(`update workspaces set created_at = now() - interval '31 days' where id = $1`, [ws]);
-  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, false);
-  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 0);
+  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, true);
+  assert.equal((await q(`select workspace_plan($1) p`, [ws]))[0].p, "free");
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 500);
+});
+
+test("259: teams that already pay are given the price they pay, once, and never one Stripe has set", async () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/259_free_plan.sql", import.meta.url), "utf8");
+  const make = async (plan: string, interval: string, packs: object, cents: number | null = null, sub: string | null = "sub_x") => {
+    const { ws } = await workspace();
+    await q(`insert into workspace_billing (workspace_id, plan, billing_interval, packs, plan_cents, stripe_subscription_id) values ($1, $2, $3, $4, $5, $6)`, [ws, plan, interval, packs, cents, sub]);
+    return ws;
+  };
+  const all = [await make("growth", "month", { "50k": 1 }), await make("scale", "year", { "10k": 2, "100k": 1 }), await make("pro", "month", {}, 19900), await make("pro", "month", {}, null, null), await make("trial", "month", {})];
+  const c = await pool.connect();
+  try {
+    await c.query("begin");
+    await c.query(sql);
+    await c.query(sql);
+    const got = [];
+    for (const ws of all) got.push(Object.values((await c.query(`select plan_cents, extras_cents from workspace_billing where workspace_id = $1`, [ws])).rows[0]));
+    assert.deepEqual(got, [[4900, 4000], [31900, 9000], [19900, null], [null, null], [null, null]]);
+  } finally {
+    await c.query("rollback");
+    c.release();
+  }
 });

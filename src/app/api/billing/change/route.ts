@@ -5,8 +5,8 @@ import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 
 /**
- * Move a paying workspace to another paid plan or between monthly and yearly, and set its email packs when `packs` is
- * sent, prorated. Only the owner can. Stopping is a cancel, on Stripe's billing page (/api/billing/portal).
+ * Move a paying workspace to another paid plan or between monthly and yearly, and set its packs (more emails, more AI
+ * credits) when `packs` is sent, prorated. Only the owner can. Stopping is a cancel, on Stripe's billing page (/api/billing/portal).
  */
 export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });

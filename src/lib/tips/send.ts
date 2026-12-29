@@ -17,7 +17,7 @@
 import { outcomeOf } from "../email/provider.ts";
 import { mime, validAddress } from "../email/mime.ts";
 import { mailLook } from "../mail/brand.ts";
-import { hadPlan, planById } from "../plans.ts";
+import { hadPlan, isPaidPlan, planById } from "../plans.ts";
 import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, trialEndedMail, trialEndingMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, TRIAL_MAIL_DAYS, type TipStep } from "./plan.ts";
 import { tipsToken } from "./token.ts";
@@ -69,7 +69,7 @@ export function tipsConfig(env: NodeJS.ProcessEnv = process.env): TipsConfig {
  */
 const COVERED = `(w.created_at >= $1::timestamptz
   and not exists (select 1 from public.workspace_members x where x.user_id = m.user_id and x.created_at < m.created_at))`;
-const TRIAL_SOON = `(public.workspace_plan(w.id) = 'trial'
+const TRIAL_SOON = `(public.workspace_plan(w.id) in ('free', 'trial')
   and public.plan_trial_end(w.id) between now() - interval '${TRIAL_MAIL_DAYS} days' and now() + interval '${TRIAL_MAIL_DAYS} days')`;
 const whoSql = (quiet: boolean, trials = false) => `
 select w.id::text as id, w.name, w.created_at, m.user_id::text as user_id, lower(u.email) as email,
@@ -218,7 +218,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     }
     case "team": {
       const perks = [
-        { main: "Build and edit forms together", plan: "Every plan" },
+        { main: "Build and edit forms together", plan: "Paid plans" },
         { main: "Send leads to your tools", plan: "Every plan" },
       ];
       return (f) => teamMail({ workspace: who.name, perks, url: `${app}/settings/team` }, f);
@@ -283,7 +283,7 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
   const seen = s.last_seen ? new Date(s.last_seen).getTime() : null;
   const idleDays = seen ? (now.getTime() - seen) / DAY : null;
   const ageHours = (now.getTime() - new Date(who.created_at).getTime()) / HOUR;
-  const paid = planById(s.plan).id !== "trial";
+  const paid = isPaidPlan(planById(s.plan).id);
   // What came in since they were last here: only looked up when the away email could be due.
   let newSinceSeen = 0;
   if (!paid && ageHours >= 21 * 24 && idleDays !== null && idleDays >= 14 && seen) {
@@ -301,7 +301,8 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
     members: s.members,
     invites: s.invites,
     monthResponses: s.month_responses,
-    cap: planById(s.plan).submissions,
+    // The limit email is the trial's: Free has none, so a team that canceled never reads that its trial is ending.
+    cap: s.plan === "free" ? null : planById(s.plan).submissions,
     idleDays,
     newSinceSeen,
     localHour: hourIn(now, tz),

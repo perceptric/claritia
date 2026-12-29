@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Stripe from "stripe";
-import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_SEAT, setPacks, subscriptionStart, type Products } from "../src/lib/billing.ts";
-import { allows, cents, cleanPacks, creditCost, freeUntil, hadPlan, monthlyTotal, packCents, packMonthly, packSends, PACKS, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
+import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_PACKS, OLD_PLAN, OLD_SEAT, setPacks, subscriptionStart, type Products } from "../src/lib/billing.ts";
+import { allows, cents, cleanPacks, creditCost, fitPacks, freeUntil, hadPlan, monthlyTotal, packAdds, packCents, packMonthly, PACKS, PAID, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
 import { fetchReceived, firstInbox, readRecipient } from "../src/lib/inbound.ts";
 
 
@@ -35,15 +35,16 @@ test("received emails are fetched from Resend with our key", async () => {
 
 test("the plan list matches docs/pricing.md", () => {
   assert.deepEqual(PLANS.map((p) => [p.id, p.monthly, p.yearly, p.submissions, p.aiCredits, p.sends, p.socials]), [
+    ["free", 0, 0, 100, 100, 500, 1],
     ["trial", 0, 0, 250, 100, 1000, 3],
-    ["growth", 49, 39, 2000, 1000, 10000, 5],
-    ["pro", 149, 119, 10000, 5000, 50000, 15],
-    ["scale", 399, 319, null, 15000, 200000, 50],
+    ["growth", 59, 47, 2500, 2000, 10000, 5],
+    ["pro", 199, 159, 10000, 7500, 50000, 15],
+    ["scale", 499, 399, null, 20000, 200000, 50],
   ]);
   assert.equal(TRIAL_DAYS, 14);
   // Yearly is 20% off, rounded to whole dollars.
   for (const p of PLANS) assert.ok(Math.abs(p.yearly - p.monthly * 0.8) < 1, p.id);
-  assert.equal(planById("free").id, "trial", "old Free is the trial");
+  assert.equal(planById("free").id, "free");
   assert.equal(planById("starter").id, "growth", "old Starter is Growth");
   assert.equal(planById("team").id, "pro", "old Team is Pro");
   assert.equal(planById("business").id, "scale", "old Business is Scale");
@@ -52,29 +53,42 @@ test("the plan list matches docs/pricing.md", () => {
 
 test("totals: one flat price a workspace, every team member free", () => {
   const pro = planById("pro");
-  assert.equal(monthlyTotal(pro, "month"), 149);
-  assert.equal(monthlyTotal(pro, "year"), 119);
+  assert.equal(monthlyTotal(pro, "month"), 199);
+  assert.equal(monthlyTotal(pro, "year"), 159);
   assert.equal(monthlyTotal(planById("trial"), "month"), 0);
-  assert.equal(cents(pro, "month"), 14900);
-  assert.equal(cents(pro, "year"), 142800);
+  assert.equal(cents(pro, "month"), 19900);
+  assert.equal(cents(pro, "year"), 190800);
 });
 
-test("email packs: sizes, prices and clean input", () => {
-  assert.deepEqual(PACKS.map((p) => [p.id, p.sends, p.monthly]), [["10k", 10000, 10], ["50k", 50000, 40], ["100k", 100000, 70]]);
-  assert.equal(packSends({ "10k": 2, "100k": 1 }), 120000);
-  assert.equal(packMonthly({ "10k": 2, "100k": 1 }), 90);
-  assert.equal(packCents(PACKS[1]!, "month"), 4000);
-  assert.equal(packCents(PACKS[1]!, "year"), 48000, "a year of packs is 12 months, no discount");
-  assert.deepEqual(cleanPacks({ "10k": "3", "50k": -1, "100k": 99, junk: 4 }), { "10k": 3, "100k": 20 });
+test("packs: sizes, prices on each plan, the most of each and clean input", () => {
+  assert.deepEqual(PACKS.map((p) => [p.id, p.adds, p.monthly]), [["10k", 10000, { growth: 15, pro: 10, scale: 7 }], ["credits", 1000, { growth: 25, pro: 22, scale: 18 }]]);
+  assert.equal(packAdds("10k", { "10k": 2, credits: 1 }), 20000);
+  assert.equal(packAdds("credits", { "10k": 2, credits: 3 }), 3000);
+  assert.equal(packMonthly("growth", { "10k": 2, credits: 1 }), 55);
+  assert.equal(packCents(PACKS[0]!, "pro", "month"), 1000);
+  assert.equal(packCents(PACKS[0]!, "pro", "year"), 12000, "a year of packs is 12 months, no discount");
+  assert.deepEqual(cleanPacks({ "10k": "3", credits: -1, junk: 4 }), { "10k": 3 });
+  assert.deepEqual(cleanPacks({ credits: 1e9 }), { credits: 500 });
   assert.deepEqual(cleanPacks(null), {});
-  // No pack price equals a plan price or an old seat price, so lines are told apart by price.
-  const plans = PLANS.flatMap((p) => [cents(p, "month"), cents(p, "year")]).filter((c) => c > 0);
-  const old = Object.values(OLD_SEAT).flatMap((o) => [o.month, o.year]);
-  for (const p of PACKS) for (const i of ["month", "year"] as const) assert.ok(![...plans, ...old].includes(packCents(p, i)), p.id);
+  assert.deepEqual([fitPacks("growth", { "10k": 9, credits: 9 }), fitPacks("pro", { "10k": 9 })], [{ "10k": 3, credits: 9 }, { "10k": 5 }]);
+});
+
+test("on each plan and interval, every price a line can have means one thing", () => {
+  for (const plan of PAID) for (const i of ["month", "year"] as const) {
+    const plans = [cents(planById(plan), i), OLD_PLAN[plan][i], ...Object.values(OLD_SEAT).map((o) => o[i])];
+    const [emails, credits] = PACKS.map((p) => packCents(p, plan, i)) as [number, number];
+    const old = OLD_PACKS.map((p) => p.cents * (i === "year" ? 12 : 1));
+    assert.ok(!old.includes(credits) && !plans.includes(credits) && !old.some((c) => plans.includes(c)), `${plan} ${i}`);
+    // The one that's shared: an old Starter seat, told apart by which line came first (below).
+    if (plans.includes(emails)) assert.deepEqual([plan, i, emails], ["growth", "month", OLD_SEAT.starter.month]);
+    if (old.includes(emails)) assert.equal(old.indexOf(emails), 0, "an old 10,000 pack at today's price is the same pack");
+  }
 });
 
 test("features sit on their plan and up", () => {
-  assert.equal(allows("trial", "form_payments"), false);
+  assert.equal(allows("free", "form_payments"), false);
+  assert.equal(allows("trial", "form_payments"), true, "the trial is Pro");
+  assert.equal(allows("trial", "link_domain"), false, "but not Scale");
   assert.equal(allows("growth", "form_payments"), true);
   assert.equal(allows("growth", "routing"), false);
   assert.equal(allows("pro", "routing"), true);
@@ -93,14 +107,14 @@ test("AI credits: a new form is about 10, a small change 1, unasked work nothing
 
 // Stripe --------------------------------------------------------------------------------------------------------
 
-const PRODUCTS: Products = { "growth:plan": "prod_gp", "pro:plan": "prod_pp", "scale:plan": "prod_sp", "pack:10k": "prod_10", "pack:50k": "prod_50", "pack:100k": "prod_100" };
+const PRODUCTS: Products = { "growth:plan": "prod_gp", "pro:plan": "prod_pp", "scale:plan": "prod_sp", "pack:10k": "prod_10", "pack:credits": "prod_cr" };
 
 test("checkout: one plan line, and a line for each pack selected", () => {
   const one = linesFor(PRODUCTS, "pro", "month");
   assert.equal(one.length, 1);
-  assert.deepEqual([one[0]!.price_data?.unit_amount, one[0]!.price_data?.product, one[0]!.price_data?.recurring?.interval, one[0]!.quantity], [14900, "prod_pp", "month", 1]);
-  const packs = linesFor(PRODUCTS, "growth", "year", { "10k": 3, "50k": 0, "100k": 1 });
-  assert.deepEqual(packs.map((l) => [l.price_data?.product, l.price_data?.unit_amount, l.quantity]), [["prod_gp", 46800, 1], ["prod_10", 12000, 3], ["prod_100", 84000, 1]]);
+  assert.deepEqual([one[0]!.price_data?.unit_amount, one[0]!.price_data?.product, one[0]!.price_data?.recurring?.interval, one[0]!.quantity], [19900, "prod_pp", "month", 1]);
+  const packs = linesFor(PRODUCTS, "growth", "year", { "10k": 9, credits: 1 });
+  assert.deepEqual(packs.map((l) => [l.price_data?.product, l.price_data?.unit_amount, l.quantity]), [["prod_gp", 56400, 1], ["prod_10", 18000, 3], ["prod_cr", 30000, 1]], "no more email packs than Growth takes");
 });
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
@@ -151,21 +165,22 @@ function fakeAdmin(rows: Record<string, unknown>[] = []) {
     }),
   };
 }
-type Item = { id: string; quantity: number; price: { unit_amount: number; recurring: { interval: string; interval_count: number } }; current_period_start: number; current_period_end: number };
-const item = (id: string, cents: number, quantity = 1, interval = "month"): Item => ({ id, quantity, price: { unit_amount: cents, recurring: { interval, interval_count: 1 } }, current_period_start: 1_760_000_000, current_period_end: 1_762_600_000 });
+type Item = { id: string; created: number; quantity: number; price: { unit_amount: number; recurring: { interval: string; interval_count: number } }; current_period_start: number; current_period_end: number };
+const item = (id: string, cents: number, quantity = 1, interval = "month", created = 1): Item => ({ id, created, quantity, price: { unit_amount: cents, recurring: { interval, interval_count: 1 } }, current_period_start: 1_760_000_000, current_period_end: 1_762_600_000 });
 const sub = (status: string, items: Item[], metadata: Record<string, string> = {}) => ({ id: "sub_1", status, customer: "cus_1", metadata, items: { data: items } }) as unknown as Stripe.Subscription;
 
-test("a subscription sets the plan, interval and packs; canceling ends on the trial", async () => {
+test("a subscription sets the plan, interval, packs and what it costs; canceling leaves no plan", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
-  await applySubscription(admin as never, sub("active", [item("si_p", 14900), item("si_k", 1000, 2)], { plan: "pro", interval: "month" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.packs], ["pro", "month", 20000, { "10k": 2 }]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 19900), item("si_k", 1000, 2), item("si_c", 2200, 3)], { plan: "pro", interval: "month" }));
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.extra_credits, admin.rows[0]!.packs], ["pro", "month", 20000, 3000, { "10k": 2, credits: 3 }]);
+  assert.deepEqual([admin.rows[0]!.plan_cents, admin.rows[0]!.extras_cents], [19900, 8600]);
   assert.equal(admin.rows[0]!.period_end, new Date(1_762_600_000_000).toISOString());
-  await applySubscription(admin as never, sub("active", [item("si_p", 382800, 1, "year")], { plan: "scale", interval: "year" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends], ["scale", "year", 0]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 478800, 1, "year")], { plan: "scale", interval: "year" }));
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.plan_cents], ["scale", "year", 0, 39900]);
   await applySubscription(admin as never, sub("past_due", [item("si_p", 4900)], { plan: "growth" }));
   assert.equal(admin.rows[0]!.plan, "growth", "a missed payment keeps the plan while Stripe retries");
   await applySubscription(admin as never, sub("canceled", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.extra_sends, admin.rows[0]!.stripe_subscription_id], ["trial", 0, null]);
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.extra_sends, admin.rows[0]!.stripe_subscription_id, admin.rows[0]!.plan_cents], ["trial", 0, null, null]);
 });
 
 test("a plan picked during the trial is the full plan while its free days last, then active, past due or gone", async () => {
@@ -208,11 +223,11 @@ test("a plan only counts at its own price", async () => {
 });
 
 test("linesOf finds the plan line and the pack lines by price", () => {
-  const s = sub("active", [item("si_other", 999), item("si_k", 1000, 2), item("si_h", 7000), item("si_p", 14900)]);
+  const s = sub("active", [item("si_other", 999), item("si_k", 1000, 2), item("si_h", 7000), item("si_c", 2200), item("si_p", 19900)]);
   const l = linesOf(s, "pro", "month");
   assert.equal(l.plan?.id, "si_p");
-  assert.deepEqual(l.packs, { "10k": 2, "100k": 1 });
-  assert.deepEqual(l.packLines.map((i) => i.id), ["si_k", "si_h"]);
+  assert.deepEqual(l.packs, { "10k": 12, credits: 1 }, "an old 100,000 pack is ten of today's");
+  assert.deepEqual(l.packLines.map((i) => i.id), ["si_k", "si_h", "si_c"]);
   assert.equal(linesOf(s, "pro", "year").plan, undefined);
 });
 
@@ -245,7 +260,7 @@ test("a plan change swaps our lines for new ones, prorated, keeps packs and othe
   assert.deepEqual(p.items.slice(0, 2), [{ id: "si_p", deleted: true }, { id: "si_k", deleted: true }]);
   assert.equal(p.items.some((i) => i.id === "si_tax"), false, "a line that isn't ours stays");
   const added = p.items.slice(2) as { quantity: number; price_data: { unit_amount: number; product: string } }[];
-  assert.deepEqual(added.map((i) => [i.price_data.product, i.price_data.unit_amount, i.quantity]), [["prod_sp", 382800, 1], ["prod_10", 12000, 2]]);
+  assert.deepEqual(added.map((i) => [i.price_data.product, i.price_data.unit_amount, i.quantity]), [["prod_sp", 478800, 1], ["prod_10", 8400, 2]]);
   await assert.rejects(() => changePlan(stripe as never, fakeAdmin([{ workspace_id: "ws1", plan: "trial" }]) as never, "ws1", "pro", "month"), /no paid plan/);
 });
 
@@ -259,13 +274,59 @@ test("a change during the free days keeps their end", async () => {
   }
 });
 
-test("setting packs keeps the plan and interval", async () => {
+const added = (call: unknown) => (call as { items: { price_data?: { product: string; unit_amount: number }; quantity: number }[] }).items.filter((i) => i.price_data).map((i) => [i.price_data!.product, i.price_data!.unit_amount, i.quantity]);
+const removed = (call: unknown) => (call as { items: { id?: string; deleted?: boolean }[] }).items.filter((i) => i.deleted).map((i) => i.id);
+
+test("setting packs touches only the packs that change, on the plan and interval it has", async () => {
   const admin = fakeAdmin([{ workspace_id: "ws1", plan: "pro", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
-  const stripe = fakeStripe(sub("active", [item("si_p", 14900)], { plan: "pro", workspace_id: "ws1", interval: "month" }));
-  await setPacks(stripe as never, admin as never, "ws1", { "50k": 1 });
-  const p = stripe.calls[0]![1] as { items: Record<string, unknown>[]; metadata: Record<string, string> };
-  assert.equal(p.metadata.plan, "pro");
-  assert.deepEqual(p.items.map((i) => (i.deleted ? i.id : (i.price_data as { product: string }).product)), ["si_p", "prod_pp", "prod_50"]);
+  const stripe = fakeStripe(sub("active", [item("si_p", 19900), item("si_k", 1000, 2)], { plan: "pro", workspace_id: "ws1", interval: "month" }));
+  await setPacks(stripe as never, admin as never, "ws1", { "10k": 2, credits: 1 });
+  assert.equal((stripe.calls[0]![1] as { metadata: Record<string, string> }).metadata.plan, "pro");
+  assert.deepEqual([removed(stripe.calls[0]![1]), added(stripe.calls[0]![1])], [[], [["prod_cr", 2200, 1]]]);
+  await setPacks(stripe as never, admin as never, "ws1", { "10k": 2 });
+  assert.equal(stripe.calls.length, 1, "nothing changed: Stripe isn't asked");
+});
+
+test("a team that pays an old price keeps its plan and its price until it changes that very thing", async () => {
+  // Every plan and interval at 225's prices, with an old 50,000 pack.
+  for (const plan of PAID) for (const i of ["month", "year"] as const) {
+    const old = sub("active", [item("si_p", OLD_PLAN[plan][i], 1, i), item("si_h", i === "year" ? 48000 : 4000, 1, i)], { plan, interval: i, workspace_id: "ws1" });
+    const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan, billing_interval: i, stripe_subscription_id: "sub_1" }]);
+    await applySubscription(admin as never, old);
+    const r = admin.rows[0]!;
+    assert.deepEqual([r.plan, r.extra_sends, r.packs, r.plan_cents, r.extras_cents], [plan, 50000, { "10k": 5 }, OLD_PLAN[plan][i] / (i === "year" ? 12 : 1), 4000], `${plan} ${i}`);
+    // Adding AI credits leaves both old lines alone.
+    const stripe = fakeStripe(old);
+    await setPacks(stripe as never, admin as never, "ws1", { "10k": 5, credits: 2 });
+    assert.deepEqual(removed(stripe.calls[0]![1]), []);
+    assert.deepEqual(added(stripe.calls[0]![1]).map((x) => [x[0], x[2]]), [["prod_cr", 2]]);
+    // One pack fewer than it has goes through, even on a plan that takes fewer now.
+    await setPacks(stripe as never, admin as never, "ws1", { "10k": 4 });
+    assert.deepEqual([removed(stripe.calls[1]![1]), added(stripe.calls[1]![1])[0]![2]], [["si_h"], 4]);
+  }
+  const growth = fakeStripe(sub("active", [item("si_p", 4900), item("si_h", 4000)], { plan: "growth", workspace_id: "ws1" }));
+  const admin = fakeAdmin([{ workspace_id: "ws1", plan: "growth", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
+  await setPacks(growth as never, admin as never, "ws1", { "10k": 9 });
+  assert.equal(growth.calls.length, 0, "Growth takes 3 now: it keeps the 5 it has, at their price, and gets no more");
+  // Moving to another plan is today's price.
+  await changePlan(growth as never, admin as never, "ws1", "pro", "month");
+  assert.deepEqual([removed(growth.calls[0]![1]), added(growth.calls[0]![1])], [["si_p", "si_h"], [["prod_pp", 19900, 1], ["prod_10", 1000, 5]]]);
+});
+
+test("a per-seat team that adds packs keeps its seat price, even when the pack costs the same", async () => {
+  const meta = { plan: "starter", workspace_id: "ws1", interval: "month" };
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "growth", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
+  const stripe = fakeStripe(sub("active", [item("si_seat", 1500, 5)], meta));
+  await setPacks(stripe as never, admin as never, "ws1", { "10k": 2 });
+  const call = stripe.calls[0]![1] as { metadata: Record<string, string> };
+  assert.deepEqual([removed(call), added(call), call.metadata.plan], [[], [["prod_10", 1500, 2]], "starter"], "the old id stays, or the seat line would stop counting");
+  // Stripe hands the lines back in either order.
+  const lines = [item("si_seat", 1500, 5, "month", 1), item("si_k", 1500, 2, "month", 9)];
+  for (const l of [lines, [...lines].reverse()]) {
+    await applySubscription(admin as never, sub("active", l, meta));
+    const r = admin.rows[0]!;
+    assert.deepEqual([r.plan, r.plan_cents, r.extra_sends, r.extras_cents], ["growth", 7500, 20000, 3000]);
+  }
 });
 
 test("the webhook trusts only events it can fetch back from Stripe", async () => {

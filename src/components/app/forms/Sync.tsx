@@ -5,8 +5,8 @@
 // this form sends to shows the leads that didn't reach it with Send again, what a lead is made as, what happens when
 // the email is already there, the owner and consent, then every question and the field it goes to with Fix or Check
 // choices. A CRM that's connected but not used here, or not connected at all, has one
-// button that starts it. Tools are on an open trial and on Growth and up, and Salesforce on Scale (docs/pricing.md): on a lower plan a
-// tool's pane shows the line and Upgrade instead; webhooks stay on every plan. A form with a page has the same thing as
+// button that starts it. CRMs are on Growth and up, Salesforce on Scale (docs/pricing.md): on a lower plan a
+// CRM's pane shows the line and Upgrade instead; every other tool is on every plan. A form with a page has the same thing as
 // a part of its Settings (SyncGroup, docs/forms-guided.md): a row per tool, opened in place.
 
 import { createContext, Fragment, useContext, useState } from "react";
@@ -16,7 +16,7 @@ import { CATALOG, entryOf, GROUPS } from "@/lib/sources/catalog";
 import { detailsOf } from "@/lib/sources/details";
 import { ToolAbout } from "../ToolSheet";
 import { toolFeature } from "@/lib/plans";
-import { PlanPeek, planHas, usePlan, usePlanOpen } from "../PlanLock";
+import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { BrandLogo } from "../BrandLogo";
 import { campaignLink, setCampaign, sfCampaigns } from "../crmCampaign";
 import { askConfirm, askText, tell } from "../Dialogs";
@@ -61,7 +61,6 @@ function useTargets({ sb, ws, dests, sources, failed, formId }: Props) {
     crmDests.length ? ((must(await sb.rpc("form_deliveries_by_dest", { p_form: formId, p_status: "done", p_since: daysAgo(30) })) ?? {}) as Record<string, number>) : ({} as Record<string, number>),
   );
   const plan = usePlan(sb, ws.id);
-  const planOpen = usePlanOpen(sb, ws.id);
   const items: { key: string; kind: string | null; logo: React.ReactNode; title: string; sub?: string; bad?: boolean; on?: boolean }[] = [
     ...tools.map((s) => {
       const d = crmDests.find((x) => x.source_id === s.id);
@@ -80,7 +79,7 @@ function useTargets({ sb, ws, dests, sources, failed, formId }: Props) {
   ];
   // Every tool not connected yet.
   const offers = OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, kind: e.kind, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, small: <BrandLogo domain={e.domain} name={e.label} size={18} />, title: e.label, group: groupLabel(e.kind) }));
-  return { tools, hooks, items, offers, first: crmDests[0]?.source_id ?? items[0]!.key, plan: plan.data, planOpen };
+  return { tools, hooks, items, offers, first: crmDests[0]?.source_id ?? items[0]!.key, plan: plan.data };
 }
 type Targets = ReturnType<typeof useTargets>;
 type ToolPick = Pick<Targets["items"][number], "key" | "kind" | "logo" | "title">;
@@ -93,7 +92,7 @@ const matching = <T extends { title: string; group: string }>(offers: T[], find:
 /** Everything about sending to one tool: its settings when it's connected, how to start when it isn't. */
 function TargetPane({ at, to, ...props }: Props & { at: ToolPick; to: Targets }) {
   if (at.key === "webhook") return <WebhookPane {...props} hooks={to.hooks} />;
-  const locked = at.kind && !planHas(to.plan, toolFeature(at.kind), to.planOpen) ? toolFeature(at.kind) : null;
+  const locked = at.kind && !planHas(to.plan, toolFeature(at.kind)) ? toolFeature(at.kind) : null;
   if (locked)
     return (
       <>

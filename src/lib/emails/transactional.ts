@@ -133,7 +133,6 @@ export async function readFiles(list: TxAttachmentIn[] | undefined, f: typeof fe
 // https://regex101.com/?regex=unknown_field%3A(%5B%5E%5Cs%5D%2B)&testString=unknown_field%3Aplan
 const IN_PROGRESS = /idempotency_in_progress/;
 const QUOTA = /transactional_quota_exceeded/;
-const ENDED = /transactional_plan_ended/;
 const PAUSED = /transactional_paused/;
 const NO_SENDER = /no_sender/;
 const TEST_ONLY = /test_domain_only/;
@@ -161,7 +160,6 @@ export function fromDb(message: string): TxError {
   if (TEST_ONLY.test(message)) return refuse("The test sender only reaches people in your workspace. Add your own domain in Emails › Domains to send to anyone.", "test_domain_only");
   if (NO_SENDER.test(message)) return refuse("This email has no From address yet. Choose one in Settings › Sender.", "no_sender");
   if (PAUSED.test(message)) return refuse("Transactional emails are paused because too many bounced or were marked as spam. The workspace owner can start them again in Emails › Workflows › Logs.", "transactional_paused");
-  if (ENDED.test(message)) return refuse("Your trial has ended. Choose a plan to send again.", "transactional_plan_ended");
   const daily = DAILY.exec(message);
   if (daily) return new TxError(`You've reached today's limit of ${Number(daily[1]).toLocaleString("en-US")} transactional emails. It resets at midnight UTC.`, TOO_MANY, untilMidnight(), { code: "daily_limit_exceeded" });
   if (IN_PROGRESS.test(message)) return new TxError("A send with this idempotency key is still being processed. Try again in a moment.", CONFLICT, 1, { code: "idempotency_in_progress" });

@@ -17,7 +17,7 @@ asks for one thing and is skipped once that thing is done. When: `src/lib/tips/p
 | 14 | Stuck is fine, send us two sentences (a note half written) | On the trial and not seen for 7 days |
 | 21+ | New submissions while you were away | Not seen for 14 days and something came in since, at most every 90 days, while the trial is open |
 | any | Your Claritia trial ends on (date) | On the trial with 3 days or less left |
-| any | Your Claritia trial has ended | The trial ended in the last 3 days |
+| any | Your Claritia trial has ended (you're on Free now, and what that has) | The trial ended in the last 3 days |
 
 The two trial emails go to the first owner of every workspace on the trial, also those the others leave out (made before
 `TIPS_START`, or by someone already in another workspace). A workspace that has or had a plan gets neither, and a trial

@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { cleanTags, listOf, NEW_RULES, rulesOf, targetOf } from "@/lib/delivery/rules";
 import { lockFor, planRefusal } from "@/lib/planGate";
-import { destinationFeature } from "@/lib/plans";
+import { toolFeature } from "@/lib/plans";
 import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
 
@@ -15,7 +15,7 @@ import { bad, fail } from "@/lib/http";
 // (docs/form-builder.md 7.1). Addresses are sealed; only the host is kept where people can see it. A new webhook
 // gets a signing secret, shown once in the answer. A new CRM destination starts with the safe sync rules (7.4);
 // `rules` changes them on an existing one. An email tool's `list` ({ id, name }) and `tags` are kept beside them.
-// A tool or Slack is on an open trial and on Growth and up, Salesforce on Scale (docs/pricing.md); a webhook on every plan. A lower plan
+// A CRM is on Growth and up, Salesforce on Scale, everything else on every plan (docs/pricing.md). A lower plan
 // gets 402 with the line. Removing or pausing a destination is never held back.
 
 export async function POST(request: Request) {
@@ -30,9 +30,9 @@ export async function POST(request: Request) {
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const rpc = (fn: string, args: Record<string, unknown>) => db.rpc(fn, args);
-  if (kind !== "webhook") {
-    const sourceKind = kind === "source" && typeof b.sourceId === "string" && isUuid(b.sourceId) ? (((await db.from("sources").select("kind").eq("id", b.sourceId).eq("workspace_id", b.workspaceId as string).maybeSingle()).data as { kind?: string } | null)?.kind ?? null) : null;
-    const locked = await lockFor(rpc, b.workspaceId as string, destinationFeature(kind, sourceKind));
+  if (kind === "source") {
+    const sourceKind = typeof b.sourceId === "string" && isUuid(b.sourceId) ? (((await db.from("sources").select("kind").eq("id", b.sourceId).eq("workspace_id", b.workspaceId as string).maybeSingle()).data as { kind?: string } | null)?.kind ?? null) : null;
+    const locked = await lockFor(rpc, b.workspaceId as string, toolFeature(sourceKind));
     if (locked) return bad(locked, 402);
   }
   const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 120) : kind === "slack" ? "Slack" : kind === "webhook" ? "Webhook" : "Tool";

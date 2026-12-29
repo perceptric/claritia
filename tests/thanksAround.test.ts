@@ -52,10 +52,10 @@ test("the Claritia badge stays under the thank-you", () => {
   assert.deepEqual(names(around(el(thanks) as Element, el(w) as Element)), ["step1", "title"]);
 });
 
-test("the badge follows the plan: full on the free trial, none on every paid plan", () => {
-  assert.equal(formBadge("trial"), "full");
+test("the badge follows the plan: full on Free, none on the trial and every paid plan", () => {
+  assert.equal(formBadge("trial"), "none");
   assert.equal(formBadge("free"), "full");
-  assert.equal(formBadge(null), "full");
+  assert.equal(formBadge(null), "none", "a plan that can't be read never puts a badge on a paying team's form");
   assert.equal(formBadge("growth"), "none");
   assert.equal(formBadge("starter"), "none");
   assert.equal(formBadge("pro"), "none");

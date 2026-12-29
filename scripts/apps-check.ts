@@ -164,14 +164,19 @@ try {
   await q(`update workspaces set named = true, name = 'Rosewood Bakery' where id = $1`, [ws]);
   const plan = (p: string) => q(`insert into workspace_billing (workspace_id, plan) values ($1, $2) on conflict (workspace_id) do update set plan = excluded.plan`, [ws, p]);
 
-  // On the trial with nothing connected, as a new team sees it.
+  // On the trial only Salesforce needs a plan.
   await plan("trial");
-  await everyView("trial");
+  await open();
+  check((await page.getByText("CRM sync is on Growth and up.").count()) === 0 && (await page.getByText("Growth", { exact: true }).count()) === 0 && (await page.getByText("Scale", { exact: true }).count()) === 1, "on the trial, only Salesforce has a tag");
+
+  // On Free with nothing connected.
+  await q(`update workspace_billing set trial_ends_at = now() - interval '1 day' where workspace_id = $1`, [ws]);
+  await everyView("free");
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: WIDE, height: HEIGHT });
   await open();
-  check((await page.getByText("Most apps are included in Growth").count()) === 1, "the plan is said once");
-  check((await page.getByText("Growth", { exact: true }).count()) === 0 && (await page.getByText("Scale", { exact: true }).count()) === 1, "only Salesforce, on another plan, has a tag");
+  check((await page.getByText("CRM sync is on Growth and up.").count()) === 1, "the plan is said once");
+  check((await page.getByText("Growth", { exact: true }).count()) === 12 && (await page.getByText("Scale", { exact: true }).count()) === 1, "the 12 CRMs on Growth and Salesforce on Scale have a tag");
   const total = Number(await list.getByRole("button", { name: /^All apps/ }).locator("span").last().textContent());
   check((await page.getByRole("button", { name: /^About / }).count()) === total, `all ${total} apps are on the page, once each`);
 
@@ -190,7 +195,7 @@ try {
   check((await card("Zendesk").isVisible()) && (await card("Trello").isVisible()), "search finds a kind of app");
   await shot("apps-search-light-1440");
   await search.fill("zzzz");
-  check((await page.getByText("No matches").isVisible()) && !(await page.getByText(/Most apps are included/).count()), "a search with no match says so, without the plan line");
+  check((await page.getByText("No matches").isVisible()) && !(await page.getByText("CRM sync is on Growth and up.").count()), "a search with no match says so, without the plan line");
   await page.waitForTimeout(SETTLE_MS);
   await shot("apps-nomatch-light-1440");
   await page.getByRole("button", { name: "Request app" }).last().click();
@@ -221,7 +226,7 @@ try {
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: WIDE, height: HEIGHT });
   await open();
-  check((await page.getByText(/Most apps are included/).count()) === 0, "no plan line on Growth");
+  check((await page.getByText("CRM sync is on Growth and up.").count()) === 0, "no plan line on Growth");
   const on = page.getByRole("region", { name: "Connected" });
   check((await on.getByRole("button", { name: "Manage" }).count()) === 2 && (await on.getByRole("button", { name: "Fix" }).count()) === 1, "Connected is on top, with Fix on the broken one");
   check((await card("HubSpot").count()) === 0, "a connected app isn't on its shelf again below");

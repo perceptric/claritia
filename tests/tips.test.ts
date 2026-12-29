@@ -163,8 +163,8 @@ test("the emails carry the workspace's real numbers and escape what people typed
   assert.match(all.limit.html, /Your trial ends on Dec 30/);
   assert.match(all.limit.html, /Upgrade to Growth, \$49\/month/);
   assert.equal(all.ending.subject, "Your Claritia trial ends on Jan 11");
-  for (const m of [all.ending, all.ended]) for (const copy of [m.text, m.html.replace(/&#39;/g, "'")]) assert.match(copy, /forms still collect answers, and you'll see the new ones once you choose a plan/);
-  assert.match(all.ended.text, /Sending has stopped in Acme/);
+  for (const m of [all.ending, all.ended]) for (const copy of [m.text, m.html.replace(/&#39;/g, "'")]) assert.match(copy, /500/);
+  assert.match(all.ended.text, /Acme is on the Free plan now\. Your forms still collect answers/);
   assert.match(all.away.subject, /14 new submissions/);
   const x = shareMail({ form: "<b>Hi</b>", live: false, link: "https://app.tryclaritia.com/f/x", url }, foot);
   assert.doesNotMatch(x.html, /<b>Hi/);

@@ -36,7 +36,7 @@ async function state(db: NonNullable<ReturnType<typeof serviceClient>>, ws: stri
   const [d, w, b] = await Promise.all([
     db.from("link_domains").select(COLS).eq("workspace_id", ws).maybeSingle(),
     db.rpc("booking_slug_ensure", { p_ws: ws }),
-    db.from("workspace_billing").select("plan").eq("workspace_id", ws).maybeSingle(),
+    db.rpc("workspace_plan", { p_ws: ws }),
   ]);
   const slug = typeof w.data === "string" ? w.data : null;
   return {
@@ -44,7 +44,7 @@ async function state(db: NonNullable<ReturnType<typeof serviceClient>>, ws: stri
     domain: d.error ? null : ((d.data as DomainRow | null) ?? null),
     missing: !!d.error,
     target: linkTarget(),
-    paid: allows((b.data as { plan?: string } | null)?.plan ?? "trial", "link_domain"),
+    paid: allows(b.data as string | null, "link_domain"),
   };
 }
 

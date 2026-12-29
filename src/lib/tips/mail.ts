@@ -6,6 +6,7 @@ import { emailTokens } from "../design/email/look.ts";
 import type { MailParts } from "../forms/notify.ts";
 import { bigNumber, bubble, card, compare, drawForm, esc, first, flow, FONT, iconTile, INK, join, label, layout, LINE, linkCard, MUTED, n, note, para, personCard, photoCard, plural, progress, prompt, quietLink, row, rows, sheets, stats, steps, table, type Parts, type Tone } from "../mail/kit.ts";
 import type { MailLook } from "../mail/brand.ts";
+import { planById } from "../plans.ts";
 
 export type Mail = MailParts;
 export type Foot = { unsubscribe: string; settings: string };
@@ -146,15 +147,15 @@ export function teamMail(t: { workspace: string; perks: { main: string; plan: st
   return mail(
     {
       subject: `${t.workspace} is better with your team in it`,
-      preheader: "Bring in the people who answer your leads. Every teammate is free.",
+      preheader: "Bring in the people who answer your leads. Every teammate is free on a paid plan.",
       kicker: "Your team",
       title: "Bring in the people you work with",
       sub: "The one who writes well, the one who knows the customers, the one who always replies first. Put them in the same place, and nothing waits on you.",
       panel: "paper",
-      visual: photoCard("teammates.jpg", t.workspace, "Every teammate is free, on every plan"),
+      visual: photoCard("teammates.jpg", t.workspace, "Every teammate is free on a paid plan"),
       body: rows(t.perks.map((p) => ({ main: p.main, tag: { text: p.plan, tone: p.plan === "Every plan" ? ("green" as Tone) : ("gray" as Tone) } }))),
       button: { label: "Invite your team", url: t.url },
-      text: ["Every teammate is free, on every plan.", ...t.perks.map((p) => `- ${p.main} (${p.plan})`)],
+      text: ["Every teammate is free on a paid plan.", ...t.perks.map((p) => `- ${p.main} (${p.plan})`)],
     },
     f,
   );
@@ -179,7 +180,8 @@ export function limitMail(l: { used: number; cap: number; ends: string; cols: st
   );
 }
 
-const TRIAL_AFTER = ["Emails, Tia and new social posts stop", "New submissions stop going to your tools", "Your forms still collect answers, and you'll see the new ones once you choose a plan"];
+const FREE = planById("free");
+const TRIAL_AFTER = [`You can send ${n(FREE.sends)} emails and use ${n(FREE.aiCredits)} AI credits a month`, `Your forms save every answer and show ${n(FREE.submissions!)} a month`, "Leads stop syncing to your CRM, and your forms show the Claritia badge"];
 
 /** Three days before the free trial ends. */
 export function trialEndingMail(t: { workspace: string; ends: string; url: string }, f: Foot): Mail {
@@ -190,36 +192,37 @@ export function trialEndingMail(t: { workspace: string; ends: string; url: strin
       preheader: "Choose a plan now and you still keep the free days you have left.",
       kicker: "Your free trial",
       title,
-      sub: `Choose a plan before then and ${t.workspace} keeps running without a break. You keep the free days you have left, so you won't be charged today.`,
+      sub: `Choose a plan before then and ${t.workspace} keeps running without a break. You also keep the free days you have left, so you won't be charged today.`,
       panel: "butter",
       visual: bigNumber({ value: t.ends, label: "The last day of your trial" }),
-      body: label("When the trial ends without a plan") + rows(TRIAL_AFTER.map((main) => ({ main }))),
+      body: label("Without a plan, you move to Free") + rows(TRIAL_AFTER.map((main) => ({ main }))),
       button: { label: "Choose a plan", url: t.url },
-      text: ["When the trial ends without a plan:", ...TRIAL_AFTER.map((x) => `- ${x}`)],
+      text: ["Without a plan, you move to Free:", ...TRIAL_AFTER.map((x) => `- ${x}`)],
     },
     f,
   );
 }
 
-/** The free trial is over. */
+/** The free trial is over, and the workspace is on Free. */
 export function trialEndedMail(t: { workspace: string; url: string }, f: Foot): Mail {
   const state = [
-    { main: "Emails, Tia and new social posts", now: "Stopped", tone: "butter" as Tone },
-    { main: "New submissions going to your tools", now: "Stopped", tone: "butter" as Tone },
     { main: "Your forms", now: "Still collecting", tone: "green" as Tone },
+    { main: "Emails", now: `${n(FREE.sends)} a month`, tone: "green" as Tone },
+    { main: "AI credits", now: `${n(FREE.aiCredits)} a month`, tone: "green" as Tone },
+    { main: "CRM sync", now: "Stopped", tone: "butter" as Tone },
   ];
   return mail(
     {
       subject: "Your Claritia trial has ended",
-      preheader: "Sending has stopped. Your forms still collect answers.",
+      preheader: "You're on the Free plan now. Your forms still collect answers.",
       kicker: "Your free trial",
       title: "Your free trial has ended",
-      sub: `Sending has stopped in ${t.workspace}. Your forms still collect answers, and you'll see the new ones once you choose a plan.`,
+      sub: `${t.workspace} is on the Free plan now. Your forms still collect answers, and you can keep sending within its limits.`,
       panel: "butter",
       visual: card(rows(state.map((x) => ({ main: x.main, tag: { text: x.now, tone: x.tone } }))), "4px 18px"),
-      body: para("Everything you built is still here. Choose a plan and it picks up again. If you have a question first, reply to this email and a person on our team will answer."),
+      body: para("Everything you built is still here. What you used this month counts toward Free, and its limits start again on the 1st. Choose a plan to get the rest back. If you have a question first, reply to this email and a person on our team will answer."),
       button: { label: "Choose a plan", url: t.url },
-      text: [...state.map((x) => `- ${x.main}: ${x.now.toLowerCase()}`), "", "Everything you built is still here. Choose a plan and it picks up again. If you have a question first, reply to this email."],
+      text: [...state.map((x) => `- ${x.main}: ${x.now.toLowerCase()}`), "", "Everything you built is still here. What you used this month counts toward Free, and its limits start again on the 1st. Choose a plan to get the rest back. If you have a question first, reply to this email."],
     },
     f,
   );

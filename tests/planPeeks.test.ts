@@ -17,18 +17,18 @@ test("every locked feature but routing has one peek, with words and a drawing of
 });
 
 test("a plan sees only what it doesn't have, nearest plan first", () => {
-  assert.deepEqual(lockedPeeks("trial").map((g) => g.plan), ["growth", "pro", "scale"]);
+  assert.deepEqual(lockedPeeks("free").map((g) => g.plan), ["growth", "pro", "scale"]);
+  assert.deepEqual(lockedPeeks("trial"), lockedPeeks("pro"), "the trial is Pro");
   assert.deepEqual(lockedPeeks("growth").map((g) => g.plan), ["pro", "scale"]);
   assert.deepEqual(lockedPeeks("pro").map((g) => g.plan), ["scale"]);
   assert.deepEqual(lockedPeeks("scale"), []);
   // Old plan ids read as their new plan.
   assert.deepEqual(lockedPeeks("starter"), lockedPeeks("growth"));
-  for (const plan of ["trial", "growth", "pro"]) for (const g of lockedPeeks(plan)) for (const p of g.peeks) assert.ok(!allows(plan, p.feature) && allows(g.plan, p.feature));
+  for (const plan of ["free", "trial", "growth", "pro"]) for (const g of lockedPeeks(plan)) for (const p of g.peeks) assert.ok(!allows(plan, p.feature) && allows(g.plan, p.feature));
 });
 
 test("the sidebar's line names what the next plan adds", () => {
-  assert.equal(peekWords(lockedPeeks("trial")[0]!.peeks), "Payments, signatures and no badge", "an open trial already has integrations");
-  assert.equal(peekWords(lockedPeeks("trial", false)[0]!.peeks), "Integrations, payments, signatures and no badge", "a trial that ended doesn't");
+  assert.equal(peekWords(lockedPeeks("free")[0]!.peeks), "CRM sync, payments, signatures and no badge");
   assert.equal(peekWords(lockedPeeks("growth")[0]!.peeks), "Tracking domain, Deliverability and Partial submissions");
   assert.equal(peekWords([]), "");
 });

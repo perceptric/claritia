@@ -164,7 +164,7 @@ test("every plan stops at its month with nothing queued, tests still go, and the
   assert.deepEqual([info.r.owners, info.r.cap, info.r.sends], [[s.ownerEmail], 10000, 10000]);
 });
 
-test("a trial sends 100 a month, and nothing once it ends", async () => {
+test("a trial sends 100 a month, and so does Free", async () => {
   const s = await setup("trial");
   await trialEnds(s, 5);
   await q(`insert into tx_month (workspace_id, month, sends) values ($1, date_trunc('month', now())::date, 99)`, [s.ws]);
@@ -172,7 +172,9 @@ test("a trial sends 100 a month, and nothing once it ends", async () => {
   await assert.rejects(v2(s, "ana@example.com", "t2"), /transactional_quota_exceeded/);
   const over = await setup("trial");
   await trialEnds(over, -1);
-  await assert.rejects(v2(over, "ana@example.com", "t1"), /transactional_plan_ended/);
+  assert.equal((await v2(over, "ana@example.com", "t1")).status, "queued");
+  await q(`update tx_month set sends = 100 where workspace_id = $1`, [over.ws]);
+  await assert.rejects(v2(over, "ana@example.com", "t2"), /transactional_quota_exceeded/);
 });
 
 test("a new workspace sends 1,000 a day, twice as many each week, and has no daily limit after six weeks", async () => {

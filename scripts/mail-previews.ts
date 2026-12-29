@@ -109,8 +109,8 @@ const tips = {
     {
       workspace: "Northwind Studio",
       perks: [
-        { main: "Build and edit forms together", plan: "Every plan" },
-        { main: "Send leads to your tools", plan: "Growth" },
+        { main: "Build and edit forms together", plan: "Paid plans" },
+        { main: "Send leads to your tools", plan: "Every plan" },
       ],
       url: `${app}/settings/team`,
     },
@@ -123,12 +123,12 @@ const tips = {
       ends: "Dec 1",
       cols: ["Free trial", "Growth", "Pro"],
       rows: [
-        { label: "Responses", values: ["250", "2,000", "10,000"] },
+        { label: "Responses", values: ["250", "2,500", "10,000"] },
         { label: "Emails", values: ["1,000", "10,000", "50,000"] },
-        { label: "Monthly price", values: ["$0", "$49", "$99"] },
+        { label: "Monthly price", values: ["$0", "$59", "$199"] },
       ],
       pick: 1,
-      price: 49,
+      price: 59,
       yearlyOff: 20,
       url: `${app}/settings/billing`,
     },

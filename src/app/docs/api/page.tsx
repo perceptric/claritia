@@ -43,7 +43,6 @@ const REFUSALS: [string, string, string][] = [
   ["test_domain_only", "403", "The test sender only delivers to workspace members."],
   ["no_sender", "403", "The email has no From address."],
   ["transactional_paused", "403", "Too many emails bounced or were marked as spam. A workspace owner can resume sending."],
-  ["transactional_plan_ended", "403", "The trial has ended. Choose a plan to resume sending."],
   ["daily_limit_exceeded", "429", "The workspace has reached its daily limit. The limit resets at midnight UTC and doubles each week."],
   ["transactional_quota_exceeded", "429", "The workspace has reached its monthly transactional email limit."],
   ["idempotency_in_progress", "409", "A request with the same key is still in progress. Try again in one second."],

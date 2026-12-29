@@ -9,7 +9,6 @@ export type SenderState = null | "no_sender" | "test" | "no_domain";
 
 export type TxUsage = {
   plan: string;
-  open: boolean;
   month: string;
   sends: number;
   cap: number;
@@ -206,15 +205,14 @@ export function timeline(m: TxSend, events: TxEvent[], now: number): Step[] {
 }
 
 /** The usage tag's color: red when the month or the day is full, amber from 80%. */
-export function usageTone(u: Pick<TxUsage, "sends" | "cap" | "today" | "day_cap" | "open">): "gray" | "amber" | "red" {
+export function usageTone(u: Pick<TxUsage, "sends" | "cap" | "today" | "day_cap">): "gray" | "amber" | "red" {
   const day = u.day_cap ? u.today / u.day_cap : 0;
   const share = Math.max(u.cap ? u.sends / u.cap : 1, day);
-  return share >= 1 || !u.open ? "red" : share >= NEAR ? "amber" : "gray";
+  return share >= 1 ? "red" : share >= NEAR ? "amber" : "gray";
 }
 
 /** Under This month: what happens now that it's full, or the plan. `month` is its first day. */
-export function monthLine(u: Pick<TxUsage, "sends" | "cap" | "open" | "month">, planName: string): string {
-  if (!u.open) return "The free trial has ended.";
+export function monthLine(u: Pick<TxUsage, "sends" | "cap" | "month">, planName: string): string {
   if (u.sends < u.cap) return planName;
   const [y, m] = u.month.split("-").map(Number);
   const next = new Date(Date.UTC(y!, m!, 1)).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });

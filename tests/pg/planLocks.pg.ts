@@ -21,6 +21,7 @@ const q = async (sql: string, p: unknown[] = []) => (await pool.query(sql, p)).r
 const refused = (p: Promise<unknown>, line: string) => assert.rejects(p, (e: Error) => e.message === line);
 after(() => pool.end());
 
+/** With no plan the workspace is on its trial; "free" is one whose trial has ended. */
 async function workspace(plan?: string) {
   const ws = uuid7();
   const user = uuid7();
@@ -28,10 +29,11 @@ async function workspace(plan?: string) {
   await q(`insert into auth.users (id, email) values ($1, $2)`, [user, `${user}@t.io`]);
   await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [ws, user]);
   if (plan) await q(`insert into workspace_billing (workspace_id, plan) values ($1, $2)`, [ws, plan]);
+  if (plan === "free") await endTrial(ws);
   return { ws, user };
 }
 const setPlan = (ws: string, plan: string) => q(`insert into workspace_billing (workspace_id, plan) values ($1, $2) on conflict (workspace_id) do update set plan = excluded.plan`, [ws, plan]);
-/** Ends the workspace's free trial an hour ago, on the trial plan. */
+/** Ends the workspace's free trial an hour ago: it's on Free. */
 const endTrial = (ws: string) =>
   q(`insert into workspace_billing (workspace_id, plan, trial_ends_at) values ($1, 'trial', now() - interval '1 hour') on conflict (workspace_id) do update set plan = 'trial', trial_ends_at = excluded.trial_ends_at`, [ws]);
 /** A single-use link needs a type: one per workspace, made the first time. */
@@ -59,22 +61,24 @@ test("plan_allows holds each lock on its plan", async () => {
     return (await q(`select plan_allows($1, $2) ok`, [ws, f]))[0].ok as boolean;
   };
   assert.deepEqual(
-    await Promise.all([ok(undefined, "polls"), ok("starter", "polls"), ok("starter", "routing"), ok("pro", "routing"), ok("pro", "salesforce"), ok("business", "salesforce"), ok(undefined, "anything else")]),
-    [false, true, false, true, false, true, true],
+    await Promise.all([ok("free", "polls"), ok(undefined, "routing"), ok(undefined, "salesforce"), ok("starter", "polls"), ok("starter", "routing"), ok("pro", "routing"), ok("pro", "salesforce"), ok("business", "salesforce"), ok("free", "anything else")]),
+    [false, true, false, true, false, true, false, true, true],
   );
 });
 
 test("Free: no new link or poll, with the app's line; Starter makes all three", async () => {
-  const free = await workspace();
+  const free = await workspace("free");
   await refused(link(free.ws, free.user, "poll"), "Meeting polls are on Growth and up.");
   await refused(link(free.ws, free.user, "one_off"), "One-off meetings are on Growth and up.");
   await refused(link(free.ws, free.user, "single_use"), "Single-use links are on Growth and up.");
   const starter = await workspace("starter");
   for (const k of ["poll", "one_off", "single_use"]) assert.ok(await link(starter.ws, starter.user, k));
-  assert.equal(await lockFor(pgRpc(pool), free.ws, "integrations"), null, "an open trial has the tools");
-  assert.equal(await lockFor(pgRpc(pool), free.ws, "signatures"), "Signatures are on Growth and up.", "the app reads the same plan");
-  await endTrial(free.ws);
-  assert.equal(await lockFor(pgRpc(pool), free.ws, "integrations"), "Integrations are on Growth and up.", "and stops with the trial");
+  const trial = await workspace();
+  assert.equal(await lockFor(pgRpc(pool), trial.ws, "crm"), null, "the trial has CRMs");
+  assert.equal(await lockFor(pgRpc(pool), trial.ws, "signatures"), null);
+  await endTrial(trial.ws);
+  assert.equal(await lockFor(pgRpc(pool), trial.ws, "crm"), "CRM sync is on Growth and up.", "and Free doesn't");
+  assert.equal(await readPlan(pgRpc(pool), trial.ws), "free");
   assert.equal(await readPlan(pgRpc(pool), starter.ws), "growth");
 });
 
@@ -82,27 +86,27 @@ test("moving down keeps every link, vote and tool; they can still be closed and 
   const { ws, user } = await workspace("starter");
   const poll = await link(ws, user, "poll");
   await q(`insert into poll_votes (link_id, email, name, picks) values ($1, 'ana@acme.com', 'Ana', '["2030-01-01T10:00:00Z"]')`, [poll]);
-  const tool = await connect(ws, user, "typeform");
+  const tool = await connect(ws, user, "attio");
   await endTrial(ws);
   assert.equal(Number((await q(`select count(*) n from meeting_links where workspace_id = $1`, [ws]))[0].n), 1, "the poll stays");
   assert.equal(Number((await q(`select count(*) n from poll_votes where link_id = $1`, [poll]))[0].n), 1, "and its vote");
   assert.equal((await q(`select status from sources where id = $1`, [tool]))[0].status, "active", "the tool stays connected");
   await q(`update meeting_links set closed_at = now() where id = $1`, [poll]);
   await q(`update sources set settings = settings || '{"every_min": 30}' where id = $1`, [tool]);
-  await refused(connect(ws, user, "typeform"), "Integrations are on Growth and up.");
+  await refused(connect(ws, user, "attio"), "CRM sync is on Growth and up.");
   await q(`update sources set status = 'disconnected' where id = $1`, [tool]);
-  await refused(q(`update sources set status = 'active' where id = $1`, [tool]), "Integrations are on Growth and up.");
+  await refused(q(`update sources set status = 'active' where id = $1`, [tool]), "CRM sync is on Growth and up.");
   await q(`delete from meeting_links where id = $1`, [poll]);
   assert.equal(Number((await q(`select count(*) n from meeting_links where workspace_id = $1`, [ws]))[0].n), 0, "a lower plan still deletes");
 });
 
-test("tools: every one but Salesforce on an open trial; the webhook alone once it ends; Salesforce on Scale", async () => {
+test("tools: every one on Free but CRMs; the trial has CRMs too; Salesforce on Scale", async () => {
   const free = await workspace();
   assert.ok(await connect(free.ws, free.user, "hubspot"));
   await refused(connect(free.ws, free.user, "salesforce"), "Salesforce is on Scale.");
   await endTrial(free.ws);
-  assert.ok(await connect(free.ws, free.user, "api"));
-  await refused(connect(free.ws, free.user, "hubspot"), "Integrations are on Growth and up.");
+  for (const k of ["api", "typeform", "google_sheets", "airtable", "notion", "monday_work"]) assert.ok(await connect(free.ws, free.user, k), k);
+  await refused(connect(free.ws, free.user, "hubspot"), "CRM sync is on Growth and up.");
   const pro = await workspace("pro");
   assert.ok(await connect(pro.ws, pro.user, "hubspot"));
   await refused(connect(pro.ws, pro.user, "salesforce"), "Salesforce is on Scale.");
@@ -110,13 +114,13 @@ test("tools: every one but Salesforce on an open trial; the webhook alone once i
   assert.ok(await connect(biz.ws, biz.user, "salesforce"));
 });
 
-test("destinations: Slack and tools on an open trial, a webhook alone once it ends, Salesforce on Scale; a kept one's settings still change", async () => {
+test("destinations: Slack and a webhook on Free, CRMs on Growth, Salesforce on Scale; a kept one's settings still change", async () => {
   const free = await workspace();
   const f1 = await liveForm(free.ws, free.user);
   assert.ok(await q(`select form_destination_save($1, $2, null, 'webhook', null, 'Hook', '{}', 'upsert', $3)`, [free.user, f1, seal(JSON.stringify({ url: "https://example.com/h", secret: "s" }))]));
   assert.ok(await destination(free.user, f1, "slack"), "an open trial sends to Slack");
   await endTrial(free.ws);
-  await refused(destination(free.user, f1, "slack"), "Integrations are on Growth and up.");
+  assert.ok(await destination(free.user, f1, "slack"), "and so does Free");
   const s = await workspace("starter");
   const f2 = await liveForm(s.ws, s.user);
   const slack = await destination(s.user, f2, "slack");
@@ -133,7 +137,7 @@ test("destinations: Slack and tools on an open trial, a webhook alone once it en
   assert.equal(Number((await q(`select count(*) n from form_destinations where form_id = $1`, [f2]))[0].n), 1, "and can be removed");
 });
 
-test("ad accounts are read on an open trial and left alone once it ends, until a plan is picked", async () => {
+test("ad accounts are read on every plan", async () => {
   const { ws, user } = await workspace();
   const ad = await connect(ws, user, "google_ads");
   const jobs = async () => {
@@ -143,23 +147,23 @@ test("ad accounts are read on an open trial and left alone once it ends, until a
   };
   assert.deepEqual(await jobs(), ["ads_sync"]);
   await endTrial(ws);
-  assert.deepEqual(await jobs(), []);
+  assert.deepEqual(await jobs(), ["ads_sync"]);
   await setPlan(ws, "growth");
   assert.deepEqual(await jobs(), ["ads_sync"]);
 });
 
 test("flaky: tools connected at once as the trial ends each go by the trial their own write saw", async () => {
   const { ws, user } = await workspace();
-  const kinds = ["hubspot", "attio", "close", "copper", "notion", "airtable", "linear", "trello"];
+  const kinds = ["hubspot", "attio", "close", "copper", "zoho", "keap", "monday", "pipedrive"];
   const out = await Promise.all(kinds.map((k, i) => (i === 4 ? endTrial(ws).then(() => "end") : connect(ws, user, k).then(() => "made", (e: Error) => e.message))));
-  assert.ok(out.every((x) => x === "end" || x === "made" || x === "Integrations are on Growth and up."), out.join(", "));
-  await refused(connect(ws, user, "mailchimp"), "Integrations are on Growth and up.");
+  assert.ok(out.every((x) => x === "end" || x === "made" || x === "CRM sync is on Growth and up."), out.join(", "));
+  await refused(connect(ws, user, "freshsales"), "CRM sync is on Growth and up.");
   assert.equal(Number((await q(`select count(*) n from sources where workspace_id = $1`, [ws]))[0].n), out.filter((x) => x === "made").length);
 });
 
 test("flaky: links made at once while the plan changes each go by the plan their own write saw", async () => {
   const { ws, user } = await workspace("starter");
-  const tries = Array.from({ length: 12 }, (_, i) => (i === 6 ? setPlan(ws, "free").then(() => "plan") : link(ws, user, "single_use").then(() => "made", (e: Error) => e.message)));
+  const tries = Array.from({ length: 12 }, (_, i) => (i === 6 ? endTrial(ws).then(() => "plan") : link(ws, user, "single_use").then(() => "made", (e: Error) => e.message)));
   const out = await Promise.all(tries);
   assert.ok(out.every((x) => x === "plan" || x === "made" || x === "Single-use links are on Growth and up."), `only made or the plan's line: ${out.join(", ")}`);
   assert.equal(await link(ws, user, "single_use").catch((e: Error) => e.message), "Single-use links are on Growth and up.", "once Free shows, every new one is held");
@@ -196,4 +200,19 @@ test("Disconnect forgets Stripe, turns off only active Stripe-paid types, keeps 
   assert.deepEqual((await q(`select payment_account_disconnect($1) r`, [ws]))[0].r, { account: null, types: [] });
   const both = await Promise.all([q(`select payment_account_disconnect($1) r`, [ws]), q(`select payment_account_disconnect($1) r`, [ws])]);
   assert.ok(both.every((r) => r[0].r.account === null), "two at once: nothing left to forget");
+});
+
+test("Free is for one person: no new invites, everyone who joined stays, and a plan opens it again", async () => {
+  const { ws, user } = await workspace();
+  const invite = (email: string) => q(`insert into invites (workspace_id, email, invited_by) values ($1, $2, $3) on conflict (workspace_id, email) do update set created_at = now()`, [ws, email, user]);
+  await invite("ana@acme.com");
+  const mate = uuid7();
+  await q(`insert into auth.users (id, email) values ($1, $2)`, [mate, `${mate}@t.io`]);
+  await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'member')`, [ws, mate]);
+  await endTrial(ws);
+  await refused(invite("ben@acme.com"), "Teammates are on Growth and up.");
+  await refused(invite("ana@acme.com"), "Teammates are on Growth and up.");
+  assert.equal(Number((await q(`select count(*) n from workspace_members where workspace_id = $1`, [ws]))[0].n), 2);
+  await setPlan(ws, "growth");
+  await invite("ben@acme.com");
 });

@@ -1,11 +1,80 @@
 # Pricing
 
-Status: approved, December 19, 2026: package pricing. Replaces the per-seat plans of November 3, 2026 (Free, Starter
-$15, Pro $39, Business $79 a seat), kept below as history. The plans live in `src/lib/plans.ts` and
-`supabase/migrations/225_package_pricing.sql`. The website (`claritia-site`: `/pricing`, the home pricing section,
-`pricing.md` and `llms.txt`) follows this file.
+Status: built December 29, 2026: a Free plan, new prices, and extra emails and AI credits. Replaces the package prices of
+December 19, 2026 and the per-seat plans before them, both kept below as history. The plans live in `src/lib/plans.ts`
+and `supabase/migrations/259_free_plan.sql`. The website (`claritia-site`: `/pricing`, the home pricing section,
+`pricing.md` and `llms.txt`) says the same.
 
-## Package pricing (December 19, 2026)
+## Free plan and new prices (December 29, 2026)
+
+| | Free | Growth | Pro | Scale | Enterprise |
+|---|---|---|---|---|---|
+| Price a month (monthly / yearly) | $0 | $59 / $47 | $199 / $159 | $499 / $399 | Custom |
+| Emails a month | 500 | 10,000 | 50,000 | 200,000 | Custom |
+| AI credits a month | 100 | 2,000 | 7,500 | 20,000 | Custom |
+| Form submissions a month | 100 | 2,500 | 10,000 | Unlimited | Unlimited |
+| Social accounts | 1 | 5 | 15 | 50 | Custom |
+| Teammates | 1 | Unlimited | Unlimited | Unlimited | Unlimited |
+| 10,000 more emails | — | $15, up to 3 | $10, up to 5 | $7 | Custom |
+| 1,000 more AI credits | — | $25 | $22 | $18 | Custom |
+| Claritia badge on forms | Yes | Removed | Removed | Removed | Removed |
+
+- **The trial** is 14 days of Pro with no card: 1,000 emails, 100 AI credits, 250 submissions and 3 social accounts over
+  the whole trial. It has everything Pro has, payments and signatures on forms included; Salesforce and the forms domain
+  stay on Scale.
+- **After the trial** the workspace is on Free by itself. Nothing is saved and no job runs: `workspace_billing.plan` keeps
+  saying `trial`, and `workspace_plan` answers `free` once `plan_trial_end` has passed. So **read the plan from
+  `workspace_plan` (server) or `plan_status` (browser), never from the table.** What was used in the month the trial ends
+  counts toward Free's limits until the 1st.
+- **Free's limits.** Emails past 500 wait for the next month. Submissions past 100 are saved and hidden until a plan is
+  picked. No new teammate can be invited (the `invites_plan` trigger) and no new social account connected past 1; people
+  and accounts already there stay.
+- **Tools.** CRM sync alone needs a plan: `CRM_TOOLS` in `src/lib/plans.ts` and `plan_tool` in 259 on Growth and up,
+  Salesforce on Scale. Slack, Google Sheets, Airtable, Notion, ad accounts and the rest are on every plan. A CRM
+  connected in the trial stays in Apps; its leads show as skipped, and Send again works after an upgrade.
+- **Extras** are billed at the plan's interval (a year is 12 months, no discount) and wait for the first payment, like
+  email packs did (`workspace_sends_cap`, `workspace_credits_cap`).
+- **Teams that already pay keep their price.** The prices of December 19 (`OLD_PLAN`, `OLD_PACKS`) and the per-seat ones
+  (`OLD_SEAT`) still read as today's plan, with today's higher limits. A line in Stripe is swapped for one at today's
+  price only when the owner changes that very thing: the plan or its interval, or how many of a pack. Someone with more
+  packs than the plan takes now keeps them. Billing shows what each team really pays (`plan_cents`, `extras_cents`).
+- **Ship it before January 11, 2027.** No trial has ended before then. Shipped later, emails that waited in an ended trial
+  would go out at once, up to 500 a workspace, so clear the old ones first.
+
+Tests: `tests/billing.test.ts` (old prices, extras, and a seat price that equals a pack's), `tests/planLocks.test.ts`,
+`tests/pg/plans.pg.ts`, `tests/pg/planLocks.pg.ts`, `tests/pg/sendLimits.pg.ts`.
+
+### Margin, used to the limit
+
+| Cost a team a month | Free | Growth | Pro | Scale |
+|---|---|---|---|---|
+| Tia credits (about $0.0015 each at worst) | $0.15 | $3 | $11.25 | $30 |
+| Email on SES, about $0.10 per 1,000 (check) | $0.05 | $1 | $5 | $20 |
+| Storage, intake and hosting share (check) | $0.10 | $0.50 | $1 | $2 |
+| Social on Capybaroar, tools on Composio (check) | check | check | check | check |
+| **Cost** | **About $0.30** | **About $4.50** | **About $17.25** | **About $52** |
+| **Gross margin, monthly price, before social and tools** | — | 92% | 91% | 90% |
+
+10,000 more emails cost about $1 to send (check) and 1,000 more AI credits about $1.50.
+
+### Running cost of this change
+
+What it adds: Free teams that keep working after the trial, and the bigger AI credit limits. Mix assumed: Beta, 50 teams
+(20 Free, 15 Growth, 10 Pro, 5 Scale); Growth, 500 teams in the same mix; every team used to its limit.
+
+| Item | Beta (50 teams) | Growth (500 teams) |
+|---|---|---|
+| Free teams, about $0.30 each | $6 | $60 |
+| More AI credits on Growth, Pro and Scale | $98 | $975 |
+| Composio for tools and ad accounts on Free, per connection | check | check |
+| Servers | $0 | $0 |
+| **Added per month, at the most** | **About $104 plus Composio** | **About $1,035 plus Composio** |
+
+In that mix new teams pay about $5,370 a month at Beta and $53,700 at Growth, against $4,220 and $42,200 at the old prices.
+
+---
+
+# Package pricing (December 19, 2026), replaced
 
 Flat plans sold by email volume, like Brew (brew.new/pricing). Forms and Social are on every plan, and every teammate
 is free.

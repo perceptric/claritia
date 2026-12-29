@@ -245,15 +245,7 @@ async function syncPiece(db: SupabaseClient, ws: string, post: Post, planId: str
   if (error) throw dbError(error);
 }
 
-/** When the free trial has ended, new posts stop until a plan is picked (plan_open in 225). Before 225 nothing stops. */
-export const TRIAL_ENDED = "Your free trial has ended. Select a plan in Settings › Billing to post again.";
-export async function mayPost(db: Pick<SupabaseClient, "rpc">, ws: string): Promise<void> {
-  const { data, error } = await db.rpc("plan_open", { p_ws: ws });
-  if (!error && data === false) throw new UserError(TRIAL_ENDED);
-}
-
 export async function createPost(db: SupabaseClient, ws: string, call: BrandCaller, raw: unknown): Promise<Post> {
-  await mayPost(db, ws);
   const i = cleanInput(raw);
   const r = await call<{ post: Post & Record<string, unknown> }>("/posts", { method: "POST", body: bodyOf(i) });
   const post = postOf(r.post);
@@ -301,7 +293,6 @@ async function patchPost(db: SupabaseClient, ws: string, call: BrandCaller, id: 
 
 /** Approve drafts: each goes out at its own time, or at the next free slot when that time has passed. */
 export async function approvePosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<Many> {
-  await mayPost(db, ws);
   return each(ids, "Select the posts to approve.", "It couldn't be approved.", async (id) => {
     const now = await readPost(call, id);
     if (now.status !== "draft" && now.status !== "review") throw new UserError("It isn't a draft anymore.");
@@ -340,7 +331,6 @@ export const removePosts = (db: SupabaseClient, ws: string, call: BrandCaller, i
 
 export async function retryPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<Post> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
-  await mayPost(db, ws);
   const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}/retry`, { method: "POST", body: {} });
   const post = postOf(r.post);
   await syncPiece(db, ws, post, null);

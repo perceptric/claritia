@@ -1,22 +1,22 @@
 import "server-only";
 import Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cents, freeUntil, isInterval, isPaidPlan, normPlan, packCents, PACKS, packSends, planById, type Interval, type PackId, type PlanId } from "./plans.ts";
+import { cents, fitPacks, freeUntil, isInterval, isPaidPlan, normPlan, packAdds, packCents, PACKS, planById, type Interval, type PackId, type Packs, type PaidId as Paid, type PlanId } from "./plans.ts";
 import { APP_URL } from "./site.ts";
 import { UserError, dbError } from "./errors.ts";
 
 // Billing needs one setting: STRIPE_SECRET_KEY. Prices come from src/lib/plans.ts (docs/pricing.md), and the app makes
 // its own products, webhook and billing page in Stripe the first time they're needed.
 //
-// A subscription has one plan line (quantity 1, the plan's flat price) and a line for each email pack bought, with a
-// quantity of how many. Lines are priced from plans.ts on the way in, so there are no price ids to copy. The plan and
+// A subscription has one plan line (quantity 1, the plan's flat price) and a line for each kind of pack bought (more
+// emails, more AI credits), with a quantity of how many. Lines are priced from plans.ts on the way in, so there are no price ids to copy. The plan and
 // interval live in the subscription's metadata (only this server sets it), and a line only counts when its price
-// matches: the plan line by the plan's price, a pack line by a pack's price.
+// matches: the plan line by the plan's price, a pack line by a pack's price on that plan.
 //
-// Before package pricing (December 2026), a plan was priced per seat (starter, pro and business). Those seat lines
-// still read as their new plan (OLD_SEAT) until the owner changes plan, so no one paying loses their plan.
+// No one paying ever loses their plan or their price to a new price list. The prices of 225 (OLD_PLAN, OLD_PACKS) and the
+// per-seat ones before it (OLD_SEAT) still read as today's plan, and a line is only swapped for one at today's price
+// when the owner changes that very thing: the plan or its interval, or how many of a pack.
 
-type Paid = "growth" | "pro" | "scale";
 type Admin = Pick<SupabaseClient, "from" | "rpc">;
 
 const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
@@ -40,7 +40,7 @@ export { isPaidPlan };
 
 // Products ------------------------------------------------------------------------------------------------------
 
-/** Each plan's product in Stripe and each email pack's. */
+/** Each plan's product in Stripe and each pack's. */
 export type Products = Record<`${Paid}:plan`, string> & Record<`pack:${PackId}`, string>;
 const PAID_IDS: Paid[] = ["growth", "pro", "scale"];
 
@@ -50,6 +50,19 @@ export const OLD_SEAT: Record<"starter" | "pro" | "business", Record<Interval, n
   pro: { month: 3900, year: 37200 },
   business: { month: 7900, year: 75600 },
 };
+
+/** The flat prices in cents from December 19 to 29, 2026 (225), for a billing period. */
+export const OLD_PLAN: Record<Paid, Record<Interval, number>> = {
+  growth: { month: 4900, year: 46800 },
+  pro: { month: 14900, year: 142800 },
+  scale: { month: 39900, year: 382800 },
+};
+/** The email packs of 225, the same on every plan: cents a month, and how many of today's 10,000 each one is. */
+export const OLD_PACKS: { cents: number; of: number }[] = [
+  { cents: 1000, of: 1 },
+  { cents: 4000, of: 5 },
+  { cents: 7000, of: 10 },
+];
 
 /** Claritia's products in Stripe. Made once, found by metadata. */
 let productsReady: Promise<Products> | null = null;
@@ -62,7 +75,7 @@ export function ensureProducts(stripe: Stripe): Promise<Products> {
     }
     const want: { key: string; name: string }[] = [
       ...PAID_IDS.map((id) => ({ key: `${id}:plan`, name: `Claritia ${planById(id).name}` })),
-      ...PACKS.map((p) => ({ key: `pack:${p.id}`, name: `Claritia email pack, ${p.sends.toLocaleString("en-US")} emails a month` })),
+      ...PACKS.map((p) => ({ key: `pack:${p.id}`, name: `Claritia pack, ${p.adds.toLocaleString("en-US")} ${p.what} a month` })),
     ];
     for (const w of want) {
       if (found[w.key]) continue;
@@ -77,17 +90,15 @@ export function ensureProducts(stripe: Stripe): Promise<Products> {
 }
 
 const planPrice = (products: Products, plan: Paid, interval: Interval) => ({ currency: "usd", product: products[`${plan}:plan`], unit_amount: cents(planById(plan), interval), recurring: { interval } });
-const packPrice = (products: Products, pack: PackId, interval: Interval) => ({ currency: "usd", product: products[`pack:${pack}`], unit_amount: packCents(PACKS.find((p) => p.id === pack)!, interval), recurring: { interval } });
+const packPrice = (products: Products, pack: PackId, plan: Paid, interval: Interval) => ({ currency: "usd", product: products[`pack:${pack}`], unit_amount: packCents(PACKS.find((p) => p.id === pack)!, plan, interval), recurring: { interval } });
 
-export type Packs = Partial<Record<PackId, number>>;
-
-/** The checkout lines for a plan, an interval and the email packs picked. */
+/** The checkout lines for a plan, an interval and the packs picked, up to what the plan takes. */
 export function linesFor(products: Products, plan: Paid, interval: Interval, packs: Packs = {}): Stripe.Checkout.SessionCreateParams.LineItem[] {
-  return [
-    { quantity: 1, price_data: planPrice(products, plan, interval) },
-    ...PACKS.filter((p) => (packs[p.id] ?? 0) > 0).map((p) => ({ quantity: packs[p.id]!, price_data: packPrice(products, p.id, interval) })),
-  ];
+  return [{ quantity: 1, price_data: planPrice(products, plan, interval) }, ...packLinesFor(products, plan, interval, fitPacks(plan, packs))];
 }
+
+const packLinesFor = (products: Products, plan: Paid, interval: Interval, packs: Packs) =>
+  PACKS.filter((p) => (packs[p.id] ?? 0) > 0).map((p) => ({ quantity: packs[p.id]!, price_data: packPrice(products, p.id, plan, interval) }));
 
 /** What a new subscription starts with: its workspace, plan and interval, and the free days left in the trial. */
 export function subscriptionStart(ws: string, plan: Paid, interval: Interval, trialEnd: string | null, status: string | null | undefined, now = Date.now()): Stripe.Checkout.SessionCreateParams.SubscriptionData {
@@ -96,23 +107,27 @@ export function subscriptionStart(ws: string, plan: Paid, interval: Interval, tr
 }
 
 /**
- * A subscription's plan line and email pack lines, matched by price. `asked` is the plan id in its metadata, old ids
- * included: an old seat line reads as its new plan.
+ * A subscription's plan line and pack lines, matched by price, today's or an old one. `asked` is the plan id in its
+ * metadata, old ids included: an old seat line reads as its new plan. `packs` counts old email packs in 10,000s.
  */
 export function linesOf(sub: Stripe.Subscription, asked: string, interval: Interval) {
   const right = (i: Stripe.SubscriptionItem) => i.price.recurring?.interval === interval && (i.price.recurring?.interval_count ?? 1) === 1;
   const items = sub.items.data.filter(right);
   const plan = normPlan(asked);
   const old = OLD_SEAT[(asked === "team" ? "pro" : asked) as keyof typeof OLD_SEAT]?.[interval]; // old Team was billed as Pro
-  const line = isPaidPlan(plan) ? items.find((i) => i.price.unit_amount === cents(planById(plan), interval) || (old !== undefined && i.price.unit_amount === old)) : undefined;
   const packs: Packs = {};
-  const packLines: Stripe.SubscriptionItem[] = [];
+  const packLines: { id: string; pack: PackId; item: Stripe.SubscriptionItem }[] = [];
+  if (!isPaidPlan(plan)) return { plan: undefined, packs, packLines };
+  // The oldest one: Growth's email pack costs what the first per-seat plan did, and the plan always came first.
+  const line = [...items].sort((a, b) => a.created - b.created).find((i) => i.price.unit_amount !== null && [cents(planById(plan), interval), OLD_PLAN[plan][interval], old].includes(i.price.unit_amount));
   for (const i of items) {
     if (i === line) continue;
-    const p = PACKS.find((x) => i.price.unit_amount === packCents(x, interval));
-    if (!p) continue;
-    packs[p.id] = (packs[p.id] ?? 0) + (i.quantity ?? 1);
-    packLines.push(i);
+    const now = PACKS.find((x) => i.price.unit_amount === packCents(x, plan, interval));
+    const was = now ? undefined : OLD_PACKS.find((x) => i.price.unit_amount === x.cents * (interval === "year" ? 12 : 1));
+    if (!now && !was) continue;
+    const pack = now?.id ?? "10k";
+    packs[pack] = (packs[pack] ?? 0) + (i.quantity ?? 1) * (was?.of ?? 1);
+    packLines.push({ id: i.id, pack, item: i });
   }
   return { plan: line, packs, packLines };
 }
@@ -169,8 +184,8 @@ const at = (s: number | undefined) => (s ? new Date(s * 1000).toISOString() : nu
 
 /**
  * Copy a subscription onto its workspace's plan. The workspace, plan and interval come from the subscription's
- * metadata, which only this server sets. The plan only counts when its plan line is priced right; email packs add
- * their emails. A canceled or unpaid subscription puts the workspace back on the trial, which has usually ended.
+ * metadata, which only this server sets. The plan only counts when its plan line is priced right; packs add
+ * their emails and AI credits. A canceled or unpaid subscription leaves the workspace with no plan: Free, once its trial has ended.
  */
 export async function applySubscription(admin: Admin, sub: Stripe.Subscription) {
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
@@ -186,13 +201,19 @@ export async function applySubscription(admin: Admin, sub: Stripe.Subscription) 
   const lines = linesOf(sub, asked, interval);
   const plan: PlanId = PAYING.has(sub.status) && lines.plan ? normPlan(asked) : "trial";
   const item = lines.plan ?? sub.items.data[0];
+  const paid = plan !== "trial";
+  // What it pays a month: a yearly line is twelve of them.
+  const aMonth = (i: Stripe.SubscriptionItem) => Math.round(((i.price.unit_amount ?? 0) * (i.quantity ?? 1)) / (interval === "year" ? 12 : 1));
   const { error } = await admin.from("workspace_billing").upsert(
     {
       workspace_id: workspaceId,
       plan,
-      billing_interval: plan === "trial" ? "month" : interval,
-      extra_sends: plan === "trial" ? 0 : packSends(lines.packs),
-      packs: plan === "trial" ? {} : lines.packs,
+      billing_interval: paid ? interval : "month",
+      extra_sends: paid ? packAdds("10k", lines.packs) : 0,
+      extra_credits: paid ? packAdds("credits", lines.packs) : 0,
+      packs: paid ? lines.packs : {},
+      plan_cents: paid && lines.plan ? aMonth(lines.plan) : null,
+      extras_cents: paid ? lines.packLines.reduce((t, l) => t + aMonth(l.item), 0) : null,
       status: sub.status,
       stripe_customer_id: customerId,
       stripe_subscription_id: sub.status === "canceled" ? null : sub.id,
@@ -224,27 +245,38 @@ async function paidSub(stripe: Stripe, admin: Admin, ws: string) {
 }
 
 /**
- * Move a paying workspace to another paid plan or interval, and set its email packs (kept as they are when `packs`
- * is left out). Our lines are swapped for new ones in one update, prorated; every other line stays, and so do free
- * days left from the trial.
+ * Move a paying workspace to another paid plan or interval, and set its packs (kept as they are when `packs` is left
+ * out). Only the lines that change are swapped, in one update, prorated: on the same plan and interval the plan line
+ * stays at the price it was bought at, and so does a pack whose number is the same. A move to another plan prices
+ * everything anew and keeps as many packs as that plan takes. Every other line stays, and so do free days left from
+ * the trial.
  */
 export async function changePlan(stripe: Stripe, admin: Admin, ws: string, plan: Paid, interval: Interval, packs?: Packs): Promise<Stripe.Subscription> {
-  const [{ sub, lines }, products] = await Promise.all([paidSub(stripe, admin, ws), ensureProducts(stripe)]);
-  const keep = packs ?? lines.packs;
-  const ours = [lines.plan?.id, ...lines.packLines.map((i) => i.id)].filter((id): id is string => !!id);
+  const [{ sub, from, lines }, products] = await Promise.all([paidSub(stripe, admin, ws), ensureProducts(stripe)]);
+  const same = !!lines.plan && normPlan(sub.metadata?.plan) === plan && from === interval;
+  // Up to what the plan takes. Someone who has more than that already can keep them, or have fewer.
+  const asked = packs ?? lines.packs;
+  const want = fitPacks(plan, asked);
+  if (same) for (const p of PACKS) want[p.id] = Math.max(want[p.id] ?? 0, Math.min(asked[p.id] ?? 0, lines.packs[p.id] ?? 0));
+  const stays = (id: PackId) => same && (want[id] ?? 0) === (lines.packs[id] ?? 0);
+  const changed = Object.fromEntries(PACKS.filter((p) => !stays(p.id)).map((p) => [p.id, want[p.id] ?? 0]));
+  const gone = [...(same || !lines.plan ? [] : [lines.plan.id]), ...lines.packLines.filter((l) => !stays(l.pack)).map((l) => l.id)];
   const items: Stripe.SubscriptionUpdateParams.Item[] = [
-    ...ours.map((id) => ({ id, deleted: true })),
-    ...linesFor(products, plan, interval, keep).map((l) => ({ price_data: l.price_data as Stripe.SubscriptionUpdateParams.Item.PriceData, quantity: l.quantity })),
+    ...gone.map((id) => ({ id, deleted: true })),
+    ...(same ? [] : [{ price_data: planPrice(products, plan, interval), quantity: 1 }]),
+    ...packLinesFor(products, plan, interval, changed),
   ];
+  if (!items.length) return sub;
   return stripe.subscriptions.update(sub.id, {
     items,
     proration_behavior: "create_prorations",
     ...(sub.status === "trialing" && sub.trial_end ? { trial_end: sub.trial_end } : {}),
-    metadata: { ...sub.metadata, workspace_id: ws, plan, interval },
+    // On the same plan its id stays as it was: an old seat price is only read with the old id beside it.
+    metadata: { ...sub.metadata, workspace_id: ws, plan: same ? sub.metadata.plan! : plan, interval },
   });
 }
 
-/** Set a paying workspace's email packs, keeping its plan and interval. */
+/** Set a paying workspace's packs, keeping its plan and interval. */
 export async function setPacks(stripe: Stripe, admin: Admin, ws: string, packs: Packs): Promise<Stripe.Subscription> {
   const { sub, from } = await paidSub(stripe, admin, ws);
   const plan = normPlan(sub.metadata?.plan);

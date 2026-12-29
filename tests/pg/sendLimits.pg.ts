@@ -72,7 +72,7 @@ async function wokenByTick(ws: string): Promise<number> {
 
 test("the plans' monthly emails, and Settings › Billing shows them", async () => {
   assert.deepEqual((await q(`select p, plan_sends(p) n from unnest(array['trial','growth','pro','scale','free','starter','business','team']) p`)).map((r) => [r.p, r.n]), [
-    ["trial", 1000], ["growth", 10000], ["pro", 50000], ["scale", 200000], ["free", 1000], ["starter", 10000], ["business", 200000], ["team", 50000],
+    ["trial", 1000], ["growth", 10000], ["pro", 50000], ["scale", 200000], ["free", 500], ["starter", 10000], ["business", 200000], ["team", 50000],
   ]);
   const { ws } = await workspace("pro", 0);
   await used(ws, 1234);

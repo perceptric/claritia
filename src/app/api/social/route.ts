@@ -27,7 +27,7 @@ async function socialCap(db: SupabaseClient, ws: string): Promise<number | null>
   const cap = (data as { socials_cap?: unknown } | null)?.socials_cap;
   return !error && typeof cap === "number" ? cap : null;
 }
-const capLine = (cap: number) => `Your plan connects up to ${cap} social accounts. Select a bigger plan in Settings › Billing.`;
+const capLine = (cap: number) => `Your plan connects up to ${cap} social account${cap === 1 ? "" : "s"}. Select a bigger plan in Settings › Billing.`;
 /** Capybaroar's ids: letters, digits, dashes and underscores. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const safe = (v: unknown): v is string => typeof v === "string" && SAFE_ID.test(v);
