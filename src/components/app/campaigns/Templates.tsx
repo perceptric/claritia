@@ -6,13 +6,12 @@
 import { useState } from "react";
 import { fromTemplate, homeKey, loadTemplates } from "@/lib/campaigns/client";
 import { Copy, Trash } from "../../Icons";
-import { DatePick } from "../DatePick";
+import { DatePick, isoDay } from "../DatePick";
 import { askConfirm } from "../Dialogs";
 import { Button, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, Td, Th, useQuery, type ViewProps } from "../ui";
 import { fmtDay } from "./CampaignsView";
 
-const DAY_CHARS = 10;
-const today = () => new Date().toISOString().slice(0, DAY_CHARS);
+const today = () => isoDay(new Date());
 
 export function Templates(props: ViewProps) {
   const { sb, ws, navigate } = props;

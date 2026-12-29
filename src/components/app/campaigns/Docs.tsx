@@ -7,12 +7,14 @@ import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankBetween } from "@/lib/rank";
 import { addDoc, docsKey, loadDoc, loadDocs, removeDoc, saveDoc } from "@/lib/campaigns/client";
-import type { DocJson, Teammate } from "@/lib/campaigns/shape";
+import { docText } from "@/lib/campaigns/doc";
+import type { Teammate } from "@/lib/campaigns/shape";
 import { FileText, Plus, Trash } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import type { EditorCards } from "../editor/types";
+import { usePage } from "./usePage";
 import { ErrorNote, errorText, IconButton, invalidate, Loading, timeAgo, useQuery } from "../ui";
 import { Comments } from "./Thread";
 import { peopleOf } from "./tasks";
@@ -102,11 +104,19 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
   const q = useQuery(`campaign_doc:${id}`, () => loadDoc(sb, id));
   const [title, setTitle] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const save = async (patch: { title?: string; doc?: DocJson; body?: string }) => {
+  const page = usePage(`campaign_doc:${id}`, q.data?.doc ?? null, {
+    read: () => loadDoc(sb, id),
+    write: (doc, rev) => saveDoc(sb, id, { doc, body: docText(doc) }, rev),
+  });
+  const rename = async () => {
+    const next = title?.trim();
+    if (!next || next === q.data?.title) return setTitle(null);
     setError("");
     try {
-      await saveDoc(sb, id, patch);
-      if (patch.title) invalidate(docsKey(plan));
+      await saveDoc(sb, id, { title: next });
+      q.set((d) => ({ ...d, title: next }));
+      setTitle(null);
+      invalidate(docsKey(plan));
     } catch (e) {
       setError(errorText(e));
     }
@@ -128,7 +138,7 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
           value={shown}
           maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => shown.trim() && shown.trim() !== q.data!.title && void save({ title: shown.trim() })}
+          onBlur={() => void rename()}
           className="min-w-0 flex-1 bg-transparent text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink outline-none"
         />
         <IconButton label="Delete doc" onClick={() => void remove()}>
@@ -137,7 +147,8 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
       </div>
       <p className="text-[12px] text-faint">{`Changed ${timeAgo(q.data.updated_at)}`}</p>
       <ErrorNote message={error} onClose={() => setError("")} />
-      <DocEditor docKey={id} value={q.data.doc} onSave={(doc, body) => save({ doc, body })} people={peopleOf(team)} cards={cards} onOpenCard={onOpenCard} onMakeTask={onMakeTask} placeholder="Type / for blocks, @ to mention" />
+      {page.note}
+      <DocEditor docKey={id} value={page.value} onSave={page.onSave} follow people={peopleOf(team)} cards={cards} onOpenCard={onOpenCard} onMakeTask={onMakeTask} placeholder="Type / for blocks, @ to mention" />
       <section aria-label="Comments" className="mt-6 flex min-w-0 flex-col gap-3 border-t border-line pt-4">
         <h3 className="text-[13px] font-semibold text-ink">Comments</h3>
         <Comments sb={sb} ws={ws} plan={plan} target="doc" targetId={id} me={me} team={team} />

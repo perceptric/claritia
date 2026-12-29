@@ -7,12 +7,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { addTask, approveItem, homeKey, loadPage, loadTasks, loadTeam, loadViews, pageKey, planKey, savePlan, saveTemplate, sendBack, setApprover, starPlan, tasksKey, teamKey, viewsKey } from "@/lib/campaigns/client";
-import { docFromText } from "@/lib/campaigns/doc";
+import { docFromText, docText } from "@/lib/campaigns/doc";
 import { noteParts } from "@/lib/campaigns/note";
 import { byDate, isSocialPost, livePieces, pieceKind, pieceName, pieceTarget, planned, readSpan, unwritten, type EmailTime } from "@/lib/campaigns/pieces";
 import { finishedBy, handedBack, openFor, stuck, working } from "@/lib/campaigns/tiaWork";
-import { APP_OF, NEW_ITEM_KINDS, KIND_LABEL, STATUS_LABEL, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
+import { APP_OF, NEW_ITEM_KINDS, KIND_LABEL, STATUS_LABEL, type Item, type ItemKind, type ItemStatus, type PageData, type DocJson, type Plan, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
 import { PLAN_TABS, type PlanTab } from "@/lib/nav";
+import { cache } from "@/lib/queryCache";
 import { rankBetween } from "@/lib/rank";
 import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, ListIcon, Megaphone, Plus, Star, Trash } from "../../Icons";
 import { AiAvatar, AiMark, AiTag } from "../Ai";
@@ -37,9 +38,10 @@ import { peopleOf, taskActions, taskColumns } from "./tasks";
 import { ActivityFeed, Comments, shortName } from "./Thread";
 import { TiaWork } from "./TiaWork";
 import { handTia, openHref, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
+import { usePage } from "./usePage";
 import { useViewConfig, ViewTabs } from "./ViewTabs";
 
-type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
+type Full = { plan: Plan & BriefRow; items: Item[]; tasks: Task[]; signups: Signups };
 const IDEAS = ["Write all remaining pieces", "Postpone everything by one week", "Summarize this campaign's performance"];
 const TAB_ICON: Record<PlanTab, React.ReactNode> = {
   overview: <HomeIcon size={14} />,
@@ -52,6 +54,10 @@ const TAB_ICON: Record<PlanTab, React.ReactNode> = {
 };
 /** campaign_plans.brief holds at most 20,000 characters; the plain text of the brief doc goes there for Tia. */
 const BRIEF_MAX = 20_000;
+const briefText = (doc: DocJson) => docText(doc).slice(0, BRIEF_MAX);
+type BriefRow = { doc: DocJson | null; brief: string; rev: number };
+/** The brief as a page: its doc, or its lines when it was never opened as one. */
+const briefOf = (p: BriefRow) => ({ doc: p.doc ?? (p.brief ? docFromText(p.brief) : null), rev: p.rev });
 /** How often the page looks again while Tia is at work. */
 const WORKING_MS = 8000;
 /** A time's hour and minute on this computer's clock, "09:30". */
@@ -69,7 +75,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
       sb.from("campaign_tasks").select("*").eq("plan_id", planId).order("position"),
       sb.rpc("campaign_plan_signups", { p_ws: ws.id, p_plan: planId }),
     ]);
-    const p = must(plan) as Plan | null;
+    const p = must(plan) as Full["plan"] | null;
     if (!p) throw new Error("Campaign not found.");
     return { plan: p, items: must(items) as Item[], tasks: must(tasks) as Task[], signups: (must(signups) as Signups | null) ?? { total: 0, by_source: [], by_day: [] } };
   });
@@ -97,7 +103,22 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     invalidate(plansKey(ws.id));
     invalidate(homeKey(ws.id));
   };
-  const actions = taskActions({ sb, session, ws: ws.id, q: tq, reloadAll: () => page.reload() });
+  const actions = taskActions({ sb, session, ws: ws.id, key: tasksKey(ws.id, planId), q: tq, reloadAll: () => page.reload() });
+  const brief = usePage(planKey(planId), q.data ? briefOf(q.data.plan).doc : null, {
+    known: () => {
+      const p = cache.get<Full>(planKey(planId)).data?.plan;
+      return p && briefOf(p);
+    },
+    read: async () => {
+      const r = must(await sb.from("campaign_plans").select("doc, brief, rev").eq("id", planId).maybeSingle()) as BriefRow | null;
+      return r && briefOf(r);
+    },
+    write: (doc, rev) => savePlan(sb, planId, { doc, brief: briefText(doc) }, rev),
+    saved: (c) => {
+      cache.set<Full>(planKey(planId), (prev) => prev! && { ...prev, plan: { ...prev.plan, ...c, ...(c.doc ? { brief: briefText(c.doc) } : {}) } });
+      reload();
+    },
+  });
   const name = q.data?.plan.name ?? "Campaign";
   const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title: name, onChanged: reload }));
   // While Tia is at work her drafts come in one by one, so the page looks again until she's done.
@@ -265,19 +286,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
           />
         </div>
         <div className="min-w-0 flex-1 @[940px]:max-w-[440px] @[940px]:only:max-w-[760px]">
-          {full ? (
-            <BriefCard
-              docKey={plan.id}
-              value={full.doc ?? (plan.brief ? docFromText(plan.brief) : null)}
-              onSave={(doc, text) => tryRun(() => savePlan(sb, plan.id, { doc, brief: text.slice(0, BRIEF_MAX) }))}
-              people={peopleOf(people)}
-              cards={cards}
-              onOpenCard={openCard}
-              onMakeTask={makeTask}
-            />
-          ) : (
-            <Loading />
-          )}
+          <BriefCard docKey={plan.id} value={brief.value} onSave={brief.onSave} note={brief.note} people={peopleOf(people)} cards={cards} onOpenCard={openCard} onMakeTask={makeTask} />
         </div>
       </div>
     </div>

@@ -22,7 +22,7 @@ export function AllTasks(props: ViewProps & { view: string }) {
   const [openTask, setOpenTask] = useState("");
   const view = views.data?.find((v) => v.id === props.view) ?? views.data?.[0];
   const [config, setConfig] = useViewConfig(sb, view);
-  const actions = taskActions({ sb, session, ws: ws.id, q });
+  const actions = taskActions({ sb, session, ws: ws.id, key: tasksKey(ws.id), q });
   const back = { label: "Campaigns", onClick: () => navigate("campaigns") };
   if (q.error || views.error) return <Page title="All tasks" trail={[back]}><ErrorNote message={q.error || views.error} onRetry={() => { q.reload(); views.reload(); }} /></Page>;
   if (!q.data || !views.data || !view) return <Page title="All tasks" trail={[back]}><Loading /></Page>;

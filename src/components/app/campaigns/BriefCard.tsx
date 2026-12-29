@@ -5,7 +5,6 @@
 
 import { useState } from "react";
 import { briefRows, docText } from "@/lib/campaigns/doc";
-import type { DocJson } from "@/lib/campaigns/shape";
 import { DocEditor } from "../editor/DocEditor";
 import { FieldName } from "../fieldIcons";
 import { Button } from "../ui";
@@ -14,25 +13,12 @@ import { Button } from "../ui";
 const ROWS = 8;
 
 type EditorProps = React.ComponentProps<typeof DocEditor>;
-export function BriefCard({ value, onSave, ...editor }: Pick<EditorProps, "docKey" | "onSave" | "people" | "cards" | "onOpenCard" | "onMakeTask"> & { value: DocJson | null }) {
-  /** What was just typed, until the page has read it back. */
-  const [typed, setTyped] = useState<DocJson | null>(null);
-  const now = JSON.stringify(value);
-  const [seen, setSeen] = useState(now);
-  if (seen !== now) {
-    setSeen(now);
-    setTyped(null);
-  }
+export function BriefCard({ value: doc, note, ...editor }: Pick<EditorProps, "value" | "docKey" | "onSave" | "people" | "cards" | "onOpenCard" | "onMakeTask"> & { note: React.ReactNode }) {
   const [editing, setEditing] = useState(false);
   const [all, setAll] = useState(false);
-  const doc = typed ?? value;
   const empty = !docText(doc);
   const rows = briefRows(doc);
   const shown = rows && !all ? rows.slice(0, ROWS) : rows;
-  const save: EditorProps["onSave"] = (d, text) => {
-    setTyped(d);
-    return onSave(d, text);
-  };
   return (
     <section aria-label="Brief" className="flex min-w-0 flex-col gap-3">
       <header className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2">
@@ -41,10 +27,11 @@ export function BriefCard({ value, onSave, ...editor }: Pick<EditorProps, "docKe
           {editing ? "Done" : empty ? "Write" : "Edit"}
         </Button>
       </header>
+      {note}
       <div className="min-w-0 rounded-xl bg-card shadow-rest">
         {editing ? (
           <div className="py-3 pr-4">
-            <DocEditor {...editor} compact value={doc} onSave={save} placeholder="Audience, call to action, offer and key dates. Type / for blocks." />
+            <DocEditor {...editor} compact follow value={doc} placeholder="Audience, call to action, offer and key dates. Type / for blocks." />
           </div>
         ) : empty ? (
           <p className="px-4 py-3.5 text-[13px] text-muted">No brief yet.</p>

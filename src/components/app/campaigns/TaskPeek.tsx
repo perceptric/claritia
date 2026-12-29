@@ -5,22 +5,24 @@
 
 import { useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { loadTaskDoc, removeTask, saveTask } from "@/lib/campaigns/client";
-import { docText } from "@/lib/campaigns/doc";
+import { loadTaskDoc, removeTask } from "@/lib/campaigns/client";
 import { noteParts } from "@/lib/campaigns/note";
-import { KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type DocJson, type ItemKind, type Priority, type TaskRow, type TaskStatus, type Teammate } from "@/lib/campaigns/shape";
+import { inTurn, taskLists, writeTask } from "@/lib/campaigns/taskWrites";
+import { KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type ItemKind, type Priority, type TaskRow, type TaskStatus, type Teammate } from "@/lib/campaigns/shape";
 import { CalendarIcon, CircleDot, Flag, Link, ListIcon, Tag, Trash, User } from "../../Icons";
 import { AiAvatar, AiMark } from "../Ai";
 import { DatePick } from "../DatePick";
 import { LineInput } from "../LineInput";
 import { askConfirm } from "../Dialogs";
+import { toast } from "../Toaster";
 import { DocEditor } from "../editor/DocEditor";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
-import { Badge, Button, Checkbox, Input, useQuery } from "../ui";
+import { Badge, Button, Checkbox, errorText, Input, invalidate, useQuery } from "../ui";
 import { PersonAvatar } from "../people";
 import { ActivityFeed, Comments } from "./Thread";
 import { Checks } from "./TiaWork";
+import { usePage } from "./usePage";
 import { peopleOf, TASK_TONE, type taskActions } from "./tasks";
 
 type Actions = ReturnType<typeof taskActions>;
@@ -56,12 +58,13 @@ function Row({ icon, label, children }: { icon: React.ReactNode; label: string; 
 
 export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, actions, onClose, onOpenTask, onOpenPiece }: { sb: SupabaseClient; session: Session; ws: string; me: string; team: Teammate[]; task: TaskRow; siblings: TaskRow[]; pieces: Piece[]; actions: Actions; onClose: () => void; onOpenTask: (id: string) => void; onOpenPiece?: (id: string) => void }) {
   void session;
-  const [title, setTitle] = useState(task.text);
+  /** What's typed in the title until it's saved. */
+  const [title, setTitle] = useState<string | null>(null);
   const [was, setWas] = useState(task.id);
   const [sub, setSub] = useState("");
   if (was !== task.id) {
     setWas(task.id);
-    setTitle(task.text);
+    setTitle(null);
   }
   const doc = useQuery(`campaign_task_doc:${task.id}`, () => loadTaskDoc(sb, task.id));
   const people = peopleOf(team);
@@ -70,15 +73,19 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
   const waiting = others.filter((t) => task.waits_on.includes(t.id));
   const blockedBy = waiting.filter((t) => t.status !== "done");
   const set = (patch: Parameters<Actions["set"]>[1]) => actions.set(task, patch);
-  const saveDoc = async (json: DocJson) => {
-    // The description has its own rev: it saves on its own so a long edit never fights a status change.
-    await saveTask(sb, task.id, { doc: json });
-    void docText(json);
-  };
+  const page = usePage(`campaign_task_doc:${task.id}`, doc.data?.doc ?? null, {
+    read: () => loadTaskDoc(sb, task.id),
+    write: (json, rev) => writeTask(sb, ws, task.id, { doc: json }, () => rev),
+  });
   const remove = async () => {
     if (!(await askConfirm(`Delete "${task.text}"`, { ok: "Delete", danger: true }))) return;
-    await removeTask(sb, task.id);
+    try {
+      await inTurn(task.id, () => removeTask(sb, task.id));
+    } catch (e) {
+      return toast(errorText(e));
+    }
     onClose();
+    invalidate(taskLists(ws));
   };
   const person = (id: string) => people.find((p) => p.id === id);
   return (
@@ -103,10 +110,14 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
       <div className="flex min-w-0 flex-col gap-6 px-5 py-5">
         <textarea
           aria-label="Task"
-          value={title}
+          value={title ?? task.text}
           rows={1}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title.trim() && title.trim() !== task.text && set({ text: title.trim() })}
+          onBlur={() => {
+            const next = title?.trim();
+            if (next && next !== task.text) set({ text: next });
+            setTitle(null);
+          }}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), (e.target as HTMLTextAreaElement).blur())}
           className="w-full resize-none bg-transparent text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink outline-none [field-sizing:content]"
         />
@@ -184,8 +195,9 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
             ) : null}
           </Row>
         </dl>
-        <section aria-label="Description" className="min-w-0">
-          {doc.loaded ? <DocEditor docKey={task.id} value={doc.data?.doc ?? null} onSave={(json) => saveDoc(json)} people={people} placeholder="Add a description" compact /> : null}
+        <section aria-label="Description" className="flex min-w-0 flex-col gap-2">
+          {page.note}
+          {doc.loaded ? <DocEditor docKey={task.id} value={page.value} onSave={page.onSave} follow people={people} placeholder="Add a description" compact /> : null}
         </section>
         <section aria-label="Subtasks" className="flex min-w-0 flex-col gap-1.5">
           <h3 className="text-[13px] font-semibold text-ink">
