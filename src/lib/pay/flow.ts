@@ -6,7 +6,8 @@
 import { createHmac } from "node:crypto";
 import { same } from "../sign.ts";
 import type { Rpc } from "../jobs.ts";
-import { payAmount, type Form } from "../forms/schema.ts";
+import { amountDue } from "../forms/pay.ts";
+import type { Form } from "../forms/schema.ts";
 import { PROVIDER_NAME, type PayClient, type PayProvider, type PayRef, type PayState } from "./providers.ts";
 import { dbError } from "../errors.ts";
 
@@ -73,7 +74,7 @@ export async function startFormPay(
 ): Promise<{ url: string } | null> {
   if (o.existing?.status === "paid") return null;
   if (o.existing?.url && o.existing.status === "open") return { url: o.existing.url };
-  const due = payAmount(o.form, o.answers);
+  const due = amountDue(o.form, o.answers);
   if (!due) return null;
   const ref: PayRef = { kind: "form", id: o.submissionId };
   const back = (paid: boolean) => returnUrl(o.base, { ref, provider: client.provider, ws: o.workspaceId, to: formBack(o.page, o.hosted, paid), paid }, o.secret);

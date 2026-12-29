@@ -42,6 +42,8 @@ export type PageQuestion = {
   verify?: true;
   /** data-cl-key: where the answer saves (q.<name> on the submission, f.<field> on the contact), kept from a form made before. */
   key?: string;
+  /** The show-ifs around it and on it: it shows while all of them hold. */
+  ifs?: string[];
 };
 
 /**
@@ -370,7 +372,7 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
   const src = String(raw ?? "").slice(0, MAX_HTML * 2);
   let out = "";
   let i = 0;
-  const open: { tag: string; showIf: boolean }[] = [];
+  const open: { tag: string; showIf?: string }[] = [];
   let dropping: string | null = null;
   const qs: PageQuestion[] = [];
   const taken = new Set<string>();
@@ -393,7 +395,9 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       qs.push(q);
     } else if ((q.type === "checkbox" || q.type === "multi") && type === "checkbox") q.type = "multi";
     else if (!(q.type === "radio" && type === "radio")) q.twice = true;
-    if ("required" in attrs && !open.some((o) => o.showIf) && !("data-cl-show-if" in attrs)) q.required = true;
+    const ifs = [...open.map((o) => o.showIf), attrs["data-cl-show-if"]].filter((x) => x !== undefined);
+    if ("required" in attrs && !ifs.length) q.required = true;
+    if (ifs.length) q.ifs ??= ifs;
     // A group of choices names its question with data-cl-label on its inputs (its legend is only words on screen).
     if (attrs["data-cl-label"]?.trim() && q.labelFrom !== "label") {
       q.label = attrs["data-cl-label"].trim().slice(0, 300);
@@ -539,7 +543,7 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
     const block = readBlock(attrs);
     const bName = /^[A-Za-z][\w-]{0,60}$/.test(attrs["data-cl-name"] ?? "") ? attrs["data-cl-name"]! : "";
     if (block && bName) {
-      const battrs: Record<string, string> = { ...(attrs["data-cl-save"] ? { "data-cl-save": attrs["data-cl-save"] } : {}), ...(attrs["data-cl-id"] ? { "data-cl-id": attrs["data-cl-id"] } : {}), ...(attrs["data-cl-key"] ? { "data-cl-key": attrs["data-cl-key"] } : {}), ...("data-cl-required" in attrs ? { required: "" } : {}), ...("data-cl-show-if" in attrs ? { "data-cl-show-if": "" } : {}) };
+      const battrs: Record<string, string> = { ...(attrs["data-cl-save"] ? { "data-cl-save": attrs["data-cl-save"] } : {}), ...(attrs["data-cl-id"] ? { "data-cl-id": attrs["data-cl-id"] } : {}), ...(attrs["data-cl-key"] ? { "data-cl-key": attrs["data-cl-key"] } : {}), ...("data-cl-required" in attrs ? { required: "" } : {}), ...("data-cl-show-if" in attrs ? { "data-cl-show-if": attrs["data-cl-show-if"]! } : {}) };
       const q = question(bName, `block:${block.type}`, battrs);
       q.block = block;
       if (attrs["data-cl-label"]?.trim() && q.labelFrom !== "label") {
@@ -570,7 +574,7 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       option = { value: attrs.value ?? "", text: "", q: select, had: "value" in attrs, ...(score !== undefined ? { score } : {}) };
     }
     out += `<${name}${kept.length ? ` ${kept.join(" ")}` : ""}>`;
-    if (!VOID.has(name) && m[4] !== "/") open.push({ tag: name, showIf: "data-cl-show-if" in attrs });
+    if (!VOID.has(name) && m[4] !== "/") open.push({ tag: name, showIf: attrs["data-cl-show-if"] });
     else if (!VOID.has(name)) out += `</${name}>`;
     if (out.length > MAX_HTML) break;
   }

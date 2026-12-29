@@ -6,7 +6,9 @@
 // Stripe is passed in (the route uses the real client, the tests a fake), so this runs anywhere.
 
 import type { Rpc } from "../jobs.ts";
-import { allFields, payAmount, type Form } from "./schema.ts";
+import { allFields, payAmount, withCalcs, type Form } from "./schema.ts";
+import { cleanPage, type PageQuestion } from "../studio/page.ts";
+import { holds, type Vals } from "../studio/runtime.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
 
@@ -27,6 +29,41 @@ export function returnUrl(page: string | undefined, hosted: string, paid: boolea
 }
 
 /**
+ * What a saved fill owes, from its checked answers. On a Studio form the page's own show-ifs say whether the payment
+ * showed, so they're read here as the browser reads them: a visitor who picked "Invoice" owes nothing now.
+ */
+export function amountDue(form: Form, answers: Record<string, unknown>): ReturnType<typeof payAmount> {
+  const block = allFields(form).find((f) => f.type === "payment");
+  if (block && form.page) {
+    const qs = cleanPage(form.page.html).questions;
+    const pay = qs.find((q) => form.page!.ids[q.name] === block.id);
+    if (pay?.ifs) {
+      const all = withCalcs(form, answers);
+      const showing = (q: PageQuestion, v: Vals) => (q.ifs ?? []).every((x) => holds(x, v));
+      // Twice, as on the page: an answer a show-if hides counts for nothing, so what followed it hides too.
+      let v = pageVals(form, qs, all);
+      for (let pass = 0; pass < 2; pass++) v = pageVals(form, qs.filter((q) => showing(q, v)), all);
+      if (!showing(pay, v)) return null;
+    }
+  }
+  return payAmount(form, answers);
+}
+
+/** Checked answers as a page's show-ifs read them: by name, as text. Of the blocks, they see a calc and a date alone. */
+function pageVals(form: Form, qs: PageQuestion[], answers: Record<string, unknown>): Vals {
+  const types = new Map(allFields(form).map((f) => [f.id, f.type]));
+  const out: Vals = {};
+  for (const q of qs) {
+    const id = form.page!.ids[q.name]!;
+    const a = answers[id];
+    if (q.block && types.get(id) !== "calc" && types.get(id) !== "date") continue;
+    const box = q.options[0]?.value;
+    out[q.name] = Array.isArray(a) ? a.map(String) : q.type === "checkbox" ? (a === true ? [!box || box === "on" ? "yes" : box] : []) : a === undefined || a === null ? "" : String(a);
+  }
+  return out;
+}
+
+/**
  * Open Checkout for a saved fill. Returns the page to send the visitor to, or null when there's nothing to charge or
  * the workspace can't take payments. A fill sent again (same key) gets the same open checkout.
  */
@@ -37,7 +74,7 @@ export async function startFormCheckout(
 ): Promise<{ url: string } | null> {
   if (o.existing?.status === "paid") return null;
   if (o.existing?.url && o.existing.status === "open") return { url: o.existing.url };
-  const due = payAmount(o.form, o.answers);
+  const due = amountDue(o.form, o.answers);
   if (!due || !o.account) return null;
   const s = await stripe.checkout(o.account, {
     submissionId: o.submissionId,
