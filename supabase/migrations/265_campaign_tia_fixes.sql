@@ -216,12 +216,13 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- `holder` is the run that has the task now: a retry takes it over, and the run before it stops. The row goes when the
--- task is handed over for review; one left behind tells the next run what's made already.
+-- task is handed over for review; one left behind tells the next run what's made already (`made`, from every try).
 create table if not exists public.campaign_task_runs (
   task_id uuid primary key references public.campaign_tasks (id) on delete cascade,
   holder uuid not null,
   prompt text not null,
   state jsonb,
+  made jsonb not null default '[]',
   updated_at timestamptz not null default now()
 );
 alter table public.campaign_task_runs enable row level security;

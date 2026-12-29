@@ -279,6 +279,7 @@ export function useTiaChat({
           workspaceId: ws.id,
           chatId: chat?.id || undefined,
           ...(planId ? { planId } : {}),
+          zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           ...body,
         },
       );
