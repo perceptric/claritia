@@ -17,6 +17,9 @@ export const NEEDS: Record<AdPlatform, { read: readonly string[]; audience: read
   linkedin_ads: { read: ["r_ads", "r_ads_reporting"], audience: ["rw_dmp_segments"] },
 };
 
+/** Too much for one account to read or save. Its status makes it that account's note, so the others go on (refusedOnly). */
+export const tooMany = (what: string) => Object.assign(new Error(what), { status: 413 });
+
 /** An ad account a connection reaches. `login`: Google's manager account it's reached through, if any. */
 export type AdAccount = { id: string; name: string; currency: string | null; login: string | null };
 

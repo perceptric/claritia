@@ -1,7 +1,7 @@
 // Ad numbers as the platforms send them: money as a decimal string ("12.34") or in micros, counts as strings or
 // numbers, days as YYYY-MM-DD. Safe for the browser.
 
-import type { Window } from "./types.ts";
+import { tooMany, type StatRow, type Window } from "./types.ts";
 
 /** Micros in one unit of money, and the digits after the point they hold. */
 const MICROS = 1_000_000;
@@ -55,6 +55,23 @@ export const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, DATE_C
 /** The last `days` days up to today (UTC), today included. */
 export function windowOf(days: number, now: number = Date.now()): Window {
   return { from: isoDay(now - (days - 1) * DAY_MS), to: isoDay(now) };
+}
+
+/** The most rows ads_stats_save takes at once (198_ads.sql). */
+const SAVE_MAX = 50_000;
+/** An account's rows as windows of whole days that each fit in one save, together the whole window. */
+export function savePieces(rows: StatRow[], w: Window): (Window & { rows: StatRow[] })[] {
+  const days = [...Map.groupBy(rows, (r) => r.day)].sort(([a], [b]) => a.localeCompare(b));
+  const out = [{ ...w, rows: [] as StatRow[] }];
+  for (const [day, more] of days) {
+    if (more.length > SAVE_MAX) throw tooMany("Too many campaigns in one day to save at once.");
+    const last = out.at(-1)!;
+    if (last.rows.length + more.length > SAVE_MAX) {
+      last.to = isoDay(Date.parse(`${day}T00:00:00Z`) - DAY_MS);
+      out.push({ from: day, to: w.to, rows: more });
+    } else last.rows = last.rows.concat(more);
+  }
+  return out;
 }
 
 /** The window cut into pieces of at most `size` days, oldest first. */
