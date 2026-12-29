@@ -11,7 +11,8 @@ import type { Field } from "./csv.ts";
 import { eachCsvRows, personFrom } from "./csvStream.ts";
 import { dropDeadDomains } from "./deadDomains.ts";
 import { partPath } from "./fileParts.ts";
-import { cleanPeople } from "./people.ts";
+import { UserError } from "../errors.ts";
+import { cleanPeople, type FieldType } from "./people.ts";
 
 /** Rows a batch holds: contact_file_apply takes up to 2,000. */
 export const FILE_BATCH = 1000;
@@ -50,7 +51,7 @@ export type Storage = {
   remove: (ws: string, id: string, parts: number) => Promise<void>;
 };
 
-export type FileImportOpts = { storage: Storage; dns?: DnsLookup; roundMs?: number; batch?: number };
+export type FileImportOpts = { storage: Storage; /** The workspace's custom fields, so values land in their type. */ fieldTypes?: (ws: string) => Promise<FieldType[]>; dns?: DnsLookup; roundMs?: number; batch?: number };
 
 /** Stops reading the file at a batch's end: the round's time is up. */
 class RoundOver extends Error {}
@@ -80,10 +81,10 @@ export function storageFromEnv(env: NodeJS.ProcessEnv = process.env, fetcher: ty
 }
 
 /** One batch's rows cleaned, and how many each check left out. */
-async function cleanBatch(rpc: Rpc, f: FileImport, rows: string[][], dns?: DnsLookup) {
-  const cleaned = cleanPeople(rows.map((r) => personFrom(f.head, f.fields, r)));
+async function cleanBatch(rpc: Rpc, f: FileImport, rows: string[][], types: FieldType[], dns?: DnsLookup) {
+  const cleaned = cleanPeople(rows.map((r) => personFrom(f.head, f.fields, r)), types);
   const kept = await dropDeadDomains(rpc, cleaned.rows, { dns });
-  return { rows: kept.rows, counts: { skipped: cleaned.skipped, disposable: cleaned.disposable, shared: cleaned.role, fixed: cleaned.fixed, dead: kept.dead } };
+  return { rows: kept.rows, counts: { skipped: cleaned.skipped, disposable: cleaned.disposable, shared: cleaned.role, fixed: cleaned.fixed, dead: kept.dead, unread: cleaned.unread } };
 }
 
 /**
@@ -92,6 +93,7 @@ async function cleanBatch(rpc: Rpc, f: FileImport, rows: string[][], dns?: DnsLo
  * finished elsewhere.
  */
 export async function importRound(rpc: Rpc, f: FileImport, o: FileImportOpts, signal?: AbortSignal): Promise<"done" | "round" | "over" | "too_many"> {
+  const types = (await o.fieldTypes?.(f.workspace_id)) ?? [];
   const round = budget(o.roundMs ?? ROUND_MS);
   const size = o.batch ?? FILE_BATCH;
   const state = { part: 0, bytes: 0, seen: -1, done: f.rows_done, pending: [] as string[][], ended: "" as "" | "over" | "too_many" };
@@ -100,7 +102,7 @@ export async function importRound(rpc: Rpc, f: FileImport, o: FileImportOpts, si
     if (!state.pending.length) return;
     const rows = state.pending;
     state.pending = [];
-    const batch = await cleanBatch(rpc, f, rows, o.dns);
+    const batch = await cleanBatch(rpc, f, rows, types, o.dns);
     const to = state.done + rows.length;
     const r = await call<{ applied: boolean; rows_done: number; over?: boolean }>(rpc, "contact_file_apply", { p_id: f.id, p_from: state.done, p_to: to, p_bytes: state.bytes, p_rows: batch.rows, p_counts: batch.counts });
     if (r.over) {
@@ -173,7 +175,8 @@ export const contactsImport =
       // Stopping isn't the import's failure, even on the last try.
       if (signal.aborted) throw e;
       const msg = String((e as Error).message ?? e).slice(0, REASON_MAX);
-      const final = (e instanceof JobError && !e.retry) || job.attempts >= job.max_attempts;
+      // A row nobody can read (a UserError) won't read better the next time.
+      const final = (e instanceof JobError && !e.retry) || e instanceof UserError || job.attempts >= job.max_attempts;
       if (!final) throw e;
       await end(msg);
       throw new JobError(msg, { retry: false });

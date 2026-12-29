@@ -132,11 +132,11 @@ export function FileRuns({ sb, ws }: { sb: SupabaseClient; ws: string }) {
   );
 }
 
-type Logged = { id: string; list_name: string; file_name: string; rows_in: number; added: number; skipped: number; disposable: number; shared: number; held: number; created_at: string };
+type Logged = { id: string; list_name: string; file_name: string; rows_in: number; added: number; skipped: number; disposable: number; shared: number; held: number; unread: number; created_at: string };
 
 /** What came in, newest first, with big imports running above. */
 export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
-  const log = useQuery(`contact_import_log:${ws}`, async () => (must(await sb.from("contact_import_log").select("id, list_name, file_name, rows_in, added, skipped, disposable, shared, held, created_at").eq("workspace_id", ws).order("created_at", { ascending: false }).limit(20)) ?? []) as Logged[]);
+  const log = useQuery(`contact_import_log:${ws}`, async () => (must(await sb.from("contact_import_log").select("id, list_name, file_name, rows_in, added, skipped, disposable, shared, held, unread, created_at").eq("workspace_id", ws).order("created_at", { ascending: false }).limit(20)) ?? []) as Logged[]);
   if (log.error) return <ErrorNote message={log.error} onRetry={log.reload} className="m-4" />;
   if (!log.data) return <Loading />;
   return (
@@ -153,6 +153,7 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
                 {r.held ? <Badge tone="amber">{n(r.held)} awaiting owner approval</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
                 {left ? <span className="text-[13px] text-muted">{n(left)} excluded</span> : null}
                 {r.shared ? <span className="text-[13px] text-muted">{n(r.shared)} shared {r.shared === 1 ? "inbox" : "inboxes"}</span> : null}
+                {r.unread ? <span className="text-[13px] text-muted">{n(r.unread)} {r.unread === 1 ? "value" : "values"} didn&apos;t fit</span> : null}
                 <span className="ml-auto text-[13px] text-muted">{whenWords(r.created_at)}</span>
               </li>
             );

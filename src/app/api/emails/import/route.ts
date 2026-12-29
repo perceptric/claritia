@@ -1,5 +1,5 @@
 import { bodyOf } from "@/lib/body";
-import { cleanPeople, parsePeople, type Given, type Pasted } from "@/lib/emails/people";
+import { cleanPeople, parsePeople, type FieldType, type Given, type Pasted } from "@/lib/emails/people";
 import { dropDeadDomains } from "@/lib/emails/deadDomains";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -88,8 +88,10 @@ export async function POST(request: Request) {
   const fileName = typeof b.fileName === "string" ? b.fileName.trim().slice(0, 200) : "";
   const given = Array.isArray(b.rows) ? (b.rows as Given[]) : null;
   if (given && given.length > MAX) return bad("Import up to 5,000 contacts at a time.");
-  const cleaned = given ? cleanPeople(given.filter((g) => g && typeof g === "object")) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
-  const { skipped, disposable, role: shared, fixed } = cleaned;
+  const types = given ? await db.from("fields").select("key, type, options").eq("workspace_id", ws).eq("object", "contact") : null;
+  if (types?.error) return fail(types.error, 500);
+  const cleaned = given ? cleanPeople(given.filter((g) => g && typeof g === "object"), (types?.data ?? []) as FieldType[]) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
+  const { skipped, disposable, role: shared, fixed, unread } = cleaned;
   // Domains that can't take mail are left out like throwaway ones (docs/optimize-plan.md O2); DNS trouble keeps them.
   const { rows, dead } = await dropDeadDomains((fn, args) => db.rpc(fn, args), cleaned.rows);
   if (!rows.length) return bad(disposable ? "All of these addresses are disposable." : dead ? "None of these domains accept email." : given ? "No emails in that column. Check which column holds the email." : "Enter one email per line.");
@@ -103,13 +105,13 @@ export async function POST(request: Request) {
   if (!consent && role !== "owner") {
     const { error } = await db.from("contact_imports").insert({ workspace_id: ws, list_id: list, people: rows, file_name: fileName, created_by: auth.user.id });
     if (error) return fail(error, 500);
-    await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, skipped, disposable, shared, dead, fixed, held: rows.length, created_by: auth.user.id });
-    return Response.json({ added: 0, held: rows.length, skipped, disposable, shared, dead, fixed });
+    await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, skipped, disposable, shared, dead, fixed, unread, held: rows.length, created_by: auth.user.id });
+    return Response.json({ added: 0, held: rows.length, skipped, disposable, shared, dead, fixed, unread });
   }
   const r = await addPeople(db, ws, list, rows, consent, importExtras(db, ws, b));
   if ("error" in r) return bad(r.error, 500);
-  await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, added: r.added, created: r.created, skipped, disposable, shared, dead, fixed, consent, created_by: auth.user.id });
-  return Response.json({ ...r, held: 0, skipped, disposable, shared, dead, fixed });
+  await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, added: r.added, created: r.created, skipped, disposable, shared, dead, fixed, unread, consent, created_by: auth.user.id });
+  return Response.json({ ...r, held: 0, skipped, disposable, shared, dead, fixed, unread });
 }
 
 /** Tags and blank cells that clear, run on each batch after it's saved. */

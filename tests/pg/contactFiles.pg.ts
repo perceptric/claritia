@@ -257,7 +257,7 @@ test("a batch sent twice is saved once", async () => {
   assert.equal((await apply()).r.applied, false);
   const f = await fileRow(id);
   assert.equal(f.rows_done, 1);
-  assert.deepEqual(f.counts, { added: 1, created: 1, skipped: 1, disposable: 0, shared: 0, dead: 0, fixed: 0 });
+  assert.deepEqual(f.counts, { added: 1, created: 1, skipped: 1, disposable: 0, shared: 0, dead: 0, fixed: 0, unread: 0 });
 });
 
 test("the last failed try marks the import failed, keeps the history and deletes the parts", async () => {

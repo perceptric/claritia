@@ -23,7 +23,7 @@ import { Wizard } from "../Wizard";
 import { PeoplePicture, PersonPicture } from "../WizardPictures";
 import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, invalidate, must, postJson } from "../ui";
 
-type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
+type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number; unread?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
 /** Fields the person's own row shows as their name, or not at all. */
@@ -72,7 +72,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     if (WORKBOOKS.some((x) => f.name.toLowerCase().endsWith(x))) return setError("This is a spreadsheet file. Save it as CSV, then import it.");
     if (f.size > (bigOk ? MAX_FILE_BYTES : SMALL_BYTES)) return setError(bigOk ? "This file exceeds 250 MB. Split it and import each part." : "This file exceeds 20 MB. Split it and import each part.");
     const pick = (text: string, whole: boolean) => {
-      const csv = parseCsv(text);
+      const csv = parseCsv(text, !whole);
       // Only the start of a big file is read here: its last row may be cut short, so it's left out of the examples.
       const shown = whole ? csv : { head: csv.head, rows: csv.rows.slice(0, -1) };
       if (!shown.head.length || !shown.rows.length) return setError("This file has no rows below the header.");
@@ -81,7 +81,13 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     const whole = f.size <= SMALL_BYTES;
     // Excel saves UTF-8, UTF-16 or Windows-1252: the bytes tell which.
     (whole ? f : f.slice(0, HEAD_BYTES)).arrayBuffer().then(
-      (b) => pick(new TextDecoder(sniffEncoding(new Uint8Array(b))).decode(b), whole),
+      (b) => {
+        try {
+          pick(new TextDecoder(sniffEncoding(new Uint8Array(b))).decode(b), whole);
+        } catch (e) {
+          setError(errorText(e));
+        }
+      },
       () => setError("This file couldn't be read."),
     );
   };
@@ -143,6 +149,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
         r.dead ? `${n(r.dead)} ${r.dead === 1 ? "address was" : "addresses were"} excluded: the domain doesn't accept email.` : "",
         r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} corrected, such as gmial.com to gmail.com.` : "",
         r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a role-based address" : "are role-based addresses"}, such as info@.` : "",
+        r.unread ? `${n(r.unread)} ${r.unread === 1 ? "value" : "values"} didn't fit ${r.unread === 1 ? "its field" : "their fields"} and ${r.unread === 1 ? "was" : "were"} left out.` : "",
       ].filter(Boolean);
       if (notes.length) await tell(r.held ? "Awaiting owner approval" : `Added ${n(r.added)}`, notes.join(" "));
       else toast(`Added ${n(r.added)}`);
