@@ -1,7 +1,7 @@
 import { clientFor, formProvider } from "@/lib/pay/server";
 import { startFormPay } from "@/lib/pay/flow";
 import { cleaningCtx } from "@/lib/contacts/server";
-import { allowed, clientIp, cors, edgeCountry, json, loadForSend, sendCtx, turnstileOk } from "@/lib/forms/server";
+import { allowed, clientIp, cors, json, loadForSend, sendCtx, turnstileOk, visitorCountry } from "@/lib/forms/server";
 import { appBase, stripeClient } from "@/lib/billing";
 import { startFormCheckout } from "@/lib/forms/pay";
 import { closedMessage } from "@/lib/forms/access";
@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (Object.keys(missing).length) return json({ errors: missing }, 400);
     }
     const r = await acceptFill((fn, args) => db.rpc(fn, args), f, raw, sendCtx(f.workspace_id, (ws) => cleaningCtx(db, ws)), {
-      country: edgeCountry(request),
+      country: visitorCountry(request),
       client: { ip, ua: request.headers.get("user-agent") },
       turnstileFailed: f.body.spam.turnstile ? turnstileOk(raw.turnstile, ip).then((ok) => !ok) : false,
       origin: request.headers.get("origin"),

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { edgeCountry } from "@/lib/forms/server";
+import { visitorCountry } from "@/lib/forms/server";
 import { ipOf, isPrefetch } from "@/lib/pages/visit";
 import { serviceClient } from "@/lib/serviceClient";
 import {
@@ -11,7 +11,6 @@ import {
   PER_IP_MINUTE,
   PER_KEY_MINUTE,
 } from "@/lib/visitors/track";
-import { countryOfIp } from "@/lib/visitors/geo";
 import { recordFill, recordTime, recordView } from "@/lib/visitors/trackServer";
 
 // /api/visits/<site key>: what the tag on the team's site sends (227, the beacon in /f/embed.js). Anyone may post from
@@ -55,7 +54,8 @@ export async function POST(
   )
     return done();
   const ip = ipOf(h);
-  if (!ip || !perKey.take(key) || !perIp.take(ip)) return done();
+  // The address first, so one that's over its own limit never uses up the site's.
+  if (!ip || !perIp.take(ip) || !perKey.take(key)) return done();
 
   let b: Record<string, unknown> = {};
   try {
@@ -92,8 +92,7 @@ export async function POST(
           utmSource: text(b.us, 100),
           utmMedium: text(b.um, 100),
           paid: b.pd === 1 || b.pd === true,
-          // A CDN's own header where there is one, else DB-IP's database on this server (geo.ts).
-          country: edgeCountry(request) ?? countryOfIp(ip),
+          country: visitorCountry(request),
           city: text(h.get("cf-ipcity"), 100),
         });
       }

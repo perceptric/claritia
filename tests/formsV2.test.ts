@@ -122,6 +122,9 @@ test("a required consent box must come back ticked wherever it shows, and an unk
   assert.ok("args" in fill(f, "ana@acme.com", { given: true }));
   const us = prepareSubmit(f, 1, { v: 1, version: 1, key: "k".repeat(20), answers: { [allFields(f)[0]!.id]: "ana@acme.com" }, consent: {}, ms: 9000 }, { custom: [] }, { country: "US" });
   assert.ok("args" in us, "outside the EU and UK the box doesn't show, so it can't be required");
+  // Where it was sent from stays on the fill: a contact already saved mustn't take a guessed country (267).
+  assert.equal(us.args.p_country, "US");
+  assert.equal(us.args.p_contact!.country, undefined);
   const always = ok(run(emptyForm(), [{ op: "set_consent", mode: "always", required: true }]));
   assert.ok("error" in prepareSubmit(always, 1, { v: 1, version: 1, key: "k".repeat(20), answers: { [allFields(always)[0]!.id]: "ana@acme.com" }, consent: {}, ms: 9000 }, { custom: [] }, { country: "US" }));
   // Spam is held before the box matters, so a bot that skips it still lands in Spam, not in an error.

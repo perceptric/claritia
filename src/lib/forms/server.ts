@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Ctx, PublicForm } from "./submit.ts";
 import { studioPublic } from "../studio/liveForm.ts";
 import { dbError } from "../errors.ts";
+import { trustedIp } from "../authLimits.ts";
+import { countryOfIp } from "../visitors/geo.ts";
 
 // What the public form routes share (docs/form-builder.md Part 6): the live form with a short cache (always a Form
 // Studio page: a version from before the Studio is turned into one as it's read), a per-visitor rate limit, the
@@ -66,16 +68,17 @@ export const cors = {
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(body, { status, headers: { ...cors, ...headers } });
 
-/** The visitor's IP as the edge saw it. */
-export function clientIp(req: Request): string {
-  return (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0] || req.headers.get("x-real-ip") || "").trim().slice(0, 64);
-}
+/** The visitor's address as our own proxy saw it, never one the visitor sent (trustedIp). */
+export const clientIp = (req: Request): string => trustedIp(req.headers);
 
 /** The visitor's country, when the edge in front of us says it (Cloudflare, Vercel, or our own proxy). */
 export function edgeCountry(req: Request): string | null {
   const c = (req.headers.get("cf-ipcountry") || req.headers.get("x-vercel-ip-country") || req.headers.get("x-country-code") || "").toUpperCase();
   return /^[A-Z]{2}$/.test(c) && c !== "XX" && c !== "T1" ? c : null;
 }
+
+/** The visitor's country: the edge's when it says one, else DB-IP's database on this server (visitors/geo.ts). */
+export const visitorCountry = (req: Request): string | null => edgeCountry(req) ?? countryOfIp(clientIp(req));
 
 // 10 fills a minute from one address to one form, and 600 a minute to one form from everywhere. Per machine.
 const buckets = new Map<string, { n: number; reset: number }>();
