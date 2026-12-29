@@ -3,7 +3,7 @@ import { allows } from "@/lib/plans";
 import { cleanHostname, hostnameProblem } from "@/lib/domains/hostname";
 import { linkTarget } from "@/lib/domains/check";
 import { forgetDomain } from "@/lib/domains/resolve";
-import { checkDomain, type DomainRow } from "@/lib/domains/server";
+import { addDomain, checkDomain, type DomainRow } from "@/lib/domains/server";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { SITE_HOST } from "@/lib/site";
@@ -70,9 +70,9 @@ export async function POST(request: Request) {
     const problem = hostnameProblem(raw, SITE_HOST);
     if (problem) return bad(problem);
     const hostname = cleanHostname(raw);
-    const ins = await db.from("link_domains").insert({ workspace_id: ws, hostname }).select(COLS).single();
+    const ins = await addDomain(db, ws, hostname, COLS);
     if (ins.error) return ins.error.code === "23505" ? bad("That domain is already in use.", 409) : fail(ins.error, 500);
-    return Response.json({ ...cur, domain: await checkDomain(db, ins.data as DomainRow) });
+    return Response.json({ ...cur, domain: await checkDomain(db, ins.data as unknown as DomainRow) });
   }
 
   if (b.action === "check") {

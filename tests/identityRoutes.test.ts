@@ -75,3 +75,76 @@ test("a form visitor's country comes from their address when the edge doesn't sa
   assert.equal(from({ "x-forwarded-for": "8.8.8.8", "cf-ipcountry": "DE" }), "DE");
   assert.equal(from({ "x-forwarded-for": "10.0.0.1" }), null);
 });
+
+test("one failed read is an error, so Traefik keeps every domain it had", async () => {
+  process.env.TRAEFIK_PROVIDER_KEY = "k".repeat(32);
+  const { GET } = await import("../src/app/api/domains/traefik/route.ts");
+  const answer = async (broken: string) => {
+    g.stubDb = { from: (t: string) => ({ select: () => ({ eq: () => ({ limit: async () => (t === broken ? { data: null, error: { message: "timeout" } } : { data: [{ hostname: `${t[0]}.acme.com` }], error: null }) }) }) }) };
+    return GET(new Request(`https://app.test/api/domains/traefik?key=${"k".repeat(32)}`));
+  };
+  assert.equal((await answer("tracking_domains")).status, 500);
+  assert.equal((await answer("link_domains")).status, 500);
+  const both = await answer("");
+  assert.equal(both.status, 200);
+  assert.match(await both.text(), /l\.acme\.com.*t\.acme\.com/s);
+});
+
+test("a button in a Slack two workspaces share acts in the workspace its lead is in", async () => {
+  process.env.SLACK_SIGNING_SECRET = "shh";
+  const { POST } = await import("../src/app/api/slack/actions/route.ts");
+  const { sealToken } = await import("../src/lib/slack/app.ts");
+  const lead = "5b000000-0000-0000-0000-0000000000a7";
+  const calls: Call[] = [];
+  g.stubDb = {
+    rpc: async (name: string, args: Row) => {
+      calls.push({ name, args });
+      const data = { slack_install_for: { workspace_id: "second", sealed: sealToken("xoxb-1") }, slack_install_token: { workspace_id: "first", sealed: sealToken("xoxb-1") }, slack_member: "u2", slack_caller: { user_id: "u2" } }[name];
+      return { data: data ?? null, error: null };
+    },
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => Response.json({ ok: true, user: { profile: { email: "rep@acme.com" } } })) as typeof fetch;
+  try {
+    const body = new URLSearchParams({ payload: JSON.stringify({ type: "block_actions", team: { id: "T1" }, user: { id: "U1" }, actions: [{ action_id: "sla_done", value: lead }] }) }).toString();
+    const at = String(Math.floor(Date.now() / 1000));
+    const signature = `v0=${createHmac("sha256", "shh").update(`v0:${at}:${body}`).digest("hex")}`;
+    await POST(new Request("https://app.test/api/slack/actions", { method: "POST", headers: { "x-slack-request-timestamp": at, "x-slack-signature": signature }, body }));
+    await settled();
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(calls.find((c) => c.name === "router_sla_mark")?.args, { p_ws: "second", p_contact: lead, p_user: "u2" });
+});
+
+test("a domain someone else added and never pointed here gives way after a day, and no other does", async () => {
+  const { addDomain } = await import("../src/lib/domains/server.ts");
+  const add = async (other: { status: string; dns_ok: boolean; hours: number }) => {
+    let rows: Row[] = [{ workspace_id: "other", hostname: "go.acme.com", status: other.status, dns_ok: other.dns_ok, created_at: new Date(Date.now() - other.hours * 3_600_000).toISOString() }];
+    const db = {
+      from: () => ({
+        insert: (r: Row) => ({ select: () => ({ single: async () => (rows.some((x) => x.hostname === r.hostname) ? { data: null, error: { code: "23505" } } : (rows.push(r), { data: r, error: null })) }) }),
+        delete: () => {
+          const f: ((r: Row) => boolean)[] = [];
+          const q = {
+            eq: (k: string, v: unknown) => (f.push((r) => r[k] === v), q),
+            lt: (k: string, v: string) => (f.push((r) => String(r[k]) < v), q),
+            select: async () => {
+              const gone = rows.filter((r) => f.every((x) => x(r)));
+              rows = rows.filter((r) => !gone.includes(r));
+              return { data: gone, error: null };
+            },
+          };
+          return q;
+        },
+      }),
+    };
+    const r = await addDomain(db as never, "mine", "go.acme.com", "hostname");
+    return r.error ? r.error.code : rows.map((x) => x.workspace_id).join();
+  };
+  assert.equal(await add({ status: "pending", dns_ok: false, hours: 25 }), "mine");
+  assert.equal(await add({ status: "pending", dns_ok: false, hours: 2 }), "23505");
+  assert.equal(await add({ status: "pending", dns_ok: true, hours: 48 }), "23505");
+  assert.equal(await add({ status: "active", dns_ok: true, hours: 900 }), "23505");
+  assert.equal(await add({ status: "failed", dns_ok: false, hours: 900 }), "23505");
+});

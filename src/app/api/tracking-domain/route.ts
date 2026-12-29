@@ -2,7 +2,7 @@ import { bodyOf } from "@/lib/body";
 import { allows } from "@/lib/plans";
 import { linkTarget } from "@/lib/domains/check";
 import { cleanHostname, hostnameProblem } from "@/lib/domains/hostname";
-import { checkDomain } from "@/lib/domains/server";
+import { addDomain, checkDomain } from "@/lib/domains/server";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { SITE_HOST } from "@/lib/site";
@@ -69,10 +69,10 @@ export async function POST(request: Request) {
     const problem = hostnameProblem(raw, SITE_HOST);
     if (problem) return bad(problem);
     const hostname = cleanHostname(raw);
-    const ins = await db.from("tracking_domains").insert({ workspace_id: ws, hostname }).select(COLS).single();
+    const ins = await addDomain(db, ws, hostname, COLS, "tracking_domains");
     if (ins.error) return ins.error.code === "23505" ? bad("That domain is already in use.", CONFLICT) : fail(ins.error, SERVER);
     try {
-      return Response.json({ ...cur, domain: await check(db, ins.data as Row) });
+      return Response.json({ ...cur, domain: await check(db, ins.data as unknown as Row) });
     } catch (e) {
       return fail(e, SERVER);
     }
