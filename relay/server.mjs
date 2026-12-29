@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { createCollab } from "./collab.mjs";
-import { createRelay } from "./relay.mjs";
+import { createRelay, mayTunnel } from "./relay.mjs";
 import { createSmtp } from "./smtp.mjs";
 
 const env = (k) => process.env[k]?.trim() ?? "";
@@ -70,9 +70,8 @@ function start() {
     collab,
     verifyKey: async (apiKey) => {
       if (!isKey(apiKey)) return null;
-      const rows = await rest("rpc/api_key_auth", { method: "POST", body: JSON.stringify({ p_hash: hashOf(apiKey) }) });
-      const row = rows?.[0];
-      return row ? { workspaceId: row.workspace_id, keyId: row.key_id } : null;
+      const row = (await rest("rpc/api_key_check", { method: "POST", body: JSON.stringify({ p_hash: hashOf(apiKey) }) }))?.[0];
+      return mayTunnel(row) ? { workspaceId: row.workspace_id, keyId: row.key_id } : null;
     },
     saveTunnel: async ({ workspaceId, keyId, ports }) =>
       (await rest("tunnels", { method: "POST", body: JSON.stringify({ workspace_id: workspaceId, api_key_id: keyId, ports }) }))[0].id,

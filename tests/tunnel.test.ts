@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
 // @ts-expect-error Plain JavaScript modules.
-import { createRelay } from "../relay/relay.mjs";
+import { createRelay, mayTunnel } from "../relay/relay.mjs";
 // @ts-expect-error Plain JavaScript modules.
 import { runTunnel } from "../cli/tunnel.mjs";
 import { connectTunnel, isLocalHost, tunnelFetch } from "../worker/tunnel.ts";
@@ -120,4 +120,10 @@ test("when the tunnel drops mid-request, the request fails instead of hanging", 
   setTimeout(() => t.stop(), 200);
   await assert.rejects(pending, /closed|socket hang up|aborted/i);
   c.close();
+});
+
+test("only a live key with full access opens a tunnel: it gets what test runs type", () => {
+  const full = { key_id: "k", workspace_id: "w", scopes: null, expired: false, test: false };
+  assert.equal(mayTunnel(full), true);
+  for (const k of [undefined, { ...full, scopes: ["emails:send"] }, { ...full, test: true }, { ...full, expired: true }]) assert.equal(mayTunnel(k), false);
 });

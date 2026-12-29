@@ -26,6 +26,12 @@ const sameSecret = (a, b) => {
 };
 
 /**
+ * Whether a key (api_key_check's row) may open a tunnel. A tunnel gets the workspace's test traffic, sign-ins included,
+ * so it takes a live key with full access, as /api/v1/runs does (requireFullKey in src/lib/apiAuth.ts).
+ */
+export const mayTunnel = (row) => !!row && !row.expired && !row.scopes && !row.test;
+
+/**
  * @param {{ secret: string, verifyKey: (key: string) => Promise<{ workspaceId: string, keyId: string } | null>,
  *   saveTunnel: (t: { workspaceId: string, keyId: string, ports: number[] }) => Promise<string>,
  *   touchTunnel: (id: string) => Promise<void>, closeTunnel: (id: string) => Promise<void>, log?: (...a: unknown[]) => void,
