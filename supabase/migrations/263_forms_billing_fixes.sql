@@ -112,7 +112,7 @@ create trigger form_file_gone after delete on public.form_uploads for each row e
 
 -- The paths to take out of storage: uploads no answer used within a day, and files of deleted answers and forms. A file
 -- on a form someone saved to finish later stays as long as their link works. The server was never allowed to call this,
--- so nothing was ever cleared: a file a saved answer names (one held in Spam, or whose link was lost) is linked to it
+-- so nothing was ever cleared. A file a saved answer names (one held in Spam, or whose link was lost) is linked to it
 -- here, never deleted. 200 uploads and 1,000 paths at a time.
 create or replace function public.form_uploads_stale()
 returns text[] language plpgsql security definer set search_path = public as $$
@@ -135,8 +135,9 @@ begin
   return paths;
 end;
 $$;
-revoke all on function public.form_uploads_stale() from public, anon, authenticated;
-grant execute on function public.form_uploads_stale() to service_role;
+-- Off for now: the server still can't call it, so no file is deleted. To turn it on, once the first run's files are
+-- looked at: grant execute on function public.form_uploads_stale() to service_role;
+revoke all on function public.form_uploads_stale() from public, anon, authenticated, service_role;
 
 -- 20 keys a workspace, also when several are made at once: whoever makes one counts again after the one before is saved.
 create or replace function public.api_keys_cap()
