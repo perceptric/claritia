@@ -103,12 +103,30 @@ export async function requireKey(request: Request, o: KeyOpts = {}): Promise<Api
 }
 
 /**
+ * Why this key can't go on, or null when it can. With a scope: the key lacks it. Without one (forms, answers, tests,
+ * campaigns: nothing a scope covers): only a key with full access can, and a test key only reads (`write` false).
+ */
+export function keyRefusal(caller: Pick<ApiCaller, "scopes" | "test">, scope: Scope | undefined, write = false): string | null {
+  if (scope) return !caller.scopes || caller.scopes.includes(scope) ? null : `This key can't do that. It needs the ${scope} scope.`;
+  if (caller.scopes) return "This key can't do that. It needs a key with full access.";
+  return caller.test && write ? "A test key can't change anything here. Use a live key." : null;
+}
+
+/** requireKey for a route no scope covers: see keyRefusal. Anything but a GET is a change. */
+export async function requireFullKey(request: Request): Promise<ApiCaller | { denied: Response }> {
+  const c = await requireKey(request);
+  if ("denied" in c) return c;
+  const no = keyRefusal(c, undefined, request.method !== "GET");
+  return no ? { denied: Response.json({ error: no }, { status: ERROR_STATUS.permission_error }) } : c;
+}
+
+/**
  * A 403 `permission_denied` when the key lacks `scope`, or null when it may go on. A key with no scopes (every key
  * made before 199, and Ask Tia) has full access. `write` doesn't include `read`.
  */
 export function requireScope(caller: ApiCaller, scope: Scope, o: KeyOpts = {}): Response | null {
-  if (!caller.scopes || caller.scopes.includes(scope)) return null;
-  const message = `This key can't do that. It needs the ${scope} scope.`;
+  const message = keyRefusal(caller, scope);
+  if (!message) return null;
   return o.shape === "v2"
     ? apiError("permission_error", "permission_denied", message, { requestId: o.requestId, errors: [{ field: "scope", message: scope }] })
     : Response.json({ error: message }, { status: ERROR_STATUS.permission_error });

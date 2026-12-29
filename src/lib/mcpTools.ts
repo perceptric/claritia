@@ -1,5 +1,5 @@
 import "server-only";
-import { resolveProject, type ApiCaller } from "./apiAuth.ts";
+import { keyRefusal, resolveProject, type ApiCaller } from "./apiAuth.ts";
 import { isUuid } from "./uuid.ts";
 import { startRuns } from "./apiRuns.ts";
 import { mcpServer, ToolError, type Tool } from "./mcpProtocol.ts";
@@ -231,5 +231,6 @@ export const mcp = mcpServer<Ctx>({
     "Lead routing: get_router, route_explain, route_test; route_suggest saves a draft a person publishes. " +
     "Emails: list_audiences, create_email (Tia writes it in the brand, from the brief alone: put in everything the person said and no fact they didn't give), change_email (exact new words, dates and numbers), send_test, schedule_campaign, then email_results. " +
     "Emails an app sends (welcome, password reset, receipts): list_app_emails, create_app_emails with the ones the person picks, get_app_events for the code to add, report_app_events, then get_app_events again to see what arrived.",
+  refuse: (c, t) => keyRefusal(c, t.scope, !t.readOnly),
   tools: [...tools, ...formTools, ...routerTools, ...emailTools, ...appTools],
 });

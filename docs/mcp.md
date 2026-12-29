@@ -6,6 +6,7 @@ Claude Code, Cursor and other MCP clients can write, run and read Claritia tests
 ## Set up
 
 Make a key in Settings → API keys. The new key's panel shows the Claude Code command ready to copy.
+Give it full access: a key kept to some scopes sees only the tools they cover, and a test key only reads.
 
 **Claude Code**
 

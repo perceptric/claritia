@@ -114,6 +114,7 @@ export const appTools: Tool<ApiCaller>[] = [
   },
   {
     name: "report_app_events",
+    scope: "events:write",
     title: "Report where events are sent",
     description: "Record which events are in the app's code and in which file. Each shows as Code added until its first real event arrives.",
     inputSchema: { type: "object", properties: { events: { type: "array", items: { type: "object", properties: { event: { type: "string" }, file: { type: "string", description: "Path in the repository." } }, required: ["event"] } } }, required: ["events"] },

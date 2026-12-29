@@ -1,5 +1,5 @@
 import { bodyOf } from "@/lib/body";
-import { requireKey } from "@/lib/apiAuth";
+import { requireFullKey } from "@/lib/apiAuth";
 import { isUuid } from "@/lib/uuid";
 import { startRuns, type StartInput } from "@/lib/apiRuns";
 import { loadOutcomes } from "@/lib/runOutcomes";
@@ -12,7 +12,7 @@ import { logged } from "@/lib/api/log";
  * address, such as a preview deploy, with the environment's secrets.
  */
 async function post(request: Request) {
-  const caller = await requireKey(request);
+  const caller = await requireFullKey(request);
   if ("denied" in caller) return caller.denied;
   const body = (await bodyOf(request)) as StartInput;
   const result = await startRuns(caller, body, "api");
@@ -22,7 +22,7 @@ async function post(request: Request) {
 
 /** Where runs stand: GET /api/v1/runs?ids=<id>,<id>. A flaky failure's outcome is its re-run's. */
 async function get(request: Request) {
-  const caller = await requireKey(request);
+  const caller = await requireFullKey(request);
   if ("denied" in caller) return caller.denied;
   const ids = [...new Set((new URL(request.url).searchParams.get("ids") ?? "").split(",").map((s) => s.trim()).filter(Boolean))];
   if (!ids.length) return Response.json({ error: "Pass the run ids: ?ids=<id>,<id>." }, { status: 400 });

@@ -105,6 +105,7 @@ export const emailTools: Tool<ApiCaller>[] = [
   },
   {
     name: "list_audiences",
+    scope: "lists:read",
     title: "List audiences",
     description: "Who emails can go to: everyone, the lists with how many people each, and the topics people subscribe to.",
     inputSchema: { type: "object", properties: {} },
@@ -255,6 +256,7 @@ export const emailTools: Tool<ApiCaller>[] = [
   },
   {
     name: "email_results",
+    scope: "reports:read",
     title: "Email results",
     description: "What one campaign led to: delivered, opened, clicked, forms filled within 7 days of a click, unsubscribes and bounces, and for an A/B test each version and the winner.",
     inputSchema: { type: "object", properties: { email: { type: "string" } }, required: ["email"] },

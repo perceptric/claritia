@@ -1,5 +1,5 @@
 import { bodyOf } from "@/lib/body";
-import { findProject, requireKey } from "@/lib/apiAuth";
+import { findProject, requireFullKey } from "@/lib/apiAuth";
 import { buildLock, firstError, parseLock } from "@/lib/lock";
 import { APP_URL } from "@/lib/site";
 import { stepId } from "@/lib/testfile";
@@ -8,7 +8,7 @@ import { logged } from "@/lib/api/log";
 
 /** A project's tests: GET /api/v1/tests?project=<id or name>. */
 async function get(request: Request) {
-  const caller = await requireKey(request);
+  const caller = await requireFullKey(request);
   if ("denied" in caller) return caller.denied;
   const project = await findProject(caller, new URL(request.url).searchParams.get("project"));
   if ("denied" in project) return project.denied;
@@ -28,7 +28,7 @@ type RecordedStep = { kind: "do" | "check"; text: string; code: string[] };
  * Claritia can run before it's saved. A name already taken gets " (recorded)".
  */
 async function post(request: Request) {
-  const caller = await requireKey(request);
+  const caller = await requireFullKey(request);
   if ("denied" in caller) return caller.denied;
   const body = (await bodyOf(request)) as { project?: unknown; name?: unknown; use_case?: unknown; steps?: unknown };
   const project = await findProject(caller, body.project);

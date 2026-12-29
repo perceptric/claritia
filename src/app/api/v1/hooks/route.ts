@@ -9,7 +9,7 @@ import { logged } from "@/lib/api/log";
  * id, to send to DELETE /api/v1/hooks/<id> on unsubscribe, and its signing secret.
  */
 async function post(request: Request) {
-  const c = await formsCaller(request);
+  const c = await formsCaller(request, "webhooks:write");
   if ("denied" in c) return c.denied;
   const h = checkHook(await jsonBody(request));
   if ("error" in h) return bad(h.error);

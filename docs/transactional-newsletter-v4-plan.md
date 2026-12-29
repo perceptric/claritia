@@ -148,6 +148,9 @@ Scopes (Audienceful's list, with Claritia's names):
 A key with no scopes has full access, so today's keys keep working. `write` does not include `read`, as on
 Audienceful. A missing scope answers 403 with code `permission_denied` and the scope it needed.
 
+What no scope covers (forms and their answers, workflows, campaigns, tests, and the MCP tools for them) needs a key
+with full access, and a test key only reads there (`keyRefusal`, `src/lib/apiAuth.ts`).
+
 **Data (199).** `api_keys` gains `name text`, `scopes text[]` (null = full access), `expires_at`, `last_used_at`
 and `prefix`. `api_key_check(hash)` returns the workspace, scopes and plan in one read.
 

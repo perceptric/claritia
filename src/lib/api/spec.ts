@@ -11,7 +11,7 @@ export type ApiRoute = {
   path: string;
   summary: string;
   group: ApiGroup;
-  /** The key scope it needs (T2); null when any working key can call it. */
+  /** The key scope it needs (T2), "full" for a key with full access, or null when any working key can call it. */
   scope: string | null;
   /** Calls it without a key (the spec itself). */
   open?: boolean;
@@ -162,7 +162,7 @@ export const API_ROUTES: ApiRoute[] = [
     errors: ["person_not_found"],
   },
   {
-    method: "GET", path: "/api/v1/events", group: "Forms and workflows", scope: null, summary: "List recent form submissions or routing results, for app triggers",
+    method: "GET", path: "/api/v1/events", group: "Forms and workflows", scope: "full", summary: "List recent form submissions or routing results, for app triggers",
     params: [
       { name: "event", in: "query", type: "string", description: "form.submitted or lead.routed." },
       { name: "form", in: "query", type: "string", description: "Filter by form ID." },
@@ -209,7 +209,7 @@ export const API_ROUTES: ApiRoute[] = [
     answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "person.created", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
   },
   {
-    method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: null, summary: "Subscribe an app webhook (Zapier, Make, Activepieces)",
+    method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: "webhooks:write", summary: "Subscribe an app webhook (Zapier, Make, Activepieces)",
     body: [
       { name: "url", type: "string", required: true, description: "The app's https URL." },
       { name: "event", type: "string", required: true, description: "form.submitted or lead.routed." },
@@ -217,7 +217,7 @@ export const API_ROUTES: ApiRoute[] = [
     ],
     answer: { status: HTTP.created, example: { id: "1b2c…", secret: "whsec_…", events: ["form.submitted"], forms: [] } },
   },
-  { method: "DELETE", path: "/api/v1/hooks/{id}", group: "Webhooks", scope: null, summary: "Unsubscribe an app webhook", params: [ID("hook")], answer: { status: HTTP.ok, example: { removed: true } } },
+  { method: "DELETE", path: "/api/v1/hooks/{id}", group: "Webhooks", scope: "webhooks:write", summary: "Unsubscribe an app webhook", params: [ID("hook")], answer: { status: HTTP.ok, example: { removed: true } } },
   // Logs
   {
     method: "GET", path: "/api/v1/request-logs", group: "Logs", scope: "reports:read", summary: "List API requests from the last 30 days",
@@ -229,10 +229,10 @@ export const API_ROUTES: ApiRoute[] = [
     answer: { status: HTTP.ok, example: { data: [{ id: 1, method: "POST", route: "/api/v1/events", status: HTTP.accepted, ms: EXAMPLE_MS, request_id: "req_…", key_name: "Production", key_prefix: "clr_ab12", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
   },
   // Forms and workflows
-  { method: "GET", path: "/api/v1/forms", group: "Forms and workflows", scope: null, summary: "List forms", answer: { status: HTTP.ok, example: { forms: [{ id: "…", name: "Contact us", status: "live" }] } } },
-  { method: "GET", path: "/api/v1/workflows", group: "Forms and workflows", scope: null, summary: "List published workflows", answer: { status: HTTP.ok, example: { workflows: [{ id: "…", name: "Trial ending" }] } } },
+  { method: "GET", path: "/api/v1/forms", group: "Forms and workflows", scope: "full", summary: "List forms", answer: { status: HTTP.ok, example: { forms: [{ id: "…", name: "Contact us", status: "live" }] } } },
+  { method: "GET", path: "/api/v1/workflows", group: "Forms and workflows", scope: "full", summary: "List published workflows", answer: { status: HTTP.ok, example: { workflows: [{ id: "…", name: "Trial ending" }] } } },
   {
-    method: "POST", path: "/api/v1/workflows/{id}/contacts", group: "Forms and workflows", scope: null, summary: "Enroll a contact in a published workflow",
+    method: "POST", path: "/api/v1/workflows/{id}/contacts", group: "Forms and workflows", scope: "full", summary: "Enroll a contact in a published workflow",
     params: [ID("workflow")],
     body: [
       { name: "email", type: "string", required: true, description: "The contact's email." },
@@ -245,10 +245,10 @@ export const API_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/api/v1/me", group: "Account", scope: null, summary: "Retrieve the workspace for this key", answer: { status: HTTP.ok, example: { workspace: { id: "…", name: "Acme" }, app: null } } },
   { method: "GET", path: "/api/v1/openapi.json", group: "Account", scope: null, open: true, summary: "This specification in OpenAPI 3.1 format", answer: { status: HTTP.ok, example: { openapi: "3.1.0" } } },
   // Testing (the original product)
-  { method: "GET", path: "/api/v1/projects", group: "Testing", scope: null, summary: "List projects and environments", answer: { status: HTTP.ok, example: { projects: [] } } },
-  { method: "GET", path: "/api/v1/tests", group: "Testing", scope: null, summary: "List tests in a project", params: [{ name: "project", in: "query", type: "string", description: "The project's id or name." }], answer: { status: HTTP.ok, example: { tests: [] } } },
+  { method: "GET", path: "/api/v1/projects", group: "Testing", scope: "full", summary: "List projects and environments", answer: { status: HTTP.ok, example: { projects: [] } } },
+  { method: "GET", path: "/api/v1/tests", group: "Testing", scope: "full", summary: "List tests in a project", params: [{ name: "project", in: "query", type: "string", description: "The project's id or name." }], answer: { status: HTTP.ok, example: { tests: [] } } },
   {
-    method: "POST", path: "/api/v1/tests", group: "Testing", scope: null, summary: "Save a recorded test",
+    method: "POST", path: "/api/v1/tests", group: "Testing", scope: "full", summary: "Save a recorded test",
     body: [
       { name: "project", type: "string", required: true, description: "The project's id or name." },
       { name: "name", type: "string", required: true, description: "The test's name." },
@@ -257,7 +257,7 @@ export const API_ROUTES: ApiRoute[] = [
     answer: { status: HTTP.created, example: { id: "…" } },
   },
   {
-    method: "POST", path: "/api/v1/runs", group: "Testing", scope: null, summary: "Start runs",
+    method: "POST", path: "/api/v1/runs", group: "Testing", scope: "full", summary: "Start runs",
     body: [
       { name: "project", type: "string", required: true, description: "The project's id or name." },
       { name: "tests", type: "array", description: "Test ids or names." },
@@ -265,7 +265,7 @@ export const API_ROUTES: ApiRoute[] = [
     ],
     answer: { status: HTTP.created, example: { runs: [] } },
   },
-  { method: "GET", path: "/api/v1/runs", group: "Testing", scope: null, summary: "List run statuses", params: [{ name: "ids", in: "query", type: "string", required: true, description: "Run ids, comma separated." }], answer: { status: HTTP.ok, example: { done: true, runs: [] } } },
+  { method: "GET", path: "/api/v1/runs", group: "Testing", scope: "full", summary: "List run statuses", params: [{ name: "ids", in: "query", type: "string", required: true, description: "Run ids, comma separated." }], answer: { status: HTTP.ok, example: { done: true, runs: [] } } },
 ];
 
 /** The error codes every route can answer. */
@@ -285,13 +285,16 @@ export const routeKey = (r: Pick<ApiRoute, "method" | "path">) => `${r.method} $
 
 const schemaOf = (t: ApiType) => (t === "array" ? { type: "array", items: {} } : { type: t });
 
+/** What a route asks of a key, in words. */
+export const needsOf = (scope: string) => (scope === "full" ? "Needs a key with full access." : `Needs the ${scope} scope.`);
+
 /** The routes as OpenAPI 3.1. */
 export function openApi(base = API_BASE) {
   const paths = API_ROUTES.reduce<Record<string, Record<string, unknown>>>((acc, r) => {
     const op: Record<string, unknown> = {
       summary: r.summary,
       tags: [r.group],
-      ...(r.scope ? { description: `Needs the ${r.scope} scope.` } : {}),
+      ...(r.scope ? { description: needsOf(r.scope) } : {}),
       ...(r.open ? { security: [] } : {}),
       parameters: (r.params ?? []).map((p) => ({ name: p.name, in: p.in, required: p.in === "path" ? true : !!p.required, description: p.description, schema: schemaOf(p.type) })),
       responses: {

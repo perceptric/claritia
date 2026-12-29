@@ -1,10 +1,10 @@
-import { requireKey } from "@/lib/apiAuth";
+import { requireFullKey } from "@/lib/apiAuth";
 import { fail } from "@/lib/http";
 import { logged } from "@/lib/api/log";
 
 /** The workspace's projects and their environments. */
 async function get(request: Request) {
-  const caller = await requireKey(request);
+  const caller = await requireFullKey(request);
   if ("denied" in caller) return caller.denied;
   const { sb, workspaceId } = caller;
   const [projects, envs] = await Promise.all([

@@ -4,7 +4,7 @@ import { logged } from "@/lib/api/log";
 
 /** Unsubscribe a hook. A hook already gone answers 200 too, so an app's retry never fails. */
 async function del(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const c = await formsCaller(request);
+  const c = await formsCaller(request, "webhooks:write");
   if ("denied" in c) return c.denied;
   const { id } = await params;
   if (!isUuid(id)) return bad("Hook not found.", 404);

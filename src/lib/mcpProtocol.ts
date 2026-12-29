@@ -3,6 +3,7 @@
 
 import { UserError } from "./errors.ts";
 import { publicMessage } from "./http.ts";
+import type { Scope } from "./apiScopes.ts";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -19,6 +20,8 @@ export type Tool<C> = {
   destructive?: boolean;
   /** It reaches people or sites outside the workspace. */
   openWorld?: boolean;
+  /** The API key scope that covers it. Without one, only a key with full access may use it (keyRefusal, apiAuth.ts). */
+  scope?: Scope;
   /** For Tia's Confirm card: the call pinned to exactly what it will change, and the card's words. Throws when it can't be done. */
   confirm?: (ctx: C, args: Record<string, unknown>) => Promise<{ args: Record<string, unknown>; summary: string }>;
   run: (ctx: C, args: Record<string, unknown>) => Promise<ToolResult>;
@@ -31,7 +34,7 @@ type Reply = { jsonrpc: "2.0"; id: string | number | null; result?: unknown; err
 /** A tool's answer to the agent when a call can't be done, in words written for it. */
 export class ToolError extends UserError {}
 
-export function mcpServer<C>(opts: { name: string; title: string; version: string; instructions: string; tools: Tool<C>[] }) {
+export function mcpServer<C>(opts: { name: string; title: string; version: string; instructions: string; tools: Tool<C>[]; /** Why this caller can't use a tool, or null. A tool it can't use isn't listed. */ refuse?: (ctx: C, tool: Tool<C>) => string | null }) {
   const byName = new Map(opts.tools.map((t) => [t.name, t]));
   const ok = (id: Reply["id"], result: unknown): Reply => ({ jsonrpc: "2.0", id, result });
   const fail = (id: Reply["id"], code: number, message: string): Reply => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -55,7 +58,7 @@ export function mcpServer<C>(opts: { name: string; title: string; version: strin
         return ok(id, {});
       case "tools/list":
         return ok(id, {
-          tools: opts.tools.map((t) => ({
+          tools: opts.tools.filter((t) => !opts.refuse?.(ctx, t)).map((t) => ({
             name: t.name,
             title: t.title,
             description: t.about ?? t.description,
@@ -66,6 +69,8 @@ export function mcpServer<C>(opts: { name: string; title: string; version: strin
       case "tools/call": {
         const tool = byName.get(String(m.params?.name ?? ""));
         if (!tool) return fail(id, -32602, `Unknown tool: ${m.params?.name}`);
+        const no = opts.refuse?.(ctx, tool);
+        if (no) return ok(id, { content: [{ type: "text", text: no }], isError: true });
         const args = m.params?.arguments;
         if (args !== undefined && (typeof args !== "object" || args === null || Array.isArray(args))) return fail(id, -32602, "arguments must be an object.");
         try {
