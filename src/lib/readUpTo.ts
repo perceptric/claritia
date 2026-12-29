@@ -6,10 +6,11 @@ export async function readUpTo(res: Response, max: number): Promise<{ bytes: Uin
   const parts: Uint8Array[] = [];
   let size = 0;
   // Leaving the loop early cancels the rest of the download.
-  for await (const part of (res.body ?? []) as AsyncIterable<Uint8Array>) {
-    parts.push(part);
-    size += part.length;
-    if (size > max) break;
-  }
+  if (res.body)
+    for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+      parts.push(part);
+      size += part.length;
+      if (size > max) break;
+    }
   return { bytes: new Uint8Array(Buffer.concat(parts).subarray(0, max)), cut: size > max };
 }
