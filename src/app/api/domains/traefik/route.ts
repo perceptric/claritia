@@ -24,9 +24,9 @@ export async function GET(request: Request) {
     db.from("link_domains").select("hostname").eq("dns_ok", true).limit(MAX_HOSTS),
     db.from("tracking_domains").select("hostname").eq("dns_ok", true).limit(MAX_HOSTS),
   ]);
-  if (links.error) return new Response("Database error", { status: SERVER });
-  // Tracking domains came later (205): a server without the table still serves link domains.
-  const hosts = [...(links.data ?? []), ...(tracking.error ? [] : (tracking.data ?? []))].map((r) => String((r as { hostname: string }).hostname));
+  // Either list missing would drop its domains from Traefik.
+  if (links.error || tracking.error) return new Response("Database error", { status: SERVER });
+  const hosts = [...(links.data ?? []), ...(tracking.data ?? [])].map((r) => String((r as { hostname: string }).hostname));
   const config = traefikConfig(hosts, { resolver: process.env.TRAEFIK_RESOLVER?.trim(), service: process.env.TRAEFIK_SERVICE?.trim() });
   return Response.json(config, { headers: { "cache-control": "no-store" } });
 }

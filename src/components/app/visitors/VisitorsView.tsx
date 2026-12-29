@@ -16,9 +16,15 @@ import {
 } from "@/lib/visitors/story";
 import {
   foldPages,
+  inShow,
   sourceKey,
+  sum,
+  tallyOf,
   topCounts,
+  upTo,
   visitsByDay,
+  type Show,
+  type Tally,
 } from "@/lib/visitors/summary";
 import {
   PLATFORMS,
@@ -115,6 +121,7 @@ import {
   Tabs,
   Td,
   Th,
+  ErrorNote,
   errorText,
   timeAgo,
   type ViewProps,
@@ -127,7 +134,6 @@ const REPOS_SHOWN = 8;
 const CHECK_MS = 1200;
 
 type Saved = { site: string; key: string; tagged: boolean };
-type Show = "all" | "forms" | "companies" | "ai" | "unknown";
 type StageShow = "all" | Stage;
 
 const keyOf = (ws: string) => `claritia:visitors-setup:${ws}`;
@@ -313,6 +319,7 @@ export function VisitorsView({ ws, session, navigate, id }: ViewProps) {
   const [data, setData] = useState<{
     sites: installApi.Site[];
     visits: Visit[];
+    counts: Tally[];
   } | null>(null);
   const [loadErr, setLoadErr] = useState("");
   const [adding, setAdding] = useState(false);
@@ -373,7 +380,10 @@ export function VisitorsView({ ws, session, navigate, id }: ViewProps) {
       {live && !adding ? (
         <Feed
           view={identityPage(id).tab}
-          visits={data.visits}
+          // A Refresh starts the list again from its newest visits.
+          newest={data.visits}
+          counts={data.counts}
+          loadOlder={(f) => installApi.older(session, ws.id, f)}
           sites={data.sites}
           busy={busy}
           navigate={navigate}
@@ -1512,7 +1522,9 @@ function Beacon({ live = true }: { live?: boolean }) {
 
 function Feed({
   view,
-  visits,
+  newest,
+  counts,
+  loadOlder,
   sites,
   busy,
   navigate,
@@ -1520,7 +1532,9 @@ function Feed({
   onAddSite,
 }: {
   view: IdentityTab;
-  visits: Visit[];
+  newest: Visit[];
+  counts: Tally[];
+  loadOlder: (f: { before: number; show: Show; country: string; source: string }) => Promise<Visit[]>;
   sites: installApi.Site[];
   busy: boolean;
   navigate: ViewProps["navigate"];
@@ -1535,8 +1549,18 @@ function Feed({
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [openDomain, setOpenDomain] = useState<string | null>(null);
+  // Older visits Show more brought, and how far back each filter is loaded (0: all of it).
+  const [older, setOlder] = useState<{ from: Visit[]; visits: Visit[]; edges: Record<string, number> }>({ from: newest, visits: [], edges: {} });
+  if (older.from !== newest) setOlder({ from: newest, visits: [], edges: {} });
+  const visits = useMemo(() => {
+    const have = new Set(newest.map((v) => v.id));
+    return [...newest, ...older.visits.filter((v) => !have.has(v.id))].sort((a, b) => b.last - a.last);
+  }, [newest, older.visits]);
+  const [limit, setLimit] = useState(ROWS);
+  const [loading, setLoading] = useState(false);
+  const [moreErr, setMoreErr] = useState("");
   // Visits on screen when the page opened don't slide in; ones a Refresh brings do.
-  const [firstKeys] = useState<Set<string>>(() => new Set(visits.map(rowKey)));
+  const [firstKeys] = useState<Set<string>>(() => new Set(newest.map(rowKey)));
   // Today, for the days chart: when the page opened, or the newest visit when that's later (a page left open overnight).
   const [opened] = useState(() => Date.now());
   const openedAt = visits.reduce((m, v) => Math.max(m, v.at), opened);
@@ -1555,11 +1579,11 @@ function Feed({
   const term = q.trim().toLowerCase();
   const fits = (...parts: (string | null | undefined)[]) =>
     !term || parts.filter(Boolean).join(" ").toLowerCase().includes(term);
-  const inCountry = (v: Visit) => !country || v.country === country;
-  const inSource = (v: Visit) => !source || sourceKey(v) === source;
-  const found = visits.filter(
+  const inCountry = (t: Tally) => !country || t.country === country;
+  const inSource = (t: Tally) => !source || t.source === source;
+  const picks = (t: Tally) => inShow(show, t) && inCountry(t) && inSource(t);
+  const searched = visits.filter(
     (v) =>
-      inShow(show, v) &&
       fits(
         nameOf(v),
         v.company?.domain,
@@ -1571,7 +1595,40 @@ function Feed({
         ...v.pages.map((p) => pageName(p.path)),
       ),
   );
-  const visitRows = found.filter((v) => inCountry(v) && inSource(v));
+  // Every number counts all the visits; a search counts what it found in the loaded ones.
+  const all = term ? searched.map(tallyOf) : counts;
+  const found = all.filter((t) => inShow(show, t));
+  const filter = `${show}|${country}|${source}`;
+  const edge = older.edges[filter] ?? newest[installApi.NEWEST - 1]?.last ?? 0;
+  const part = upTo(
+    visits.filter((v) => picks(tallyOf(v))),
+    sum(counts.filter(picks)),
+    edge,
+  );
+  const matches = term ? searched.filter((v) => picks(tallyOf(v))) : part.rows;
+  const visitRows = matches.slice(0, limit);
+  const showMore = async () => {
+    setLimit(limit + ROWS);
+    if (matches.length > limit || !part.older) return;
+    setLoading(true);
+    setMoreErr("");
+    try {
+      const got = await loadOlder({ before: edge, show, country, source });
+      setOlder((o) =>
+        o.from !== newest
+          ? o
+          : {
+              ...o,
+              visits: [...o.visits, ...got],
+              edges: { ...o.edges, [filter]: got.length < installApi.PAGE ? 0 : got.at(-1)!.last },
+            },
+      );
+    } catch (e) {
+      setMoreErr(errorText(e));
+    } finally {
+      setLoading(false);
+    }
+  };
   const accountRows = accounts.filter(
     (a) =>
       (stage === "all" || a.stage === stage) &&
@@ -1646,7 +1703,7 @@ function Feed({
               navigate("identity", t === "accounts" ? "accounts" : "")
             }
             tabs={[
-              { value: "visitors", label: "Visitors", count: visits.length },
+              { value: "visitors", label: "Visitors", count: sum(counts) },
               { value: "accounts", label: "Accounts", count: accounts.length },
             ]}
           />
@@ -1687,14 +1744,14 @@ function Feed({
                     all={{
                       value: "all",
                       label: "All visitors",
-                      count: visits.length,
+                      count: sum(counts),
                     }}
                     value={show}
                     onChange={(x) => (setShow(x), setPicked(new Set()))}
                     rows={SHOWS.map(([value, label]) => ({
                       value,
                       label,
-                      count: visits.filter((v) => inShow(value, v)).length,
+                      count: sum(counts.filter((t) => inShow(value, t))),
                     }))}
                   />
                   <FilterSelect
@@ -1703,7 +1760,7 @@ function Feed({
                     value={country}
                     onChange={(x) => (setCountry(x), setPicked(new Set()))}
                     rows={topCounts(
-                      found.filter(inSource).map((v) => v.country),
+                      found.filter(inSource).map((t) => ({ key: t.country, n: t.n })),
                       country,
                       Infinity,
                     ).map((c) => ({
@@ -1719,7 +1776,7 @@ function Feed({
                     value={source}
                     onChange={(x) => (setSource(x), setPicked(new Set()))}
                     rows={topCounts(
-                      found.filter(inCountry).map(sourceKey),
+                      found.filter(inCountry).map((t) => ({ key: t.source, n: t.n })),
                       source,
                       Infinity,
                     ).map((c) => {
@@ -1750,7 +1807,7 @@ function Feed({
             </ListBar>
           )}
           {view === "visitors" ? (
-            <VisitsSummary days={visitsByDay(visitRows, openedAt)} />
+            <VisitsSummary days={visitsByDay(all.filter(picks), openedAt)} />
           ) : null}
           {!shown ? (
             <Empty
@@ -1788,6 +1845,14 @@ function Feed({
               onWorkflow={toWorkflow}
             />
           )}
+          {view === "visitors" && (matches.length > limit || part.older) ? (
+            <div className="flex flex-col items-center gap-2 p-4">
+              <ErrorNote message={moreErr} />
+              <Button variant="ghost" busy={loading} onClick={() => void showMore()}>
+                Show more
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
       {open ? (
@@ -1819,6 +1884,8 @@ function Feed({
   );
 }
 
+/** Rows the visits table adds at a time. */
+const ROWS = 200;
 const STAGES: Stage[] = ["High intent", "Engaged", "Aware"];
 const SHOWS: [Show, string][] = [
   ["forms", "Submitted a form"],
@@ -1826,17 +1893,6 @@ const SHOWS: [Show, string][] = [
   ["ai", "From AI"],
   ["unknown", "Unknown"],
 ];
-const inShow = (s: Show, v: Visit) =>
-  s === "forms"
-    ? !!v.contact
-    : s === "companies"
-      ? !!v.company
-      : s === "ai"
-        ? v.source === "AI"
-        : s === "unknown"
-          ? !v.company
-          : true;
-
 /** A row's pick box: a click on it doesn't open the row. */
 function PickCell({
   on,

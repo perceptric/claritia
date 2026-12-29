@@ -28,9 +28,31 @@ export type Source =
 export const isSiteKey = (k: unknown): k is string =>
   typeof k === "string" && /^[0-9a-f]{32}$/.test(k);
 
+// A part of a path only one person has: a reset or invite code, a signed token, an id. 'eyJhbGciOiJIUzI1NiJ9.eyJz.x',
+// '9f86d081884c7d659a2f' and 'kT9xQ2mZ7pLr4WvB8nYc' match; 'how-to-choose-a-crm-in-2026' and 'v2' don't.
+const isSecret = (part: string) =>
+  part.length >= 16 &&
+  (/^ey[\w-]+\.[\w-]+(\.[\w-]*)?$/i.test(part) ||
+    /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(part) ||
+    part.split(/[-_.~+=:]+/).some((w) => w.length >= 16 && ((/\d/.test(w) && /[a-z]/i.test(w)) || (/[a-z][A-Z]/.test(w) && /[A-Z]{2}/.test(w)) || /^\d+$/.test(w))));
+
+/** Percent codes read as text, twice over ('%2540' is '@'); codes that aren't text stay as they are. */
+function readable(path: string): string {
+  let p = path;
+  for (let i = 0; i < 3 && p.includes("%"); i++) p = p.replace(/(%[0-9a-f]{2})+/gi, (x) => {
+    try {
+      return decodeURIComponent(x);
+    } catch {
+      return x;
+    }
+  });
+  return p;
+}
+
 /**
  * The page's path with no query or hash (they can carry emails and tokens), at most 200 characters, starting with
- * "/". A full address is cut to its path; a path with an email in it is never kept. Anything else is null.
+ * "/". A full address is cut to its path; a path with an email in it, however it's encoded, is never kept, and a
+ * token in one reads as "…". Anything else is null.
  */
 export function cleanPath(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -45,15 +67,13 @@ export function cleanPath(raw: unknown): string | null {
   }
   p = p.split(/[?#]/)[0] ?? "";
   if (!p.startsWith("/")) return null;
-  try {
-    p = decodeURI(p);
-  } catch {}
+  p = readable(p).split(/[?#]/)[0] ?? "";
   // Control characters and repeated slashes: '/a//b' becomes '/a/b'.
   p = p.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\/{2,}/g, "/");
   if (p.length > 1) p = p.replace(/\/+$/, "") || "/";
   // An email in a path: '/u/jane@acme.com' matches; '/pricing' doesn't.
   if (/[^/\s]+@[^/\s]+\.[a-z]{2,}/i.test(p)) return null;
-  return p.slice(0, 200);
+  return p.split("/").map((part) => (isSecret(part) ? "…" : part)).join("/").slice(0, 200);
 }
 
 // Crawlers, link previews, uptime checks and scripts: 'Googlebot/2.1' and 'curl/8.4' match; a Chrome user agent doesn't.

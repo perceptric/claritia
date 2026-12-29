@@ -186,7 +186,10 @@ export function prepareSubmit(
   const asked = form.consent.mode === "always" || (form.consent.mode === "by_region" && "given" in consentIn);
   const consent = form.consent.mode === "notice" ? { notice: true, wording: form.consent.label } : asked ? { given: consentIn.given === true, wording: form.consent.label } : {};
 
-  const country = (typeof parts.country === "string" && countryCode(parts.country)) || (opts.country && /^[A-Z]{2}$/.test(opts.country) ? opts.country : null);
+  const typed = (typeof parts.country === "string" && countryCode(parts.country)) || null;
+  const country = typed ?? (opts.country && /^[A-Z]{2}$/.test(opts.country) ? opts.country : null);
+  // The contact gets only a country they typed. The one they sent it from is p_country, which the database puts on a
+  // contact this fill makes, never on a saved one (267).
   let contact: SubmitArgs["p_contact"] = null;
   if (!held && !isRejected(e)) {
     const fields: ContactInput["fields"] = {};
@@ -206,7 +209,7 @@ export function prepareSubmit(
       last_name: nameCase(parts.last_name),
       title: parts.title,
       phone: cleanPhone(parts.phone, country ?? undefined),
-      country: country ?? undefined,
+      country: typed ?? undefined,
       region: parts.region,
       company_name: parts.company_name,
       company_domain: site ?? fromEmail,

@@ -28,6 +28,20 @@ export async function checkDomain(db: SupabaseClient, row: DomainRow, o: { probe
   return { ...row, ...patch };
 }
 
+const CLAIM_MS = 24 * 60 * 60_000;
+
+/**
+ * Save a workspace's domain. A domain is one workspace's at a time, but one added over a day ago that never pointed
+ * here gives way, so adding someone else's domain can't keep its owner out.
+ */
+export async function addDomain(db: SupabaseClient, ws: string, hostname: string, cols: string, table: "link_domains" | "tracking_domains" = "link_domains") {
+  const add = () => db.from(table).insert({ workspace_id: ws, hostname }).select(cols).single();
+  const first = await add();
+  if (first.error?.code !== "23505") return first;
+  const freed = await db.from(table).delete().eq("hostname", hostname).eq("status", "pending").eq("dns_ok", false).lt("created_at", new Date(Date.now() - CLAIM_MS).toISOString()).select("workspace_id");
+  return freed.data?.length ? add() : first;
+}
+
 /** The address a workspace's links start with: its active custom domain, its subdomain when those are on, else none. */
 export async function linkBase(db: SupabaseClient, ws: string): Promise<string | null> {
   const [d, w] = await Promise.all([db.from("link_domains").select("hostname, status").eq("workspace_id", ws).maybeSingle(), db.from("workspaces").select("booking_slug").eq("id", ws).maybeSingle()]);

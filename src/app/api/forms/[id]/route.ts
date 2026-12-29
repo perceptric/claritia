@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { allRegions, usesRegions } from "@/lib/forms/regions";
 import { regionOf } from "@/lib/contacts/region";
 import { accessShut, closedMessage } from "@/lib/forms/access";
-import { cors, edgeCountry, forgetPublic, json, loadPublic, turnstileSiteKey } from "@/lib/forms/server";
+import { cors, visitorCountry, forgetPublic, json, loadPublic, turnstileSiteKey } from "@/lib/forms/server";
 import { emailCodesReady, smsCodesReady } from "@/lib/forms/codes";
 import { allFields, publicForm, type Form } from "@/lib/forms/schema";
 import { servedForm } from "@/lib/studio/guard";
@@ -83,7 +83,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const shut = f.status === "live" && (look.guestClosed || (await accessShut(f.body, Date.now(), () => Promise.resolve(db.rpc("form_fills_taken", { p_form: f.id })).then((r) => (r.error ? null : Number(r.data))))));
     const status = shut ? "paused" : f.status;
     const closed = status === "paused" ? closedMessage(f.body) : undefined;
-    const country = edgeCountry(request);
+    const country = visitorCountry(request);
     const token = new URL(request.url).searchParams.get("p");
     const person = token ? readPersonal(token, process.env.SECRETS_KEY, f.workspace_id) : null;
     const known = person ? await knownFor(db, person, f.body).catch(() => ({})) : null;
@@ -92,7 +92,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       // tokens: always empty, only so a form script cached from before 123 (5 minutes at most) doesn't stop on it.
       { id: f.id, version: f.version, status, ...(closed ? { closed } : {}), body: served(f.body), tokens: {}, logo_url: f.logo_url, strict: regionOf(country ?? "", "") === "strict", turnstile: turnstileSiteKey() || undefined, ...formServices(f.body), ...(usesRegions(f.body) ? { regions: allRegions() } : {}), ...(known ? { known } : {}), badge },
       200,
-      token ? { "Cache-Control": "private, no-store" } : { "Cache-Control": `public, max-age=${f.body.access ? 10 : 30}`, Vary: "cf-ipcountry" },
+      token ? { "Cache-Control": "private, no-store" } : { "Cache-Control": `private, max-age=${f.body.access ? 10 : 30}` },
     );
   } catch {
     return json({ error: "Try again in a moment." }, 503);

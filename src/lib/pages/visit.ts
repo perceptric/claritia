@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { trustedIp } from "../authLimits.ts";
 
 // Who opened a landing page, for counting a visit once a day (landing_page_visit, 197). The server makes a one-way
 // hash from the visitor's address, browser, the page and the day, keyed with SECRETS_KEY, so the same person counts
@@ -30,8 +31,5 @@ export function isPrefetch(h: Headers): boolean {
   return purpose.includes("prefetch") || purpose.includes("preview") || h.has("next-router-prefetch");
 }
 
-/** The visitor's address from the headers our proxy and Cloudflare set (same order as clientIp in forms/server). */
-export function ipOf(h: Headers): string {
-  const first = (h.get("x-forwarded-for") ?? "").split(",")[0];
-  return (h.get("cf-connecting-ip") || first || h.get("x-real-ip") || "").trim();
-}
+/** The visitor's address as our own proxy saw it, never one the visitor sent (trustedIp). */
+export const ipOf = (h: Headers): string => trustedIp(h);

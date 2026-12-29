@@ -37,17 +37,18 @@ export async function POST(request: Request) {
   if (!db || !isUuid(contact)) return new Response(null, { status: 200 });
   // Slack wants its answer within 3 seconds: say yes now, and do the work (and post how it went) after.
   later(async () => {
-    const install = (await db.rpc("slack_install_token", { p_team: team })).data as { workspace_id: string; sealed: string } | null;
+    // Several workspaces can share one Slack: the button's own contact or run says which.
+    const install = (await db.rpc("slack_install_for", { p_team: team, p_id: contact })).data as { workspace_id: string; sealed: string } | null;
     const token = tokenOf(install?.sealed);
     if (!install || !token) return;
     const email = await slackEmail(token, p.user?.id ?? "");
-    const caller = email ? ((await db.rpc("slack_caller", { p_team: team, p_email: email })).data as { user_id: string | null } | null) : null;
-    if (!caller?.user_id) return answer(p.response_url, "Your Slack email isn't on a Claritia account in this workspace.", true);
+    const caller = email ? ((await db.rpc("slack_member", { p_ws: install.workspace_id, p_email: email })).data as string | null) : null;
+    if (!caller) return answer(p.response_url, "Your Slack email isn't on a Claritia account in this workspace.", true);
     if (stop) {
-      const r = await db.rpc("followup_stop_run", { p_ws: install.workspace_id, p_run: contact, p_user: caller.user_id });
+      const r = await db.rpc("followup_stop_run", { p_ws: install.workspace_id, p_run: contact, p_user: caller });
       return answer(p.response_url, r.error ? "The follow-ups couldn't be stopped. Try again in Claritia." : "Follow-ups stopped.", true);
     }
-    const { error } = await db.rpc("router_sla_mark", { p_ws: install.workspace_id, p_contact: contact, p_user: caller.user_id });
+    const { error } = await db.rpc("router_sla_mark", { p_ws: install.workspace_id, p_contact: contact, p_user: caller });
     if (error) await answer(p.response_url, error.message.includes("not_owner") ? "Only the lead's owner can mark it contacted." : "The lead couldn't be updated. Try again in Claritia.", true);
     else await answer(p.response_url, "Marked contacted.", true);
   });

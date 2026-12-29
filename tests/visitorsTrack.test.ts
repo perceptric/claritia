@@ -51,6 +51,16 @@ test("a page's path keeps no query, hash or email", () => {
   assert.equal(cleanPath(`/${"a".repeat(400)}`)!.length, 200);
 });
 
+test("an email in a path is never kept however it's encoded, and a token is masked", () => {
+  for (const p of ["/u/jane%40acme.com", "/u/jane%2540acme.com/edit", "/u/100%/jane%40acme.com"]) assert.equal(cleanPath(p), null, p);
+  assert.equal(cleanPath("/reset/9f86d081884c7d659a2feaa0c55ad015"), "/reset/…");
+  assert.equal(cleanPath("/verify/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqYW5lIn0.dBjftJeZ4CVP"), "/verify/…");
+  assert.equal(cleanPath("/invite/kT9xQ2mZ7pLr4WvB8nYc/join"), "/invite/…/join");
+  assert.equal(cleanPath("/o/3f2504e0-4f89-41d3-9a0c-0305e82c3301"), "/o/…");
+  assert.equal(cleanPath("/a%3Femail=x"), "/a", "an encoded query is still a query");
+  for (const p of ["/blog/how-to-choose-a-crm-in-2026", "/docs/v2/getting-started", "/integrations/internationalization", "/de/preise/größe", "/2026/12/29/launch", "/100%-free"]) assert.equal(cleanPath(p), p);
+});
+
 test("bots, scripts and missing browsers don't count", () => {
   assert.equal(isBot(CHROME), false);
   for (const ua of ["", null, "curl/8.4", "Mozilla/5.0 (compatible; Googlebot/2.1)", "Slackbot-LinkExpanding 1.0", "python-requests/2.31"])
@@ -142,8 +152,9 @@ test("IP to company: a miss is empty, hiccups are tried again, and fair use isn'
 // The server -------------------------------------------------------------------------------------------------------
 
 type Cache = { domain: string | null; name: string | null; checked_at: string };
-function fakeDb(o: { cache?: Cache; capped?: boolean; down?: boolean } = {}) {
+function fakeDb(o: { cache?: Cache; capped?: boolean; down?: boolean; today?: boolean } = {}) {
   const rpcs: { name: string; args: Record<string, unknown> }[] = [];
+  const none = { select: () => none, eq: () => none, maybeSingle: async () => ({ data: o.today ? { id: "v" } : null, error: null }) };
   const db = {
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcs.push({ name, args });
@@ -154,7 +165,7 @@ function fakeDb(o: { cache?: Cache; capped?: boolean; down?: boolean } = {}) {
       if (name === "site_visit_link") return { data: true, error: null };
       return { data: null, error: null };
     },
-    from: () => ({
+    from: (table: string) => table === "site_visits" ? none : ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: o.cache ?? null, error: null }) }) }),
     }),
   } as unknown as SupabaseClient;
@@ -217,7 +228,6 @@ test("a page from another site, or a made-up key, writes nothing", async () => {
 });
 
 test("no clear company, no key, past the cap or a failed lookup: the visit is kept with no company", async () => {
-  forgetSites();
   const cases: [string, Parameters<typeof fakeDb>[0], Parameters<typeof recordView>[2]][] = [
     ["shared network", {}, { lookup: found("northwind.io", 0.4), moltsetsKey: "k" }],
     ["internet provider", {}, { lookup: found("comcast.net"), moltsetsKey: "k" }],
@@ -227,10 +237,47 @@ test("no clear company, no key, past the cap or a failed lookup: the visit is ke
     ["lookup fails", {}, { lookup: async () => { throw new Error("MoltSets 429"); }, moltsetsKey: "k" }],
   ];
   for (const [what, db, deps] of cases) {
+    forgetSites();
     const d = fakeDb(db);
     assert.equal(await recordView(d.db, view(), { ...deps, now: NOW }), "recorded", what);
     assert.equal(d.added()!.p_company_domain, null, what);
   }
+});
+
+test("a lookup that fails is given back, and no more are made for a minute", async () => {
+  forgetSites();
+  let asked = 0;
+  const lookup = async () => {
+    asked++;
+    throw new Error("MoltSets 503");
+  };
+  const d = fakeDb();
+  for (const at of [0, 1_000, 59_000]) await recordView(d.db, view(), { lookup, moltsetsKey: "k", now: NOW + at });
+  const calls = (name: string) => d.rpcs.filter((r) => r.name === name).length;
+  assert.deepEqual([asked, calls("site_lookup_take"), calls("site_lookup_give"), calls("site_visit_add")], [1, 1, 1, 3]);
+  await recordView(d.db, view(), { lookup, moltsetsKey: "k", now: NOW + 61_000 });
+  assert.equal(asked, 2);
+  forgetSites();
+});
+
+test("time and a fill just past midnight UTC go to the visit that began before it", async () => {
+  const midnight = Date.parse("2026-12-21T00:00:00Z");
+  const seen = { key: KEY, host: "acme.com", ip: "8.8.8.8", ua: CHROME };
+  const submission = "5b000000-0000-0000-0000-0000000000a7";
+  const hashes = async (now: number, today = false) => {
+    forgetSites();
+    const d = fakeDb({ today });
+    await recordView(d.db, view(), { moltsetsKey: null, now, secret: "s" });
+    await recordTime(d.db, { ...seen, ms: 1000 }, { now, secret: "s" });
+    await recordFill(d.db, { ...seen, submission }, { now, secret: "s" });
+    return ["site_visit_add", "site_visit_time", "site_visit_link"].map((n) => d.rpcs.find((r) => r.name === n)!.args.p_visitor);
+  };
+  const [before] = await hashes(midnight - 60_000);
+  const [added, time, fill] = await hashes(midnight + 60_000);
+  assert.notEqual(added, before);
+  assert.deepEqual([time, fill], [before, before]);
+  assert.equal(new Set(await hashes(midnight + 60_000, true)).size, 1, "a visit already begun today takes them");
+  assert.equal(new Set(await hashes(midnight + 31 * 60_000)).size, 1);
 });
 
 test("a fresh cache answer is free; a stale one asks again", async () => {

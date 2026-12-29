@@ -3,14 +3,14 @@
 // One person's panel (docs/audiences-clean-plan.md): a click on a person in Audiences opens it on the right
 // (audience_person). Their name, then one list of facts (email, status, engagement, emails, forms, lists, tags and their
 // record in Salesforce), then what they did, newest first. A fact they don't have is left out. Edit opens the person's
-// sheet; Escape and the X close it.
+// sheet; Erase, for owners, deletes everything about them for good (contact_erase, 267); Escape and the X close it.
 
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dbError } from "@/lib/errors";
 import { activityLine, shortDate, starsWord, type Activity } from "@/lib/emails/audienceWords";
 import { FieldName } from "../fieldIcons";
-import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Ban, Upload, UserMinus, UserPlus } from "../../Icons";
+import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Ban, Trash, Upload, UserMinus, UserPlus } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { Sheet } from "../Sheet";
@@ -64,11 +64,12 @@ type CrmLink = { kind: string; external_id: string };
 /** A workflow still following up with them (238). */
 type FollowUp = { id: string; workflow_id: string; name: string };
 
-export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: SupabaseClient; ws: string; id: string; name: string; onEdit: () => void; onClose: () => void }) {
+export function PersonPanel({ sb, ws, id, name, owner, onEdit, onErased, onClose }: { sb: SupabaseClient; ws: string; id: string; name: string; owner: boolean; onEdit: () => void; onErased: () => void; onClose: () => void }) {
   const card = useQuery(personKey(ws, id), async () => must(await sb.rpc("audience_person", { p_ws: ws, p_contact: id })) as PersonCard, { staleMs: 0 });
   const crm = useQuery(`contact_crm:${ws}:${id}`, async () => must(await sb.rpc("contact_crm_links", { p_contact: id })) as CrmLink[]);
   const runs = useQuery(`contact_followups:${ws}:${id}`, async () => must(await sb.rpc("contact_followups", { p_contact: id })) as FollowUp[], { staleMs: 0 });
   const [stopping, setStopping] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const [error, setError] = useState("");
   const stop = async () => {
     if (!(await askConfirm("Stop follow-ups", { body: "No more workflow emails or texts go to this person.", ok: "Stop follow-ups" }))) return;
@@ -86,6 +87,20 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
       setStopping(false);
     }
   };
+  const erase = async () => {
+    if (!(await askConfirm(`Erase ${shown}`, { body: "Their contact, form answers and activity are deleted for good. They can't be emailed, or added again by an import or a sync. Your CRM keeps its own record.", ok: "Erase", danger: true }))) return;
+    setErasing(true);
+    setError("");
+    try {
+      const { error: e } = await sb.rpc("contact_erase", { p_contact: id });
+      if (e) throw dbError(e);
+      toast("Contact erased");
+      onErased();
+    } catch (e) {
+      setError(errorText(e));
+      setErasing(false);
+    }
+  };
   const p = card.data;
   const shown = (p && [p.first_name, p.last_name].filter(Boolean).join(" ")) || p?.email || name;
   const head = (
@@ -95,9 +110,16 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
     </div>
   );
   const actions = (
-    <Button size="sm" variant="ghost" onClick={onEdit}>
-      <Pencil size={13} /> Edit
-    </Button>
+    <>
+      {owner ? (
+        <Button size="sm" variant="ghost" busy={erasing} onClick={() => void erase()}>
+          <Trash size={13} /> Erase
+        </Button>
+      ) : null}
+      <Button size="sm" variant="ghost" onClick={onEdit}>
+        <Pencil size={13} /> Edit
+      </Button>
+    </>
   );
   return (
     <Sheet title={shown} head={head} actions={actions} width={WIDTH} onClose={onClose}>

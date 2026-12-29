@@ -27,7 +27,9 @@ import {
 import { SHOWN_DAYS } from "@/lib/visitors/track";
 
 // Visitors' setup wizard on the server (docs/visitors-plan.md, Part 3b). Any member of the workspace.
-//   POST { workspaceId, action: "feed" }                            → { sites, visits }  the workspace's sites and visits
+//   POST { workspaceId, action: "feed", zone }                      → { sites, visits, counts }  the workspace's sites, its newest
+//                                                                     visits and every named one, and how many there are of each kind
+//   POST { workspaceId, action: "more", before, show, country, source } → { visits }  the next 1,000 older visits
 //   POST { workspaceId, action: "look", site }                      → { platform, gtm, routes, found, connected }
 //   POST { workspaceId, action: "site", site }                      → { key }  the site's key, made the first time
 //   POST { workspaceId, action: "connect", route }                  → { url }  Composio's sign-in page
@@ -48,6 +50,10 @@ const RUNS_A_MINUTE = 4;
 const SENDS_A_MINUTE = 3;
 const TOO_MANY = 429;
 
+/** The last moment a date can hold, ms. */
+const MAX_TIME = 8.64e15;
+const words = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+
 type Body = {
   workspaceId: unknown;
   action: unknown;
@@ -56,6 +62,11 @@ type Body = {
   repo: unknown;
   email: unknown;
   platform: unknown;
+  zone: unknown;
+  before: unknown;
+  show: unknown;
+  country: unknown;
+  source: unknown;
 };
 
 export async function POST(request: Request) {
@@ -87,21 +98,38 @@ export async function POST(request: Request) {
     }
 
     if (b.action === "feed") {
-      const [sites, visits] = await Promise.all([
+      const [sites, visits, counts] = await Promise.all([
         c.db
           .from("visitor_sites")
           .select("domain, key, seen_at")
           .eq("workspace_id", c.ws)
           .order("created_at"),
         c.db.rpc("site_visits_feed", { p_ws: c.ws, p_days: SHOWN_DAYS }),
+        c.db.rpc("site_visits_counts", { p_ws: c.ws, p_days: SHOWN_DAYS, p_zone: words(b.zone, 64) }),
       ]);
       if (sites.error) throw dbError(sites.error);
       if (visits.error) throw dbError(visits.error);
+      if (counts.error) throw dbError(counts.error);
       const list = (sites.data ?? []) as { domain: string; key: string; seen_at: string | null }[];
       return Response.json({
         sites: list.map((x) => ({ domain: x.domain, key: x.key, seen: !!x.seen_at })),
         visits: visits.data ?? [],
+        counts: counts.data ?? [],
       });
+    }
+    if (b.action === "more") {
+      const before = Number(b.before);
+      if (!Number.isFinite(before) || before <= 0 || before > MAX_TIME) return bad("Refresh the page and try again.");
+      const more = await c.db.rpc("site_visits_more", {
+        p_ws: c.ws,
+        p_days: SHOWN_DAYS,
+        p_before: new Date(before).toISOString(),
+        p_show: words(b.show, 20),
+        p_country: words(b.country, 2),
+        p_source: words(b.source, 253),
+      });
+      if (more.error) throw dbError(more.error);
+      return Response.json({ visits: more.data ?? [] });
     }
 
     const site = cleanDomain(b.site);
