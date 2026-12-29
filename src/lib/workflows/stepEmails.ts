@@ -10,7 +10,7 @@ import type { Body, EmailBody, Step } from "./types.ts";
 
 export type EmailStep = Extract<Step, { kind: "email" }>;
 /** An editing copy as the database gives it (workflow_email_ensure). */
-export type EmailCopy = { id: string; step: string; subject: string; preheader: string; doc: unknown; made?: boolean };
+export type EmailCopy = { id: string; step: string; subject: string; preheader: string; doc: unknown; rev?: number; made?: boolean };
 
 /** The email steps, in the order the flow shows them. */
 export function emailSteps(body: Body): EmailStep[] {
@@ -64,6 +64,29 @@ export function mergeCopies(body: Body, copies: EmailCopy[]): { body: Body; chan
     });
   const steps = fix(body.steps);
   return { body: { ...body, steps }, changed };
+}
+
+/**
+ * Copies just read again, for a draft with edits not sent to them yet. `base`: the copies as last read. The subject,
+ * preview text and design each come from the side that changed; `lost` names the steps where both did, and there the
+ * copy wins: a teammate's work is never replaced.
+ */
+export function takeCopies(body: Body, base: Map<string, EmailCopy>, copies: EmailCopy[]): { copies: EmailCopy[]; lost: string[] } {
+  const steps = new Map(emailSteps(body).map((s) => [s.id, s.email]));
+  const lost = new Set<string>();
+  const next = copies.map((c) => {
+    const [e, b] = [steps.get(c.step), base.get(c.step)];
+    if (!e || !b) return c;
+    const pick = <T>(mine: T, was: T, theirs: T, key: (v: T) => string): T => {
+      if (key(mine) === key(was) || key(mine) === key(theirs)) return theirs;
+      if (key(theirs) === key(was)) return mine;
+      lost.add(c.step);
+      return theirs;
+    };
+    const words = (v: string) => (v ?? "").trim();
+    return { ...c, subject: pick(e.subject, b.subject, c.subject, words), preheader: pick(e.preheader, b.preheader, c.preheader, words), doc: e.doc ? pick<unknown>(e.doc, b.doc, c.doc, docKey) : c.doc };
+  });
+  return { copies: next, lost: [...lost] };
 }
 
 /** The first email step whose copy says something else, for Publish; null when they all match (or have no copy). */

@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { at } from "../src/lib/time.ts";
-import { cleanBody, problems } from "../src/lib/workflows/check.ts";
+import { cleanBody, problems, stepProblems } from "../src/lib/workflows/check.ts";
 import { branchYes, dateMissed, fillMerge, mergeGaps, splitSide, tracePath, waitUntil } from "../src/lib/workflows/engine.ts";
+import { unknownFields } from "../src/lib/workflows/merge.ts";
 import { diffWords, stepWords, triggerWords } from "../src/lib/workflows/explain.ts";
 import { valuesOf, webhookSecret, type Facts } from "../src/lib/workflows/facts.ts";
 import { TEMPLATES } from "../src/lib/workflows/templates.ts";
@@ -138,6 +139,18 @@ test("merge fields fill from the contact, take the fallback when blank, and a fi
   assert.equal(fillMerge("Hi {{first_name}}", {}), "Hi ");
   assert.equal(fillMerge("{{secret|x}}", { secret: "leak" }), "x", "only the known keys");
   assert.deepEqual(mergeGaps("Hi {{first_name}} and {{title|friend}}"), ["{{first_name}}"]);
+  assert.equal(fillMerge('Hi {{first_name|"there"}}', {}), "Hi there", "quotes around a fallback are dropped");
+});
+
+test("a mistyped merge field is found before readers see it as typed", () => {
+  const typos = ["{{First_Name|there}}", "{{contact.first_name}}", "{{firstName|there}}", "{{first name|there}}", "{{secret|x}}"];
+  assert.deepEqual(unknownFields(`Hi ${typos.join(" ")}`), typos);
+  assert.deepEqual(unknownFields("{{first_name|there}} {{ company | you }} {{event.plan|x}} {{unsubscribe_url}} {{snippet:6f0c2d4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f}}"), []);
+  const step = { ...(email("e1") as Extract<Step, { kind: "email" }>) };
+  const say = (subject: string, tx = false) => stepProblems({ ...step, email: { ...step.email, subject } }, tx).filter((p) => p.includes("{{"));
+  assert.deepEqual(say("Hi {{contact.first_name}}"), ["{{contact.first_name}} isn't a field. Use one such as {{first_name|there}}"]);
+  assert.deepEqual(say("Hi {{first_name|there}}"), []);
+  assert.deepEqual(say("Order {{order_id}}", true), [], "a transactional email's fields are the app's");
 });
 
 test("the checks: what stops Make live, in words", () => {

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { compileWithKit, hasHtmlBlock, loadKits } from "../design/email/server.ts";
-import { extractLinks } from "../email/track.ts";
+import { hasHtmlBlock, loadKits } from "../design/email/server.ts";
+import { buildForSend } from "../emails/server.ts";
 import { userMessage } from "../errors.ts";
 import { stepEmail } from "../nurture/email.ts";
 import { cleanBody, problems, type Problem } from "./check.ts";
@@ -48,18 +48,13 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
   const html = docs.some((s) => hasHtmlBlock(s.email.doc!));
   const [kits, owner] = await Promise.all([docs.length ? loadKits(db, w.workspace_id, docs.map((s) => s.email.doc!.kitId)) : [], html ? o.owner() : false]);
   if (html && !owner) return { error: "Only workspace owners can publish HTML blocks.", status: 400 };
-  const compiled = new Map<string, { html: string; text: string; preheader: string }>();
+  const compiled = new Map<string, { html: string; text: string; links: string[]; preheader: string }>();
   for (const s of docs) {
     const doc = tx.has(s.id) ? s.email.doc! : withFooter(s.email.doc!);
-    let r;
-    try {
-      r = compileWithKit(doc, kits, "live");
-    } catch {
-      return { error: `The email "${s.email.subject}" couldn't be built. Open it and try again.`, status: 400 };
-    }
-    const blocked = r.notes.find((n) => n.level === "block");
-    if (blocked) return { error: `${s.email.subject}: ${blocked.text}`, status: 400 };
-    compiled.set(s.id, { html: r.html, text: r.text, preheader: doc.settings.preheader || s.email.preheader });
+    // Built as a one-time send is, so snippets are filled in and conditions read each person's tags and fields.
+    const r = await buildForSend(db, w.workspace_id, doc, undefined, kits);
+    if ("error" in r) return { error: `${s.email.subject}: ${r.error}`, status: 400 };
+    compiled.set(s.id, { ...r, preheader: r.preheader || s.email.preheader });
   }
   const emails: object[] = [];
   const add = (e: { step: string; subject: string; preheader: string; html: string; text: string; links: string[] }) =>
@@ -67,7 +62,7 @@ export async function publishWorkflow(db: SupabaseClient, w: { id: string; works
   walk(body.steps, (s: Step) => {
     if (s.kind !== "email") return;
     const c = compiled.get(s.id);
-    if (c) return void add({ step: s.id, subject: s.email.subject, preheader: c.preheader, html: c.html, text: c.text, links: extractLinks(c.html) });
+    if (c) return void add({ step: s.id, subject: s.email.subject, ...c });
     const r = stepEmail({ paragraphs: s.email.paragraphs.filter((p) => p.trim()), cta_label: s.email.cta_label, cta_url: s.email.cta_url });
     add({ step: s.id, subject: s.email.subject, preheader: s.email.preheader, html: r.html, text: r.text, links: r.links });
   });

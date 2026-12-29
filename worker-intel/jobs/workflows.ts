@@ -12,7 +12,7 @@
 
 import { safeFetch } from "../../src/lib/safeFetch.ts";
 import { signature } from "../../src/lib/delivery/send.ts";
-import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
+import { call, DbError, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { mime, validAddress } from "../../src/lib/email/mime.ts";
 import { outcomeOf } from "../../src/lib/email/provider.ts";
 import { contactAlert } from "../../src/lib/forms/mails.ts";
@@ -52,9 +52,20 @@ export type WorkflowDeps = {
   mail?: FormJobOpts;
 };
 
+/**
+ * A database call that can work in a while: a timeout, a dropped connection, a restart. Bad data, a broken rule or a
+ * missing table (22, 23, 42) stays wrong, and so does a refusal in words (UserError).
+ */
+const passing = (e: unknown) => e instanceof DbError && !/^(22|23|42)/.test(e.code ?? "");
+/** A tool that can't be loaded isn't connected, unless the database just didn't answer. */
+const noTool = (e: unknown) => {
+  if (passing(e)) throw e;
+  return null;
+};
+
 type Outcome = { status: "done" | "skipped" | "failed" | "unknown"; result?: Record<string, unknown>; path?: PathName; end?: string; /** Nothing went, and the same step can go in a while. */ later?: boolean };
 
-/** How long an email the provider won't take now is tried again, and how often. */
+/** How long a step nothing went out of (the provider or the database says not now) is tried again, and how often. */
 const LATER_FOR_MS = 86_400_000;
 const LATER_MS = 5 * 60_000;
 
@@ -99,7 +110,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       if (c.suppressed) return { status: "skipped", result: { why: "the address is suppressed" } };
       if (!c.email) return { status: "skipped", result: { why: "no email" } };
       // A run an API event started (T10, 206): the event's properties as {{event.x}}.
-      const event = cleanBody(run.body).trigger.kind === "event" ? await call<Record<string, unknown> | null>(rpc, "workflow_run_event", { p_run: run.id }).catch(() => null) : null;
+      const event = cleanBody(run.body).trigger.kind === "event" ? await call<Record<string, unknown> | null>(rpc, "workflow_run_event", { p_run: run.id }) : null;
       const vars = { first_name: c.first_name, last_name: c.last_name, company: (f.company?.name as string | undefined) ?? null, title: c.title, ...eventVars(event) };
       const owner = step.from === "owner" ? f.owner : null;
       // With 130, the owner too, so the send can go from their own mailbox; before it, the email goes as it did.
@@ -151,7 +162,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
     }
     case "event": {
       // The run and step are the event's dedupe id, so a step run again after a crash counts once.
-      const dep = await sourceDeps({ rpc, clean: async () => ({ custom: [] }) as never, fetcher: d.fetcher }, step.source).catch(() => null);
+      const dep = await sourceDeps({ rpc, clean: async () => ({ custom: [] }) as never, fetcher: d.fetcher }, step.source).catch(noTool);
       if (!dep?.connector.event) return { status: "skipped", result: { why: "The analytics tool isn't connected" } };
       const traits = Object.fromEntries(Object.entries({ first_name: c.first_name, last_name: c.last_name, title: c.title, company: f.company?.name as string | undefined }).filter(([, v]) => !!v)) as Record<string, string>;
       try {
@@ -173,7 +184,7 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
     case "chat": {
       // A chat post has no key the tools honor: one found half-sent after a crash isn't sent again.
       if (redo) return { status: "unknown", result: { why: "the worker stopped mid-send" } };
-      const dep = await sourceDeps({ rpc, clean: async () => ({ custom: [] }) as never, fetcher: d.fetcher }, step.source).catch(() => null);
+      const dep = await sourceDeps({ rpc, clean: async () => ({ custom: [] }) as never, fetcher: d.fetcher }, step.source).catch(noTool);
       if (!dep?.connector.alert) return { status: "skipped", result: { why: "Teams or Discord isn't connected" } };
       const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "A lead";
       const rows = [
@@ -291,6 +302,15 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
     const live = await done(s.id, "skipped", { why: "the event date was too close" }, next, null, null, next ? "active" : end ? "exited" : "done", end);
     return live ? next : null;
   };
+  const begin = (s: Step) => call<string>(rpc, "workflow_step_begin", { p_run: run.id, p_step: s.id, p_visit: 1 });
+  const over = (was: string) => was !== "new" && was !== "running";
+  // A step done before (Try again on an earlier one): the run goes on the way it went then, whatever the contact looks
+  // like now, and waits for nothing twice.
+  const again = async (s: Step, was: string): Promise<string | null> => {
+    if (s.kind === "wait" && was === "skipped") return s.late === "skip" ? afterMissed(body.steps, s.id) : null;
+    const path = "yes" in s || "a" in s ? await call<PathName | null>(rpc, "workflow_step_path", { p_run: run.id, p_step: s.id }) : null;
+    return path ? enterPath(body.steps, s, path) : nextAfter(body.steps, s.id);
+  };
   // A meeting workflow (Scheduling was removed): it never runs; a run already started ends here.
   if (removedTrigger(run.body)) {
     await done(null, "done", null, null, null, null, "exited", "scheduling removed");
@@ -369,7 +389,11 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
         at = next;
         continue;
       }
-      await call(rpc, "workflow_step_begin", { p_run: run.id, p_step: step.id, p_visit: 1 });
+      const was = await begin(step);
+      if (over(was)) {
+        at = await again(step, was);
+        continue;
+      }
       if (dateMissed(step, now(), f.tz)) {
         const next = await tooLate(step, body.steps);
         if (!next) return "exited";
@@ -399,7 +423,11 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
         at = next;
         continue;
       }
-      await call(rpc, "workflow_step_begin", { p_run: run.id, p_step: step.id, p_visit: 1 });
+      const was = await begin(step);
+      if (over(was)) {
+        at = await again(step, was);
+        continue;
+      }
       const since = new Date(now()).toISOString();
       const until = new Date(now() + step.days * 86_400_000).toISOString();
       const w2 = { step: step.id, event: step.event, since, until };
@@ -407,23 +435,25 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
       return "waiting";
     }
 
-    const begun = await call<string>(rpc, "workflow_step_begin", { p_run: run.id, p_step: step.id, p_visit: 1 });
-    let o: Outcome;
-    if (begun === "new" || begun === "running") {
-      try {
-        o = await runStep(rpc, ws, run, step, f, d, begun === "running");
-      } catch (e) {
-        o = { status: "failed", result: { error: (e as Error).message.slice(0, 200) } };
+    const begun = await begin(step);
+    if (over(begun)) {
+      if (step.kind === "exit") {
+        await done(null, "done", null, null, null, null, "exited", "exit step");
+        return "exited";
       }
-    } else {
-      // Done before the worker stopped: read which way it went and move on.
-      o = { status: begun as Outcome["status"], path: undefined };
-      if (step.kind === "branch") o.path = branchYes(step, valuesOf(f)) ? "yes" : "no";
-      if (step.kind === "split") o.path = splitSide(step, run.id);
+      at = await again(step, begun);
+      continue;
     }
-    // The provider said not now: the run waits at this step and tries it again, for a day.
-    if (o.later && now() - Date.parse(run.started_at) < LATER_FOR_MS) {
-      await done(null, "running", null, step.id, now() + LATER_MS, null, "active");
+    let o: Outcome;
+    try {
+      o = await runStep(rpc, ws, run, step, f, d, begun === "running");
+    } catch (e) {
+      o = { status: "failed", later: passing(e), result: { error: (e as Error).message.slice(0, 200) } };
+    }
+    // The provider or the database said not now: the run waits at this step and tries it again, for a day from its first try.
+    const since = wait?.step === step.id && wait.since ? wait.since : new Date(now()).toISOString();
+    if (o.later && now() - Date.parse(since) < LATER_FOR_MS) {
+      await done(step.id, "later", null, step.id, now() + LATER_MS, { step: step.id, since }, "active");
       return "waiting";
     }
     // A transactional email that couldn't go stops the run here, so Try again sends it.
@@ -444,13 +474,13 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
   return "active";
 }
 
-/** Move a claimed run; one that can't move is marked failed. */
+/** Move a claimed run. One the database didn't answer for is tried again where it was; any other is marked failed. */
 async function move(rpc: Rpc, ws: string, r: Claimed, d: WorkflowDeps): Promise<void> {
   try {
     await advance(rpc, ws, r, d);
   } catch (e) {
-    // A run that can't move is marked failed with why, so it shows in History and doesn't hold the queue.
-    await call(rpc, "workflow_step_done", { p_run: r.id, p_step: null, p_visit: 1, p_status: "failed", p_result: {}, p_next: r.at_step, p_next_at: null, p_wait: null, p_run_status: "failed", p_exit: (e as Error).message.slice(0, 60) }).catch(() => undefined);
+    // When this call fails too, the claim runs out in 2 minutes and the run is taken again.
+    await call(rpc, "workflow_run_stuck", { p_run: r.id, p_error: (e as Error).message, p_retry: passing(e) }).catch(() => undefined);
   }
 }
 

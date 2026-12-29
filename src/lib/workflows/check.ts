@@ -1,7 +1,7 @@
 // What stops a workflow from going live, in words (like src/lib/router/check.ts). The editor shows these as you
 // build; Make live refuses while any is left. `cleanBody` makes stored or sent JSON safe to use.
 
-import { mergeGaps } from "./merge.ts";
+import { mergeGaps, unknownFields } from "./merge.ts";
 import { linksWork, placeholdersIn } from "../emails/sendCheck.ts";
 import { isContentSid, TEXT_MAX } from "../texts/words.ts";
 import { emailText } from "../design/email/compile.ts";
@@ -113,7 +113,10 @@ export function stepProblems(s: Step, tx = false): string[] {
         if (!e.paragraphs.some((p) => p.trim())) out.push("Write the email");
         if (e.cta_label.trim() && !opens(e.cta_url, tx)) out.push("The button needs an https:// link");
       }
-      const gaps = tx ? [] : [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
+      const said = tx ? [] : [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])];
+      const unknown = said.flatMap(unknownFields);
+      if (unknown.length) out.push(`${unknown[0]} isn't a field. Use one such as {{first_name|there}}`);
+      const gaps = said.flatMap(mergeGaps).filter((g) => !unknown.includes(g) && !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
       if (gaps.length) out.push(`Add a fallback to ${gaps[0]}, such as {{first_name|there}}`);
       const broken = tx ? brokenFields(emailWords(e)) : [];
       if (broken.length) out.push(`${broken[0]} can't be filled. Use letters, numbers and _, such as {{order_id}}`);
@@ -154,7 +157,9 @@ export function stepProblems(s: Step, tx = false): string[] {
     case "sms": {
       if (!s.text.trim()) out.push("Write the text");
       if (s.text.length > TEXT_MAX) out.push(`Text must be under ${TEXT_MAX} characters`);
-      const gaps = mergeGaps(s.text);
+      const unknown = unknownFields(s.text);
+      if (unknown.length) out.push(`${unknown[0]} isn't a field. Use one such as {{first_name|there}}`);
+      const gaps = mergeGaps(s.text).filter((g) => !unknown.includes(g));
       if (gaps.length) out.push(`Add a fallback to ${gaps[0]}, such as {{first_name|there}}`);
       if (s.fallback && !s.fallback.subject.trim()) out.push("Write the email's subject");
       break;

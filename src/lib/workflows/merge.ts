@@ -11,7 +11,7 @@ export function fillMerge(text: string, vars: Record<string, string | null | und
   return text
     .replace(MERGE, (_, k: string, fallback?: string) => {
       const v = (MERGE_KEYS as readonly string[]).includes(k) ? vars[k] : undefined;
-      return v && v.trim() ? v.trim() : (fallback ?? "").trim();
+      return v && v.trim() ? v.trim() : unquote((fallback ?? "").trim());
     })
     .replace(EVENT_MERGE, (_, k: string, fallback?: string) => {
       const v = vars[`event.${k}`];
@@ -36,6 +36,17 @@ export function mergeGaps(text: string): string[] {
   // An event's value (T10) may be missing from the call too.
   for (const m of text.matchAll(EVENT_MERGE)) if (m[2] === undefined) out.push(m[0]);
   return out;
+}
+
+// Anything in double braces, its inside in group 1: "{{contact.first_name}}" matches; "{first_name}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7B(%5B%5E%7B%7D%5D*)%5C%7D%5C%7D&testString=%7B%7Bcontact.first_name%7D%7D
+const BRACES = /\{\{([^{}]*)\}\}/g;
+const SNIPPET = "snippet:";
+
+/** What an email to a contact holds in {{…}} that the send doesn't fill: a mistyped field readers would see as typed. */
+export function unknownFields(text: string): string[] {
+  const left = text.replace(MERGE, (all, k: string) => ((MERGE_KEYS as readonly string[]).includes(k) || BUILT_IN.has(k) ? "" : all)).replace(EVENT_MERGE, "");
+  return [...new Set([...left.matchAll(BRACES)].filter((m) => !m[1]!.startsWith(SNIPPET)).map((m) => m[0]))];
 }
 
 /** Built-in fields the sender fills (src/lib/email/render.ts), never asked of the API. */

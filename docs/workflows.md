@@ -47,7 +47,12 @@ each email as it is on the Emails page right then. The Footer block (address and
 when an email has none (`withFooter` in `src/lib/workflows/stepEmails.ts`), in the panel, on the cards and in what's
 sent. Under the hood each email is still the step's editing copy in `emails` (kind journey, 163), kept in step with the
 draft; Publish reads the copies, so the two can never disagree. An email edited since the live version shows
-**Changed since publish** on its card and in the panel.
+**Changed since publish** on its card and in the panel. When a teammate changes an email on the canvas meanwhile, the
+editor takes their version and keeps only the edits to parts they didn't touch (`takeCopies`).
+
+Emails are built as one-time sends are (`buildForSend`), so Show to and snippets work the same. When the database or an
+email provider doesn't answer, the step is tried again every 5 minutes for a day; **Try again** in Run history starts a
+run that gave up where it stopped, and never takes another branch than the one it took (262).
 
 ## The meeting workflows
 
