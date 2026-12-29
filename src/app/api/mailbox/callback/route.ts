@@ -1,7 +1,7 @@
 import { appBase } from "@/lib/billing";
 import type { Rpc } from "@/lib/jobs";
 import { finishMailbox } from "@/lib/mailbox/server";
-import { readState } from "@/lib/sources/oauth";
+import { stateHere } from "@/lib/sources/oauthTie";
 import { serviceClient } from "@/lib/serviceClient";
 import { publicMessage } from "@/lib/http";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const base = appBase();
   const go = (q: Record<string, string>) => Response.redirect(`${base}${PAGE}?${new URLSearchParams(q)}`, 302);
-  const state = readState(url.searchParams.get("state"));
+  const state = stateHere(request);
   if (!state || (state.kind !== "gmail" && state.kind !== "outlook_mail")) return go({ error: "The sign-in link expired. Try again." });
   if (url.searchParams.get("error")) return go({ error: (url.searchParams.get("error_description") || "Access was not allowed.").slice(0, 200) });
   const code = url.searchParams.get("code") ?? "";

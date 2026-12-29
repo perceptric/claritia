@@ -4,6 +4,7 @@ import { bad } from "@/lib/http";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { slackInstallUrl, slackReady } from "@/lib/slack/app";
 import { signState } from "@/lib/sources/oauth";
+import { tieTo } from "@/lib/sources/oauthTie";
 import { isUuid } from "@/lib/uuid";
 
 // Connect Slack from a workflow's setup (docs/b2b-workflows.md): POST { workspaceId, workflowId } answers { url }, the
@@ -20,5 +21,6 @@ export async function POST(request: Request) {
   if (!slackReady()) return bad("Slack isn't available yet. Lead alerts are sent by email.", 409);
   // Only an id goes into the address to come back to.
   const back = typeof b.workflowId === "string" && isUuid(b.workflowId) ? `/emails/automations/${b.workflowId}` : undefined;
-  return Response.json({ url: slackInstallUrl(`${appBase()}/api/slack/callback`, signState({ ws, user: auth.user.id, kind: "slack", ...(back ? { back } : {}) })) });
+  const { tied, headers } = tieTo(request);
+  return Response.json({ url: slackInstallUrl(`${appBase()}/api/slack/callback`, signState({ ws, user: auth.user.id, kind: "slack", tied, ...(back ? { back } : {}) })) }, { headers });
 }

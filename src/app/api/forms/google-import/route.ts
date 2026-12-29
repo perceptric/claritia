@@ -4,6 +4,7 @@ import { isMember } from "@/lib/contacts/server";
 import { googleError, googleFormId, importGoogleForm, type GoogleForm } from "@/lib/forms/googleImport";
 import { deps } from "@/lib/sources/run";
 import { oauthReady, oauthUrl } from "@/lib/sources/oauth";
+import { tieTo } from "@/lib/sources/oauthTie";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { DEFAULT_BRAND_CSS } from "@/lib/studio/brandDefault";
@@ -27,9 +28,10 @@ export async function POST(request: Request) {
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
   const { data: src } = await db.from("sources").select("id").eq("workspace_id", ws).eq("kind", "google_forms").neq("status", "disconnected").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { tied, headers } = tieTo(request);
   const signIn = () =>
     oauthReady("google_forms")
-      ? Response.json({ signIn: oauthUrl("google_forms", `${appBase()}/api/forms/google-import/callback`, { ws, user: auth.user.id, kind: "google_forms" }) })
+      ? Response.json({ signIn: oauthUrl("google_forms", `${appBase()}/api/forms/google-import/callback`, { ws, user: auth.user.id, kind: "google_forms", tied }) }, { headers })
       : bad("Google sign-in isn't available yet.", 503);
   if (!src) return signIn();
   const d = await deps({ rpc: (fn, args) => db.rpc(fn, args), clean: async () => ({ custom: [] }), signal: AbortSignal.timeout(20_000) }, (src as { id: string }).id);

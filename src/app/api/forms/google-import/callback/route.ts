@@ -1,5 +1,6 @@
 import { appBase } from "@/lib/billing";
-import { oauthExchange, readState } from "@/lib/sources/oauth";
+import { oauthExchange } from "@/lib/sources/oauth";
+import { stateHere } from "@/lib/sources/oauthTie";
 import { connectSource } from "@/lib/sources/server";
 import { serviceClient } from "@/lib/serviceClient";
 import { publicMessage } from "@/lib/http";
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const base = appBase();
   const go = (q: Record<string, string>) => Response.redirect(`${base}/forms?${new URLSearchParams(q)}`, 302);
-  const state = readState(url.searchParams.get("state"));
+  const state = stateHere(request);
   if (!state || state.kind !== "google_forms") return go({ gimport_error: "The sign-in link expired. Try again." });
   if (url.searchParams.get("error")) return go({ gimport_error: (url.searchParams.get("error_description") || "Access was not allowed.").slice(0, 200) });
   const code = url.searchParams.get("code") ?? "";

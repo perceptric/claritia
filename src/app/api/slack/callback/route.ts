@@ -1,6 +1,6 @@
 import { appBase } from "@/lib/billing";
 import { sealToken, slackExchange, slackReady } from "@/lib/slack/app";
-import { readState } from "@/lib/sources/oauth";
+import { stateHere } from "@/lib/sources/oauthTie";
 import { serviceClient } from "@/lib/serviceClient";
 import { publicMessage } from "@/lib/http";
 import { dbError, UserError } from "@/lib/errors";
@@ -13,7 +13,7 @@ const PAGE = "/routing";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const base = appBase();
-  const state = readState(url.searchParams.get("state"));
+  const state = stateHere(request);
   const go = (q: Record<string, string>) => Response.redirect(`${base}${state?.back ?? PAGE}?${new URLSearchParams(q)}`, 302);
   if (!state || state.kind !== "slack") return go({ error: "The sign-in link expired. Try again." });
   if (url.searchParams.get("error")) return go({ error: "Slack access was not allowed." });

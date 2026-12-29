@@ -1,6 +1,6 @@
 import { appBase } from "@/lib/billing";
 import { activeAccount, composioCreds, dropAccount } from "@/lib/sources/composioConnect";
-import { readState } from "@/lib/sources/oauth";
+import { stateHere } from "@/lib/sources/oauthTie";
 import { connectSource } from "@/lib/sources/server";
 import { serviceClient } from "@/lib/serviceClient";
 import { publicMessage } from "@/lib/http";
@@ -13,7 +13,7 @@ import { publicMessage } from "@/lib/http";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const go = (q: Record<string, string>) => Response.redirect(`${appBase()}/settings/sources?${new URLSearchParams(q)}`, 302);
-  const state = readState(url.searchParams.get("state"));
+  const state = stateHere(request);
   if (!state) return go({ error: "The sign-in link expired. Try again." });
   const id = url.searchParams.get("connected_account_id") ?? "";
   if (url.searchParams.get("status") === "failed" || !id) return go({ error: "Access was not allowed." });
