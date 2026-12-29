@@ -117,18 +117,21 @@ test("a flaky send: the first try's bounce arrives while it waits for another, o
   const s = await setup();
   const { id } = await put(s, { retry_unclear: true });
   await q(`update email_messages set status = 'queued', attempts = 1 where id = $1`, [id]);
-  assert.equal(await event({ kind: "bounced", provider_id: "p-first", message_id: id }), "unknown_message", "waiting for its next try: left alone");
-  assert.equal((await row(id)).status, "queued");
   const sent = await run(s.ws, async () => void (await event({ kind: "bounced", provider_id: `first-${id}`, message_id: id })));
   assert.equal(sent.length, 1);
   assert.deepEqual([(await row(id)).status, await blocked(s.ws)], ["bounced", ["ana@example.com bounced"]]);
+  const w = await setup();
+  const { id: waiting } = await put(w, { retry_unclear: true });
+  await q(`update email_messages set status = 'queued', attempts = 1 where id = $1`, [waiting]);
+  assert.equal(await event({ kind: "bounced", provider_id: `p-${waiting}`, message_id: waiting }), "ok");
+  assert.deepEqual([(await run(w.ws)).length, (await row(waiting)).status, await blocked(w.ws)], [0, "bounced", ["ana@example.com bounced"]], "no other try to an address that's gone");
 });
 
 test("an event for someone else's email changes nothing", async () => {
   const s = await setup();
   const { id } = await put(s);
   await run(s.ws);
-  assert.equal(await event({ kind: "bounced", provider_id: "not-this-one", message_id: id }), "unknown_message");
+  assert.equal(await event({ kind: "delivered", provider_id: "not-this-one", message_id: id }), "unknown_message");
   assert.equal(await event({ kind: "bounced", provider_id: "nothing", message_id: randomUUID() }), "unknown_message");
   assert.equal(await event({ kind: "bounced", provider_id: "nothing", message_id: "not-an-id" }), "unknown_message");
   assert.equal(await event({ kind: "bounced", provider_id: "nothing" }), "unknown_message");

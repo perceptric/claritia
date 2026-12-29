@@ -3,7 +3,8 @@
 //         batch call (one by one when there's one, or when Resend refuses the batch for a bad address), or to Amazon
 //         SES one by one for the domains on SES (src/lib/email/senders.ts, docs/ses-plan.md), then records
 //         each answer. Runs about 50 seconds, then queues the next round if more wait. A rate limit ends the round
-//         and the rest go back in line without using a try.
+//         and the rest go back in line without using a try. A transactional email's job is urgent (261): it takes a loop
+//         kept for what people wait on, for a few seconds at most, and leaves campaigns to the bulk lane.
 //   domain_check: makes the Resend domain if needed, asks Resend to verify, then checks every DNS record. A domain
 //         moving to Amazon SES, or made on it (sesMoveOn), gets its SES identity and MAIL FROM, and its SES
 //         records checked; SES verified flips the domain to SES (145_ses_domains.sql, docs/ses-plan.md).
@@ -16,7 +17,7 @@ import { renderMessage, type Claimed } from "../../src/lib/email/render.ts";
 import type { Resend, ResendDomain } from "../../src/lib/email/resend.ts";
 import type { Ses } from "../../src/lib/email/ses.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
-import { reconnectNote, viaMailbox, type Broken } from "../../src/lib/mailbox/server.ts";
+import { reconnectNote, viaMailbox, type Broken, type Via } from "../../src/lib/mailbox/server.ts";
 import { mime } from "../../src/lib/email/mime.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 import { setTimeout as sleepFor } from "node:timers/promises";
@@ -26,7 +27,10 @@ const NOT_SET = "Resend isn't set up on the worker (RESEND_API_KEY).";
 export type { Sender };
 export type SendOpts = { sender: Sender | null; base: string; secret?: string; roundMs?: number; sleep?: (ms: number) => Promise<void>; fetcher?: typeof fetch; system?: string };
 
-type Result = { id: string; outcome: Outcome | "wait"; providerId: string | null; error: string | null; delayS?: number };
+type Result = { id: string; outcome: Outcome | "wait"; providerId: string | null; error: string | null; delayS?: number; denied?: SendError["denied"] };
+
+/** How long an urgent round holds its loop. */
+const URGENT_MS = 5_000;
 
 /** The parts of a rendered email as the person's own mailbox sends it: from their address, everything else the same. */
 const fromName = (from: string) => /^"?(.*?)"?\s*<[^>]+>$/.exec(from)?.[1]?.replace(/\\"/g, '"') ?? null;
@@ -58,7 +62,14 @@ export async function mailboxRound(rpc: Rpc, ws: string, batch: Claimed[], rende
       rest.push(m);
       continue;
     }
-    const v = await viaMailbox(rpc, ws, user, (address) => mailboxRaw(out, address), { fetcher: o.fetcher, tell });
+    let v: Via;
+    try {
+      v = await viaMailbox(rpc, ws, user, (address) => mailboxRaw(out, address), { fetcher: o.fetcher, tell });
+    } catch {
+      // Stopped before anything went (an address that can't be written, a sign-in that can't be read): the usual way.
+      rest.push(m);
+      continue;
+    }
     if (v.kind === "none") rest.push(m);
     else if (v.kind === "full") results.push({ id: m.id, outcome: "wait", providerId: null, error: "The mailbox reached today's limit. The email will be sent when capacity is available.", delayS: v.waitS });
     else if (v.out.status === "sent") results.push({ id: m.id, outcome: "ok", providerId: v.out.id, error: null });
@@ -87,7 +98,7 @@ export async function sendRound(sender: Sender, batch: Claimed[], render: (m: Cl
       if (outcome === "unknown" && se?.status !== 409 && out && (sender.keyed?.(out) ?? true)) outcome = "retry";
       // Unless the app asked for another try (253): a sign-in code may come twice, but it comes.
       if (outcome === "unknown" && m.retry_unclear) outcome = "retry";
-      return { id: m.id, outcome, providerId: null, error: (e as Error).message, delayS: se?.retryAfterS };
+      return { id: m.id, outcome, providerId: null, error: (e as Error).message, delayS: se?.retryAfterS, denied: se?.denied };
     }
   };
   const fresh0 = batch.filter((m) => (m.attempts ?? 1) <= 1);
@@ -118,7 +129,7 @@ export async function sendRound(sender: Sender, batch: Claimed[], render: (m: Cl
       // A batch's messages may not travel together again, so its key can't protect a repeat: a server error is as
       // unclear as a timeout. A rate limit sent nothing.
       const outcome: Outcome = se?.later ? "later" : se?.retry || se?.unknown ? "unknown" : "failed";
-      results = fresh.map((m) => ({ id: m.id, outcome, providerId: null, error: (e as Error).message, delayS: se?.retryAfterS }));
+      results = fresh.map((m) => ({ id: m.id, outcome, providerId: null, error: (e as Error).message, delayS: se?.retryAfterS, denied: se?.denied }));
     }
   }
   return [...results, ...(await alone)];
@@ -144,19 +155,23 @@ export const send =
     // Links and the open pixel on the workspace's tracking domain while it's active (read once a job).
     const base = await trackingBase(rpc, ws, o.base);
     const sleep = o.sleep ?? ((ms: number) => sleepFor(ms));
-    const until = Date.now() + (o.roundMs ?? 50_000);
+    const urgent = job.priority === 0;
+    const until = Date.now() + Math.min(o.roundMs ?? 50_000, urgent ? URGENT_MS : Infinity);
+    const again = (lane: string | undefined, delayS: number) => call(rpc, "enqueue_job", { p_workspace: ws, p_kind: "send", p_key: ws, p_payload: lane ? { lane } : {}, p_delay_s: delayS, p_max_attempts: 3 });
     let limit = 14;
+    let tx = false;
     while (!signal.aborted) {
       if (Date.now() >= until) {
         // The rest of a long send in the bulk lane, a moment later; a new message for the workspace (enqueue_job
         // from the database) joins this job and takes it back to the normal lane.
-        await call(rpc, "enqueue_job", { p_workspace: ws, p_kind: "send", p_key: ws, p_payload: { lane: "bulk" }, p_delay_s: 1, p_max_attempts: 3 });
+        await again(urgent && tx ? "urgent" : "bulk", 1);
         return;
       }
       const started = Date.now();
       const batch = await call<Claimed[]>(rpc, "send_claim", { p_ws: ws, p_limit: Math.min(limit, 100) });
       if (!batch?.length) return;
       limit = batch[0].per_second || limit;
+      tx = batch.some((m) => m.kind === "transactional");
       // A failure to record an answer leaves the message 'sending'; send_claim turns it 'unknown', never resent.
       const render = (m: Claimed) => renderMessage(m, { base, secret: o.secret });
       const own = await mailboxRound(rpc, ws, batch, render, o);
@@ -164,8 +179,14 @@ export const send =
       await call(rpc, "send_done_many", { p_rows: results.map((r) => ({ id: r.id, outcome: r.outcome, provider_id: r.providerId, error: r.error, delay_s: r.delayS ?? 60 })) });
       const later = results.find((r) => r.outcome === "later");
       if (later) {
-        // Rate limited: stop, and come back when Resend said to.
-        await call(rpc, "enqueue_job", { p_workspace: ws, p_kind: "send", p_key: ws, p_payload: {}, p_delay_s: later.delayS ?? 60, p_max_attempts: 3 });
+        // Rate limited, or our key was refused (which someone has to fix): stop, and come back when Resend said to.
+        if (later.denied) await rpc("ops_fail", { p_kind: "sending", p_name: `${later.denied} refused the server's key`, p_code: "" });
+        await again(urgent && tx ? "urgent" : undefined, later.delayS ?? 60);
+        return;
+      }
+      if (urgent && !tx) {
+        // Only campaigns and workflows are left: they never hold an urgent loop.
+        await again("bulk", 1);
         return;
       }
       const wait = 1000 - (Date.now() - started);

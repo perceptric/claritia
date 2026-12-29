@@ -40,6 +40,15 @@ test("a text needs text consent and a mobile number, and is queued once per run 
   assert.deepEqual(await text(none.run), { skip: "no mobile number" });
 });
 
+test("a text whose first try was never noted may have gone: it's unclear, and never sent again", async () => {
+  const s = await setup();
+  await q(`select text_consent_add($1, $2, null, null, 'Text me', 'form')`, [s.ws, s.c]);
+  const { id } = await text(s.run);
+  assert.ok((await q(`select text_take($1) as x`, [id]))[0].x);
+  assert.equal((await q(`select text_take($1) as x`, [id]))[0].x, null);
+  assert.equal((await q(`select status from text_messages where id = $1`, [id]))[0].status, "unknown");
+});
+
 test("the take sees STOP, the meeting now and the address for the email; START lets it go again", async () => {
   const s = await setup();
   await q(`select text_consent_add($1, $2, null, null, 'Text me', 'form')`, [s.ws, s.c]);
@@ -52,6 +61,7 @@ test("the take sees STOP, the meeting now and the address for the email; START l
   assert.equal(t.email, s.email);
   assert.deepEqual(t.fallback, { subject: "Reminder", text: "Hi" });
   await q(`select text_optout('+18005550100', '+14155550132', false)`);
+  await q(`select text_done($1, 'queued', null, null, 'Twilio answered 429.')`, [id]);
   t = (await q(`select text_take($1) as x`, [id]))[0].x;
   assert.deepEqual(t.stopped, []);
   assert.equal(t.attempts, 2);

@@ -26,6 +26,10 @@ const DOMAIN_MAP: Record<string, string> = { "googlemail.com": "gmail.com", "me.
 const NO_PLUS = new Set(["yahoo.com", "yahoo.co.uk", "yahoo.co.jp", "ymail.com", "rocketmail.com"]);
 const NO_DOTS = new Set(["gmail.com"]);
 
+// What mime.ts can write in a header, so an address taken here can always be sent to.
+// https://regex101.com/?regex=%5E%5B%5E%5Cs%40%3C%3E()%22%2C%3B%3A%5C%5C%5B%5C%5D%5D%2B%24&testString=o'brien%0Aana%2Csmith
+const LOCAL = /^[^\s@<>()",;:\\[\]]+$/;
+
 export const hashOf = (clean: string) => createHash("sha256").update(clean).digest();
 
 export function cleanEmail(raw: unknown, ws: { own_domains?: string[]; partner_domains?: string[] } = {}): Cleaned | Rejected {
@@ -36,7 +40,7 @@ export function cleanEmail(raw: unknown, ws: { own_domains?: string[]; partner_d
   if (at < 1 || s.indexOf("@") !== at) return { rejected: "invalid" };
   let local = s.slice(0, at);
   let domain = domainToASCII(s.slice(at + 1).replace(/\.$/, ""));
-  if (!domain || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) || local.length > 64 || !/^[^@\s]+$/.test(local)) return { rejected: "invalid" };
+  if (!domain || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) || local.length > 64 || !LOCAL.test(local)) return { rejected: "invalid" };
   domain = DOMAIN_MAP[domain] ?? domain;
   if (!NO_PLUS.has(domain)) local = local.split("+")[0];
   if (NO_DOTS.has(domain)) local = local.replace(/\./g, "");
