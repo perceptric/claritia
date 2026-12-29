@@ -86,9 +86,10 @@ export function answerText(col: Column | undefined, v: unknown): string {
   if (f?.type === "slots" && v && typeof v === "object") return (f.grid?.rows ?? []).filter((r) => (v as Record<string, string>)[r.value]).map((r) => `${r.label}: ${(v as Record<string, string>)[r.value]!.split("|").map((x) => lab(f.grid?.cols, x)).join(", ")}`).join("; ");
   if (f?.type === "group" && Array.isArray(v)) return v.map((row) => (f.group?.fields ?? []).map((sf) => (row as Record<string, string>)[sf.id]).filter(Boolean).join(", ")).join("; ");
   const label = (x: string) => (col?.field ? everyOption(col.field).find((o) => o.value === x)?.label : undefined) ?? x;
-  if (Array.isArray(v)) return v.map((x) => label(String(x))).join(", ");
   if (typeof v === "boolean") return v ? "Yes" : "No";
-  return label(String(v));
+  // Parts of a question the form no longer has read as their values.
+  const flat = (x: unknown): string => (x && typeof x === "object" ? Object.values(x).map(flat).filter(Boolean).join(", ") : label(String(x)));
+  return flat(v);
 }
 
 export type ExportFill = { id: string; created_at: string; values: Record<string, unknown>; hidden: Record<string, string> };

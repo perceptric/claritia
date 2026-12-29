@@ -16,7 +16,8 @@ import { deps, type RunOpts } from "../sources/run.ts";
 import { call } from "../jobs.ts";
 import { push, type Deps, type PushOutcome } from "../sources/sync.ts";
 import { AuthError, RateLimited } from "../sources/types.ts";
-import { allFields, isContent, type Form } from "../forms/schema.ts";
+import { answerText } from "../forms/results.ts";
+import { allFields, isContent, type Field, type Form } from "../forms/schema.ts";
 import { DUPLICATE, listOf, pushOptions, rulesOf, targetOf } from "./rules.ts";
 import { fillRow } from "./fillRow.ts";
 import { isRefusal } from "../sources/chat.ts";
@@ -58,11 +59,13 @@ export function labeled(t: Taken): { label: string; key: string; value: string }
   const fields = t.form?.body ? allFields(t.form.body) : [];
   const out: { label: string; key: string; value: string }[] = [];
   const seen = new Set<string>();
-  const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
+  // Answers with parts (an address, products) read as on the Submissions screen; plain ones stay the values receivers know.
+  const plain = (v: unknown) => !v || typeof v !== "object";
+  const show = (v: unknown, f?: Field) => (Array.isArray(v) && v.every(plain) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : plain(v) ? String(v) : answerText({ key: f?.key ?? "", label: "", field: f }, v));
   for (const f of fields) {
     const v = t.submission.values[f.key];
     if (v === undefined || v === null || v === "") continue;
-    out.push({ label: f.label || f.key, key: f.key, value: show(v) });
+    out.push({ label: f.label || f.key, key: f.key, value: show(v, f) });
     seen.add(f.key);
   }
   // Answers to fields removed since keep their key as the label.

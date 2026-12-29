@@ -73,8 +73,8 @@ test("the send is refused with the closed message once shut, and a Funnel QA tes
   assert.equal(sent.length, 0);
   const qa = await acceptFill(rpc, pub, { ...fill, key: "q".repeat(20) }, { custom: [] }, { now: NOW, test: true });
   assert.equal(qa.status, 200, JSON.stringify(qa.body));
-  // Full: the limit's count comes from the route.
-  const full = { ...pub, body: { ...body, access: { limit: 10 } } };
-  assert.equal((await acceptFill(rpc, full, { ...fill, key: "f".repeat(20) }, { custom: [] }, { now: NOW, fills: async () => 10 })).status, 410);
-  assert.equal((await acceptFill(rpc, full, { ...fill, key: "g".repeat(20) }, { custom: [] }, { now: NOW, fills: async () => 9 })).status, 200);
+  // Full: the database counts as it saves, and refuses.
+  const full: Rpc = async () => ({ data: null, error: { message: "This form isn't taking answers: full", code: "P0001" } });
+  const r = await acceptFill(full, { ...pub, body: { ...body, access: { limit: 10, message: "All places are taken." } } }, { ...fill, key: "f".repeat(20) }, { custom: [] }, { now: NOW });
+  assert.deepEqual([r.status, r.body.error], [410, "All places are taken."]);
 });

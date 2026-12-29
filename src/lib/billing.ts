@@ -182,31 +182,85 @@ export function ensurePortal(stripe: Stripe) {
 
 const at = (s: number | undefined) => (s ? new Date(s * 1000).toISOString() : null);
 
-/**
- * Copy a subscription onto its workspace's plan. The workspace, plan and interval come from the subscription's
- * metadata, which only this server sets. The plan only counts when its plan line is priced right; packs add
- * their emails and AI credits. A canceled or unpaid subscription leaves the workspace with no plan: Free, once its trial has ended.
- */
-export async function applySubscription(admin: Admin, sub: Stripe.Subscription) {
-  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-  let workspaceId = sub.metadata?.workspace_id || null;
-  if (!workspaceId) {
-    const { data } = await admin.from("workspace_billing").select("workspace_id").eq("stripe_customer_id", customerId).maybeSingle();
-    workspaceId = (data as { workspace_id: string } | null)?.workspace_id ?? null;
-  }
-  if (!workspaceId) return { ok: false as const, reason: "No workspace for this subscription." };
-
+/** The plan a subscription gives, and its lines: "trial" (none) unless it's paying and its plan line is priced right. */
+function planOf(sub: Stripe.Subscription) {
   const asked = sub.metadata?.plan ?? "";
   const interval: Interval = isInterval(sub.metadata?.interval) ? sub.metadata.interval : "month";
   const lines = linesOf(sub, asked, interval);
   const plan: PlanId = PAYING.has(sub.status) && lines.plan ? normPlan(asked) : "trial";
-  const item = lines.plan ?? sub.items.data[0];
-  const paid = plan !== "trial";
-  // What it pays a month: a yearly line is twelve of them.
-  const aMonth = (i: Stripe.SubscriptionItem) => Math.round(((i.price.unit_amount ?? 0) * (i.quantity ?? 1)) / (interval === "year" ? 12 : 1));
-  const { error } = await admin.from("workspace_billing").upsert(
-    {
-      workspace_id: workspaceId,
+  return { plan, interval, lines };
+}
+
+const customerOf = (sub: Stripe.Subscription) => (typeof sub.customer === "string" ? sub.customer : sub.customer.id);
+
+/**
+ * The subscription a workspace's plan comes from, read from Stripe now. That's `id`, unless it's an extra one beside
+ * the one on the row, or has stopped paying: then the newest one that pays for a plan wins, so the end of an old
+ * subscription never takes away a newer paid one.
+ */
+async function currentSub(stripe: Stripe, ws: string, id: string, row: Row | null) {
+  const sub = await stripe.subscriptions.retrieve(id);
+  const stored = row?.stripe_subscription_id ?? id;
+  if (stored === id && planOf(sub).plan !== "trial") return sub;
+  const all: Stripe.Subscription[] = [sub];
+  for (const customer of new Set([customerOf(sub), row?.stripe_customer_id ?? customerOf(sub)]))
+    for await (const s of stripe.subscriptions.list({ customer, limit: 100 })) if (s.id !== id && (s.metadata?.workspace_id ?? ws) === ws) all.push(s);
+  const paying = all.filter((s) => planOf(s).plan !== "trial").sort((a, b) => b.created - a.created);
+  if (paying.length > 1) console.error(`billing: workspace ${ws} pays for ${paying.length} subscriptions (${paying.map((s) => s.id).join(", ")})`);
+  return paying[0] ?? all.find((s) => s.id === stored) ?? sub;
+}
+
+type Row = { rev: number; plan: string; status: string | null; stripe_customer_id: string | null; stripe_subscription_id: string | null };
+
+async function rowOf(admin: Admin, ws: string): Promise<Row | null> {
+  const { data, error } = await admin.from("workspace_billing").select("rev, plan, status, stripe_customer_id, stripe_subscription_id").eq("workspace_id", ws).maybeSingle();
+  if (error) throw dbError(error);
+  return data as Row | null;
+}
+
+/** Write the billing row if it's still as `row` was read. False when someone else wrote it first: read again. */
+async function saveRow(admin: Admin, ws: string, row: Row | null, set: Record<string, unknown>): Promise<boolean> {
+  if (!row) {
+    const { error } = await admin.from("workspace_billing").insert({ workspace_id: ws, ...set });
+    if (error && error.code !== "23505") throw dbError(error);
+    return !error;
+  }
+  const { data, error } = await admin.from("workspace_billing").update({ ...set, rev: row.rev + 1 }).eq("workspace_id", ws).eq("rev", row.rev).select("workspace_id");
+  if (error) throw dbError(error);
+  return !!data?.length;
+}
+
+const TRIES = 5;
+
+/**
+ * Copy a subscription onto its workspace's plan. The workspace, plan and interval come from the subscription's
+ * metadata, which only this server sets. The plan only counts when its plan line is priced right; packs add
+ * their emails and AI credits. A canceled or unpaid subscription leaves the workspace with no plan (Free, once its
+ * trial has ended), unless it pays for another one. Stripe is read after the row, and the row is written only if no
+ * one else wrote it since, so of two events at once the older reading never lands last.
+ */
+export async function syncSubscription(stripe: Stripe, admin: Admin, id: string) {
+  const named = await stripe.subscriptions.retrieve(id);
+  let ws = named.metadata?.workspace_id || null;
+  if (!ws) {
+    const { data, error } = await admin.from("workspace_billing").select("workspace_id").eq("stripe_customer_id", customerOf(named)).maybeSingle();
+    if (error) throw dbError(error);
+    ws = (data as { workspace_id: string } | null)?.workspace_id ?? null;
+  }
+  // Not one of ours (the Stripe account can sell other things), or its workspace is gone: sending it again can't help.
+  const { data: found, error: gone } = ws ? await admin.from("workspaces").select("id").eq("id", ws).maybeSingle() : { data: null, error: null };
+  if (gone) throw dbError(gone);
+  if (!ws || !found) return { ok: true as const, skipped: true as const };
+
+  for (let i = 0; i < TRIES; i++) {
+    const row = await rowOf(admin, ws);
+    const sub = await currentSub(stripe, ws, id, row);
+    const { plan, interval, lines } = planOf(sub);
+    const item = lines.plan ?? sub.items.data[0];
+    const paid = plan !== "trial";
+    // What it pays a month: a yearly line is twelve of them.
+    const aMonth = (i: Stripe.SubscriptionItem) => Math.round(((i.price.unit_amount ?? 0) * (i.quantity ?? 1)) / (interval === "year" ? 12 : 1));
+    const saved = await saveRow(admin, ws, row, {
       plan,
       billing_interval: paid ? interval : "month",
       extra_sends: paid ? packAdds("10k", lines.packs) : 0,
@@ -215,16 +269,62 @@ export async function applySubscription(admin: Admin, sub: Stripe.Subscription) 
       plan_cents: paid && lines.plan ? aMonth(lines.plan) : null,
       extras_cents: paid ? lines.packLines.reduce((t, l) => t + aMonth(l.item), 0) : null,
       status: sub.status,
-      stripe_customer_id: customerId,
+      stripe_customer_id: customerOf(sub),
       stripe_subscription_id: sub.status === "canceled" ? null : sub.id,
       period_start: at(item?.current_period_start),
       period_end: at(item?.current_period_end),
       updated_at: new Date().toISOString(),
-    },
-    { onConflict: "workspace_id" },
-  );
-  if (error) throw dbError(error);
-  return { ok: true as const, workspaceId, plan, packs: lines.packs };
+    });
+    if (saved) return { ok: true as const, workspaceId: ws, plan, packs: lines.packs };
+  }
+  throw new Error(`billing: workspace ${ws} kept changing while ${id} was read`);
+}
+
+/**
+ * Open a checkout for a workspace with no plan, or null when it already has one. A workspace has one Stripe customer
+ * and one open checkout: an older one is closed first, and one that was just paid shows as a subscription, so the same
+ * plan is never bought twice. Of two calls at once, the one that writes the row first keeps its checkout and the other
+ * starts over.
+ */
+export async function startCheckout(stripe: Stripe, admin: Admin, o: { ws: string; email?: string; plan: Paid; interval: Interval; packs?: Packs }): Promise<{ url: string | null } | null> {
+  const products = await ensureProducts(stripe);
+  const base = appBase();
+  for (let i = 0; i < TRIES; i++) {
+    const row = await rowOf(admin, o.ws);
+    if (row?.stripe_subscription_id && row.plan !== "trial") return null;
+    const customer = row?.stripe_customer_id;
+    if (!customer) {
+      const made = await stripe.customers.create({ email: o.email, metadata: { workspace_id: o.ws } });
+      await saveRow(admin, o.ws, row, { stripe_customer_id: made.id });
+      continue;
+    }
+    // Never charge someone early because their trial's end couldn't be read.
+    const trial = normPlan(row.plan) === "trial" ? await admin.rpc("plan_trial_end", { p_ws: o.ws }) : null;
+    if (trial?.error) throw dbError(trial.error);
+    let closed = true;
+    for await (const s of stripe.checkout.sessions.list({ customer, status: "open", limit: 100 }))
+      // One that can't be closed was paid or ended just now: look again.
+      if (s.mode === "subscription") closed = (await stripe.checkout.sessions.expire(s.id).catch(() => null)) !== null && closed;
+    if (!closed) continue;
+    for await (const s of stripe.subscriptions.list({ customer, limit: 100 }))
+      if (PAYING.has(s.status)) {
+        await syncSubscription(stripe, admin, s.id);
+        return null;
+      }
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer,
+      client_reference_id: o.ws,
+      line_items: linesFor(products, o.plan, o.interval, o.packs),
+      subscription_data: subscriptionStart(o.ws, o.plan, o.interval, trial?.data ?? null, row.status),
+      allow_promotion_codes: true,
+      success_url: `${base}/settings/billing?billing=done`,
+      cancel_url: `${base}/settings/billing`,
+    });
+    if (await saveRow(admin, o.ws, row, {})) return { url: session.url };
+    await stripe.checkout.sessions.expire(session.id);
+  }
+  throw new UserError("A checkout is already being opened. Try again in a moment.");
 }
 
 type BillingRow = { plan: string; billing_interval?: string | null; stripe_subscription_id: string | null };
@@ -301,20 +401,20 @@ export async function handleWebhook(stripe: Stripe, admin: Admin, body: string) 
     case "checkout.session.completed": {
       const s = event.data.object;
       if (s.mode !== "subscription" || !s.subscription) return { ok: true as const, skipped: true };
-      // Fetch the subscription fresh, so an old event never undoes a newer change.
-      return applySubscription(admin, await stripe.subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id));
+      // The subscription is read fresh, so an old event never undoes a newer change.
+      return syncSubscription(stripe, admin, typeof s.subscription === "string" ? s.subscription : s.subscription.id);
     }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
-      return applySubscription(admin, await stripe.subscriptions.retrieve(event.data.object.id));
+      return syncSubscription(stripe, admin, event.data.object.id);
     case "invoice.upcoming": {
       // Before a renewal is billed: the plan and packs are read again.
       const inv = event.data.object as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null; parent?: { subscription_details?: { subscription?: string | Stripe.Subscription } | null } | null };
       const ref = inv.parent?.subscription_details?.subscription ?? inv.subscription;
       const subId = typeof ref === "string" ? ref : ref?.id;
       if (!subId) return { ok: true as const, skipped: true };
-      return applySubscription(admin, await stripe.subscriptions.retrieve(subId));
+      return syncSubscription(stripe, admin, subId);
     }
     default:
       return { ok: true as const, skipped: true };

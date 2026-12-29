@@ -4,6 +4,8 @@ import { allFields, checkForm, unsetConstants } from "@/lib/forms/schema";
 import { forgetPublic } from "@/lib/forms/server";
 import { publishLocks } from "@/lib/forms/planLocks";
 import { publishRefusals } from "@/lib/studio/publishCheck";
+import { PROVIDER_NAME } from "@/lib/pay/providers";
+import { formProvider, keysFor } from "@/lib/pay/server";
 import { readPlan } from "@/lib/planGate";
 import { forgetFields } from "@/lib/router/actions";
 import { requireUser } from "@/lib/serverAuth";
@@ -38,8 +40,13 @@ export async function POST(request: Request) {
   // A price or rate left blank would make every result empty; the owner sets it first.
   const unset = unsetConstants(r.form).map((c) => `Set ${c.name} before publishing.`);
   if (unset.length) return bad(unset[0], 400, { errors: unset });
-  // A form that takes payment needs the workspace's Stripe account connected and ready (Settings, Payments).
-  if (allFields(r.form).some((f) => f.type === "payment")) {
+  // A form that takes payment needs the account it's paid to connected: PayPal or Square when it names one, else the
+  // workspace's Stripe account, ready to take payments (Settings, Payments).
+  const provider = formProvider(r.form);
+  if (provider) {
+    const name = PROVIDER_NAME[provider];
+    if (!(await keysFor((fn, args) => db.rpc(fn, args), body.workspaceId as string, provider))) return bad(`Connect ${name} in Apps before publishing a form with payments.`, 400, { errors: [`Connect ${name} before publishing a form with payments.`] });
+  } else if (allFields(r.form).some((f) => f.type === "payment")) {
     const acct = (await db.from("payment_accounts").select("ready").eq("workspace_id", body.workspaceId as string).maybeSingle()).data as { ready?: boolean } | null;
     if (!acct?.ready) return bad("Connect Stripe in Settings, Payments before publishing a form with payments.", 400, { errors: ["Connect Stripe before publishing a form with payments."] });
   }

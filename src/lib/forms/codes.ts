@@ -58,7 +58,8 @@ export function missingProofs(form: string, body: Form, answers: Record<string, 
   const out: Record<string, string> = {};
   for (const f of allFields(body)) {
     if (!codeAsked(f)) continue;
-    const v = typeof answers[f.id] === "string" ? (answers[f.id] as string).trim() : "";
+    // A number counts as what it's saved as: its text.
+    const v = typeof answers[f.id] === "object" ? "" : String(answers[f.id] ?? "").trim();
     if (v && !proofOk(form, f, v, c[f.id], at)) out[f.id] = "Enter the code we sent to confirm it.";
   }
   return out;

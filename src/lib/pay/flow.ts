@@ -6,7 +6,8 @@
 import { createHmac } from "node:crypto";
 import { same } from "../sign.ts";
 import type { Rpc } from "../jobs.ts";
-import { payAmount, type Form } from "../forms/schema.ts";
+import { amountDue } from "../forms/pay.ts";
+import type { Form } from "../forms/schema.ts";
 import { PROVIDER_NAME, type PayClient, type PayProvider, type PayRef, type PayState } from "./providers.ts";
 import { dbError } from "../errors.ts";
 
@@ -65,16 +66,17 @@ export function formBack(page: string | undefined, hosted: string, paid: boolean
   return u.href;
 }
 
-/** Open the provider's checkout for a saved fill. Null with nothing to charge. A fill sent again reuses an open one. */
+/** Open the provider's checkout for a saved fill. Null with nothing to charge; throws when the provider isn't connected. A fill sent again reuses an open one. */
 export async function startFormPay(
   rpc: Rpc,
-  client: PayClient,
+  client: PayClient | null,
   o: { form: Form; formName: string; workspaceId: string; submissionId: string; answers: Record<string, unknown>; email: string | null; page?: string; hosted: string; base: string; existing?: { url?: string; status?: string } | null; secret?: string },
 ): Promise<{ url: string } | null> {
   if (o.existing?.status === "paid") return null;
   if (o.existing?.url && o.existing.status === "open") return { url: o.existing.url };
-  const due = payAmount(o.form, o.answers);
+  const due = amountDue(o.form, o.answers);
   if (!due) return null;
+  if (!client) throw new Error("The payment provider isn't connected.");
   const ref: PayRef = { kind: "form", id: o.submissionId };
   const back = (paid: boolean) => returnUrl(o.base, { ref, provider: client.provider, ws: o.workspaceId, to: formBack(o.page, o.hosted, paid), paid }, o.secret);
   const c = await client.create({ ref, name: o.formName, amount: due.amount, currency: due.currency, email: o.email, successUrl: back(true), cancelUrl: back(false) });

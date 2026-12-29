@@ -46,12 +46,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const r = await acceptFill((fn, args) => db.rpc(fn, args), f, raw, sendCtx(f.workspace_id, (ws) => cleaningCtx(db, ws)), {
       country: edgeCountry(request),
       client: { ip, ua: request.headers.get("user-agent") },
-      turnstileFailed: f.body.spam.turnstile ? turnstileOk(raw.turnstile, ip).then((ok) => !ok) : false,
+      turnstileFailed: f.body.spam.turnstile ? turnstileOk(raw.turnstile, ip, raw.key).then((ok) => !ok) : false,
       origin: request.headers.get("origin"),
       ownHost: request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
       test,
-      // Settings › Access: real fills so far, for a form with a limit.
-      fills: () => Promise.resolve(db.rpc("form_fill_count", { p_form: f.id, p_filters: {} })).then((r) => (r.error ? null : Number(r.data))),
       // Signs the booking token when the form books with Claritia calendar.
       secret: process.env.SECRETS_KEY,
       // A payment block: Checkout on the workspace's connected Stripe account (docs/form-kinds-plan.md step 3).
@@ -61,7 +59,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         if (provider) {
           const rpc = (fn: string, args: Record<string, unknown>) => db.rpc(fn, args);
           const client = await clientFor(rpc, f.workspace_id, provider);
-          if (!client) return null;
           const [cur, named] = await Promise.all([db.from("submissions").select("payment").eq("id", p.submissionId).maybeSingle(), db.from("forms").select("name").eq("id", id).maybeSingle()]);
           return startFormPay(rpc, client, {
             form: f.body,
@@ -77,14 +74,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           });
         }
         const stripe = stripeClient();
-        if (!stripe) return null;
         const [acct, cur] = await Promise.all([
           db.from("payment_accounts").select("stripe_account, ready").eq("workspace_id", f.workspace_id).maybeSingle(),
           db.from("submissions").select("payment").eq("id", p.submissionId).maybeSingle(),
         ]);
         const a = acct.data as { stripe_account: string; ready: boolean } | null;
         const name = ((await db.from("forms").select("name").eq("id", id).maybeSingle()).data as { name?: string } | null)?.name ?? "Payment";
-        return startFormCheckout((fn, args) => db.rpc(fn, args), formPayStripe(stripe), {
+        return startFormCheckout((fn, args) => db.rpc(fn, args), stripe && formPayStripe(stripe), {
           form: f.body,
           formId: id,
           formName: name,

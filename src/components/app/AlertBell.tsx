@@ -26,10 +26,10 @@ const KIND_ICON: Record<Alert["kind"], React.ReactNode> = {
   late: <Clock size={ICON_SIZE} />,
 };
 
-/** "/campaigns/<id>/task/<task>" → navigate("campaigns", "<id>/task/<task>"). */
+/** "/campaigns/<id>/task/<task>" → navigate("campaigns", "<id>/task/<task>"), and "/forms/<id>" its form. */
 const target = (href: string): { route: Route; id: string } | null => {
   const [, route = "", ...rest] = href.split("/");
-  return route === "campaigns" ? { route, id: rest.join("/") } : null;
+  return route === "campaigns" || route === "forms" ? { route, id: rest.join("/") } : null;
 };
 
 export function AlertBell({ sb, ws, navigate }: { sb: SupabaseClient; ws: string; navigate: (r: Route, id?: string) => void }) {

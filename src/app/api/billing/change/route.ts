@@ -1,5 +1,5 @@
 import { bodyOf } from "@/lib/body";
-import { applySubscription, changePlan, ensureWebhook, isPaidPlan, stripeClient } from "@/lib/billing";
+import { changePlan, ensureWebhook, isPaidPlan, stripeClient, syncSubscription } from "@/lib/billing";
 import { cleanPacks, isInterval } from "@/lib/plans";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -21,8 +21,8 @@ export async function POST(request: Request) {
   await ensureWebhook(stripe);
   try {
     const sub = await changePlan(stripe, admin, body.workspaceId, body.plan, body.interval, body.packs === undefined ? undefined : cleanPacks(body.packs));
-    const r = await applySubscription(admin, sub);
-    return Response.json({ plan: r.ok ? r.plan : "trial" });
+    const r = await syncSubscription(stripe, admin, sub.id);
+    return Response.json({ plan: "plan" in r ? r.plan : "trial" });
   } catch (e) {
     const msg = (e as Error).message;
     if (/no paid plan/i.test(msg)) return Response.json({ error: "Start a plan first." }, { status: 409 });

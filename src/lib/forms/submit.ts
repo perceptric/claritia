@@ -28,6 +28,7 @@ import { smsConsented, SMS_WORDING } from "../texts/consent.ts";
 import { contactPolicy } from "./overwrite.ts";
 import { regionsOf } from "./regions.ts";
 import { uploadIds } from "./files.ts";
+import { amountDue } from "./pay.ts";
 import { allFields, ENGINE, resultOf, utcDay, type Form, type Overwrite } from "./schema.ts";
 import { checkAnswers, contactParts } from "./values.ts";
 
@@ -383,8 +384,6 @@ export async function acceptFill(
     test?: boolean;
     secret?: string;
     now?: number;
-    /** How many real fills the form has (Settings › Access limit); the route passes the real count. */
-    fills?: () => Promise<number | null>;
     /** The visitor's address and browser, for Settings › Tracking's server events. */
     client?: { ip?: string; ua?: string | null };
     /** Opens Stripe Checkout for a form with a payment block (src/lib/forms/pay.ts); the route passes the real one. */
@@ -397,12 +396,14 @@ export async function acceptFill(
     const old = await Promise.resolve(rpc("form_version_body", { p_form: f.id, p_version: raw.version })).catch(() => null);
     if (old && !old.error && old.data && typeof old.data === "object") {
       const s = studioBody(old.data as Form, f);
-      f = { ...f, body: s.body, older: s.older, version: raw.version };
+      // Its questions, but who may send now is the live version's say: its dates, limit and spam checks.
+      const now = { access: f.body.access, spam: f.body.spam };
+      f = { ...f, body: { ...s.body, ...now }, older: s.older && { ...s.older, ...now }, version: raw.version };
     }
   }
-  // Settings › Access: before its open date, after its close date or once full, a send is refused with the form's
-  // closed message (a Funnel QA test still goes through, so a closed form isn't a false failure).
-  if (o.test !== true && (await accessShut(f.body, o.now ?? Date.now(), o.fills))) return { status: 410, body: { error: closedMessage(f.body), closed: true } };
+  // Settings › Access: before its open date or after its close date, a send is refused with the form's closed message
+  // (a Funnel QA test still goes through, so a closed form isn't a false failure). Its limit is form_submit_all's.
+  if (o.test !== true && (await accessShut(f.body, o.now ?? Date.now()))) return { status: 410, body: { error: closedMessage(f.body), closed: true } };
   const [c, turnstileFailed] = await Promise.all([ctx, o.turnstileFailed]);
   const personal = !!readPersonal(raw.personal, o.secret, f.workspace_id, o.now);
   const prepare = (overLimit: boolean) => prepareSubmit(f.body, f.version, raw, c, { country: o.country, turnstileFailed, origin: o.origin, ownHost: o.ownHost, overLimit, personal });
@@ -427,6 +428,7 @@ export async function acceptFill(
   }
   const { data, error } = res;
   if (error) {
+    if (/isn't taking answers: full/.test(error.message)) return { status: 410, body: { error: closedMessage(f.body), closed: true } };
     if (/isn't taking answers|Unknown form version/.test(error.message)) return { status: 409, body: { error: "This form changed. Refresh the page and try again." } };
     void Promise.resolve(rpc("ops_fail", { p_kind: "submission", p_name: isRefused(error) ? "refused" : "will retry", p_code: error.code ?? "" })).catch(() => undefined);
     // The answers themselves were refused: sending them again can't work, so the visitor is told and keeps what they
@@ -464,9 +466,10 @@ export async function acceptFill(
   // results read these, never what the browser claimed.
   const byId: Record<string, unknown> = {};
   for (const x of allFields(f.body)) if (r.args.p_values[x.key] !== undefined) byId[x.id] = r.args.p_values[x.key];
-  // Files the visitor uploaded: linked to this submission (only this form's uploads, never one already linked).
+  // Files the visitor uploaded: linked to this submission (only this form's uploads, never one already linked), by
+  // form_submit_all as it saves.
   const files = spam ? [] : uploadIds(Object.values(byId));
-  if (files.length && !repeat) await callNewer(rpc, "form_uploads_attach", { p_sid: sid, p_ids: files }).catch(() => null);
+  if (files.length && !inOne && !repeat) await callNewer(rpc, "form_uploads_attach", { p_sid: sid, p_ids: files }).catch(() => null);
   // The result this fill reached, worked out here from the checked answers, never taken from the browser
   // (docs/interactive-forms-plan.md 3.6). Saved once per submission; a repeat keeps the first.
   const result = spam ? null : resultOf(f.body, byId);
@@ -480,10 +483,15 @@ export async function acceptFill(
       p_constants: result.constants,
     }).catch(() => null);
   // A payment block: Checkout on the team's own Stripe account, for the amount worked out here. A failure to reach
-  // Stripe never loses the fill; the visitor is told the payment didn't open.
+  // Stripe never loses the fill; the visitor is told the payment didn't open, the answer says so, and the owners are
+  // alerted once a day.
   let pay: { url: string } | { error: string } | null = null;
   if (o.pay && !spam && !o.test && allFields(f.body).some((x) => x.type === "payment"))
-    pay = await o.pay({ submissionId: sid, answers: byId, email: r.args.p_contact?.email ?? null, page: pageOnly(raw.page) }).catch(() => ({ error: "The payment page couldn't be opened. Your answers were received and we'll contact you." }));
+    pay = await o.pay({ submissionId: sid, answers: byId, email: r.args.p_contact?.email ?? null, page: pageOnly(raw.page) }).catch(async (e) => {
+      console.error(`form ${f.id}: a payment couldn't be opened`, e);
+      await Promise.resolve(rpc("submission_pay_failed", { p_sid: sid, p_due: amountDue(f.body, byId) ?? {} })).catch(() => undefined);
+      return { error: "The payment page couldn't be opened. Your answers were received and we'll contact you." };
+    });
   const shown = {
     ...(result ? { result: { values: result.values, ...(result.outcome ? { outcome: { id: result.outcome.id, title: result.outcome.title, ...(result.outcome.text ? { text: result.outcome.text } : {}) } } : {}) } } : {}),
     ...(pay ? { pay } : {}),
