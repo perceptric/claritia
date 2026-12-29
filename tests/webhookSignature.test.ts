@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SIGNATURE_NODE } from "../src/lib/webhooks/snippets.ts";
-import { checkEndpoint, retryDelayS, sampleBody, signature } from "../src/lib/webhooks/endpoints.ts";
+import { gzipSync } from "node:zlib";
+import { headOf } from "../src/lib/safeFetch.ts";
+import { checkEndpoint, retryDelayS, sampleBody, sendWebhook, signature } from "../src/lib/webhooks/endpoints.ts";
 import { EVENT_GROUPS, eventName, WEBHOOK_EVENTS } from "../src/lib/webhooks/events.ts";
 
 // The Node code shown in Settings › Webhooks and /docs/api is run here against a real signature (T4), so it works.
@@ -44,4 +46,18 @@ test("an endpoint can ask for email events, and a test send looks like a real on
   assert.deepEqual("events" in r && r.events, ["email.bounced"]);
   const b = sampleBody("email.bounced", "ws");
   assert.deepEqual([b.type, b.test, b.data.bounce, b.data.tags], ["email.bounced", true, "hard", [{ name: "order", value: "1042" }]]);
+});
+
+test("a receiver that answers with a huge body is read for its first 2 KB only", async () => {
+  let read = 0;
+  const endless = () => new Response(new ReadableStream({ pull: (c) => (read++, c.enqueue(new Uint8Array(1024).fill(97))) }), { status: 500 });
+  const r = await sendWebhook(
+    { url: "https://hook.example/x", secret: "s", delivery: "d", body: sampleBody("person.created", "ws") },
+    { fetcher: (async () => endless()) as never, resolve: (async () => [{ address: "93.184.216.34", family: 4 }]) as never },
+  );
+  assert.deepEqual([r.status, r.head?.length], ["retry", 2048]);
+  assert.ok(read < 10, `${read} KB read`);
+  const small = new Response(new Response(gzipSync(Buffer.alloc(50_000_000, 97))).body!.pipeThrough(new DecompressionStream("gzip")));
+  assert.equal((await headOf(small, 200)).length, 200);
+  assert.equal(await headOf(new Response(null, { status: 204 }), 200), "");
 });

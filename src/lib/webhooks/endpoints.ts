@@ -2,7 +2,7 @@
 // in the database and queues a webhook_deliver job. A try signs the saved body with the endpoint's secret and POSTs
 // it; every retry sends the same bytes and id, so receivers can drop repeats.
 
-import { safeFetch } from "../safeFetch.ts";
+import { headOf, safeFetch } from "../safeFetch.ts";
 import { createHmac, randomBytes } from "node:crypto";
 import { hostIsPrivate } from "../privateNet.ts";
 import { seal, unseal } from "../seal.ts";
@@ -103,14 +103,6 @@ export type SendResult =
   | { status: "retry"; code: number | null; error: string; retryAfterS?: number; head?: string }
   | { status: "failed"; code: number | null; error: string; head?: string };
 
-async function headOf(res: Response): Promise<string> {
-  try {
-    return (await res.text()).slice(0, HEAD_BYTES);
-  } catch {
-    return "";
-  }
-}
-
 /**
  * When a failed try goes again (T4): 30 s, then 1, 2, 4, 8, 16, 32 and 64 minutes, each moved by up to 15% either way
  * so many sends that failed together don't all come back at once. `tries`: the tries made so far (1 after the first).
@@ -166,7 +158,7 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
     const err = e as Error;
     return { status: "retry", code: null, error: err.name === "TimeoutError" ? "No response within 15 seconds." : `Couldn't reach it: ${err.message}`.slice(0, ERROR_MAX) };
   }
-  const head = await headOf(res);
+  const head = await headOf(res, HEAD_BYTES);
   if (res.ok) return { status: "done", code: res.status, head };
   if (res.status >= HTTP_REDIRECT && res.status < HTTP_CLIENT_ERROR) return { status: "failed", code: res.status, error: `It answered ${res.status} (a redirect). Use the final address.`, head };
   if (transient(res.status)) return { status: "retry", code: res.status, error: `It answered ${res.status}.`, head, ...retryAfter(res) };

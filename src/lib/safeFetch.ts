@@ -55,6 +55,25 @@ export const safeFetch: typeof fetch = async (input, init = {}) => {
   }
 };
 
+/** The start of an answer as text, reading no more than that: a customer's server can answer with any amount. */
+export async function headOf(res: Response, bytes: number): Promise<string> {
+  const reader = res.body?.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  try {
+    while (reader && n < bytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      n += value.length;
+    }
+  } catch {
+    // Cut off: what came is enough.
+  }
+  await reader?.cancel().catch(() => undefined);
+  return Buffer.concat(parts).subarray(0, bytes).toString("utf8");
+}
+
 /** A socket for a database client that never connects to a private address (pg's `stream`). */
 export function publicSocket(): Socket {
   const s = new Socket();
