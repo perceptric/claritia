@@ -31,6 +31,7 @@ them (`workflow_run_data`), are never saved on the person or in their activity, 
 | Part | Where |
 |---|---|
 | Which emails are transactional, the details, samples and the example call (pure, tested) | `src/lib/workflows/tx.ts` |
+| Sample details an email is shown and tested with: written sets for our own products, else a guess from the name; Sample or Blanks in the email panel | `src/lib/workflows/sampleData.ts`, `eventSamples.ts`, `EmailInPanel.tsx`, `tests/emailSamples.test.ts` |
 | Sending, runs, hiding, test sends, folders | `supabase/migrations/233_transactional_workflows.sql` |
 | The API | `src/app/api/v1/events/route.ts`, `src/lib/workflows/apiEvents.ts` |
 | The trigger's switches, details and API sheet | `Inspector.tsx`, `CallSheet.tsx` in `src/components/app/workflows` |

@@ -2,13 +2,15 @@
 // from its blocks in its brand with the draft styles (the same build the Email Studio and a send use), or what a sent
 // email sent. Merge tags show their fallback. Browser-safe; no server calls.
 
-import { compileEmail } from "@/lib/design/email/compile";
+import { applyConditions, compileEmail } from "@/lib/design/email/compile";
 import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { designFonts, fontUrl } from "@/lib/design/fonts";
 import { readSystem, type DesignSystem } from "@/lib/design/model";
 import type { Client } from "@/lib/design/props";
 import type { Tokens } from "@/lib/forms/brand";
 import { emailTokens } from "@/lib/design/email/look";
+import { escapeAttr } from "@/lib/design/email/html";
+import { asWords } from "@/lib/emails/txWords";
 import { fillData } from "@/lib/workflows/merge";
 
 export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown; /** Shown where there's no logo, as in the email that goes out. */ brand_name?: string | null };
@@ -20,9 +22,15 @@ export const filled = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([
 
 /** A transactional email as its sample data fills it: {{order}} and {{event.order}} take the sample, the rest their fallback. */
 export function sampleFilled(html: string, sample: Record<string, unknown> | null): string {
-  const vars = Object.fromEntries(Object.entries(sample ?? {}).flatMap(([k, v]) => (v === null || typeof v === "object" ? [] : [[k, String(v)]])));
+  const vars = Object.fromEntries(Object.entries(asWords(sample)).map(([k, v]) => [k, escapeAttr(v)]));
   return fillData(html, { ...vars, unsubscribe_url: "#" });
 }
+
+/** The parts of a built email these details show, as a send picks them. With no details, every part. */
+export const shownParts = (html: string, data: Record<string, unknown> | null | undefined): string => {
+  const words = asWords(data);
+  return Object.keys(words).length ? applyConditions(html, words) : html;
+};
 
 export const docOf = (row: Pick<CanvasRow, "doc">): EmailDoc => readEmailDoc(row.doc ?? {}, { allowHtml: true });
 

@@ -10,7 +10,7 @@ import type { DomainsView } from "@/lib/email/domainWords";
 import { asWords, num, usageTone, type SenderState, type TxUsage } from "@/lib/emails/txWords";
 import { Gauge } from "../../../Icons";
 import { must, useQuery } from "../../ui";
-import { previewHtml, type CanvasKit, type CanvasRow } from "../canvas/preview";
+import { previewHtml, shownParts, type CanvasKit, type CanvasRow } from "../canvas/preview";
 
 export type TxEmail = {
   id: string;
@@ -52,7 +52,10 @@ const FIRST_HEIGHT = 420;
 /** The email filled with `data`, at the width there is, as tall as it is. */
 export function Mail({ row, kits, data, title }: { row: Pick<TxRow, "doc" | "status" | "html">; kits: CanvasKit[]; data: Record<string, unknown> | null; title: string }) {
   const words = JSON.stringify(asWords(data));
-  const html = useMemo(() => previewHtml({ doc: row.doc, status: row.status, html: row.html, sample_data: JSON.parse(words) as Record<string, string> }, kits), [row.doc, row.status, row.html, kits, words]);
+  const html = useMemo(() => {
+    const sample = JSON.parse(words) as Record<string, string>;
+    return shownParts(previewHtml({ doc: row.doc, status: row.status, html: row.html, sample_data: sample }, kits), sample);
+  }, [row.doc, row.status, row.html, kits, words]);
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(FIRST_HEIGHT);
   useEffect(() => {

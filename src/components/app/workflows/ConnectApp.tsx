@@ -13,7 +13,8 @@ import { appBody, appUrl } from "@/lib/workflows/connect/make";
 import { connectPrompt, developerPack, eventCall, fixPrompt, momentOf, renamePrompt, sampleFor } from "@/lib/workflows/connect/prompt";
 import { APP_EMAILS, APP_KINDS, FIRST_PICKS, ownEmail, SETUP_DONE, whenOf, type AppEmail, type AppIcon, type AppKind } from "@/lib/workflows/connect/sets";
 import { fillData } from "@/lib/workflows/merge";
-import { detailsOf, isTx } from "@/lib/workflows/tx";
+import { sampleData } from "@/lib/workflows/sampleData";
+import { isTx } from "@/lib/workflows/tx";
 import { walk } from "@/lib/workflows/tree";
 import type { Body, EmailBody } from "@/lib/workflows/types";
 import { ArrowDown, ArrowRight, Ban, Bell, Box, CalendarIcon, Card, Chat, Check, Clock, Code, Copy, Key, Lock, Mail, Pencil, Plug, Plus, Refresh, Send, Undo, User, Users, Warn } from "../../Icons";
@@ -23,6 +24,7 @@ import { askConfirm } from "../Dialogs";
 import { FieldName } from "../fieldIcons";
 import { brandHtml, useTemplateBrand, type TemplateBrand } from "../emails/templates/brand";
 import { useSendingDomains } from "../emails/tx/shared";
+import { shownParts } from "../emails/canvas/preview";
 import { ScaledMail } from "../ScaledMail";
 import { CodeBox, useCopied } from "../SharePieces";
 import { toast } from "../Toaster";
@@ -48,7 +50,7 @@ const emailsIn = (b: Body): EmailBody[] => {
 const ready = Object.values(APP_EMAILS).flat();
 const iconOf = (f: AppFlow): IconT => ICONS[ready.find((e) => madeFlow(e, [f]))?.icon ?? "mail"];
 /** An email's details as samples, for the previews. */
-const samplesOf = (f: AppFlow) => Object.fromEntries(detailsOf(f.body).map((d) => [d.key, sampleFor(eventOf(f.body), d.key)]));
+const samplesOf = (f: AppFlow) => sampleData(f.body, (key) => sampleFor(eventOf(f.body), key));
 
 async function load(sb: ViewProps["sb"], ws: string): Promise<{ flows: AppFlow[]; seen: Seen[] }> {
   const [flows, seen] = await Promise.all([
@@ -258,7 +260,7 @@ function AppToMail({ flow, brand }: { flow: AppFlow; brand: TemplateBrand | null
       <ArrowDown size={18} className="shrink-0 text-muted" />
       <div className="keep-light w-full max-w-[560px] shrink-0 overflow-hidden rounded-xl bg-white shadow-rest">
         <p className="m-0 border-b border-line px-4 py-3 text-[14px] font-medium [overflow-wrap:anywhere] text-ink">{mail ? (shown === "sample" ? fill(mail.subject) : mail.subject.replace(/\{\{\s*event\.([A-Za-z0-9_]+)[^}]*\}\}/g, "[$1]")) : ""}</p>
-        {html ? <ScaledMail key={`${flow.id}${at}${shown}`} title={mail?.subject ?? flow.name} html={shown === "sample" ? fill(html) : marked(html)} /> : null}
+        {html ? <ScaledMail key={`${flow.id}${at}${shown}`} title={mail?.subject ?? flow.name} html={shown === "sample" ? shownParts(fill(html), samples) : marked(html)} /> : null}
       </div>
     </div>
   );
