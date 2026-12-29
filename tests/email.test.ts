@@ -46,6 +46,10 @@ test("Resend answers sort into sent, later, try again, failed and unknown, and e
   assert.equal(outcomeOf(invalid), "failed");
   assert.ok(invalid.invalid);
   assert.equal(outcomeOf(await fails(answer(403, { name: "validation_error", message: "The domain is not verified." }))), "failed");
+  for (const [status, name] of [[401, "restricted_api_key"], [403, "invalid_api_key"]] as const) {
+    const refused = await fails(answer(status, { name, message: "API key is invalid" }));
+    assert.deepEqual([outcomeOf(refused), refused.denied, refused.retryAfterS], ["later", "Resend", 300], "our key, not the email");
+  }
   assert.equal(outcomeOf(await fails(answer(503, "Service Unavailable"))), "retry");
   assert.equal(outcomeOf(await fails(answer(409, { name: "concurrent_idempotent_requests", message: "Same key in flight" }))), "later");
   assert.equal(outcomeOf(await fails(answer(409, { name: "invalid_idempotent_request", message: "Key used for other content" }))), "unknown");

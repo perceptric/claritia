@@ -68,13 +68,19 @@ export async function viaMailbox(rpc: Rpc, ws: string, user: string | null | und
   if (box.sent_day >= box.limit) return { kind: "full", waitS: Math.max(60, Math.ceil(((box.room_at ? Date.parse(box.room_at) : now + 3_600_000) - now) / 1000)) };
   const tok = openToken(box.sealed);
   if (!tok) return { kind: "none" };
+  // The sign-in this send uses: the person may connect again meanwhile, and the new one is left alone.
+  let was = box.sealed;
   const out = await sendAs({ id: box.id, provider: box.provider, email: box.email, tok }, build(box.email), {
     fetcher: d.fetcher,
     now: d.now,
-    save: async (t) => void (await call(rpc, "mailbox_token_save", { p_id: box.id, p_sealed: sealToken(t) })),
+    save: async (t) => {
+      const sealed = sealToken(t);
+      await call(rpc, "mailbox_token_save", { p_id: box.id, p_sealed: sealed, p_was: was });
+      was = sealed;
+    },
   });
   if (out.status === "reconnect") {
-    const r = await call<{ tell: boolean; email: string | null } | null>(rpc, "mailbox_broken", { p_id: box.id, p_error: out.error }).catch(() => null);
+    const r = await call<{ tell: boolean; email: string | null } | null>(rpc, "mailbox_broken", { p_id: box.id, p_error: out.error, p_was: was }).catch(() => null);
     if (r?.tell && r.email) await d.tell?.({ email: r.email, mailbox: box.email, provider: box.provider }).catch(() => undefined);
     return { kind: "none" };
   }

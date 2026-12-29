@@ -7,7 +7,7 @@
 //   skipped with the line, so the fill stays in Claritia and Send again works after an upgrade. Everything else goes
 //   on every plan, and a plan that can't be read sends as before.
 
-import { safeFetch } from "../safeFetch.ts";
+import { headOf, safeFetch } from "../safeFetch.ts";
 import { createHmac } from "node:crypto";
 import { hostIsPrivate } from "../privateNet.ts";
 import { unseal } from "../seal.ts";
@@ -393,7 +393,7 @@ async function toWebhook(t: Taken, d: SendDeps): Promise<Result> {
   if (res.ok) return { status: "done" };
   if (res.status >= 300 && res.status < 400) return { status: "failed", error: `It answered ${res.status} (a redirect). Use the final address.` };
   if (transient(res.status)) return { status: "retry", error: `It answered ${res.status}.`, retryAfterS: retryAfter(res) };
-  return { status: "failed", error: `It answered ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}` };
+  return { status: "failed", error: `It answered ${res.status}: ${await headOf(res, 200)}` };
 }
 
 export async function sendDelivery(t: Taken, d: SendDeps): Promise<Result> {

@@ -10,7 +10,7 @@ import type { Mailer } from "./mailer.ts";
 export type OpsRow = { kind: string; name: string; code: string; fresh: number; n: number; last_at: string };
 export type OpsDeps = { mailer: Mailer | null; from: string; to: string[]; log: (m: string, x?: Record<string, unknown>) => void };
 
-const KIND: Record<string, string> = { submission: "Form submission not saved", job: "Job failed", step: "Scheduled step failed", row: "Scheduled step skipped a row" };
+const KIND: Record<string, string> = { submission: "Form submission not saved", job: "Job failed", step: "Scheduled step failed", row: "Scheduled step skipped a row", sending: "Emails are waiting" };
 
 export const opsEmails = (env: NodeJS.ProcessEnv = process.env) => (env.OPS_EMAIL ?? "").split(",").map((x) => x.trim()).filter((x) => x.includes("@"));
 

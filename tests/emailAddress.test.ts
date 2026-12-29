@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanEmail, hashOf } from "../src/lib/email/address.ts";
+import { cleanEmail, hashOf, isRejected } from "../src/lib/email/address.ts";
+import { validAddress } from "../src/lib/email/mime.ts";
 
 const clean = (s: string, ws = {}) => {
   const c = cleanEmail(s, ws);
@@ -45,3 +46,11 @@ test("hashes are SHA-256 of the clean value", () => {
   assert.equal(c.hash.length, 32);
 });
 
+
+test("an address that couldn't be written in an email's header isn't taken", () => {
+  for (const bad of ["ana,smith@lead.io", "a;b@lead.io", "a(b)@lead.io", 'a"b@lead.io', "a[b]@lead.io"]) assert.ok(isRejected(cleanEmail(bad)), bad);
+  for (const ok of ["o'brien@lead.io", "ana.smith_1-x@lead.io", "jos\u00e9@lead.io", "a&b/c=d@lead.io"]) {
+    const c = cleanEmail(ok);
+    assert.ok(!isRejected(c) && validAddress(c.clean), ok);
+  }
+});

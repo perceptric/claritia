@@ -142,6 +142,14 @@ test("it sends once, with the delivery address, and marks it sent", async () => 
   assert.equal(w.sends.length, 1);
 });
 
+test("flaky: a dropped connection while noting a sent text is tried again, never the text", async () => {
+  const w = world({ net: [sent()] });
+  let down = 1;
+  const rpc: Rpc = async (fn, a) => (fn === "text_done" && down-- > 0 ? { data: null, error: { message: "connection terminated" } } : w.rpc(fn, a));
+  assert.deepEqual(await textOnce(rpc, w.d, MSG), {});
+  assert.deepEqual([w.row.status, w.sends.length], ["sent", 1]);
+});
+
 test("flaky: a number that replied STOP, a canceled or moved meeting and no consent get nothing", async () => {
   for (const [taken, why] of [
     [{ stopped: ["+18005550100"] }, "they replied STOP"],
