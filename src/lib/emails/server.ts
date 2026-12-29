@@ -5,7 +5,7 @@ import { appBase } from "../billing.ts";
 import { EMAIL_CHAT_MODEL, EMAIL_CHAT_SYSTEM, EMAIL_CHAT_TOOLS, runEmailChat, type EmailChatCtx, type EmailChatResult, type Model } from "../design/email/chat.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
 import { shapeOf } from "../design/email/shape.ts";
-import { compileWithKit, loadKits } from "../design/email/server.ts";
+import { compileWithKit, loadKits, type KitRow } from "../design/email/server.ts";
 import { readSystem } from "../design/model.ts";
 import { extractLinks } from "../email/track.ts";
 import { sendCheck } from "./sendCheck.ts";
@@ -61,9 +61,10 @@ export async function emailChatTurn(db: SupabaseClient, model: Model, ws: string
 
 /**
  * An email's blocks made into what goes out (the same draft styles the builder shows), or the check's first block.
- * With `final` (a real send, not a test) the send check's stops count too: a placeholder or a broken link.
+ * With `final` (a real send, not a test) the send check's stops count too: a placeholder or a broken link. `live`: a
+ * workflow going live, built with these kits' published styles.
  */
-export async function buildForSend(db: SupabaseClient, ws: string, doc: EmailDoc, final?: { subject: string }): Promise<{ html: string; text: string; links: string[]; preheader: string } | { error: string }> {
+export async function buildForSend(db: SupabaseClient, ws: string, doc: EmailDoc, final?: { subject: string }, live?: KitRow[]): Promise<{ html: string; text: string; links: string[]; preheader: string } | { error: string }> {
   if (final) {
     const stop = sendCheck(doc, final.subject).stops[0];
     if (stop) return { error: stop };
@@ -72,10 +73,10 @@ export async function buildForSend(db: SupabaseClient, ws: string, doc: EmailDoc
   if ("error" in snippets) return snippets;
   const expanded = expandBlockSnippets(doc, snippets.rows);
   if ("error" in expanded) return expanded;
-  const kits = await loadKits(db, ws, [doc.kitId]);
+  const kits = live ?? (await loadKits(db, ws, [doc.kitId]));
   let built;
   try {
-    built = compileWithKit(expanded.doc, kits, "draft");
+    built = compileWithKit(expanded.doc, kits, live ? "live" : "draft");
   } catch {
     return { error: "This email couldn't be built." };
   }

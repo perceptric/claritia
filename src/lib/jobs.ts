@@ -59,6 +59,15 @@ export class JobError extends Error {
   }
 }
 
+/** A database call that failed, and not with words written for people: the database was slow, away or found a fault. */
+export class DbError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
 /**
  * Call a database function and return its data, or throw its error named after the function. The error keeps the
  * database's code, and a message the function wrote for people (P0001) is thrown in the app's words (src/lib/dbWords.ts).
@@ -66,7 +75,7 @@ export class JobError extends Error {
 export async function call<T>(rpc: Rpc, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await rpc(fn, args);
   if (error?.code === "P0001") throw new UserError(dbWords(error.message));
-  if (error) throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code });
+  if (error) throw new DbError(`${fn}: ${error.message}`, error.code);
   return data as T;
 }
 
