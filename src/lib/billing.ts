@@ -202,7 +202,7 @@ async function currentSub(stripe: Stripe, ws: string, id: string, row: Row | nul
   const sub = await stripe.subscriptions.retrieve(id);
   const stored = row?.stripe_subscription_id ?? id;
   if (stored === id && planOf(sub).plan !== "trial") return sub;
-  const all = [sub];
+  const all: Stripe.Subscription[] = [sub];
   for (const customer of new Set([customerOf(sub), row?.stripe_customer_id ?? customerOf(sub)]))
     for await (const s of stripe.subscriptions.list({ customer, limit: 100 })) if (s.id !== id && (s.metadata?.workspace_id ?? ws) === ws) all.push(s);
   const paying = all.filter((s) => planOf(s).plan !== "trial").sort((a, b) => b.created - a.created);
