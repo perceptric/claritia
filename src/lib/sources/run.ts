@@ -3,6 +3,7 @@
 
 import type { Ctx as CleanCtx } from "../contacts/import.ts";
 import { call, type Rpc } from "../jobs.ts";
+import { cleanEmail, isRejected } from "../email/address.ts";
 import { seal, unseal } from "../seal.ts";
 import { makeCtx } from "./ctx.ts";
 import { isMoveKind, MOVERS, type Found } from "./moves.ts";
@@ -133,9 +134,16 @@ export async function runBackfill(o: RunOpts, sourceId: string, cursor: string |
   const d = await deps(o, sourceId);
   if (!d?.connector.backfill || d.ctx.source.status === "paused") return null;
   const page = await d.connector.backfill(d.ctx, cursor);
-  if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: page.rows });
+  if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: keyed(page.rows) });
   return page.cursor;
 }
+
+/** Rows with the address each person is matched by, the same one every other way in uses. */
+const keyed = <T extends { email: string }>(rows: T[]) =>
+  rows.map((r) => {
+    const c = cleanEmail(r.email);
+    return isRejected(c) ? r : { ...r, email_clean: c.clean };
+  });
 
 type MoveLoad = { id: string; source_id: string; tool: string; status: string; pick: (Found & { cursor: string | null }) | null };
 
@@ -151,7 +159,7 @@ export async function runMove(o: RunOpts, moveId: string): Promise<{ more: boole
   const d = await deps(o, m.source_id);
   if (!d) throw new AuthError("Connect the tool again to finish the move.");
   const page = await MOVERS[m.tool].page(d.ctx, m.pick, m.pick.cursor);
-  return call<{ more: boolean }>(o.rpc, "move_apply", { p_move: moveId, p_rows: page.rows.length ? page.rows : null, p_issues: page.issues?.length ? page.issues : null, p_cursor: page.cursor });
+  return call<{ more: boolean }>(o.rpc, "move_apply", { p_move: moveId, p_rows: page.rows.length ? keyed(page.rows) : null, p_issues: page.issues?.length ? page.issues : null, p_cursor: page.cursor });
 }
 
 /** Staged webhook events, applied in order. */
@@ -163,9 +171,9 @@ export async function runHooks(o: RunOpts, sourceId: string): Promise<number> {
     const batch = await call<{ id: number; body: HookEvent }[]>(o.rpc, "hook_events_take", { p_source: sourceId, p_limit: 500 });
     if (!batch.length) break;
     // Ecommerce, sign-in and website tools save people through app_intake (186); the rest through the CRM-style path.
-    const intake = batch.flatMap((b) => (b.body.intake ? [b.body.intake] : []));
+    const intake = batch.flatMap((b) => (b.body.intake ? [{ ...b.body.intake, key: String(b.id) }] : []));
     const rest = batch.filter((b) => !b.body.intake).map((b) => b.body);
-    if (intake.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: intake });
+    if (intake.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: keyed(intake) });
     if (rest.length) await applyHooks(d, rest);
     await call(o.rpc, "hook_events_done", { p_ids: batch.map((b) => b.id) });
     n += batch.length;

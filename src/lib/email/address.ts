@@ -26,10 +26,16 @@ const DOMAIN_MAP: Record<string, string> = { "googlemail.com": "gmail.com", "me.
 const NO_PLUS = new Set(["yahoo.com", "yahoo.co.uk", "yahoo.co.jp", "ymail.com", "rocketmail.com"]);
 const NO_DOTS = new Set(["gmail.com"]);
 
+// Characters that show as nothing, copied along from a web page or a PDF: they'd make a second person of one address.
+// Matches the zero-width space in "\u200bana@acme.com"; rejects "ana@acme.com".
+// https://regex101.com/?flavor=javascript&flags=gu&regex=%5B%5Cp%7BCf%7D%5Cp%7BDI%7D%5D&testString=%E2%80%8Bana%40acme.com
+const INVISIBLE = /[\p{Cf}\p{DI}]/gu;
+
 export const hashOf = (clean: string) => createHash("sha256").update(clean).digest();
 
-export function cleanEmail(raw: unknown, ws: { own_domains?: string[]; partner_domains?: string[] } = {}): Cleaned | Rejected {
-  if (typeof raw !== "string") return { rejected: "invalid" };
+export function cleanEmail(given: unknown, ws: { own_domains?: string[]; partner_domains?: string[] } = {}): Cleaned | Rejected {
+  if (typeof given !== "string") return { rejected: "invalid" };
+  const raw = given.replace(INVISIBLE, "");
   let s = raw.trim().replace(/^mailto:/i, "").replace(/^[<"']+|[>"']+$/g, "").trim().toLowerCase();
   if (s.length > 254 || /\s/.test(s)) return { rejected: "invalid" };
   const at = s.lastIndexOf("@");
