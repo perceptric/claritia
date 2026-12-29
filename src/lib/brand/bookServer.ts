@@ -5,6 +5,7 @@ import type { Rpc } from "../jobs.ts";
 import { APP_URL } from "../site.ts";
 import { BOOK_MODEL, bookInput, tokensFromBook, writeBook, type BrandBook, type Caller } from "./book.ts";
 import { extractBrand } from "./deep.ts";
+import { inTime } from "../inTime.ts";
 import { fetchMore, type Fetched } from "./fetchSite.ts";
 
 // Writing a kit's brand book on the server (docs/brand-capture.md): the rest of the site, the deep read, Claude's book
@@ -35,7 +36,9 @@ export async function writeKitBook(db: Db, ws: string, kit: string, home: Fetche
   const rpc: Rpc = (fn, args) => db.rpc(fn, args) as ReturnType<Rpc>;
   await db.rpc("brand_kit_reading", { p_kit: kit });
   const all = await fetchMore(home).catch(() => home);
-  const raw = extractBrand(all.pages, all.sheets);
+  // Five very long pages can take too long: then the home page alone, and past that the runner's scan fills the kit.
+  const raw = inTime(() => extractBrand(all.pages, all.sheets)) ?? inTime(() => extractBrand(home.pages, home.sheets));
+  if (!raw) return null;
   const call = claude();
   let book: BrandBook | null = null;
   if (call) {

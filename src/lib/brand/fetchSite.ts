@@ -1,5 +1,6 @@
 import "server-only";
 import { safeFetch } from "../safeFetch.ts";
+import { inTime } from "../inTime.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { pickPages, readPage } from "./sitePages.ts";
 import type { Page, Sheet } from "./deep.ts";
@@ -41,19 +42,20 @@ export async function fetchHome(raw: string): Promise<Fetched | null> {
   const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const page = await fetchText(url, "text/html", 3_000_000, 8000);
   if (!page || !/<html|<body|<head/i.test(page.text)) return null;
-  const sheets = await Promise.all(stylesheets(page.text, page.url).map((s) => fetchText(s, "text/css", 2_000_000, 5000)));
+  const links = inTime(() => stylesheets(page.text, page.url)) ?? [];
+  const sheets = await Promise.all(links.map((s) => fetchText(s, "text/css", 2_000_000, 5000)));
   return { pages: [{ url: page.url, html: page.text }], sheets: sheets.filter((x): x is { url: string; text: string } => !!x) };
 }
 
-/** The site's look from the home page alone, in seconds. */
-export const quickFrom = (f: Fetched): QuickBrand => readBrand(f.pages[0]!.html, f.sheets.map((s) => s.text), f.pages[0]!.url);
+/** The site's look from the home page alone, in seconds. Nothing found when the page takes too long to read. */
+export const quickFrom = (f: Fetched): QuickBrand => inTime(() => readBrand(f.pages[0]!.html, f.sheets.map((s) => s.text), f.pages[0]!.url)) ?? { tokens: {}, logo: null, found: [] };
 
 /** Up to four more pages (pricing, services, product, about) and the stylesheets they add, at most ten in all. */
 export async function fetchMore(f: Fetched): Promise<Fetched> {
   const home = f.pages[0]!;
-  const more = (await Promise.all(pickPages(readPage(home.html, home.url).links).map((u) => fetchText(u, "text/html", 2_000_000, 8000)))).filter((x): x is { url: string; text: string } => !!x && /<html|<body/i.test(x.text));
+  const more = (await Promise.all((inTime(() => pickPages(readPage(home.html, home.url).links)) ?? []).map((u) => fetchText(u, "text/html", 2_000_000, 8000)))).filter((x): x is { url: string; text: string } => !!x && /<html|<body/i.test(x.text));
   const seen = new Set(f.sheets.map((s) => s.url));
-  const extra = [...new Set(more.flatMap((p) => stylesheets(p.text, p.url)))].filter((u) => !seen.has(u)).slice(0, Math.max(0, 10 - f.sheets.length));
+  const extra = [...new Set(inTime(() => more.flatMap((p) => stylesheets(p.text, p.url))))].filter((u) => !seen.has(u)).slice(0, Math.max(0, 10 - f.sheets.length));
   const sheets = (await Promise.all(extra.map((u) => fetchText(u, "text/css", 2_000_000, 5000)))).filter((x): x is { url: string; text: string } => !!x);
   return { pages: [...f.pages, ...more.map((p) => ({ url: p.url, html: p.text }))], sheets: [...f.sheets, ...sheets] };
 }

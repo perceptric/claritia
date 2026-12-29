@@ -9,14 +9,37 @@ const GENERIC = /^(inherit|initial|unset|revert|serif|sans-serif|monospace|cursi
 
 type Rule = { sel: string; body: string };
 
-/** Every innermost rule, so rules inside @media count too. Comments dropped. */
+/** The text without its comments. One that never closes stays, as browsers and pages differ on where it ends. */
+function noComments(css: string): string {
+  let out = "";
+  let at = 0;
+  for (let open = css.indexOf("/*"); open >= 0; open = css.indexOf("/*", at)) {
+    const close = css.indexOf("*/", open + 2);
+    if (close < 0) break;
+    out += css.slice(at, open);
+    at = close + 2;
+  }
+  return out + css.slice(at);
+}
+
+/**
+ * Every innermost rule, so rules inside @media count too. Comments dropped. Read brace by brace, once through: one
+ * pattern for a whole rule starts over at every letter, and a big file with no braces held the server for minutes.
+ */
 export function cssRules(css: string): Rule[] {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const text = noComments(css);
   const out: Rule[] = [];
-  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sel = m[1]!.trim();
-    if (!sel || sel.startsWith("@font-face") || /^@(keyframes|-webkit-keyframes)/.test(sel) || /^\d+%$|^(from|to)$/.test(sel)) continue;
-    out.push({ sel, body: m[2]! });
+  let from = 0; // After the last brace.
+  let sel: string | null = null; // The words before an open brace, while nothing but its body has followed.
+  for (const m of text.matchAll(/[{}]/g)) {
+    const words = text.slice(from, m.index);
+    from = m.index + 1;
+    if (m[0] === "{") {
+      sel = words.trim();
+      continue;
+    }
+    if (sel && !(sel.startsWith("@font-face") || /^@(keyframes|-webkit-keyframes)/.test(sel) || /^\d+%$|^(from|to)$/.test(sel))) out.push({ sel, body: words });
+    sel = null;
   }
   return out;
 }

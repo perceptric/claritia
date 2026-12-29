@@ -2,6 +2,7 @@ import "server-only";
 import { safeFetch } from "../safeFetch.ts";
 import { cleanSvg, extractBrand } from "../brand/deep.ts";
 import { svgDataUri } from "../brand/svgData.ts";
+import { inTime } from "../inTime.ts";
 import { fetchHome, fetchText, quickFrom } from "../brand/fetchSite.ts";
 import { stylesheets } from "../brand/quick.ts";
 import { googleFontSheets, pageSource, type PageSource } from "../brand/sourceSkin.ts";
@@ -61,7 +62,7 @@ export async function pictureFile(url: string): Promise<{ type: string; bytes: U
       const bytes = new Uint8Array(await res.arrayBuffer());
       if (!bytes.length || bytes.length > MAX_LOGO) return null;
       if (type === "image/svg+xml") {
-        const svg = cleanSvg(new TextDecoder().decode(bytes));
+        const svg = inTime(() => cleanSvg(new TextDecoder().decode(bytes)));
         return svg ? { type, bytes: new TextEncoder().encode(svg) } : null;
       }
       return { type, bytes };
@@ -131,12 +132,12 @@ export async function readPage(raw: string, now = Date.now()): Promise<PageLook 
   if (hit && now - hit.at < 10 * 60_000) return hit.look;
   const page = await fetchText(key, "text/html", 2_000_000, 8000);
   const look: PageLook | { error: string } = page && /<html|<body|<head/i.test(page.text)
-    ? (() => {
+    ? inTime(() => {
         const og = /<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i.exec(page.text)?.[1] ?? /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i.exec(page.text)?.[1] ?? null;
         let shot: string | null = null;
         try { shot = og ? new URL(og, page.url).href : null; } catch { shot = null; }
         return { url: page.url, preview: previewHtml(page.text, page.url), shot: shot && /^https:\/\//.test(shot) ? shot : null };
-      })()
+      }) ?? { error: "The page couldn't be read." }
     : { error: "The page couldn't be opened." };
   if (pageCache.size > 200) pageCache.delete(pageCache.keys().next().value!);
   pageCache.set(key, { at: now, look });
@@ -150,12 +151,13 @@ export async function readSite(raw: string): Promise<SiteLook | { error: string 
   if (await hostIsPrivate(host)) return { error: "This URL is on a private network." };
   const home = await homeOf(host);
   if (!home) return { error: `Couldn't open ${host}. Check the address and try again.` };
-  const brand = extractBrand(home.pages, home.sheets);
+  const brand = inTime(() => extractBrand(home.pages, home.sheets));
+  if (!brand) return { error: `Couldn't read ${host}. Try another page of the site.` };
   const quick = quickFrom(home);
   const site = hostOf(home.pages[0]!.url) || host;
   // Named for the address the owner typed (a site that moved keeps the name they know), unless the site names itself.
   const name = siteName(brand.site.name || "", host);
-  const svg = brand.logo.svg ? cleanSvg(brand.logo.svg) : null;
+  const svg = brand.logo.svg ? inTime(() => cleanSvg(brand.logo.svg!)) : null;
   let logo: string | null = svg ? svgDataUri(svg) : null;
   let logoUrl: string | null = null;
   // The logo, else the site's app icon; then the icons most sites keep at their usual addresses.
@@ -167,16 +169,16 @@ export async function readSite(raw: string): Promise<SiteLook | { error: string 
     if (logo) logoUrl = u;
   }
   const shot = brand.icons.share && /^https:\/\//.test(brand.icons.share) ? brand.icons.share : null;
-  return { url: home.pages[0]!.url, site, name, logo, logoUrl, logoSvg: svg, preview: previewHtml(home.pages[0]!.html, home.pages[0]!.url), shot };
+  return { url: home.pages[0]!.url, site, name, logo, logoUrl, logoSvg: svg, preview: inTime(() => previewHtml(home.pages[0]!.html, home.pages[0]!.url)), shot };
 }
 
 /** The page source Claude reads: the page, its stylesheets and Google Fonts, and the fonts they load. */
 export async function readSource(url: string): Promise<PageSource | null> {
   const page = await fetchText(/^https?:\/\//i.test(url) ? url : `https://${url}`, "text/html", 3_000_000, 10_000);
   if (!page || !/<html|<body|<head/i.test(page.text)) return null;
-  const links = [...stylesheets(page.text, page.url, 10), ...googleFontSheets(page.text, page.url)];
+  const links = inTime(() => [...stylesheets(page.text, page.url, 10), ...googleFontSheets(page.text, page.url)]) ?? [];
   const sheets = (await Promise.all(links.map(async (u) => fetchText(u, "text/css,*/*;q=0.1", 2_000_000, 8000)))).filter((x): x is { url: string; text: string } => !!x && !/<html/i.test(x.text.slice(0, 200)));
-  return pageSource(page.url, page.text, sheets);
+  return inTime(() => pageSource(page.url, page.text, sheets));
 }
 
 const EXT: Record<string, string> = { "image/svg+xml": "svg", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico" };
