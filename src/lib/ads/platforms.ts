@@ -8,7 +8,7 @@ import * as G from "./google.ts";
 import * as L from "./linkedin.ts";
 import * as M from "./meta.ts";
 import { windowPieces } from "./numbers.ts";
-import { audienceTag, NEEDS, type AdAccount, type AdPlatform, type StatRow, type Window } from "./types.ts";
+import { audienceTag, NEEDS, tooMany, type AdAccount, type AdPlatform, type StatRow, type Window } from "./types.ts";
 
 export type Sleep = (ms: number) => Promise<void>;
 
@@ -49,7 +49,7 @@ export function refusedOnly(e: unknown): string {
 
 async function allPages<T>(first: string, read: (url: string) => Promise<{ items: T[]; next: string | null }>): Promise<T[]> {
   const step = async (url: string, left: number, acc: T[]): Promise<T[]> => {
-    if (left <= 0) throw new Error("Too many pages to read at once.");
+    if (left <= 0) throw tooMany("Too many pages to read at once.");
     const page = await read(url);
     const all = acc.concat(page.items);
     return page.next ? step(page.next, left - 1, all) : all;
@@ -200,13 +200,16 @@ const linkedin: AdsPlatform = {
         return { items: p.items, next: p.next ? L.linkedinCampaignsUrl(account.id, p.next) : null };
       }),
     );
-    return windowPieces(w, L.LINKEDIN_PIECE_DAYS).reduce(async (prev, piece) => {
-      const acc = await prev;
+    const read = async (piece: Window): Promise<StatRow[]> => {
       const answer = await ctx.api(L.linkedinStatsUrl(account.id, piece), { ...li(), timeoutMs: LONG_CALL_MS });
-      // A full answer may be cut short; saving it would drop real days.
-      if (L.linkedinCount(answer) >= L.LINKEDIN_ROW_CAP) throw new Error("LinkedIn has too many rows for this account to read at once.");
-      return acc.concat(L.parseLinkedinStats(answer, names));
-    }, Promise.resolve([] as StatRow[]));
+      if (L.linkedinCount(answer) < L.LINKEDIN_ROW_CAP) return L.parseLinkedinStats(answer, names);
+      // A full answer may be cut short; saving it would drop real days, so it's read again in halves.
+      const days = windowPieces(piece, 1).length;
+      if (days < 2) throw tooMany("LinkedIn has too many rows for this account to read at once.");
+      return each(windowPieces(piece, Math.ceil(days / 2)));
+    };
+    const each = (pieces: Window[]) => pieces.reduce(async (prev, p) => (await prev).concat(await read(p)), Promise.resolve([] as StatRow[]));
+    return each(windowPieces(w, L.LINKEDIN_PIECE_DAYS));
   },
   async findAudience(ctx, account, audienceId) {
     return L.parseLinkedinSegmentFind(await ctx.api(L.linkedinSegmentFindUrl(account.id, audienceId), li()), audienceId);

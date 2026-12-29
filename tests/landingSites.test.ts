@@ -323,3 +323,26 @@ test("the stylesheet is scoped to the page, out of its layers, and in px at the 
   assert.ok(css.includes("@keyframes x{from{opacity:0}}"));
   assert.ok(css.includes(`${ROOT}{--a:14px}`));
 });
+
+test("a WordPress page whose answer was lost is found by the next publish, not made again", async () => {
+  const pages: { id: number; slug: string; content: { raw: string } }[] = [{ id: 7, slug: "spring", content: { raw: "Their own page" } }];
+  let lose = true;
+  const site = (async (url: string, init: RequestInit = {}) => {
+    const u = new URL(url);
+    if (init.method !== "POST") return Response.json(pages.filter((p) => u.searchParams.get("slug")!.split(",").includes(p.slug)));
+    const { content } = JSON.parse(String(init.body)) as { content: string };
+    const id = Number(u.pathname.split("/pages/")[1]);
+    const page = pages.find((p) => p.id === id) ?? { id: 8, slug: "spring-2", content: { raw: "" } };
+    if (!id) pages.push(page);
+    page.content = { raw: content };
+    if (lose) throw new DOMException("timeout", "TimeoutError");
+    return Response.json({ id: page.id, link: "https://acme.com/spring-2/" });
+  }) as typeof fetch;
+  const publish = (words: string) => wordpressPublish(WP, { id: "lp_1", title: "Spring", slug: "spring", html: `<div data-claritia-page-id="lp_1">${words}</div>`, remoteId: null }, site);
+  await assert.rejects(publish("one"));
+  lose = false;
+  assert.equal((await publish("two")).id, "8");
+  assert.equal(pages.length, 2);
+  assert.ok(pages[1]!.content.raw.includes("two"));
+  assert.equal(pages[0]!.content.raw, "Their own page");
+});

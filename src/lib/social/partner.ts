@@ -24,7 +24,7 @@ const NAME_MAX = 60;
 export const partnerKey = () => process.env.CAPYBAROAR_PARTNER_KEY?.trim() ?? "";
 export const partnerOn = () => partnerKey().length > 0;
 
-/** One partner API call. Capybaroar's errors ({ error: { message } }) come back as a UserError with its words. */
+/** One partner API call. Capybaroar's errors ({ error: { message } }) come back as a UserError with its words and HTTP status. */
 export async function partnerCall<T>(path: string, init: { method?: string; body?: unknown } = {}, o: { fetcher?: Fetcher; base?: string; key?: string } = {}): Promise<T> {
   const key = o.key ?? partnerKey();
   if (!key) throw new UserError("Social accounts aren't available on this server yet.");
@@ -36,7 +36,7 @@ export async function partnerCall<T>(path: string, init: { method?: string; body
   });
   if (res.status === HTTP_NO_CONTENT) return undefined as T;
   const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-  if (!res.ok) throw new UserError(json?.error?.message || `The social service answered ${res.status}.`);
+  if (!res.ok) throw Object.assign(new UserError(json?.error?.message || `The social service answered ${res.status}.`), { status: res.status });
   return json as T;
 }
 
@@ -59,15 +59,18 @@ export const brandName = (name: string) => name.trim().slice(0, NAME_MAX) || "Cl
 
 /**
  * The workspace's brand, made the first time: the brand (once per workspace, by external_id), then a brand key, saved
- * sealed like any app's key. `save` is connectSource, passed in so tests can run without it.
+ * sealed like any app's key. `save` is connectSource, passed in so tests can run without it. A saved brand the social
+ * service no longer has is made again.
  */
 export async function ensureBrand(
   db: SupabaseClient,
-  o: { ws: string; wsName: string; user: string; save: (creds: { type: "key"; values: Record<string, string> }) => Promise<unknown>; call?: typeof partnerCall },
+  o: { ws: string; wsName: string; user: string; owner: boolean; save: (creds: { type: "key"; values: Record<string, string> }) => Promise<unknown>; call?: typeof partnerCall },
 ): Promise<{ brandId: string; key: string }> {
-  const had = await brandOf(db, o.ws);
-  if (had) return had;
   const call = o.call ?? partnerCall;
+  const had = await brandOf(db, o.ws);
+  if (had && (await call<Brand>(`/brands/${had.brandId}`).catch(gone))) return had;
+  // Saving the brand's key is an owner's to do (source_connect).
+  if (!o.owner) throw new UserError("Ask a workspace owner to connect the first account.");
   const brand = await call<{ id: string }>("/brands", { method: "POST", body: { name: brandName(o.wsName), external_id: o.ws } });
   const made = await call<{ key: string }>(`/brands/${brand.id}/keys`, { method: "POST" });
   await o.save({ type: "key", values: { api_key: made.key, brand_id: brand.id } });
@@ -84,7 +87,7 @@ export async function socialView(db: SupabaseClient, ws: string, call: typeof pa
 
 /** A brand Capybaroar no longer has reads as no channels; anything else is a real error. */
 function gone(e: unknown): null {
-  if (e instanceof UserError && e.message.includes(String(HTTP_NOT_FOUND))) return null;
+  if ((e as { status?: unknown } | null)?.status === HTTP_NOT_FOUND) return null;
   throw e;
 }
 

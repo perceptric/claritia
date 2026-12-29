@@ -6,6 +6,7 @@ import "server-only";
 import type { ApiCaller } from "../apiAuth.ts";
 import { ToolError, type Tool } from "../mcpProtocol.ts";
 import { PIECE_ARG, pieceOf } from "../campaigns/pieceLink.ts";
+import { approvalOf, mustBeApproved } from "../social/approval.ts";
 import {
   addComment,
   addDoc,
@@ -651,6 +652,8 @@ const socialTools: Tool<ApiCaller>[] = [
       required: ["id"],
     },
     run: async (ctx, a) => {
+      const approval = await approvalOf(ctx.sb, ctx.workspaceId, text(a.id));
+      if (approval?.approver && approval.approved_at && [a.text, a.thread, a.channel_ids].some((v) => v !== undefined)) throw new ToolError("This post is approved already, so its words stay as they are. A person can change it in Social, and it's approved again.");
       const thread = a.thread === undefined ? undefined : arr(a.thread).filter((t): t is string => typeof t === "string").map((t) => ({ text: t }));
       const patch = Object.fromEntries(Object.entries({ id: text(a.id), text: a.text, thread, channel_ids: a.channel_ids, publish_at: a.publish_at, mode: "draft" }).filter(([, v]) => v !== undefined));
       const r = await onApp(ctx, "capybaroar", "update_post", patch);
@@ -670,6 +673,7 @@ const socialTools: Tool<ApiCaller>[] = [
       return { args: { id: text(a.id), publish_at: new Date(time).toISOString() }, summary: ["Schedule a social post", ...(data ? [(data as { title: string }).title] : []), sayTime(new Date(time).toISOString(), ctx.zone ?? "UTC")].join(" · ") };
     },
     run: async (ctx, a) => {
+      await guard(async () => mustBeApproved(await approvalOf(ctx.sb, ctx.workspaceId, text(a.id))));
       await onApp(ctx, "capybaroar", "update_post", { id: text(a.id), publish_at: text(a.publish_at), mode: "schedule" });
       await movePiece(ctx, "capybaroar", text(a.id), { status: "scheduled", goes_out: a.publish_at }).catch(() => null);
       return { text: `Scheduled for ${sayTime(text(a.publish_at), ctx.zone ?? "UTC")}.` };

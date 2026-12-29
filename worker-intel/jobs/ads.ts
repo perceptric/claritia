@@ -1,6 +1,6 @@
 // Ads on claritia-intel (docs/conversion-layout-plan.md Part 6, supabase/migrations/198_ads.sql).
 //   ads_sync           a connection's ad accounts, then each campaign's spend, impressions, clicks and conversions per
-//                      day: 90 days on the first sync, 30 after. Each account's window is saved whole by ads_stats_save,
+//                      day: 90 days on the first sync, 30 after. Each account's window is saved by ads_stats_save in whole days,
 //                      so a second run, or a retry after a failure halfway, ends with the same rows. Many accounts go
 //                      on in the bulk lane where the round stopped.
 //   ads_audience_sync  a linked list's members who may get marketing email, hashed, sent up in the platform's batches.
@@ -9,7 +9,7 @@
 
 import { setTimeout as wait } from "node:timers/promises";
 import { hashEmails } from "../../src/lib/ads/hash.ts";
-import { windowOf } from "../../src/lib/ads/numbers.ts";
+import { savePieces, windowOf } from "../../src/lib/ads/numbers.ts";
 import { PLATFORMS, refusedOnly, type AdsPlatform, type Sleep } from "../../src/lib/ads/platforms.ts";
 import { audienceName, isAdPlatform, type AdAccount, type AdPlatform, type Window } from "../../src/lib/ads/types.ts";
 import { budget, call, JobError, type Handler, type Job, type Rpc } from "../../src/lib/jobs.ts";
@@ -57,11 +57,11 @@ function jobErrorOf(e: unknown): JobError {
 
 const isLast = (job: Job, e: JobError) => !e.retry || job.attempts >= job.max_attempts;
 
-/** One account's window, saved whole. A refusal about this account comes back as a note; the others go on. */
+/** One account's window, saved. A refusal about this account, or more than it can read, comes back as a note; the others go on. */
 async function saveAccount(rpc: Rpc, ctx: Ctx, platform: AdsPlatform, source: string, a: AdAccount, w: Window): Promise<string | null> {
   try {
     const rows = await platform.stats(ctx, a, w);
-    await call(rpc, "ads_stats_save", { p_source: source, p_account: a.id, p_from: w.from, p_to: w.to, p_rows: rows });
+    for (const p of savePieces(rows, w)) await call(rpc, "ads_stats_save", { p_source: source, p_account: a.id, p_from: p.from, p_to: p.to, p_rows: p.rows });
     return null;
   } catch (e) {
     return `${a.name}: ${refusedOnly(e)}`;

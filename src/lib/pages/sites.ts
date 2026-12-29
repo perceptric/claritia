@@ -130,10 +130,29 @@ export async function wordpressCheck(w: WordPress, f: Fetch = fetch): Promise<{ 
  */
 export const wordpressContent = (html: string) => `<!-- wp:html -->\n${html}\n<!-- /wp:html -->`;
 
-/** Make the page, or update the one we made (a page deleted in WordPress is made again). */
-export async function wordpressPublish(w: WordPress, page: { title: string; slug: string; html: string; remoteId: string | null }, f: Fetch = fetch): Promise<Published> {
+/** The names WordPress gives pages with the same one: "spring", "spring-2" and on. */
+const SAME_NAME_MAX = 10;
+/** The page an earlier publish made here when its answer was lost: its content names the landing page (plain.ts). */
+async function wpMade(w: WordPress, page: { id?: string; slug: string }, f: Fetch): Promise<string | null> {
+  if (!page.id) return null;
+  const slugs = Array.from({ length: SAME_NAME_MAX }, (_, i) => (i ? `${page.slug}-${i + 1}` : page.slug));
+  const r = await wp(w, f, `pages?slug=${slugs.join(",")}&status=any&context=edit&per_page=100`);
+  if (!ok(r.status)) throw wpError(r.status, r.body);
+  if (!Array.isArray(r.body)) throw new SiteError(MESSAGES.wpNotWordPress, "not_wordpress");
+  const hit = r.body.find((x) => text(obj(obj(x).content).raw).includes(`data-claritia-page-id="${page.id}"`));
+  return hit ? String(obj(hit).id) : null;
+}
+
+/**
+ * Make the page, or update the one we made (a page deleted in WordPress is made again). `id` is the landing page's
+ * own, to find one made before whose answer was lost.
+ */
+export async function wordpressPublish(w: WordPress, page: { id?: string; title: string; slug: string; html: string; remoteId: string | null }, f: Fetch = fetch): Promise<Published> {
   const body = JSON.stringify({ title: page.title.slice(0, TITLE_MAX), slug: page.slug, status: "publish", content: wordpressContent(page.html) });
-  const make = () => wp(w, f, "pages", { method: "POST", body });
+  const make = async () => {
+    const made = await wpMade(w, page, f);
+    return wp(w, f, made ? `pages/${made}` : "pages", { method: "POST", body });
+  };
   const first = page.remoteId ? await wp(w, f, `pages/${encodeURIComponent(page.remoteId)}`, { method: "POST", body }) : await make();
   const gone = page.remoteId !== null && first.status === NOT_FOUND && text(obj(first.body).code) === "rest_post_invalid_id";
   const r = gone ? await make() : first;

@@ -197,7 +197,7 @@ test("Meta: reads with the pasted token in the address; making an audience is se
   assert.equal(create.seen.length, 1);
 });
 
-test("LinkedIn: 90 days read in three pieces with campaign names; an answer at the row cap stops the run", async () => {
+test("LinkedIn: 90 days read in three pieces with campaign names; an answer at the row cap is read in halves", async () => {
   const account = { id: "507404993", name: "Acme", currency: "USD", login: null };
   const live = fakeFetch([
     [has("pageToken=p2"), () => ({ status: OK, body: { elements: [{ id: "600222", name: "Retargeting" }], metadata: {} } })],
@@ -217,6 +217,15 @@ test("LinkedIn: 90 days read in three pieces with campaign names; an answer at t
     [has("/adAnalytics"), () => ({ status: OK, body: full })],
   ]);
   await assert.rejects(PLATFORMS.linkedin_ads.stats(ctxFor("linkedin_ads", oauth(L.LINKEDIN_SCOPE), capped.fetcher), account, WINDOW), (e: Error) => e.message.includes("too many rows"));
+
+  // Full for the whole piece, and not for half of it: read in halves, each day once.
+  const asked: string[] = [];
+  const halves = fakeFetch([
+    [has("/adCampaigns"), () => ({ status: OK, body: { elements: [] } })],
+    [has("/adAnalytics"), () => (asked.push("x"), { status: OK, body: asked.length === 1 ? full : LINKEDIN_STATS })],
+  ]);
+  const two = await PLATFORMS.linkedin_ads.stats(ctxFor("linkedin_ads", oauth(L.LINKEDIN_SCOPE), halves.fetcher), account, WINDOW);
+  assert.deepEqual([asked.length, two.length], [3, 2 * LINKEDIN_STATS.elements.length]);
 });
 
 test("LinkedIn: a new segment's id comes from its header, then a short wait before people go up", async () => {

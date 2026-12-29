@@ -5,8 +5,8 @@
 // and its campaign, beside a preview of it on each account. What would stop it from going out is said before
 // Schedule, with the way to fix it. Save draft keeps it waiting for an OK. Tia sits on the right.
 
-import { useEffect, useState } from "react";
-import { nextBest, postTitle, type Insights, type Post, type PostChannel, type PostMedia, type PostPiece, type PostsView } from "@/lib/social/shape";
+import { useEffect, useRef, useState } from "react";
+import { isoOf, localParts, nextBest, postTitle, timesWith, type Insights, type Post, type PostChannel, type PostMedia, type PostPiece, type PostsView } from "@/lib/social/shape";
 import { postIssues } from "@/lib/social/issues";
 import { Clock, ExternalLink, Plus, Trash, Warn } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
@@ -19,7 +19,7 @@ import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, getJson, IconButton, invalidate, Loading, must, Page, postJson, setLeaveGuard, Tabs, useQuery, type ViewProps } from "../ui";
 import { MediaPicker, MediaRow } from "./MediaPicker";
-import { clock, dayName, NoAccounts, noAccounts, isoOf, isPostsKey, localParts, PostPreview, PostStatusTag, takeDay, TIMES, useAccounts } from "./parts";
+import { clock, dayName, NoAccounts, noAccounts, isPostsKey, PostPreview, PostStatusTag, takeDay, useAccounts } from "./parts";
 
 type Loaded = { post: Post | null; channels: PostChannel[]; piece: PostPiece | null; media: Record<string, PostMedia>; slot: string | null; plans: { id: string; name: string }[] };
 const DAY_MS = 86_400_000;
@@ -74,6 +74,8 @@ function Editor({ session, ws, navigate, tia, data, back, reload }: ViewProps & 
   const [plan, setPlan] = useState(piece?.plan ?? picked.plan);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  /** This new post's own id, the same on every try, so one whose answer was lost isn't made twice. */
+  const request = useRef(crypto.randomUUID());
   const best = useQuery(`social-times:${ws.id}`, () => getJson<{ best_times: Insights["best_times"] }>(session, `/api/social/insights?workspaceId=${ws.id}&days=90&only=times`), { staleMs: TIMES_STALE_MS });
 
   const editable = !post || ["draft", "review", "scheduled", "failed"].includes(post.status);
@@ -107,10 +109,12 @@ function Editor({ session, ws, navigate, tia, data, back, reload }: ViewProps & 
     setBusy(mode);
     setError("");
     const queued = mode === "schedule" && whenKind === "slot";
-    const body = { text, channel_ids: ids, channel_text: own, thread, media_ids: media.map((m) => m.id), publish_at: at(), mode: queued ? "queue" : mode, plan_id: plan || null };
+    const body = { text, channel_ids: ids, channel_text: own, thread, media_ids: media.map((m) => m.id), publish_at: at(), mode: queued ? "queue" : mode, plan_id: plan || null, ...(post ? {} : { request_id: request.current }) };
     try {
-      const r = await postJson<{ post: Post }>(session, "/api/social/posts", post ? { workspaceId: ws.id, action: "update", id: post.id, post: body } : { workspaceId: ws.id, action: "create", post: body });
+      const r = await postJson<{ post: Post & { note?: string } }>(session, "/api/social/posts", post ? { workspaceId: ws.id, action: "update", id: post.id, post: body } : { workspaceId: ws.id, action: "create", post: body });
       toast(mode === "draft" ? "Draft saved" : r.post.publish_at ? `Scheduled for ${dayName(new Date(r.post.publish_at))}, ${clock(r.post.publish_at)}` : "Scheduled");
+      if (r.post.note) toast({ text: r.post.note, tone: "error" });
+      request.current = crypto.randomUUID();
       invalidate(isPostsKey(ws.id));
       setLeaveGuard(null);
       if (!post) navigate("social", `post/${r.post.id}`);
@@ -318,7 +322,7 @@ function Editor({ session, ws, navigate, tia, data, back, reload }: ViewProps & 
                       {whenKind === "pick" ? (
                         <>
                           <DatePick label="Day" value={day} min={localParts(new Date().toISOString()).day} onChange={setDay} placeholder={day ? undefined : "Select a date"} />
-                          <Select ariaLabel="Time" value={time} onChange={setTime} options={TIMES} down />
+                          <Select ariaLabel="Time" value={time} onChange={setTime} options={timesWith(time)} down />
                         </>
                       ) : null}
                     </div>

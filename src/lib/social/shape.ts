@@ -11,6 +11,15 @@ export type SocialView = { on: boolean; networks: Network[]; channels: Channel[]
 /** Where the network sends the person back: Social › Accounts, which finishes a pick. */
 export const returnUrl = (appUrl: string) => `${appUrl}/social/accounts`;
 
+/** The cookie that remembers which workspace began a sign-in: the network's return names none, and the sign-in's accounts go to that one. */
+const BEGAN = "social_ws";
+export const beganCookie = (ws: string) => `${BEGAN}=${ws}; Path=/api/social; Max-Age=3600; HttpOnly; Secure; SameSite=Lax`;
+/** Whether a sign-in began in another workspace than this one. */
+export function beganElsewhere(cookies: string | null, ws: string): boolean {
+  const c = (cookies ?? "").split(";").map((x) => x.trim()).find((x) => x.startsWith(`${BEGAN}=`));
+  return !!c && c !== `${BEGAN}=${ws}`;
+}
+
 /** What the network's return says: connected, a pick to make, or an error with Capybaroar's short reason. */
 export function returnOf(q: URLSearchParams): { status: "connected" | "pick" | "error" | "none"; network: string; pick: string; reason: string } {
   const s = q.get("cb_status") ?? "";
@@ -226,3 +235,30 @@ export type InboxItem = {
 export type InboxThread = { key: string; channel_id: string; thread_id: string; count: number; open_count: number; last: InboxItem };
 export type InboxView = { on: boolean; threads: InboxThread[]; open_count: number; channels: PostChannel[] };
 export type InboxThreadView = { post: { text: string | null; url: string | null }; items: InboxItem[] };
+
+// A day and a time as the forms hold them ------------------------------------------------------------------------------
+
+const HALF_HOURS = 48;
+const MINUTES_PER_STEP = 30;
+const MINUTES_PER_HOUR = 60;
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Every half hour of the day, "09:30". */
+const TIMES = Array.from({ length: HALF_HOURS }, (_, n) => {
+  const m = n * MINUTES_PER_STEP;
+  const hhmm = `${pad(Math.floor(m / MINUTES_PER_HOUR))}:${pad(m % MINUTES_PER_HOUR)}`;
+  return { value: hhmm, label: hhmm };
+});
+/** The half hours, and this time among them when it isn't one, so a post at 10:47 stays at 10:47. */
+export const timesWith = (time: string) => (TIMES.some((t) => t.value === time) ? TIMES : [...TIMES, { value: time, label: time }].sort((a, b) => a.value.localeCompare(b.value)));
+/** An ISO time → this computer's day and time. */
+export function localParts(iso: string | null): { day: string; time: string } {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return { day: "", time: "09:00" };
+  return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+/** A day and a time on this computer's clock → an ISO time, or null. */
+export function isoOf(day: string, time: string): string | null {
+  if (!day) return null;
+  const d = new Date(`${day}T${time}`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}

@@ -8,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { suiteBase } from "../agent/suite.ts";
 import { movable, postTitle, pieceStatus, SOCIAL_SOURCES, type Insights, type InboxThread, type InboxThreadView, type InboxView, type Planned, type Post, type PostChannel, type PostInput, type PostMedia, type PostPiece, type PostsView } from "./shape.ts";
 import { dbError, UserError } from "../errors.ts";
+import { approvalOf, mustBeApproved } from "./approval.ts";
+import { forget, once } from "./once.ts";
 import { brandOf } from "./partner.ts";
 
 type Fetcher = typeof fetch;
@@ -18,6 +20,10 @@ const MAX_TEXT = 20_000;
 const MAX_CHANNELS = 20;
 const MAX_THREAD = 20;
 const DAY_MS = 86_400_000;
+/** The next free slot is looked for this far ahead. */
+const SLOTS_MS = 180 * DAY_MS;
+/** Pieces one campaign holds (campaign_limits in 216). */
+const MAX_PIECES = 300;
 /** Capybaroar lists at most 92 days of posts in one call, so a longer time is read in parts of 90. */
 const SPAN_MS = 90 * DAY_MS;
 /** Fills read for sign-ups from social; more than this in 180 days is counted up to it. */
@@ -100,12 +106,12 @@ export async function channels(call: BrandCaller): Promise<PostChannel[]> {
   return (r.channels ?? []).map(channelOf);
 }
 
-type PieceRow = { id: string; plan_id: string; ref: string; made_by: "tia" | "person"; goes_out: string | null; status: string; campaign_plans: { name: string } | { name: string }[] | null };
+type PieceRow = { id: string; plan_id: string; ref: string; made_by: "tia" | "person"; goes_out: string | null; status: string; approver: string | null; approved_at: string | null; campaign_plans: { name: string } | { name: string }[] | null };
 const planName = (r: Pick<PieceRow, "campaign_plans">) => (Array.isArray(r.campaign_plans) ? r.campaign_plans[0] : r.campaign_plans)?.name ?? "";
 const pieceOf = (r: PieceRow): PostPiece => ({ item: r.id, plan: r.plan_id, plan_name: planName(r), made_by: r.made_by });
 async function pieceRows(db: SupabaseClient, ws: string, refs: string[]): Promise<PieceRow[]> {
   if (!refs.length) return [];
-  const { data, error } = await db.from("campaign_items").select("id, plan_id, ref, made_by, goes_out, status, campaign_plans(name)").eq("workspace_id", ws).eq("app", "capybaroar").in("ref", refs);
+  const { data, error } = await db.from("campaign_items").select("id, plan_id, ref, made_by, goes_out, status, approver, approved_at, campaign_plans(name)").eq("workspace_id", ws).eq("app", "capybaroar").in("ref", refs);
   if (error) throw dbError(error);
   return (data ?? []) as unknown as PieceRow[];
 }
@@ -227,40 +233,95 @@ const bodyOf = (i: PostInput, was: Post["thread"] = []) => ({
   ...(i.mode === "queue" ? {} : { publish_at: i.publish_at }),
 });
 
-/** Keeps the campaign piece in step with its post: its title, time and status. made_by stays who wrote it. */
-async function syncPiece(db: SupabaseClient, ws: string, post: Post, planId: string | null) {
-  const piece = (await piecesOf(db, ws, [post.id]))[post.id];
-  const fields = { title: postTitle(post.text), goes_out: post.publish_at, status: pieceStatus(post.status), updated_at: new Date().toISOString() };
+/** Whether these words, accounts and pictures are the ones the post has now. */
+function sameWords(i: PostInput, was: Post): boolean {
+  const key = (text: string, thread: string[], channels: [string, string][], media: string[]) => JSON.stringify([text, thread, channels.sort(([a], [b]) => a.localeCompare(b)), media]);
+  return key(i.text, i.thread, i.channel_ids.map((id) => [id, i.channel_text[id] ?? i.text]), i.media_ids ?? was.media_ids) === key(was.text, was.thread.map((t) => t.text), was.channels.map((c) => [c.channel_id, c.text || was.text]), was.media_ids);
+}
+
+/** The campaign must be there, with room for one more piece, before the post is made. */
+async function checkPlan(db: SupabaseClient, ws: string, planId: string | null): Promise<void> {
+  if (!planId) return;
+  const { data, error } = await db.from("campaign_plans").select("id").eq("id", planId).eq("workspace_id", ws).maybeSingle();
+  if (error) throw dbError(error);
+  if (!data) throw new UserError("That campaign isn't in this workspace.");
+  const { count } = await db.from("campaign_items").select("id", { count: "exact", head: true }).eq("plan_id", planId);
+  if ((count ?? 0) >= MAX_PIECES) throw new UserError(`Up to ${MAX_PIECES} pieces in a campaign.`);
+}
+
+/**
+ * Keeps the campaign piece in step with its post: its title, time and status. made_by stays who wrote it. An approved
+ * piece keeps its title, since a new one takes the approval away; `reworded` takes it away on purpose.
+ */
+async function syncPiece(db: SupabaseClient, ws: string, post: Post, planId: string | null, reworded = false) {
+  const piece = (await pieceRows(db, ws, [post.id]))[0];
+  const fields = { goes_out: post.publish_at, status: pieceStatus(post.status), updated_at: new Date().toISOString() };
+  const title = postTitle(post.text);
   if (piece) {
-    const { error } = await db.from("campaign_items").update(fields).eq("id", piece.item).eq("workspace_id", ws);
+    const words = reworded ? { title, approved_at: null, approved_by: null } : piece.approver && piece.approved_at ? {} : { title };
+    const { error } = await db.from("campaign_items").update({ ...fields, ...words }).eq("id", piece.id).eq("workspace_id", ws);
     if (error) throw dbError(error);
     return;
   }
   if (!planId) return;
-  const { data: plan, error: pe } = await db.from("campaign_plans").select("id").eq("id", planId).eq("workspace_id", ws).maybeSingle();
-  if (pe) throw dbError(pe);
-  if (!plan) throw new UserError("That campaign isn't in this workspace.");
   const { count } = await db.from("campaign_items").select("id", { count: "exact", head: true }).eq("plan_id", planId);
-  const { error } = await db.from("campaign_items").insert({ ...fields, plan_id: planId, workspace_id: ws, kind: "social", app: "capybaroar", ref: post.id, channel: "", made_by: "person", position: count ?? 0 });
+  const { error } = await db.from("campaign_items").insert({ ...fields, title, plan_id: planId, workspace_id: ws, kind: "social", app: "capybaroar", ref: post.id, channel: "", made_by: "person", position: count ?? 0 });
   if (error) throw dbError(error);
 }
+/** syncPiece for a post the social service has already saved: when only the campaign's side fails, the post isn't said to have failed. */
+async function keepPiece(...a: Parameters<typeof syncPiece>): Promise<Saved> {
+  try {
+    await syncPiece(...a);
+    return a[2];
+  } catch (e) {
+    console.error("[social] a campaign piece wasn't saved", e);
+    return a[3] ? { ...a[2], note: "The post is saved, but it couldn't be added to the campaign." } : a[2];
+  }
+}
+/** A post as saved, with a line to show when its campaign couldn't be. */
+export type Saved = Post & { note?: string };
 
-export async function createPost(db: SupabaseClient, ws: string, call: BrandCaller, raw: unknown): Promise<Post> {
+type OnePost = { post: Post & Record<string, unknown> };
+const allPosts = async (call: BrandCaller, at: string | null) => {
+  const day = at ? Date.parse(at) : Date.now();
+  return (await postsBetween(call, new Date(day - DAY_MS), new Date(day + (at ? DAY_MS : SLOTS_MS)))).filter((p) => p.status !== "deleted");
+};
+
+/** Makes the post once: `request_id` is the editor's own, and joins a try whose answer was lost to the next one. */
+export async function createPost(db: SupabaseClient, ws: string, call: BrandCaller, raw: unknown): Promise<Saved> {
   const i = cleanInput(raw);
-  const r = await call<{ post: Post & Record<string, unknown> }>("/posts", { method: "POST", body: bodyOf(i) });
-  const post = postOf(r.post);
-  await syncPiece(db, ws, post, i.plan_id);
-  return post;
+  await checkPlan(db, ws, i.plan_id);
+  let made: Post | null = null;
+  const { ref } = await once(db, ws, {
+    id: (raw as { request_id?: unknown }).request_id,
+    text: i.text,
+    at: i.publish_at,
+    look: (at) => allPosts(call, at),
+    make: async () => {
+      made = postOf((await call<OnePost>("/posts", { method: "POST", body: bodyOf(i) })).post);
+      return made.id;
+    },
+  });
+  if (made) return keepPiece(db, ws, made, i.plan_id);
+  // An earlier try made it. What changed since is saved on that post.
+  const post = await readPost(call, ref);
+  const same = sameWords(i, post) && (i.mode === "draft" || post.status !== "draft") && (!i.publish_at || !post.publish_at || Date.parse(i.publish_at) === Date.parse(post.publish_at));
+  if (same) return keepPiece(db, ws, post, i.plan_id);
+  if (!movable(post)) throw new UserError("This post already went out.");
+  return updatePost(db, ws, call, ref, raw);
 }
 
-export async function updatePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, raw: unknown): Promise<Post> {
+export async function updatePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, raw: unknown): Promise<Saved> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
   const i = cleanInput(raw);
-  const was = i.thread.length ? (await readPost(call, id)).thread : [];
-  const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body: bodyOf(i, was) });
-  const post = postOf(r.post);
-  await syncPiece(db, ws, post, i.plan_id);
-  return post;
+  const approval = await approvalOf(db, ws, id);
+  if (!approval) await checkPlan(db, ws, i.plan_id);
+  const was = i.thread.length || approval?.approver ? await readPost(call, id) : null;
+  // The approver said yes to other words.
+  const reworded = !!approval?.approver && !sameWords(i, was!);
+  if (i.mode !== "draft") mustBeApproved(reworded ? { ...approval!, approved_at: null } : approval);
+  const r = await call<OnePost>(`/posts/${id}`, { method: "PATCH", body: bodyOf(i, was?.thread) });
+  return keepPiece(db, ws, postOf(r.post), i.plan_id, reworded);
 }
 
 export type Many = { done: string[]; failed: { id: string; error: string }[] };
@@ -283,12 +344,11 @@ async function each(ids: unknown, pick: string, fail: string, one: (id: string) 
   return { done, failed };
 }
 
-const readPost = async (call: BrandCaller, id: string) => postOf((await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`)).post);
+const readPost = async (call: BrandCaller, id: string) => postOf((await call<OnePost>(`/posts/${id}`)).post);
 /** Changes only these fields of a post, and keeps its campaign piece in step. */
 async function patchPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, body: Record<string, unknown>): Promise<Post> {
-  const post = postOf((await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body })).post);
-  await syncPiece(db, ws, post, null);
-  return post;
+  if (body.mode !== "draft") mustBeApproved(await approvalOf(db, ws, id));
+  return keepPiece(db, ws, postOf((await call<OnePost>(`/posts/${id}`, { method: "PATCH", body })).post), null);
 }
 
 /** Approve drafts: each goes out at its own time, or at the next free slot when that time has passed. */
@@ -331,10 +391,11 @@ export const removePosts = (db: SupabaseClient, ws: string, call: BrandCaller, i
 
 export async function retryPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<Post> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
-  const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}/retry`, { method: "POST", body: {} });
-  const post = postOf(r.post);
-  await syncPiece(db, ws, post, null);
-  return post;
+  // Read first: a retry whose answer was lost may be going out already.
+  const now = await readPost(call, id);
+  if (now.status !== "failed" && now.status !== "partial") throw new UserError("This post didn't fail, or it's going out again already.");
+  mustBeApproved(await approvalOf(db, ws, id));
+  return keepPiece(db, ws, postOf((await call<OnePost>(`/posts/${id}/retry`, { method: "POST", body: {} })).post), null);
 }
 
 // Analytics -------------------------------------------------------------------------------------------------------
@@ -428,13 +489,39 @@ export async function inboxThread(call: BrandCaller, channelId: string, threadId
   return call<InboxThreadView>(`/inbox/thread?channel_id=${encodeURIComponent(channelId)}&thread_id=${encodeURIComponent(threadId)}`);
 }
 
-export async function inboxAct(call: BrandCaller, a: Record<string, unknown>): Promise<unknown> {
+/** Sends a public reply once. `request_id` stays the same until the browser hears it went out. */
+async function reply(db: SupabaseClient, ws: string, call: BrandCaller, a: Record<string, unknown>, text: string): Promise<unknown> {
+  let out: unknown = { ok: true };
+  const { earlier } = await once(db, ws, {
+    id: a.request_id,
+    text,
+    at: null,
+    look: async () => {
+      if (!a.channel_id) return [];
+      const { items } = await inboxThread(call, a.channel_id as string, a.thread_id as string);
+      return items.filter((i) => i.from_us);
+    },
+    make: async () => {
+      out = await call(`/inbox/items/${a.item}/reply`, { method: "POST", body: { text } });
+      // A page instead of an answer (a proxy's, say) doesn't mean it was sent.
+      if (out === null) throw new Error("The social service sent no answer.");
+      return "sent";
+    },
+  });
+  if (earlier !== null && earlier !== text) {
+    await forget(db, ws, a.request_id);
+    throw new UserError("Your earlier reply was already sent. Send again to add this one.");
+  }
+  return out;
+}
+
+export async function inboxAct(db: SupabaseClient, ws: string, call: BrandCaller, a: Record<string, unknown>): Promise<unknown> {
   const item = a.item;
   if (a.action === "reply") {
     const text = typeof a.text === "string" ? a.text.trim() : "";
     if (!safeId(item)) throw new UserError("That comment isn't there.");
     if (!text) throw new UserError("Write the reply first.");
-    return call(`/inbox/items/${item}/reply`, { method: "POST", body: { text: text.slice(0, MAX_TEXT) } });
+    return reply(db, ws, call, a, text.slice(0, MAX_TEXT));
   }
   if (a.action === "suggest") {
     if (!safeId(item)) throw new UserError("That comment isn't there.");

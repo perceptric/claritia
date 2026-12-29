@@ -197,6 +197,8 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
+  /** This reply's own id, the same on every try, so one whose answer was lost isn't sent twice. */
+  const request = useRef(crypto.randomUUID());
   const items = q.data?.items ?? [];
   const answerTo = [...items].reverse().find((i) => !i.from_us) ?? null;
   const about = q.data?.post;
@@ -216,7 +218,8 @@ function Conversation({ session, ws, sb, navigate, thread, channel, posts, back 
     }
   };
   const send = async () => {
-    if (!answerTo || !reply.trim() || busy || !(await act("reply", { action: "reply", item: answerTo.id, text: reply }))) return;
+    if (!answerTo || !reply.trim() || busy || !(await act("reply", { action: "reply", item: answerTo.id, text: reply, channel_id: thread.channel_id, thread_id: thread.thread_id, request_id: request.current }))) return;
+    request.current = crypto.randomUUID();
     setReply("");
     toast("Reply sent");
     invalidate(inboxKey(ws.id));

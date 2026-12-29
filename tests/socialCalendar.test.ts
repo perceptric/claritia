@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { addMedia, approvePosts, cleanInput, draftPosts, insights, movePost, removePosts, SocialError, updatePost, type BrandCaller } from "../src/lib/social/brandApi.ts";
 import { postIssues } from "../src/lib/social/issues.ts";
 import { keyDate } from "../src/lib/social/keyDates.ts";
-import { addDays, bestOn, dayKey, monthDays, monthOf, nextBest, timeOn, type Insights, type Post, type PostChannel } from "../src/lib/social/shape.ts";
+import { addDays, bestOn, dayKey, isoOf, localParts, monthDays, monthOf, nextBest, timeOn, timesWith, type Insights, type Post, type PostChannel } from "../src/lib/social/shape.ts";
 import { takeaway } from "../src/lib/social/takeaway.ts";
 
 const HOUR_MS = 3_600_000;
@@ -193,4 +193,13 @@ test("what stops a post is said before Schedule", () => {
   // Its own shorter words clear one account and not the other.
   assert.deepEqual(at([c("x"), c("li")], "Twelve chars", { x: "Short" }), ["li:long"]);
   assert.deepEqual(at([c("any", { character_limit: 0 })], "Twelve chars"), []);
+});
+
+test("a post at 10:47 opens at 10:47 and saves at 10:47", () => {
+  const at = new Date(2027, 0, 5, 10, 47).toISOString();
+  const { day, time } = localParts(at);
+  assert.equal(isoOf(day, time), at);
+  const times = timesWith(time).map((t) => t.value);
+  assert.deepEqual(times.slice(times.indexOf("10:30"), times.indexOf("11:00") + 1), ["10:30", "10:47", "11:00"]);
+  assert.equal(timesWith("10:30").length, 48);
 });

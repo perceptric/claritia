@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { planKey } from "@/lib/campaigns/client";
 import type { Item } from "@/lib/campaigns/shape";
+import { localParts, timesWith } from "@/lib/social/shape";
 import { Plus, Trash } from "../../Icons";
 import { DatePick } from "../DatePick";
 import { Select } from "../Select";
@@ -20,26 +21,8 @@ type Blog = { markdown: string; title: string; meta_description: string; slug: s
 type Loaded = { piece: Item; social?: Social; blog?: Blog };
 const IDEAS = ["Shorten the form", "Write a stronger first line", "Compare with the brief"];
 const DAY_CHARS = 10;
-const HALF_HOURS = 48;
-const MINUTES_PER_STEP = 30;
-const MINUTES_PER_HOUR = 60;
-const PAD = 2;
 /** The thread's second post is "Post 2": its place in the list plus this. */
 const AFTER_FIRST = 2;
-/** Every half hour of the day, "09:30". */
-const TIMES = Array.from({ length: HALF_HOURS }, (_, n) => {
-  const m = n * MINUTES_PER_STEP;
-  const hhmm = `${String(Math.floor(m / MINUTES_PER_HOUR)).padStart(PAD, "0")}:${String(m % MINUTES_PER_HOUR).padStart(PAD, "0")}`;
-  return { value: hhmm, label: hhmm };
-});
-const pad = (n: number) => String(n).padStart(PAD, "0");
-/** An ISO time → this computer's day and half hour. */
-const localParts = (iso: string) => {
-  const d = iso ? new Date(iso) : null;
-  if (!d || Number.isNaN(d.getTime())) return { day: "", time: "09:00" };
-  const m = d.getMinutes() < MINUTES_PER_STEP ? "00" : "30";
-  return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${m}` };
-};
 
 export function PieceEditor(props: ViewProps & { planId: string; pieceId: string }) {
   const { sb, session, ws, navigate, planId, pieceId } = props;
@@ -167,7 +150,7 @@ function SocialEditor({ session, ws, planId, piece, social }: ViewProps & { plan
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="text-[13px] text-muted">Send date</span>
         <DatePick label="Day" value={day} onChange={setDay} placeholder={day ? undefined : "Select a date"} />
-        <Select ariaLabel="Time" value={time} onChange={setTime} options={TIMES} down />
+        <Select ariaLabel="Time" value={time} onChange={setTime} options={timesWith(time)} down />
       </div>
       <ErrorNote message={error} onClose={() => setError("")} />
       <div className="flex min-w-0 flex-wrap gap-2">
@@ -198,7 +181,7 @@ function scoreText(score: unknown): string {
   const n = typeof o.score === "number" ? `Score ${o.score}` : "";
   const listed = Array.isArray(o.fix_first) ? o.fix_first.map(String).join("\n") : "";
   const fix = listed || (typeof o.fix_first === "string" ? o.fix_first : "");
-  return [n, fix].filter(Boolean).join("\n") || JSON.stringify(score, null, PAD);
+  return [n, fix].filter(Boolean).join("\n") || JSON.stringify(score, null, 2);
 }
 
 function BlogEditor({ session, ws, planId, piece, blog }: ViewProps & { planId: string; piece: Item; blog: Blog }) {

@@ -400,3 +400,76 @@ test("an audience sync stopped halfway resumes after the last batch, makes one a
   assert.deepEqual(api.received.at(-1), [hashEmail("late@x.io")]);
   assert.equal((await row()).sent, eligible.length + 1);
 });
+
+test("someone who agrees after they were passed, or joins with an old date, goes up the next day", async () => {
+  const s = await setup("linkedin_ads", { type: "oauth", access: "tok", refresh: null, expiresAt: FAR, extra: { scope: "r_ads,r_ads_reporting,rw_dmp_segments" } });
+  const list = (await one<{ id: string }>(`insert into lists (workspace_id, name) values ($1, 'Webinar') returning id`, [s.ws])).id;
+  const agree = (id: string) => q(`insert into consents (workspace_id, contact_id, channel, basis, status, source) values ($1, $2, 'email', 'opt_in', 'granted', 'form')`, [s.ws, id]);
+  const join = async (email: string, agreed: boolean, added: string) => {
+    const id = (await one<{ id: string }>(`insert into contacts (workspace_id, email, email_clean, source) values ($1, $2, $2, 'form') returning id`, [s.ws, email])).id;
+    if (agreed) await agree(id);
+    await q(`insert into list_members (list_id, contact_id, workspace_id, added_at) values ($1, $2, $3, now() - $4::interval)`, [list, id, s.ws, added]);
+    return id;
+  };
+  const later = await join("later@x.io", false, "2 days");
+  await join("ok@x.io", true, "1 day");
+  const never = await join("never@x.io", true, "3 days");
+  const audience = (await one<{ id: string }>(`insert into ad_audiences (workspace_id, list_id, source_id, platform, account_id) values ($1, $2, $3, 'linkedin_ads', $4) returning id`, [s.ws, list, s.source, LINKEDIN_ACCOUNT])).id;
+  const api = linkedinApi();
+  Object.assign(api.state, { loseCreate: false, healed: true });
+  const run = () => adsAudienceSync(rpc, { fetcher: api.fetcher, sleep: noSleep, settleS: 0 })(job(s.ws, "ads_audience_sync", { audience }), signal());
+  await run();
+  assert.deepEqual(api.received.at(-1)!.sort(), ["ok@x.io", "never@x.io"].map(hashEmail).sort());
+
+  await agree(later);
+  await join("moved@x.io", true, "400 days");
+  await q(`insert into consents (workspace_id, contact_id, channel, basis, status, source) values ($1, $2, 'email', 'opt_in', 'withdrawn', 'form')`, [s.ws, never]);
+  await q(`update ad_audiences set created_at = now() - interval '25 hours', tried_at = now() - interval '1 hour' where id = $1`, [audience]);
+  await q(`select ads_due()`);
+  assert.equal((await q(`select 1 from jobs where workspace_id = $1 and kind = 'ads_audience_sync' and key = $2`, [s.ws, audience])).length, 1);
+  await run();
+  // The one who withdrew since isn't sent again, and the count is this pass's.
+  assert.deepEqual(api.received.at(-1)!.sort(), ["later@x.io", "moved@x.io", "ok@x.io"].map(hashEmail).sort());
+  assert.deepEqual(await one(`select sent, status from ad_audiences where id = $1`, [audience]), { sent: 3, status: "ready" });
+  // Not again until tomorrow.
+  await q(`select ads_due()`);
+  assert.ok((await one<{ cursor_at: string | null }>(`select cursor_at from ad_audiences where id = $1`, [audience])).cursor_at);
+});
+
+test("an account the team left out stays out after the platform hides it for a while", async () => {
+  const s = await setup("google_ads", googleCreds);
+  await sync(s, googleApi().fetcher);
+  const [kept, out] = ACCOUNTS as [string, string];
+  await q(`update ad_accounts set off = true where source_id = $1 and account_id = $2`, [s.source, out]);
+  // A manager that refuses for a day: only the other account is listed.
+  await q(`select ads_accounts_save($1, $2)`, [s.source, JSON.stringify([{ id: kept, name: "Kept", currency: "USD", login: "999" }])]);
+  const api = googleApi();
+  await sync(s, api.fetcher);
+  assert.ok(!api.reports.includes(out));
+  assert.deepEqual(await one(`select off from ad_accounts where source_id = $1 and account_id = $2`, [s.source, out]), { off: true });
+});
+
+test("an account with more rows than one save takes is saved in parts, and one too big to read doesn't stop the others", async () => {
+  const day = new Date().toISOString().slice(0, DATE_LENGTH);
+  const before = new Date(Date.now() - 86_400_000).toISOString().slice(0, DATE_LENGTH);
+  const big = (perDay: number[]) => {
+    const base = googleApi();
+    return (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes(`/customers/${ACCOUNTS[0]}/`)) return base.fetcher(input, init);
+      const results = perDay.flatMap((n, d) => Array.from({ length: n }, (_, k) => ({ campaign: { id: String(k + 1), name: "C" }, metrics: { costMicros: "1", clicks: "1" }, segments: { date: d ? before : day } })));
+      return json([{ results }]);
+    }) as typeof fetch;
+  };
+  const rows = async (s: Setup, account: string) => (await one<{ n: number }>(`select count(*)::int n from ad_stats where source_id = $1 and account_id = $2`, [s.source, account])).n;
+
+  const split = await setup("google_ads", googleCreds);
+  await sync(split, big([30_000, 30_000]));
+  assert.equal(await rows(split, ACCOUNTS[0]!), 60_000);
+  assert.equal(await rows(split, ACCOUNTS[1]!), ROWS_FIRST_SYNC / ACCOUNTS.length);
+
+  const over = await setup("google_ads", googleCreds);
+  await sync(over, big([50_001]));
+  assert.equal(await rows(over, ACCOUNTS[1]!), ROWS_FIRST_SYNC / ACCOUNTS.length);
+  const y = await one<{ synced_at: string | null; error: string }>(`select synced_at, error from ad_syncs where source_id = $1`, [over.source]);
+  assert.ok(y.synced_at && y.error.startsWith(`Account ${ACCOUNTS[0]}:`));
+});

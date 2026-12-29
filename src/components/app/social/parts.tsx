@@ -112,31 +112,6 @@ export function useSocialTia({ session, ws }: Pick<ViewProps, "session" | "ws">,
   return t;
 }
 
-const HALF_HOURS = 48;
-const MINUTES_PER_STEP = 30;
-const MINUTES_PER_HOUR = 60;
-const PAD = 2;
-const pad = (n: number) => String(n).padStart(PAD, "0");
-/** Every half hour of the day, "09:30". */
-export const TIMES = Array.from({ length: HALF_HOURS }, (_, n) => {
-  const m = n * MINUTES_PER_STEP;
-  const hhmm = `${pad(Math.floor(m / MINUTES_PER_HOUR))}:${pad(m % MINUTES_PER_HOUR)}`;
-  return { value: hhmm, label: hhmm };
-});
-/** An ISO time → this computer's day and half hour. */
-export function localParts(iso: string | null): { day: string; time: string } {
-  const d = iso ? new Date(iso) : null;
-  if (!d || Number.isNaN(d.getTime())) return { day: "", time: "09:00" };
-  const m = d.getMinutes() < MINUTES_PER_STEP ? "00" : "30";
-  return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${m}` };
-}
-/** A day and a time on this computer's clock → an ISO time, or null. */
-export function isoOf(day: string, time: string): string | null {
-  if (!day) return null;
-  const d = new Date(`${day}T${time}`);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
-
 const STATUS_ICON: Record<PostStatus, (p: { size?: number; className?: string }) => React.ReactNode> = { draft: Pencil, review: Pencil, scheduled: Clock, publishing: Send, published: Check, partial: Warn, failed: Warn, deleted: Trash };
 const STATUS_INK: Record<PostStatus, string> = { draft: "text-butter", review: "text-butter", scheduled: "text-sky", publishing: "text-sky", published: "text-faint", partial: "text-butter", failed: "text-rose", deleted: "text-faint" };
 /** A post's status as one small icon, named on hover, for a chip too small for the tag. */
