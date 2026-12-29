@@ -281,7 +281,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
 
   const sheets = (
     <>
-      {open ? <PersonPanel sb={sb} ws={ws.id} id={open.id} name={fullName(open) || open.email} onEdit={() => setSheet({ person: open })} onClose={() => setOpen(null)} /> : null}
+      {open ? <PersonPanel sb={sb} ws={ws.id} id={open.id} name={fullName(open) || open.email} owner={role === "owner"} onEdit={() => setSheet({ person: open })} onErased={() => (setOpen(null), refresh())} onClose={() => setOpen(null)} /> : null}
       {sheet ? (
         <PersonSheet
           sb={sb}

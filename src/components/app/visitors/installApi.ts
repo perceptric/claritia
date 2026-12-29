@@ -10,6 +10,7 @@ import {
   type Route,
 } from "@/lib/visitors/install";
 import { visitsFrom, type Visit } from "@/lib/visitors/feed";
+import { talliesFrom, type Show, type Tally } from "@/lib/visitors/summary";
 
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec =>
@@ -157,12 +158,13 @@ export const toDeveloper = (
 
 export type Site = { domain: string; key: string; seen: boolean };
 
-/** The workspace's sites and their visits (the rows are read by visitsFrom). */
+/** The workspace's sites, their newest visits and every named one, and how many visits there are of each kind. */
 export async function feed(
   session: Session,
   ws: string,
-): Promise<{ sites: Site[]; visits: Visit[] }> {
-  const r = await send(session, ws, { action: "feed" });
+): Promise<{ sites: Site[]; visits: Visit[]; counts: Tally[] }> {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const r = await send(session, ws, { action: "feed", zone });
   const sites = (Array.isArray(r.sites) ? r.sites : [])
     .map(rec)
     .map((s) => ({
@@ -171,8 +173,15 @@ export async function feed(
       seen: s.seen === true,
     }))
     .filter((s) => s.domain && /^[0-9a-f]{32}$/.test(s.key));
-  return { sites, visits: visitsFrom(r.visits) };
+  return { sites, visits: visitsFrom(r.visits), counts: talliesFrom(r.counts) };
 }
+
+/** The next older visits one filter shows, from a moment back. Fewer than PAGE means there are no more. */
+export const PAGE = 1000;
+/** The feed brings this many of the newest visits, then older named ones (site_visits_feed). */
+export const NEWEST = 2000;
+export const older = async (session: Session, ws: string, f: { before: number; show: Show; country: string; source: string }) =>
+  visitsFrom((await send(session, ws, { action: "more", ...f })).visits);
 
 /** The site's key, made the first time it's asked for. */
 export async function siteKey(session: Session, ws: string, site: string) {
