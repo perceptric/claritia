@@ -5,7 +5,7 @@
 
 import { emailText } from "../design/email/compile.ts";
 import type { Block, EmailDoc } from "../design/email/doc.ts";
-import { mergeGaps } from "../workflows/merge.ts";
+import { mergeGaps, unknownFields } from "../workflows/merge.ts";
 
 export type SendCheck = { stops: string[]; warns: string[] };
 
@@ -67,7 +67,10 @@ export function sendCheck(doc: EmailDoc, subject: string): SendCheck {
   const said = emailText({ ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => b.type !== "footer" && b.type !== "image" && b.type !== "logo" && b.type !== "video") })) })) });
   if (pictures && words(said) < 25) warns.push("This email is mostly images. Add some text so inboxes don't mark it as spam.");
   if (blocks.some((b) => (b.type === "image" || b.type === "video") && !b.alt.trim())) warns.push("An image has no alt text.");
-  const gaps = [...new Set(mergeGaps(`${subject}\n${doc.settings.preheader ?? ""}\n${emailText(doc)}`))].filter((g) => !/unsubscribe_url|company_address/.test(g));
+  const all = `${subject}\n${doc.settings.preheader ?? ""}\n${emailText(doc)}`;
+  const unknown = unknownFields(all);
+  if (unknown.length) warns.push(`${unknown.slice(0, 2).join(" and ")} ${unknown.length > 1 ? "aren't fields" : "isn't a field"}. Use one such as {{first_name|there}}.`);
+  const gaps = [...new Set(mergeGaps(all))].filter((g) => !unknown.includes(g) && !/unsubscribe_url|company_address/.test(g));
   if (gaps.length) warns.push(`Give ${gaps.slice(0, 2).join(" and ")} a fallback, such as {{first_name|there}}.`);
   return { stops: [...new Set(stops)], warns };
 }
