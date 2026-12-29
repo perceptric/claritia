@@ -63,7 +63,9 @@ export function slackMessage(project: string, failures: AlertFailure[], heals: A
 
 
 /** The same alert as an email, in the brand's plain style: square boxes, one blue link color, no images. */
-export function emailMessage(project: string, failures: AlertFailure[], heals: AlertHeal[]) {
+/** `slackError` is why Slack didn't take the same alert, when it didn't. */
+export function emailMessage(project: string, failures: AlertFailure[], heals: AlertHeal[], slackError?: string) {
+  const noSlack = slackError ? `This alert didn't reach Slack. ${cut(slackError, 200)}` : "";
   const subject = alertTitle(project, failures, heals);
   const list = [
     ...failures.slice(0, MAX_ITEMS).map((f) => ({ icon: "flag", name: f.test, line: [where(f), cut(why(f), 280), f.failedStep ? `Step ${f.failedStep.position}: ${cut(f.failedStep.label, 200)}` : ""].filter(Boolean).join(". "), href: runUrl(f.runId), go: "Open run" })),
@@ -78,9 +80,9 @@ export function emailMessage(project: string, failures: AlertFailure[], heals: A
     sub: failures.length ? "Something on your site stopped working the way it should. Here's where, so the fix can be a quick one." : "Your site changed, and the test has a way to keep up. Have a look and approve it.",
     panel: failures.length ? "butter" : "mint",
     visual: stats([...(failures.length ? [{ n: String(failures.length), label: failures.length === 1 ? "Test failed" : "Tests failed" }] : []), ...(heals.length ? [{ n: String(heals.length), label: heals.length === 1 ? "Fix to approve" : "Fixes to approve" }] : [])]),
-    body: table(list.map((x) => row({ ...x, tile: iconTile(x.icon) })).join("")) + (more ? note(`And ${more} more in Claritia.`) : ""),
+    body: table(list.map((x) => row({ ...x, tile: iconTile(x.icon) })).join("")) + (more ? note(`And ${more} more in Claritia.`) : "") + (noSlack ? note(noSlack) : ""),
     button: { label: "Open Claritia", url: `${APP_URL}/runs` },
-    text: [...list.map((x) => `${x.name}\n${x.line}\n${x.href}\n`), ...(more ? [`And ${more} more: ${APP_URL}/runs`] : []), `Change alerts in Settings: ${APP_URL}/settings`],
+    text: [...list.map((x) => `${x.name}\n${x.line}\n${x.href}\n`), ...(more ? [`And ${more} more: ${APP_URL}/runs`] : []), ...(noSlack ? [noSlack] : []), `Change alerts in Settings: ${APP_URL}/settings`],
     foot: "You're receiving this email because this address gets alerts. Change them in Settings on Claritia.",
   });
 }

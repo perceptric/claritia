@@ -10,6 +10,8 @@ type RunRow = { id: string; test_name: string; environment_name: string; trigger
 
 /** A failed delivery is tried again each minute, up to this many times. */
 const MAX_ATTEMPTS = 5;
+/** A round that took its alerts and never finished holds them this long, then the next one sends them. */
+const CLAIM_MS = 5 * 60_000;
 export const alertsFrom = () => process.env.ALERTS_FROM?.trim() || "Claritia <alerts@mail.tryclaritia.com>";
 
 /** `problem` is a channel that's set but can't be used, such as a Slack address that no longer unseals. */
@@ -28,7 +30,8 @@ export async function deliver(to: Channels, m: Message, fetchFn: typeof fetch = 
   }
   if (to.emails.length) {
     // Through SES when the alerts' domain is on it (EMAIL_SES_DOMAINS), else Resend (src/lib/email/senders.ts).
-    const mail = emailMessage(m.project, m.failures, m.heals);
+    // A Slack channel that's gone shows in the email, since nothing else says so.
+    const mail = emailMessage(m.project, m.failures, m.heals, errors[0]);
     const err = await systemSend({ from: alertsFrom(), to: to.emails, subject: mail.subject, html: mail.html, text: mail.text }, { fetchFn });
     if (err) errors.push(err.startsWith("answered") ? `Email ${err}` : `Email: ${err}`);
     else delivered++;
@@ -49,7 +52,10 @@ export function channelsOf(s: Settings | undefined): Channels {
   return { slack, emails: s?.emails ?? [], problem };
 }
 
-/** Send every queued alert: one message per project, then mark the events sent. */
+/**
+ * Send every queued alert: one message per project, then mark the events sent. A project's events are taken first, in
+ * one update, so two rounds at the same time never send the same alert.
+ */
 export async function sendAlerts(sb: SupabaseClient, fetchFn: typeof fetch = fetch): Promise<{ sent: number; errors: string[] }> {
   const errors: string[] = [];
   const { data, error } = await sb.from("alert_events").select("id, project_id, kind, run_id, heal_id, attempts").is("sent_at", null).order("created_at").limit(200);
@@ -84,7 +90,16 @@ export async function sendAlerts(sb: SupabaseClient, fetchFn: typeof fetch = fet
 
   let sent = 0;
   for (const projectId of projectIds) {
-    const mine = events.filter((e) => e.project_id === projectId);
+    const now = new Date().toISOString();
+    const waiting = events.filter((e) => e.project_id === projectId).map((e) => e.id);
+    const took = await sb.from("alert_events").update({ claimed_at: now }).in("id", waiting).is("sent_at", null).or(`claimed_at.is.null,claimed_at.lt.${new Date(Date.now() - CLAIM_MS).toISOString()}`).select("id");
+    if (took.error) {
+      errors.push(`Taking alerts: ${took.error.message}`);
+      continue;
+    }
+    const taken = new Set(((took.data ?? []) as { id: string }[]).map((e) => e.id));
+    const mine = events.filter((e) => taken.has(e.id));
+    if (!mine.length) continue;
     const failures: AlertFailure[] = mine
       .map((e) => runRows.find((r) => r.id === e.run_id))
       .filter((r): r is RunRow => !!r)
@@ -98,7 +113,6 @@ export async function sendAlerts(sb: SupabaseClient, fetchFn: typeof fetch = fet
       .filter((h): h is (typeof healRows)[number] => !!h && h.status === "pending")
       .map((h) => ({ healId: h.id, test: h.tests?.name ?? "Test", stepLabel: h.step_label }));
     const ids = mine.map((e) => e.id);
-    const now = new Date().toISOString();
     const channels = channelsOf(((settings.data ?? []) as Settings[]).find((s) => s.project_id === projectId));
 
     const mark = async (fields: Record<string, unknown>) => {
@@ -119,7 +133,7 @@ export async function sendAlerts(sb: SupabaseClient, fetchFn: typeof fetch = fet
       await mark({ sent_at: now, attempts, error });
       if (result.delivered > 0) sent++;
     } else {
-      await mark({ attempts, error });
+      await mark({ attempts, error, claimed_at: null });
     }
   }
   return { sent, errors };

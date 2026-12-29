@@ -15,7 +15,7 @@ Alerts are grouped: every minute, each project gets at most one Slack message an
 ## How it works
 
 - `supabase/migrations/014_alerts.sql`: triggers on `runs` and `heals` queue `alert_events` when the project has somewhere to send them. `minute_tick` calls `POST /api/alerts/send` (pg_net, with the same secret as the GitHub sync) while any are queued.
-- `src/lib/alertSender.ts` sends one message per project to Slack and to Resend. If every channel fails, it tries again each minute, up to 5 times. If one channel works, the alert counts as sent, so it never repeats there.
+- `src/lib/alertSender.ts` sends one message per project to Slack and to Resend. If every channel fails, it tries again each minute, up to 5 times. If one channel works, the alert counts as sent, so it never repeats there; an email says when Slack didn't get it. A round takes its alerts first (`claimed_at`), so two at once never send the same one.
 - The Slack address is sealed with `SECRETS_KEY` like other secrets. People only see its last 4 characters.
 
 ## Setup

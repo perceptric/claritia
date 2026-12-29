@@ -75,8 +75,11 @@ function makeDb() {
   const query = (table: string) => {
     const filters: ((r: Row) => boolean)[] = [];
     let patch: Row | null = null;
+    let back = false;
     const q: Row = {
-      select: () => q,
+      select: () => ((back = true), q),
+      // Only "never taken, or taken before a moment", the one way it's used.
+      or: (s: string) => (filters.push((r) => !r.claimed_at || r.claimed_at < s.split("claimed_at.lt.")[1]!), q),
       order: () => q,
       limit: () => q,
       update: (f: Row) => ((patch = f), q),
@@ -86,6 +89,7 @@ function makeDb() {
       then: (ok: (v: unknown) => unknown) => {
         const rows = (db[table] ?? []).filter((r) => filters.every((f) => f(r)));
         if (patch) for (const r of rows) Object.assign(r, patch);
+        if (patch && !back) return Promise.resolve({ data: null, error: null }).then(ok);
         return Promise.resolve({ data: rows.map((r) => ({ ...r })), error: null }).then(ok);
       },
     };
@@ -150,6 +154,31 @@ test("when one channel works, the alert counts as sent, so it never repeats ther
   assert.equal(r.sent, 1);
   assert.ok(db.alert_events[0]!.sent_at);
   assert.match(db.alert_events[0]!.error, /Email answered 500/);
+});
+
+test("two rounds at the same time send an alert once, and one a dead round held goes out later", async () => {
+  const { db, sb, event } = makeDb();
+  event("e1", { kind: "failure", run_id: "r1" });
+  const { calls, fetchFn } = stand();
+  const both = await Promise.all([sendAlerts(sb as never, fetchFn), sendAlerts(sb as never, fetchFn)]);
+  assert.equal(calls.length, 2, "one Slack message, one email");
+  assert.equal(both[0]!.sent + both[1]!.sent, 1);
+  event("e2", { kind: "failure", run_id: "r2", claimed_at: new Date(Date.now() - 60_000).toISOString() });
+  await sendAlerts(sb as never, fetchFn);
+  assert.equal(calls.length, 2, "another round has it");
+  db.alert_events[1]!.claimed_at = new Date(Date.now() - 6 * 60_000).toISOString();
+  await sendAlerts(sb as never, fetchFn);
+  assert.equal(calls.length, 4);
+});
+
+test("a Slack channel that's gone shows in the email", async () => {
+  const { sb, event } = makeDb();
+  event("e1", { kind: "failure", run_id: "r1" });
+  const { calls, fetchFn } = stand(404, 200);
+  await sendAlerts(sb as never, fetchFn);
+  const mail = calls.find((c) => c.url.includes("resend"))!.body;
+  assert.match(mail.html, /didn(&#39;|')t reach Slack\. Slack answered 404/);
+  assert.match(mail.text, /didn't reach Slack/);
 });
 
 test("a fix decided before the alert went out, or a project with nowhere to send, sends nothing", async () => {
