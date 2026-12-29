@@ -2,7 +2,7 @@
 
 // The page editor (docs/campaigns-notion-plan.md N4) for a campaign's brief, its docs and a task's description: blocks,
 // `/` for blocks and cards, `@` for people and Tia, a grip on each block, and a save 600ms after typing stops and on
-// blur. It keeps no data: it loads `value` when `docKey` changes and hands back changes through `onSave`.
+// blur. It keeps no data: it loads `value` when `docKey` changes (or it does, with `follow`) and hands back changes through `onSave`.
 
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TaskItem } from "@tiptap/extension-task-item";
@@ -12,6 +12,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 import { docText } from "@/lib/campaigns/doc";
 import type { DocJson } from "@/lib/campaigns/shape";
+import { sameJson } from "@/lib/sameJson";
 import { BlockHandle } from "./BlockHandle";
 import { CampaignCard } from "./CampaignCard";
 import { makeBridge, type SuggestOpen } from "./menu";
@@ -53,7 +54,7 @@ function latest<T>(first: T) {
 
 type Pending = { timer: ReturnType<typeof setTimeout>; editor: Editor; save: DocEditorProps["onSave"] };
 
-export function DocEditor({ value, docKey, onSave, people, placeholder, cards, onOpenCard, onMakeTask, readOnly = false, compact = false }: DocEditorProps) {
+export function DocEditor({ value, docKey, onSave, people, placeholder, cards, onOpenCard, onMakeTask, follow = false, readOnly = false, compact = false }: DocEditorProps) {
   const [slash, setSlash] = useState<SuggestOpen | null>(null);
   const [mention, setMention] = useState<SuggestOpen | null>(null);
   const [slashBridge] = useState(() => makeBridge(setSlash));
@@ -62,6 +63,8 @@ export function DocEditor({ value, docKey, onSave, people, placeholder, cards, o
   const [live] = useState(() => latest({ value, onSave, onOpenCard, placeholder }));
   useEffect(() => live.set({ value, onSave, onOpenCard, placeholder }));
   const pending = useRef<Pending | null>(null);
+  /** The copy the page shows, before what's typed and not handed back yet. */
+  const shown = useRef(value);
 
   /** Save now what's waiting, with the save of the page it was typed in. */
   const flush = () => {
@@ -70,7 +73,9 @@ export function DocEditor({ value, docKey, onSave, people, placeholder, cards, o
     clearTimeout(p.timer);
     pending.current = null;
     const json = p.editor.getJSON() as DocJson;
-    void p.save(json, docText(json));
+    const base = shown.current;
+    shown.current = json;
+    void p.save(json, docText(json), base);
   };
   const flushRef = useRef(flush);
   useEffect(() => {
@@ -116,8 +121,15 @@ export function DocEditor({ value, docKey, onSave, people, placeholder, cards, o
     if (!editor || loaded.current === docKey) return;
     loaded.current = docKey;
     flushRef.current();
-    load(editor, live.get().value);
+    shown.current = live.get().value;
+    load(editor, shown.current);
   }, [editor, docKey, live]);
+
+  useEffect(() => {
+    if (!editor || !follow || pending.current || sameJson(value, shown.current)) return;
+    shown.current = value;
+    load(editor, value);
+  }, [editor, follow, value]);
 
   useEffect(() => {
     if (editor && editor.isEditable === readOnly) editor.setEditable(!readOnly, false);

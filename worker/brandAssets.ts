@@ -6,6 +6,7 @@ import { safeFetch } from "../src/lib/safeFetch.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_ASSET_BYTES, sniffImage, stripImageMeta } from "../src/lib/design/assets.ts";
 import { hostIsPrivate } from "../src/lib/privateNet.ts";
+import { readUpTo } from "../src/lib/readUpTo.ts";
 
 export type SavedAsset = { id: string; url: string; width: number; height: number };
 export type SaveAsset = (src: string, kind: "image" | "logo", name: string) => Promise<SavedAsset | null>;
@@ -22,8 +23,8 @@ async function fetchPicture(src: string): Promise<Uint8Array | null> {
     if (u.protocol !== "https:" || (await hostIsPrivate(u.hostname))) return null;
     const res = await safeFetch(u, { redirect: "follow", signal: AbortSignal.timeout(FETCH_MS), headers: { "user-agent": UA, accept: "image/*" } });
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > MAX_ASSET_BYTES) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    return bytes.length && bytes.length <= MAX_ASSET_BYTES ? bytes : null;
+    const { bytes, cut } = await readUpTo(res, MAX_ASSET_BYTES);
+    return bytes.length && !cut ? bytes : null;
   } catch {
     return null;
   }

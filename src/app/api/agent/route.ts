@@ -8,6 +8,8 @@ import {
   type AgentMsg,
   type PageCtx,
   type Pending,
+  type TurnOut,
+  type TurnState,
 } from "@/lib/agent/agent";
 import { agentTools } from "@/lib/agent/tools";
 import type { Topic } from "@/lib/agent/chats";
@@ -22,7 +24,12 @@ import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
+import { randomUUID } from "node:crypto";
+import { UserError } from "@/lib/errors";
+import { teamZone } from "@/lib/teamTime";
+import { dateIn, dayOf, validZone } from "@/lib/time";
 import { madePlanOf } from "@/lib/campaigns/shape";
+import { mergeMade } from "@/lib/agent/made";
 
 // Ask Tia, the agent bar (docs/audienceful-gaps-plan.md G10). Chats are kept for each person (agent_chats, 190).
 // Every chat is listed on the Chat page with where it started (place, 229; docs/tia-everywhere.md).
@@ -33,7 +40,8 @@ import { madePlanOf } from "@/lib/campaigns/shape";
 //   PATCH { workspaceId, chatId, title? , pinned? } → { ok }: renames it, or pins it.
 //   POST { workspaceId, name: [chatId] } → { named: [{ id, title, topic }] }: Tia names the ones that are due (235).
 //   DELETE ?workspaceId=&chatId= → { ok }: deletes it.
-//   POST { workspaceId, chatId?, message, page? } → { chat }: one turn; a send, schedule or publish comes back as
+//   POST { workspaceId, chatId?, message, page?, zone? } → { chat }: one turn (zone: the browser's, used until the team
+//     sets its own); a send, schedule or publish comes back as
 //     chat.pending (a Confirm card) and doesn't run.
 //   POST { workspaceId, chatId, confirm: token } → { chat }: runs the waiting action when the token matches.
 //   POST { workspaceId, chatId, cancel: token } → { chat }: drops it.
@@ -43,7 +51,6 @@ import { madePlanOf } from "@/lib/campaigns/shape";
 // the chat (src/lib/agent/made.ts).
 
 export const maxDuration = 300;
-const KEEP = 40;
 /** The most chats named in one request. */
 const NAME_AT_ONCE = 10;
 
@@ -116,6 +123,18 @@ function pageOf(v: unknown): PageCtx | undefined {
 
 const planOf = (v: unknown) => (typeof v === "string" && isUuid(v) ? v : null);
 
+/** Shown when another tab pressed the card's button first. */
+const NOT_WAITING = "That action isn't waiting any more.";
+/** What a turn that stopped says it did, so the person, and Tia's next turn, build on it. */
+const stopped = (s: TurnState, why = "") =>
+  [...s.said, `I stopped before I finished.${why ? ` ${why}` : ""} ${s.made.length ? `Already saved: ${s.made.map((m) => `${m.kind} ${m.name}`).join(", ")}.` : "Some changes are already saved."} Ask me to continue.`].join("\n\n");
+
+/** Today where the team is, and how Tia passes times. */
+const todayLine = (tz: string) => {
+  const today = dateIn(Date.now(), tz);
+  return `Today is ${today} (${dayOf(today)}). The team's time zone is ${tz}: every time they say is in it. Pass times to tools as they say them, with no offset, like ${today}T09:00:00, and say times back in that zone.`;
+};
+
 /** What this team's chat adds to Tia's instructions: today, the business, her notes, the apps on and the campaign. */
 async function extraFor(
   ctx: AgentDeps["ctx"],
@@ -136,7 +155,7 @@ async function extraFor(
     : { data: null };
   const p = plan as { id: string; name: string } | null;
   return [
-    `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
+    todayLine(ctx.zone ?? "UTC"),
     business ||
       "This business has no map or brand yet: they can import their website in Settings › Business.",
     notes
@@ -334,6 +353,7 @@ export async function POST(request: Request) {
     file?: unknown;
     skill?: unknown;
     name?: unknown;
+    zone?: unknown;
   };
   const ws =
     typeof b.workspaceId === "string" && isUuid(b.workspaceId)
@@ -362,8 +382,12 @@ export async function POST(request: Request) {
   // A campaign's chat opened elsewhere (the Chat page) is still about that campaign.
   const plan = planOf(b.planId) ?? chat?.plan_id ?? null;
   const place = pageOf(b.page);
-  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id, ...(plan ? { campaignId: plan } : {}) };
-  const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
+  const [connected, team] = await Promise.all([
+    suiteConnected(db, ws).catch(() => [] as SuiteApp[]),
+    teamZone(db, ws),
+  ]);
+  const zone = team === "UTC" && typeof b.zone === "string" && validZone(b.zone) ? b.zone : team;
+  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id, zone, ...(plan ? { campaignId: plan } : {}) };
   const modelId = tiaModelOf(b.model);
   const deps: AgentDeps = {
     model: claudeChat(modelId),
@@ -377,27 +401,22 @@ export async function POST(request: Request) {
   // A skill picked in the box (docs/tia-skills-plan.md Part 3.1): found here by its key, never taken from the client.
   const picked = systemSkill(b.skill);
   if (picked && usable(picked, connected)) deps.skill = picked;
+  // What this request adds to the chat, over what it saved while it ran; the rest of the chat may be another tab's by
+  // now and is left alone, like the name (agent_chat_turn, 265).
+  const turn = randomUUID();
+  const seen = chat?.pending?.token ?? null;
   const save = async (
-    c: { title: string; messages: AgentMsg[]; pending: Pending | null },
+    c: { title?: string; messages: AgentMsg[]; pending: Pending | null },
     madePlan: string | null = null,
-  ) => {
-    const row = {
-      messages: c.messages.slice(-KEEP),
-      pending: c.pending,
-      updated_at: new Date().toISOString(),
-      ...(madePlan ? { plan_id: madePlan } : {}),
-    };
+  ): Promise<Chat> => {
+    const messages = c.messages.map((m) => ({ ...m, turn }));
     if (chat) {
-      // The name is left alone: the person, or Tia, may have changed it while she was answering.
-      const { data, error } = await db
-        .from("agent_chats")
-        .update(row)
-        .eq("id", chat.id)
-        .select(COLS)
-        .single();
+      const { data, error } = await db.rpc("agent_chat_turn", { p_chat: chat.id, p_turn: turn, p_messages: messages, p_pending: c.pending, p_seen: seen, p_plan: madePlan });
       if (error) throw error;
-      return data as Chat;
+      if (!data) throw new UserError("This chat was deleted.");
+      return (chat = data as Chat);
     }
+    const row = { messages, pending: c.pending, ...(madePlan ? { plan_id: madePlan } : {}) };
     const where = place
       ? { route: place.route, id: place.id ?? "", title: place.title ?? "" }
       : null;
@@ -408,7 +427,7 @@ export async function POST(request: Request) {
           plan_id: plan,
           ...more,
           ...row,
-          title: c.title,
+          title: c.title ?? "",
           workspace_id: ws,
           user_id: auth.user.id,
         })
@@ -417,21 +436,30 @@ export async function POST(request: Request) {
     let { data, error } = await insert({ place: where });
     if (error && noPlace(error)) ({ data, error } = await insert({}));
     if (error) throw error;
-    return data as Chat;
+    return (chat = data as Chat);
+  };
+  /** Takes the card off the chat: only one request gets it, so an action runs once however many tabs press its button. */
+  const take = async (token: string) => {
+    const { data, error } = await db.from("agent_chats").update({ pending: null }).eq("id", chat!.id).eq("pending->>token", token).select("id");
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  };
+  /** The chat as it is now, for a tab whose card is gone. */
+  const gone = async (id: string) => {
+    const { data } = await db.from("agent_chats").select(COLS).eq("id", id).maybeSingle();
+    const c = shown(data as Chat | null);
+    return Response.json({ chat: c && { ...c, messages: [...c.messages, { role: "assistant", text: NOT_WAITING }] } });
   };
 
   try {
     if (typeof b.confirm === "string" || typeof b.cancel === "string") {
       if (!chat) return bad("Chat not found.", 404);
       if (typeof b.cancel === "string") {
-        if (chat.pending?.token !== b.cancel)
-          return Response.json({ chat: shown(chat) });
+        if (!(await take(b.cancel))) return gone(chat.id);
         return Response.json({
           chat: shown(
             await save({
-              title: chat.title,
               messages: [
-                ...chat.messages,
                 { role: "assistant", text: "Canceled. Nothing was sent." },
               ],
               pending: null,
@@ -439,14 +467,15 @@ export async function POST(request: Request) {
           ),
         });
       }
-      const r = await agentConfirm(deps, chat.pending, b.confirm as string);
+      const card = chat.pending;
+      if (!(await take(b.confirm as string))) return gone(chat.id);
+      const r = await agentConfirm(deps, card, b.confirm as string);
       return Response.json({
         chat: shown(
           await save({
-            title: chat.title,
-            messages: [...chat.messages, { role: "assistant", text: r.reply, ...(r.made?.length ? { made: r.made } : {}) }],
-            pending:
-              r.ok || chat.pending?.token !== b.confirm ? null : chat.pending,
+            messages: [{ role: "assistant", text: r.reply, ...(r.made?.length ? { made: r.made } : {}) }],
+            // One that didn't go through can be tried again.
+            pending: r.ok ? null : card,
           }),
         ),
       });
@@ -461,20 +490,35 @@ export async function POST(request: Request) {
     const asked = file
       ? `${message}\n\nAttached file "${file.name}":\n${file.text}`
       : message;
-    const out = await agentTurn(deps, { message: asked, history, page: place });
-    const reply = out.reply || (out.pending ? "This requires your approval." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
+    const asks: AgentMsg = { role: "user", text: file ? `${message}\n\nAttached: ${file.name}` : message };
+    // Kept after every change she makes, so an AI failure or a restart never hides what's already made.
+    let partly: TurnState | null = null;
+    const keep = (s: TurnState, why?: string) => {
+      const made = mergeMade(s.made);
+      return save({ title, messages: [asks, { role: "assistant", text: stopped({ ...s, made }, why), ...(made.length ? { made } : {}) }], pending: null }, plan ? null : madePlanOf(made));
+    };
+    deps.onTool = async (s) => {
+      if (s.doing || !s.changed) return;
+      partly = s;
+      await keep(s).catch((e) => console.error("chat turn", e));
+    };
+    let out: TurnOut;
+    try {
+      out = await agentTurn(deps, { message: asked, history, page: place });
+    } catch (e) {
+      if (!partly) throw e;
+      const saved = await keep(partly, publicMessage(e));
+      return Response.json({ chat: shown(saved), ...(!plan && saved.plan_id ? { planId: saved.plan_id } : {}) });
+    }
+    const reply = out.reply || (out.pending ? "This requires your approval." : "Done.");
     // A chat outside any campaign that makes one becomes that campaign's chat, and the page opens it.
     const madePlan = plan ? null : madePlanOf(out.made);
     const saved = await save(
       {
         title,
         messages: [
-          ...history,
-          {
-            role: "user",
-            text: file ? `${message}\n\nAttached: ${file.name}` : message,
-          },
+          asks,
           {
             role: "assistant",
             text: reply,

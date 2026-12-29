@@ -10,6 +10,7 @@ import { APP_URL } from "../site.ts";
 import { campaignGuard, sendAtOf } from "./guard.ts";
 import { warmDays } from "./warm.ts";
 import { buildForSend, emailChatParts, emailChatTurn } from "./server.ts";
+import { sayTime, teamZone, timesIn } from "../teamTime.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
 import { draftIdFor, dropDraftId, emailAround, PIECE_ARG, pieceOf, pieceWritten } from "../campaigns/pieceLink.ts";
@@ -21,7 +22,7 @@ import { placeInSeries } from "../design/email/series.ts";
 // emails don't; every send passes the same checks; a send needs a key made by a workspace owner, and one to more than
 // 500 people is confirmed by a person in the app.
 
-type Draft = { id: string; name: string; subject: string; status: string; doc: unknown };
+type Draft = { id: string; name: string; subject: string; status: string; doc: unknown; draft_rev: number };
 
 /** The key's maker and their role: who the agent acts for. */
 export async function keyPerson(ctx: ApiCaller): Promise<{ user: string; role: string | null }> {
@@ -32,9 +33,10 @@ export async function keyPerson(ctx: ApiCaller): Promise<{ user: string; role: s
   return { user, role: (m as { role?: string } | null)?.role ?? null };
 }
 
+const DRAFT = "id, name, subject, status, doc, draft_rev";
 async function findEmail(ctx: ApiCaller, ref: unknown): Promise<Draft> {
   if (typeof ref !== "string" || !ref.trim()) throw new ToolError("Pass email: the email's name or id.");
-  const q = ctx.sb.from("emails").select("id, name, subject, status, doc").eq("workspace_id", ctx.workspaceId).eq("kind", "broadcast").neq("status", "archived");
+  const q = ctx.sb.from("emails").select(DRAFT).eq("workspace_id", ctx.workspaceId).eq("kind", "broadcast").neq("status", "archived");
   const { data, error } = isUuid(ref.trim()) ? await q.eq("id", ref.trim()) : await q.ilike("name", ref.trim().replace(/[%_\\]/g, "\\$&"));
   if (error) throw dbError(error);
   const rows = (data ?? []) as Draft[];
@@ -43,7 +45,6 @@ async function findEmail(ctx: ApiCaller, ref: unknown): Promise<Draft> {
   return rows[0]!;
 }
 
-const DRAFT = "id, name, subject, status, doc";
 const DUPLICATE = "23505";
 /** A new empty draft, under `id` when a campaign's piece has already set one. */
 const addDraft = (ctx: ApiCaller, name: string, user: string, id?: string) =>
@@ -72,8 +73,11 @@ const blank = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([new
 const begun = (d: Draft) => !!d.subject || readEmailDoc(d.doc ?? {}, { allowHtml: true }).sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type !== "footer")));
 const studio = (id: string) => `${APP_URL}/emails/campaigns/${id}`;
 
-/** One turn with Tia on a draft: the words change the email; the draft saves with the new subject. */
-async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ name: string; subject: string; reply: string; lines: string[] }> {
+/**
+ * One turn with Tia on a draft: the words change the email; the draft saves with the new subject. When someone changed
+ * it while she wrote, theirs stays and she makes the change again on it, once.
+ */
+async function writeWithTia(ctx: ApiCaller, d: Draft, words: string, again = true): Promise<{ name: string; subject: string; reply: string; lines: string[] }> {
   const model = claudeChat();
   if (!model) throw new ToolError("The AI isn't set up on the server.");
   const doc = d.doc ? readEmailDoc(d.doc, { allowHtml: true }) : blank();
@@ -82,10 +86,39 @@ async function writeWithTia(ctx: ApiCaller, d: Draft, words: string): Promise<{ 
   if (r.ask) throw new ToolError(`Tia asks: ${r.ask.question} (${r.ask.choices.join(", ")}). Call change_email with the answer.`);
   const subject = r.subject || d.subject;
   const name = d.name === "Untitled email" && subject ? subject.slice(0, 200) : d.name;
-  const { error } = await ctx.sb.from("emails").update({ doc: r.doc, subject: subject.slice(0, 300), preheader: r.doc.settings.preheader ?? "", name, updated_at: new Date().toISOString() }).eq("id", d.id).eq("status", "draft");
+  const { data, error } = await ctx.sb.from("emails").update({ doc: r.doc, subject: subject.slice(0, 300), preheader: r.doc.settings.preheader ?? "", name, draft_rev: d.draft_rev + 1, updated_at: new Date().toISOString() }).eq("id", d.id).eq("status", "draft").eq("draft_rev", d.draft_rev).select("id");
   if (error) throw dbError(error);
+  if (!data?.length) {
+    const now = await findEmail(ctx, d.id);
+    if (now.status !== "draft") throw new ToolError(`${now.name} was sent meanwhile, so it can't change.`);
+    if (!again) throw new ToolError(`Someone is changing ${now.name} right now, so nothing was changed. Try again when they're done.`);
+    return writeWithTia(ctx, now, words, false);
+  }
   await pieceWritten(ctx.sb, ctx.workspaceId, d.id);
   return { name, subject, reply: r.reply, lines: r.lines };
+}
+
+/** What schedule_campaign was asked to send, looked up and checked: the draft, who gets it and when. */
+async function sendOf(ctx: ApiCaller, args: Record<string, unknown>) {
+  const d = await findEmail(ctx, args.email);
+  if (d.status !== "draft") throw new ToolError(`${d.name} isn't a draft (${d.status}).`);
+  const named = async (table: "lists" | "topics", ref: unknown) => {
+    if (typeof ref !== "string" || !ref.trim()) return null;
+    const q = ctx.sb.from(table).select("id, name").eq("workspace_id", ctx.workspaceId);
+    const { data } = isUuid(ref.trim()) ? await q.eq("id", ref.trim()) : await q.ilike("name", ref.trim().replace(/[%_\\]/g, "\\$&"));
+    const row = ((data ?? []) as { id: string; name: string }[])[0];
+    if (!row) throw new ToolError(`${table === "lists" ? "List" : "Topic"} ${ref} not found. Call list_audiences.`);
+    return row;
+  };
+  const [person, list, topic, zone] = await Promise.all([keyPerson(ctx), named("lists", args.list), named("topics", args.topic), ctx.zone ?? teamZone(ctx.sb, ctx.workspaceId)]);
+  const when = sendAtOf(timesIn({ send_at: args.send_at }, zone).send_at, Date.now());
+  if ("error" in when) throw new ToolError(when.error);
+  const { data: counts, error } = await ctx.sb.rpc("email_audience_counts", { p_ws: ctx.workspaceId, p_lists: list ? [list.id] : [], p_everyone: !list, p_topic: topic?.id ?? null });
+  if (error) throw dbError(error);
+  const ready = Number((counts as { ready?: number } | null)?.ready ?? 0);
+  const stop = campaignGuard({ role: person.role, ready, subject: d.subject });
+  if (stop) throw new ToolError(stop === "confirm" ? `This goes to ${ready.toLocaleString("en-US")} people, so a person confirms it in the app: ${studio(d.id)}` : stop);
+  return { d, person, list, topic, zone, at: when.at, counts, ready };
 }
 
 export const emailTools: Tool<ApiCaller>[] = [
@@ -198,7 +231,7 @@ export const emailTools: Tool<ApiCaller>[] = [
     about: "Send a draft email to real people, now or at a set time: everyone or one list, optionally on a topic, optionally as an A/B test of subjects. A sent email can't be taken back. Only a workspace owner can send, and a send to more than 500 people has to be confirmed by a person in Claritia.",
     inputSchema: {
       type: "object",
-      properties: { email: { type: "string" }, list: { type: "string", description: "List name or id; leave out to send to everyone." }, topic: { type: "string", description: "Topic name or id." }, send_at: { type: "string", description: "When, as an ISO date and time; leave out to send now." },
+      properties: { email: { type: "string" }, list: { type: "string", description: "List name or id; leave out to send to everyone." }, topic: { type: "string", description: "Topic name or id." }, send_at: { type: "string", description: "When, as an ISO date and time. With no offset it's in the workspace's time zone. Leave out to send now." },
         ab: {
           type: "object",
           description: "An A/B test: the draft's subject is version A; each subject here is another version (up to 3). A share of the audience gets the test, split evenly; after the wait the version with the best rate goes to everyone else (a tie or no signal sends A). Each version needs at least 25 people in the test.",
@@ -215,26 +248,21 @@ export const emailTools: Tool<ApiCaller>[] = [
     },
     destructive: true,
     openWorld: true,
-    async run(ctx, args) {
-      const d = await findEmail(ctx, args.email);
-      if (d.status !== "draft") throw new ToolError(`${d.name} isn't a draft (${d.status}).`);
-      const person = await keyPerson(ctx);
-      const named = async (table: "lists" | "topics", ref: unknown) => {
-        if (typeof ref !== "string" || !ref.trim()) return null;
-        const q = ctx.sb.from(table).select("id, name").eq("workspace_id", ctx.workspaceId);
-        const { data } = isUuid(ref.trim()) ? await q.eq("id", ref.trim()) : await q.ilike("name", ref.trim().replace(/[%_\\]/g, "\\$&"));
-        const row = ((data ?? []) as { id: string }[])[0];
-        if (!row) throw new ToolError(`${table === "lists" ? "List" : "Topic"} ${ref} not found. Call list_audiences.`);
-        return row.id;
+    async confirm(ctx, args) {
+      const s = await sendOf(ctx, args);
+      const ab = (args.ab as { subjects?: unknown[] } | undefined)?.subjects?.length ?? 0;
+      return {
+        args: { ...args, email: s.d.id, ...(s.list ? { list: s.list.id } : {}), ...(s.topic ? { topic: s.topic.id } : {}), ...(s.at ? { send_at: s.at } : {}) },
+        summary: [
+          `${s.at ? "Schedule" : "Send"} ${s.d.name}`,
+          `to ${s.list ? `the list ${s.list.name}` : "everyone"}${s.topic ? ` on the topic ${s.topic.name}` : ""}: ${s.ready.toLocaleString("en-US")} ${s.ready === 1 ? "person" : "people"}`,
+          s.at ? sayTime(s.at, s.zone) : "now",
+          ...(ab ? [`A/B test of ${ab + 1} subjects`] : []),
+        ].join(" · "),
       };
-      const [list, topic] = await Promise.all([named("lists", args.list), named("topics", args.topic)]);
-      const when = sendAtOf(args.send_at, Date.now());
-      if ("error" in when) throw new ToolError(when.error);
-      const { data: counts, error: e1 } = await ctx.sb.rpc("email_audience_counts", { p_ws: ctx.workspaceId, p_lists: list ? [list] : [], p_everyone: !list, p_topic: topic });
-      if (e1) throw dbError(e1);
-      const ready = Number((counts as { ready?: number } | null)?.ready ?? 0);
-      const stop = campaignGuard({ role: person.role, ready, subject: d.subject });
-      if (stop) throw new ToolError(stop === "confirm" ? `This goes to ${ready.toLocaleString("en-US")} people, so a person confirms it in the app: ${studio(d.id)}` : stop);
+    },
+    async run(ctx, args) {
+      const { d, person, list, topic, at, zone, counts, ready } = await sendOf(ctx, args);
       const why = readyProblem(await sendReady(ctx.sb, ctx.workspaceId));
       if (why) throw new ToolError(why);
       const built = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
@@ -244,14 +272,14 @@ export const emailTools: Tool<ApiCaller>[] = [
         p_ws: ctx.workspaceId,
         p_user: person.user,
         p_email: d.id,
-        p_values: { subject: d.subject, preheader: built.preheader, html: built.html, text: built.text, links: built.links, lists: list ? [list] : [], everyone: !list, topic_id: topic, send_at: when.at, ab },
+        p_values: { subject: d.subject, preheader: built.preheader, html: built.html, text: built.text, links: built.links, lists: list ? [list.id] : [], everyone: !list, topic_id: topic?.id ?? null, send_at: at, ab },
       });
       if (error) throw new ToolError(error.message.replace(/^.*?: /, ""));
       const r = data as { queued: number; status: string; test?: number };
       const warmInfo = (counts as { warm?: { domain: string; since: string; left_today: number } | null } | null)?.warm ?? null;
-      const warm = warmDays(ready, warmInfo, when.at ? Date.parse(when.at) : Date.now());
+      const warm = warmDays(ready, warmInfo, at ? Date.parse(at) : Date.now());
       const spread = warm.days > 1 && warmInfo ? ` It goes out over ${warm.days} days, until ${warm.last.toISOString().slice(0, 10)}, while ${warmInfo.domain} warms up.` : "";
-      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: { ...r, made: [emailMade(r.status === "scheduled" ? "Scheduled" : "Sending", d)] } };
+      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${sayTime(at!, zone)}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: { ...r, made: [emailMade(r.status === "scheduled" ? "Scheduled" : "Sending", d)] } };
     },
   },
   {

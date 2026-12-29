@@ -12,8 +12,10 @@ export type DocEditorProps = {
   /** The saved document; null starts empty. Changing `docKey` loads a new one. */
   value: DocJson | null;
   docKey: string;
-  /** Called 600ms after typing stops, and on blur, with the JSON and its plain text (for search and Tia). */
-  onSave: (doc: DocJson, text: string) => void | Promise<void>;
+  /** Called 600ms after typing stops, and on blur, with the JSON, its plain text (for search and Tia) and the copy it was typed over. */
+  onSave: (doc: DocJson, text: string, base: DocJson | null) => void | Promise<void>;
+  /** Show a newer `value` of the same page as it comes, unless something typed here is still to be saved. */
+  follow?: boolean;
   /** People for `@`: teammates and Tia. A mention of Tia asks her to act on that line. */
   people: EditorPerson[];
   placeholder?: string;

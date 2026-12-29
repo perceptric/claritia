@@ -26,6 +26,8 @@ export type ApiCaller = {
   keyPrefix?: string;
   /** The campaign Tia is working on, when she is (pieceLink.ts). */
   campaignId?: string;
+  /** The zone Tia reads and says times in (teamTime.ts). */
+  zone?: string;
 };
 
 /** How a refusal reads: the old `{ error }` (the default, for older routes and CLIs) or the v1 error shape (T1). */

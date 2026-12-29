@@ -2,11 +2,13 @@
 
 // Tasks as rows of the database kit (docs/campaigns-notion-plan.md N3 to N5): the columns every task view shares,
 // and the changes a view makes: a cell, a drag between places and groups, a new task. Each change shows at once and
-// saves with the rev it read; if someone saved first, the list reloads with their change.
+// saves in turn with the rev it read; if someone saved first, the list reloads with their change.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { rankBetween } from "@/lib/rank";
-import { addTask, saveTask, type TaskPatch } from "@/lib/campaigns/client";
+import { addTask, type TaskPatch } from "@/lib/campaigns/client";
+import { writeTask } from "@/lib/campaigns/taskWrites";
+import { cache } from "@/lib/queryCache";
 import { KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type Priority, type TaskRow, type TaskStatus, type Teammate } from "@/lib/campaigns/shape";
 import type { Column, Option, Person } from "../db/types";
 import { toast } from "../Toaster";
@@ -50,9 +52,9 @@ export function taskColumns({ team, set, campaign, openCampaign }: { team: Teamm
   return cols.filter((c): c is Column<TaskRow> => !!c);
 }
 
-/** Changes to a list of tasks held in one query: shown at once, saved with the rev each row was read at. */
-export function taskActions({ sb, session, ws, q, reloadAll }: { sb: SupabaseClient; session: Session; ws: string; q: Query<TaskRow[]>; reloadAll?: () => void }) {
-  const rows = () => q.data ?? [];
+/** Changes to the list of tasks under `key`: shown at once, saved in turn with the rev each row is at. */
+export function taskActions({ sb, session, ws, key, q, reloadAll }: { sb: SupabaseClient; session: Session; ws: string; key: string; q: Query<TaskRow[]>; reloadAll?: () => void }) {
+  const rows = () => cache.get<TaskRow[]>(key).data ?? [];
   const askTia = async (id: string) => {
     try {
       await postJson(session, "/api/campaigns/tasks", { workspaceId: ws, taskId: id });
@@ -62,10 +64,10 @@ export function taskActions({ sb, session, ws, q, reloadAll }: { sb: SupabaseCli
     }
   };
   const set: Set = (row, patch) => {
-    q.set(rows().map((r) => (r.id === row.id ? { ...r, ...patch, rev: r.rev + 1 } : r)) as TaskRow[]);
+    q.set(rows().map((r) => (r.id === row.id ? { ...r, ...patch } : r)) as TaskRow[]);
     const save = async () => {
       try {
-        const r = await saveTask(sb, row.id, patch, row.rev);
+        const r = await writeTask(sb, ws, row.id, patch, () => rows().find((t) => t.id === row.id)?.rev ?? row.rev);
         if (r.conflict) toast("Another user updated this task. Showing the latest version.");
         if (r.conflict || patch.status || patch.assignee !== undefined) q.reload();
         reloadAll?.();
