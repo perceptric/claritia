@@ -181,7 +181,7 @@ function scoreText(score: unknown): string {
   const n = typeof o.score === "number" ? `Score ${o.score}` : "";
   const listed = Array.isArray(o.fix_first) ? o.fix_first.map(String).join("\n") : "";
   const fix = listed || (typeof o.fix_first === "string" ? o.fix_first : "");
-  return [n, fix].filter(Boolean).join("\n") || JSON.stringify(score, null, PAD);
+  return [n, fix].filter(Boolean).join("\n") || JSON.stringify(score, null, 2);
 }
 
 function BlogEditor({ session, ws, planId, piece, blog }: ViewProps & { planId: string; piece: Item; blog: Blog }) {
