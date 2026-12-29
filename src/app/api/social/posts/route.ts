@@ -6,7 +6,7 @@ import { gate, NO_STORE } from "@/lib/social/gate";
 // Social's posts (docs/social-plan.md), in Capybaroar through the workspace's brand key.
 //   GET ?workspaceId=&from=&to=  → PostsView: the accounts, the posts in that time, each one's campaign piece, the next free slot
 //   GET ?workspaceId=&id=        → { post, channels, piece }
-//   POST { workspaceId, action: "create", post }        → { post }
+//   POST { workspaceId, action: "create", post }        → { post }   (post.request_id joins a try whose answer was lost)
 //   POST { workspaceId, action: "update", id, post }    → { post }
 //   POST { workspaceId, action: "approve", ids }        → { done, failed }
 //   POST { workspaceId, action: "draft", ids }          → { done, failed }   (Undo after Approve)

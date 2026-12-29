@@ -6,7 +6,7 @@ import { gate, NO_STORE } from "@/lib/social/gate";
 // Social › Inbox (docs/social-plan.md): comments on the team's posts, from Capybaroar's v1 inbox.
 //   GET ?workspaceId=&status=open|done             → InboxView ({ on: false } until the social service has the inbox)
 //   GET ?workspaceId=&channel=&thread=             → { post, items }
-//   POST { workspaceId, action: "reply", item, text } | "suggest" | "like" (on) | "status" (channel_id, thread_id, status)
+//   POST { workspaceId, action: "reply", item, text, channel_id, thread_id, request_id } | "suggest" | "like" (on) | "status" (channel_id, thread_id, status)
 
 export const dynamic = "force-dynamic";
 const NOT_FOUND = 404;
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const call = await brandCaller(g.db, g.ws);
     if (!call) return bad("Connect a social account first.", NOT_FOUND);
-    return Response.json((await inboxAct(call, b)) ?? { ok: true });
+    return Response.json((await inboxAct(g.db, g.ws, call, b)) ?? { ok: true });
   } catch (e) {
     return bad(publicMessage(e), BAD_GATEWAY);
   }
