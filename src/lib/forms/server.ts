@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Ctx, PublicForm } from "./submit.ts";
 import { studioPublic } from "../studio/liveForm.ts";
@@ -92,16 +93,21 @@ export function allowed(key: string, max: number, now = Date.now()): boolean {
 
 export const turnstileSiteKey = () => process.env.TURNSTILE_SITE_KEY?.trim() || "";
 
-/** True when the Turnstile token checks out, or when Turnstile isn't set up on the server. */
-export async function turnstileOk(token: unknown, ip: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+/**
+ * True when the Turnstile token checks out, or when Turnstile isn't set up on the server. A token counts once, so a
+ * send tried again (corrected, or after our own error) says it's the same check: `key` is the submission's own.
+ */
+export async function turnstileOk(token: unknown, ip: string, key: unknown, fetcher: typeof fetch = fetch): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) return true;
   if (typeof token !== "string" || !token || token.length > 2048) return false;
+  const id = createHash("sha256").update(`${String(key)}|${token}`).digest("hex");
+  const again = `${id.slice(0, 8)}-${id.slice(8, 12)}-4${id.slice(13, 16)}-8${id.slice(17, 20)}-${id.slice(20, 32)}`;
   try {
     const res = await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) }),
+      body: new URLSearchParams({ secret, response: token, idempotency_key: again, ...(ip ? { remoteip: ip } : {}) }),
       signal: AbortSignal.timeout(5000),
     });
     const j = (await res.json()) as { success?: boolean };

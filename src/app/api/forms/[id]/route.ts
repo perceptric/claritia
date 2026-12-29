@@ -80,7 +80,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
     // Settings › Access: shut by its dates or its limit, the form shows as closed with its closed message.
     const look = await planLook(db, f.workspace_id);
-    const shut = f.status === "live" && (look.guestClosed || (await accessShut(f.body, Date.now(), () => Promise.resolve(db.rpc("form_fill_count", { p_form: f.id, p_filters: {} })).then((r) => (r.error ? null : Number(r.data))))));
+    const shut = f.status === "live" && (look.guestClosed || (await accessShut(f.body, Date.now(), () => Promise.resolve(db.rpc("form_fills_taken", { p_form: f.id })).then((r) => (r.error ? null : Number(r.data))))));
     const status = shut ? "paused" : f.status;
     const closed = status === "paused" ? closedMessage(f.body) : undefined;
     const country = edgeCountry(request);

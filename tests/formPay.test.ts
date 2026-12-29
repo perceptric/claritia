@@ -63,7 +63,8 @@ test("checkout opens once per submission on the team's account, and a resend get
   assert.deepEqual(await startFormCheckout(rpc, stripe, { ...base, existing: { url: "https://checkout.stripe.com/c/pay/cs_1", status: "open" } }), { url: "https://checkout.stripe.com/c/pay/cs_1" });
   assert.equal(made.length, 1, "no second checkout");
   assert.equal(await startFormCheckout(rpc, stripe, { ...base, existing: { status: "paid" } }), null);
-  assert.equal(await startFormCheckout(rpc, stripe, { ...base, account: null }), null, "no account, no charge");
+  await assert.rejects(() => startFormCheckout(rpc, stripe, { ...base, account: null }), /isn't connected/, "no account: the visitor is told");
+  assert.equal(await startFormCheckout(rpc, stripe, { ...base, account: null, answers: { qty: "0" } }), null, "nothing owed, nothing to say");
   assert.equal(returnUrl(undefined, "https://app.example.com/f/f1", false), "https://app.example.com/f/f1?clr_pay=back");
 });
 
@@ -140,4 +141,15 @@ test("a payment a page's show-if hides is never asked for", () => {
   const d = page(`${HOW}<div data-cl-show-if="pay_how == 'card'"><label>Size<input name="size"></label></div><div data-cl-show-if="size == 'big'">${DEPOSIT}</div>`);
   assert.deepEqual([d.due({ pay_how: "card", size: "big" }), d.due({ pay_how: "invoice", size: "big" })], [5000, null]);
   assert.equal(page(DEPOSIT).due({}), 5000, "with no show-if it's always asked for");
+});
+
+test("what Stripe took is what's kept: a coupon for part of the price, or for all of it", async () => {
+  const [ws, sid] = ["0192f3a1-0000-7000-8000-0000000000aa", "0192f3a1-0000-7000-8000-0000000000bb"];
+  for (const [payment_status, amount_total] of [["paid", 5000], ["no_payment_required", 0], ["paid", undefined]] as const) {
+    let payment: Record<string, unknown> = { status: "open", amount: 10000 };
+    const rpc: Rpc = async (_fn, args) => ({ data: (payment = { ...payment, ...(args.p_patch as object) }), error: null });
+    const e = { type: "checkout.session.completed", account: "acct_1", data: { object: { id: "cs_1", payment_status, amount_total, metadata: { submission_id: sid, workspace_id: ws } } } };
+    assert.equal(await handleFormPayEvent(rpc, e, async () => "acct_1"), "paid");
+    assert.deepEqual([payment.status, payment.amount], ["paid", amount_total ?? 10000]);
+  }
 });

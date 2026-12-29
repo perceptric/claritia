@@ -337,6 +337,9 @@ function writeQueue(q: Queued[]) {
   } catch {}
 }
 
+/** A payment page our server answered with: Stripe's, PayPal's or Square's, or the team's own address for one. */
+export const checkoutUrl = (u: string) => /^https:\/\//.test(u);
+
 /** Seconds between tries of a send the server didn't take: about 10 minutes in all. */
 const RESEND_S = [2, 4, 8, 15, 30, ...Array<number>(9).fill(60)];
 
@@ -852,11 +855,18 @@ export class ClaritiaForm extends Base {
   }
 
   private turnstileToken = "";
+  private turnstileId?: string;
+  /** A token is good for one send and 5 minutes: ask for another before the next try. The last one stays until it comes. */
+  private newToken() {
+    try {
+      (window as unknown as { turnstile?: { reset: (id?: string) => void } }).turnstile?.reset(this.turnstileId);
+    } catch {}
+  }
   private loadTurnstile() {
-    const w = window as unknown as { turnstile?: { render: (el: Element, o: object) => void } };
+    const w = window as unknown as { turnstile?: { render: (el: Element, o: object) => string | undefined } };
     const draw = () =>
       // Unseen unless a fill looks like a bot; "always" shows the check to everyone.
-      w.turnstile?.render(this.root.querySelector(".ts")!, { sitekey: this.data!.turnstile, size: this.data!.body.spam.bot === "always" ? "normal" : "invisible", callback: (t: string) => (this.turnstileToken = t) });
+      void (this.turnstileId = w.turnstile?.render(this.root.querySelector(".ts")!, { sitekey: this.data!.turnstile, size: this.data!.body.spam.bot === "always" ? "normal" : "invisible", callback: (t: string) => (this.turnstileToken = t) }));
     if (w.turnstile) return draw();
     const s = el("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js", async: true });
     s.addEventListener("load", draw);
@@ -2370,13 +2380,13 @@ export class ClaritiaForm extends Base {
   private endScreen(form: Form): HTMLElement {
     if (this.waiting) return el("div", { class: "f dn", role: "status", "aria-live": "polite" }, el("p", { class: "i", text: this.waiting }));
     if (this.paid) return el("div", { class: "f dn", role: "status" }, el("span", { class: "ok", "aria-hidden": "true" }), el("h2", { class: "h", text: "Payment received" }), el("p", { class: "i", text: "Thank you. A receipt is on its way." }));
-    if (this.pay?.url && /^https:\/\/checkout\.stripe\.com\//.test(this.pay.url)) {
+    if (this.pay?.url && checkoutUrl(this.pay.url)) {
       // Checkout opens on the page; in the embed's frame, in a new tab.
       if (!embedFrame()) location.assign(this.pay.url);
       return el("div", { class: "f dn", role: "status" }, el("h2", { class: "h", text: "One more step" }), el("p", { class: "i", text: "Finish your payment to complete it." }), el("div", { class: "ac" }, el("a", { class: "bt", href: this.pay.url, target: "_blank", rel: "noopener", text: "Pay now" })));
     }
     const end = form.after.end;
-    if (end.kind === "redirect" && !this.quiet && safeUrl(end.url)) {
+    if (end.kind === "redirect" && !this.quiet && !this.pay?.error && safeUrl(end.url)) {
       // In the embed's frame, the page around it opens the address.
       if (!embedFrame()) location.assign(end.url);
       return el("div", { class: "f" }, el("p", { class: "i", text: "One moment…" }));
@@ -2526,7 +2536,7 @@ export class ClaritiaForm extends Base {
     this.sending = true;
     this.render();
     const t = touch();
-    const body = JSON.stringify({
+    const body = () => JSON.stringify({
       v: 1,
       version: d.version,
       key: this.key,
@@ -2551,17 +2561,18 @@ export class ClaritiaForm extends Base {
       t: d.body.track ? xOf()?.info?.(!!d.strict) : undefined,
     });
     const url = `${this.base}/api/forms/${d.id}/submit`;
-    const post = () => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, credentials: "omit", keepalive: true }).catch(() => null);
+    const post = () => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: body(), credentials: "omit", keepalive: true }).catch(() => null);
     const later = (r: Response | null) => !r || r.status >= 500 || r.status === 408 || r.status === 429;
     let res = await post();
     if (later(res)) {
       // Not saved, so no thank-you yet. It's kept in this browser first, for a visitor who leaves; then the same send
       // is tried again (the same key, so it lands once) while they wait.
       const others = () => readQueue().filter((x) => x.key !== this.key);
-      writeQueue([...others(), { url, body, key: this.key, at: Date.now(), tries: 1 }]);
+      writeQueue([...others(), { url, body: body(), key: this.key, at: Date.now(), tries: 1 }]);
       this.alert = "Still sending. Keep this page open.";
       this.render();
       for (const s of RESEND_S) {
+        this.newToken();
         await new Promise((r) => setTimeout(r, s * 1000));
         res = await post();
         if (!later(res)) break;
@@ -2575,6 +2586,7 @@ export class ClaritiaForm extends Base {
       writeQueue(others());
     }
     this.sending = false;
+    if (!res?.ok) this.newToken();
     if (res && res.status === 400) {
       // The server's own check found something the browser didn't (a free email on a work email field).
       const j = (await res.json().catch(() => ({}))) as { errors?: Record<string, string>; error?: string };
@@ -2603,7 +2615,7 @@ export class ClaritiaForm extends Base {
         this.render();
         for (let i = 0; i < 8 && j.pending; i++) {
           await new Promise((r) => setTimeout(r, 1500));
-          const again = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, credentials: "omit" }).catch(() => null);
+          const again = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: body(), credentials: "omit" }).catch(() => null);
           if (again?.ok) j = (await again.json().catch(() => j)) as Answer;
         }
         this.waiting = "";

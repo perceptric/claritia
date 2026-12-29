@@ -64,18 +64,19 @@ function pageVals(form: Form, qs: PageQuestion[], answers: Record<string, unknow
 }
 
 /**
- * Open Checkout for a saved fill. Returns the page to send the visitor to, or null when there's nothing to charge or
- * the workspace can't take payments. A fill sent again (same key) gets the same open checkout.
+ * Open Checkout for a saved fill. Returns the page to send the visitor to, or null when there's nothing to charge. Throws
+ * when the workspace can't take payments right now. A fill sent again (same key) gets the same open checkout.
  */
 export async function startFormCheckout(
   rpc: Rpc,
-  stripe: FormPayStripe,
+  stripe: FormPayStripe | null,
   o: { form: Form; formId: string; formName: string; workspaceId: string; submissionId: string; answers: Record<string, unknown>; email: string | null; page?: string; hosted: string; account: string | null; existing?: { url?: string; status?: string } | null },
 ): Promise<{ url: string } | null> {
   if (o.existing?.status === "paid") return null;
   if (o.existing?.url && o.existing.status === "open") return { url: o.existing.url };
   const due = amountDue(o.form, o.answers);
-  if (!due || !o.account) return null;
+  if (!due) return null;
+  if (!stripe || !o.account) throw new Error("Stripe isn't connected.");
   const s = await stripe.checkout(o.account, {
     submissionId: o.submissionId,
     workspaceId: o.workspaceId,
@@ -94,7 +95,7 @@ export async function startFormCheckout(
   return { url: s.url };
 }
 
-type Obj = { id: string; metadata?: Record<string, string> | null; payment_intent?: string | { id: string } | null; payment_status?: string };
+type Obj = { id: string; metadata?: Record<string, string> | null; payment_intent?: string | { id: string } | null; payment_status?: string; amount_total?: number | null };
 
 /**
  * A checkout event for a form's submission, already fetched back from Stripe on `account` (so it's real). Only a
@@ -114,10 +115,11 @@ export async function handleFormPayEvent(rpc: Rpc, e: { type: string; account?: 
     const p = data as { account?: string; session?: string } | null;
     if (p?.account !== e.account || p?.session !== obj.id) return "skipped";
   }
-  const paid = (e.type === "checkout.session.completed" && obj.payment_status === "paid") || e.type === "checkout.session.async_payment_succeeded";
+  // A coupon for the whole price asks for no payment: it's settled, at 0.
+  const paid = (e.type === "checkout.session.completed" && (obj.payment_status === "paid" || obj.payment_status === "no_payment_required")) || e.type === "checkout.session.async_payment_succeeded";
   const intent = typeof obj.payment_intent === "string" ? obj.payment_intent : (obj.payment_intent?.id ?? null);
   if (paid) {
-    const { error } = await rpc("submission_payment", { p_sid: sid, p_patch: { session: obj.id, status: "paid", paid_at: new Date().toISOString(), ...(intent ? { intent } : {}) } });
+    const { error } = await rpc("submission_payment", { p_sid: sid, p_patch: { session: obj.id, status: "paid", paid_at: new Date().toISOString(), ...(intent ? { intent } : {}), ...(typeof obj.amount_total === "number" ? { amount: obj.amount_total } : {}) } });
     if (error) throw dbError(error);
     return "paid";
   }
