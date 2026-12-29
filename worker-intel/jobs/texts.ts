@@ -5,7 +5,7 @@
 // sent again (Twilio takes no idempotency key), and nothing else goes in its place.
 
 import { mime } from "../../src/lib/email/mime.ts";
-import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
+import { call, callNoted, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { unseal } from "../../src/lib/seal.ts";
 import type { Creds } from "../../src/lib/sources/types.ts";
 import { sendText, STOPPED, twilioFromEnv, twilioFromKeys, type TwilioAccount } from "../../src/lib/texts/twilio.ts";
@@ -72,7 +72,7 @@ export function stopWhy(t: Taken, sender: string): string | null {
 export async function textOnce(rpc: Rpc, d: TextDeps, id: string): Promise<{ retry?: { error: string; retryAfterS?: number } }> {
   const t = await call<Taken | null>(rpc, "text_take", { p_id: id });
   if (!t) return {};
-  const done = (status: string, error: string | null, sid: string | null = null, from: string | null = null) => call(rpc, "text_done", { p_id: id, p_status: status, p_sid: sid, p_from: from, p_error: error });
+  const done = (status: string, error: string | null, sid: string | null = null, from: string | null = null) => callNoted(rpc, "text_done", { p_id: id, p_status: status, p_sid: sid, p_from: from, p_error: error });
 
   // The email instead, when the step has one and the contact has an address to send to.
   const fallback = async (why: string) => {
@@ -120,12 +120,12 @@ export async function textOnce(rpc: Rpc, d: TextDeps, id: string): Promise<{ ret
     return {};
   }
   if (r.status === "failed" && r.code === STOPPED) {
-    await call(rpc, "text_optout", { p_sender: sender, p_phone: t.to_phone, p_stop: true });
+    await callNoted(rpc, "text_optout", { p_sender: sender, p_phone: t.to_phone, p_stop: true });
     await done("skipped", "they replied STOP");
     return {};
   }
   if (r.status === "retry" && t.attempts < TEXT_TRIES) {
-    await call(rpc, "text_done", { p_id: id, p_status: "queued", p_sid: null, p_from: null, p_error: r.error });
+    await done("queued", r.error);
     return { retry: { error: r.error, retryAfterS: r.retryAfterS } };
   }
   await fallback(r.error);

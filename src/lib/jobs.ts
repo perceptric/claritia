@@ -82,6 +82,18 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener("abort", done, { once: true });
   });
 
+/** `call` for noting what already happened outside (a delivery went, a text was sent): a dropped connection gets two more tries. */
+export async function callNoted<T>(rpc: Rpc, fn: string, args: Record<string, unknown>, waitMs = 1000): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await call<T>(rpc, fn, args);
+    } catch (e) {
+      if (n >= 3) throw e;
+      await sleep(waitMs * n);
+    }
+  }
+}
+
 /** Add a job. With a key, it joins the job already waiting for that key. */
 export const enqueueJob = (rpc: Rpc, job: { workspaceId: string | null; kind: string; key?: string; payload?: object; delayS?: number; maxAttempts?: number }) =>
   call<string>(rpc, "enqueue_job", {
