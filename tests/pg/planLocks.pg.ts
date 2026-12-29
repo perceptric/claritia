@@ -210,8 +210,8 @@ test("Free is for one person: no new invites, everyone who joined stays, and a p
   await q(`insert into auth.users (id, email) values ($1, $2)`, [mate, `${mate}@t.io`]);
   await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'member')`, [ws, mate]);
   await endTrial(ws);
-  await refused(invite("ben@acme.com"), "Teammates are on Growth and up.");
-  await refused(invite("ana@acme.com"), "Teammates are on Growth and up.");
+  await refused(invite("ben@acme.com"), "Team members are on Growth and up.");
+  await refused(invite("ana@acme.com"), "Team members are on Growth and up.");
   assert.equal(Number((await q(`select count(*) n from workspace_members where workspace_id = $1`, [ws]))[0].n), 2);
   await setPlan(ws, "growth");
   await invite("ben@acme.com");

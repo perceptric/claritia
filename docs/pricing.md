@@ -141,7 +141,7 @@ drawings are in `src/lib/planPeeks.ts`; the parts are in `src/components/app/Pla
 | Part | Where it shows |
 |---|---|
 | `PlanPeek`: the drawing, what it does, Upgrade | The locked screen itself: a tool's sheet in Apps, a form's Sync tab, Left early in a form's Results (its tab shows a lock), Tracking domain and Inbox health in Settings › Sender, Settings › Link domain |
-| `PlanShelf`: a panel for each higher plan | Settings › Billing, under Plans. Gone on Scale |
+| `PlanCards` and `PlanTable` (`src/components/app/views/PlanCards.tsx`): the plans as on the website, and every plan side by side, read from `src/lib/plans.ts` | Settings › Billing |
 | `PlanNudge`: a small card naming what the next plan adds | The sidebar, for owners, on windows 1,280px and wider. Closing it is kept on that computer until the plan changes |
 
 Only owners get Upgrade; everyone else reads that an owner can move the team. Routing by answer isn't shown: it has no

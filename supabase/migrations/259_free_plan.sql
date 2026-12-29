@@ -124,7 +124,7 @@ language sql immutable set search_path = public as $$
     when 'crm' then 'CRM sync is on Growth and up.'
     when 'signatures' then 'Signatures are on Growth and up.'
     when 'form_payments' then 'Payments on forms are on Growth and up.'
-    when 'teammates' then 'Teammates are on Growth and up.'
+    when 'teammates' then 'Team members are on Growth and up.'
     when 'routing' then 'Routing by answer is on Pro and up.'
     when 'salesforce' then 'Salesforce is on Scale.'
     when 'tracking_domain' then 'A custom tracking domain is on Pro and up.'

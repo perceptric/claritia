@@ -128,7 +128,7 @@ const main = page.locator("main");
 const open = async () => {
   errors.length = 0;
   await page.goto(`${base}/settings/billing`);
-  await main.getByText("Choose Growth").or(main.getByText("Current plan")).first().waitFor({ timeout: PAGE_WAIT_MS });
+  await main.getByText("Compare plans").waitFor({ timeout: PAGE_WAIT_MS });
   await page.waitForTimeout(SETTLE_MS);
 };
 const everyView = (name: string) =>
@@ -140,6 +140,10 @@ const everyView = (name: string) =>
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check(!out.length && !wide && !errors.length, `${name} (${theme}, ${width}px) fits with no errors ${[...out.slice(0, SHOWN_SPILLS), ...errors].join(" | ")}`);
     await shot(`billing-${name}-${theme}-${width}`);
+    if (SHOTS) for (const [part, el] of [["plans", main.locator("[data-plan=pro]")], ["table", main.getByText("Compare plans")]] as const) {
+      await el.evaluate((e) => e.scrollIntoView({ block: "start" }));
+      await shot(`billing-${name}-${theme}-${width}-${part}`);
+    }
   });
 const says = async (text: string | RegExp, what: string) => check((await main.getByText(text).count()) > 0, what);
 
@@ -158,9 +162,10 @@ try {
   await q(`update workspace_billing set trial_ends_at = now() - interval '1 day' where workspace_id = $1`, [ws]);
   await everyView("free");
   await says("Free", "Free is the plan");
-  await says(/212 \/ 500|212 of 500/, "with 500 emails a month");
+  await says("of 500", "with 500 emails a month");
   check((await main.getByText(/paused|Ended/).count()) === 0, "nothing says work has stopped");
-  await says("CRM sync", "the next plan's features show");
+  await says("Leads synced to your CRM", "the next plan's features show");
+  check((await main.locator("section[data-plan]").count()) === 5, "all five plans show");
 
   const paid = (plan: string, planCents: number, extras: number, sends: number, credits: number) =>
     q(`update workspace_billing set plan = $2, status = 'active', stripe_customer_id = 'cus_x', stripe_subscription_id = 'sub_x', period_end = now() + interval '20 days', plan_cents = $3, extras_cents = $4, extra_sends = $5, extra_credits = $6 where workspace_id = $1`, [ws, plan, planCents, extras, sends, credits]);

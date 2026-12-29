@@ -1,5 +1,5 @@
 // What a higher plan adds, as the app shows it (docs/pricing.md, Locked features): on a locked screen (PlanPeek), on
-// Settings › Billing (PlanShelf) and in the sidebar's card (PlanNudge). FEATURES in plans.ts says which plan each is on.
+// the sidebar's card (PlanNudge). FEATURES in plans.ts says which plan each is on.
 // Routing is left out: it has no screen in the app since Scheduling was removed, so there's nothing to show.
 
 import type { DrawingKind } from "../components/app/drawings.ts";
