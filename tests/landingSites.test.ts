@@ -346,3 +346,26 @@ test("a WordPress page whose answer was lost is found by the next publish, not m
   assert.ok(pages[1]!.content.raw.includes("two"));
   assert.equal(pages[0]!.content.raw, "Their own page");
 });
+
+test("after switching WordPress sites, the page with the old one's number there is left alone", async () => {
+  const pages: Record<string, { slug: string; raw: string }> = { "42": { slug: "about", raw: "<p>Someone's About page</p>" } };
+  const site = (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url));
+    const id = u.pathname.split("/pages/")[1];
+    if (init?.method === "POST") {
+      const at = id ?? "77";
+      const b = JSON.parse(String(init.body)) as { slug: string; content: string };
+      pages[at] = { slug: b.slug, raw: b.content };
+      return Response.json({ id: Number(at), link: `https://acme.com/${b.slug}/` });
+    }
+    const show = (k: string) => ({ id: Number(k), content: { raw: pages[k]!.raw } });
+    if (id) return pages[id] ? Response.json(show(id)) : Response.json({ code: "rest_post_invalid_id" }, { status: 404 });
+    const slugs = u.searchParams.get("slug")!.split(",");
+    return Response.json(Object.keys(pages).filter((k) => slugs.includes(pages[k]!.slug)).map(show));
+  }) as typeof fetch;
+  const publish = (remoteId: string) => wordpressPublish(WP, { id: "lp_1", title: "Spring", slug: "spring", html: '<div data-claritia-page-id="lp_1">Hi</div>', remoteId }, site);
+  assert.equal((await publish("42")).id, "77");
+  assert.equal(pages["42"]!.raw, "<p>Someone's About page</p>");
+  assert.equal((await publish("77")).id, "77", "ours is updated where it is");
+  assert.equal(Object.keys(pages).length, 2);
+});

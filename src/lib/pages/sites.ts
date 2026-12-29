@@ -130,22 +130,34 @@ export async function wordpressCheck(w: WordPress, f: Fetch = fetch): Promise<{ 
  */
 export const wordpressContent = (html: string) => `<!-- wp:html -->\n${html}\n<!-- /wp:html -->`;
 
+/** Whether a page there is this landing page: its content names it (plain.ts). */
+const wpNames = (x: unknown, id: string) => text(obj(obj(x).content).raw).includes(`data-claritia-page-id="${id}"`);
+
+/** The page we made, when it's still ours: the same number on another site, after a switch, is someone else's page. */
+async function wpOurs(w: WordPress, page: { id?: string; remoteId: string | null }, f: Fetch): Promise<string | null> {
+  if (!page.remoteId || !page.id) return page.remoteId;
+  const r = await wp(w, f, `pages/${encodeURIComponent(page.remoteId)}?context=edit`);
+  if (r.status === NOT_FOUND && text(obj(r.body).code) === "rest_post_invalid_id") return null;
+  if (!ok(r.status)) throw wpError(r.status, r.body);
+  return wpNames(r.body, page.id) ? page.remoteId : null;
+}
+
 /** The names WordPress gives pages with the same one: "spring", "spring-2" and on. */
 const SAME_NAME_MAX = 10;
-/** The page an earlier publish made here when its answer was lost: its content names the landing page (plain.ts). */
+/** The page an earlier publish made here when its answer was lost. */
 async function wpMade(w: WordPress, page: { id?: string; slug: string }, f: Fetch): Promise<string | null> {
   if (!page.id) return null;
   const slugs = Array.from({ length: SAME_NAME_MAX }, (_, i) => (i ? `${page.slug}-${i + 1}` : page.slug));
   const r = await wp(w, f, `pages?slug=${slugs.join(",")}&status=any&context=edit&per_page=100`);
   if (!ok(r.status)) throw wpError(r.status, r.body);
   if (!Array.isArray(r.body)) throw new SiteError(MESSAGES.wpNotWordPress, "not_wordpress");
-  const hit = r.body.find((x) => text(obj(obj(x).content).raw).includes(`data-claritia-page-id="${page.id}"`));
+  const hit = r.body.find((x) => wpNames(x, page.id!));
   return hit ? String(obj(hit).id) : null;
 }
 
 /**
  * Make the page, or update the one we made (a page deleted in WordPress is made again). `id` is the landing page's
- * own, to find one made before whose answer was lost.
+ * own, to find one made before whose answer was lost and to leave other pages alone.
  */
 export async function wordpressPublish(w: WordPress, page: { id?: string; title: string; slug: string; html: string; remoteId: string | null }, f: Fetch = fetch): Promise<Published> {
   const body = JSON.stringify({ title: page.title.slice(0, TITLE_MAX), slug: page.slug, status: "publish", content: wordpressContent(page.html) });
@@ -153,8 +165,9 @@ export async function wordpressPublish(w: WordPress, page: { id?: string; title:
     const made = await wpMade(w, page, f);
     return wp(w, f, made ? `pages/${made}` : "pages", { method: "POST", body });
   };
-  const first = page.remoteId ? await wp(w, f, `pages/${encodeURIComponent(page.remoteId)}`, { method: "POST", body }) : await make();
-  const gone = page.remoteId !== null && first.status === NOT_FOUND && text(obj(first.body).code) === "rest_post_invalid_id";
+  const ours = await wpOurs(w, page, f);
+  const first = ours ? await wp(w, f, `pages/${encodeURIComponent(ours)}`, { method: "POST", body }) : await make();
+  const gone = ours !== null && first.status === NOT_FOUND && text(obj(first.body).code) === "rest_post_invalid_id";
   const r = gone ? await make() : first;
   if (!ok(r.status)) throw wpError(r.status, r.body);
   const b = obj(r.body);
