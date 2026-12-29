@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { designOf, emailSteps, ensurePayload, firstMismatch, mergeCopies, sameEmail, stable, type EmailCopy } from "../src/lib/workflows/stepEmails.ts";
+import { designOf, emailSteps, ensurePayload, firstMismatch, mergeCopies, sameEmail, stable, takeCopies, type EmailCopy } from "../src/lib/workflows/stepEmails.ts";
 import { editorReducer, startEditor } from "../src/components/app/workflows/model.ts";
 import { emptyBody, type Body, type Step } from "../src/lib/workflows/types.ts";
 import { readEmailDoc } from "../src/lib/design/email/doc.ts";
@@ -99,4 +99,20 @@ test("Publish takes each email as it is on the Emails page: no refusal, the newe
   const c = { ...copyOf(a), subject: "Thanks, with news" };
   const merged = mergeCopies(body(a), [c]).body;
   assert.equal((merged.steps[0] as Extract<Step, { kind: "email" }>).email.subject, "Thanks, with news");
+});
+
+test("copies read again keep the edits not sent yet, and never replace what a teammate changed", () => {
+  const doc = (words: string) => readEmailDoc({ version: 1, settings: { preheader: "" }, sections: [{ id: "sec1", stackOnPhone: true, columns: [{ id: "col1", width: 100, blocks: [{ id: "txt1", type: "text", html: `<p>${words}</p>` }] }] }] });
+  const step = (subject: string, words: string) => ({ ...email("a", subject), email: { subject, preheader: "", paragraphs: [], cta_label: "", cta_url: "", doc: doc(words) } }) as Step;
+  const copy = (subject: string, words: string, rev: number): EmailCopy => ({ id: "c", step: "a", subject, preheader: "", doc: doc(words), rev });
+  const base = new Map([["a", copy("One", "body one", 1)]]);
+  const take = (s: Step, c: EmailCopy) => {
+    const r = takeCopies(body(s), base, [c]);
+    return { subject: r.copies[0]!.subject, words: JSON.stringify(r.copies[0]!.doc).match(/<p>(.*?)<\/p>/)![1], lost: r.lost };
+  };
+  assert.deepEqual(take(step("Mine", "body one"), copy("One", "body one", 1)), { subject: "Mine", words: "body one", lost: [] }, "nothing new there");
+  assert.deepEqual(take(step("Mine", "body one"), copy("One", "theirs", 2)), { subject: "Mine", words: "theirs", lost: [] }, "each changed something else");
+  assert.deepEqual(take(step("Mine", "mine"), copy("Theirs", "theirs", 2)), { subject: "Theirs", words: "theirs", lost: ["a"] }, "both changed the same: theirs");
+  assert.deepEqual(take(step("One", "body one"), copy("Theirs", "theirs", 2)), { subject: "Theirs", words: "theirs", lost: [] });
+  assert.equal(takeCopies(body(step("Mine", "mine")), new Map(), [copy("One", "body one", 1)]).copies[0]!.subject, "One", "read for the first time, the copy's words count");
 });

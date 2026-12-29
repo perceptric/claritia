@@ -33,16 +33,23 @@ const legacyDraft: Body = {
 };
 const draft: Body = legacyDraft;
 const copies: Row[] = [];
+(window as unknown as { copies: Row[] }).copies = copies;
 const rpc = async (fn: string, a: Row) => {
   calls.push({ fn, body: a });
   if (fn === "workflow_save") return { data: { revision: 1 }, error: null };
   if (fn === "workflow_email_ensure") {
-    for (const s of a.p_steps as Row[]) if (!copies.some((c) => c.step === s.step)) copies.push({ id: `copy-${s.step}`, step: s.step, subject: s.subject, preheader: s.preheader, doc: s.doc, made: true });
+    for (const s of a.p_steps as Row[]) if (!copies.some((c) => c.step === s.step)) copies.push({ id: `copy-${s.step}`, step: s.step, subject: s.subject, preheader: s.preheader, doc: s.doc, rev: 0, made: true });
     const out = copies.map((c) => ({ ...c }));
     for (const c of copies) c.made = false;
     return { data: out, error: null };
   }
-  if (fn === "email_draft_save") return { data: a.p_id, error: null };
+  if (fn === "email_draft_save") {
+    // As the database does it (177): a save on an older revision than a teammate's is refused, when it names one.
+    const c = copies.find((x) => x.id === a.p_id);
+    if (c && a.p_rev != null && a.p_rev !== c.rev) return { data: null, error: { message: "Changed elsewhere" } };
+    if (c) Object.assign(c, { subject: a.p_subject, preheader: a.p_preheader, doc: a.p_doc, rev: Number(c.rev) + 1 });
+    return { data: a.p_id, error: null };
+  }
   if (fn === "email_campaigns") return { data: homeSends, error: null };
   return { data: null, error: null };
 };

@@ -194,6 +194,34 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/automation.png` });
   await p.close();
 
+  // A teammate changes the email's design on the canvas while this editor is open: a new subject here goes beside it.
+  const two = await ctx.newPage();
+  two.on("pageerror", (e) => check(false, `no page errors (${e.message})`));
+  await two.goto(base);
+  await two.locator('[data-node="m1"]').click();
+  const subject = two.locator("aside").getByLabel("Subject");
+  await subject.waitFor();
+  await two.waitForTimeout(1200);
+  type Copy = { step: string; subject: string; doc: unknown; rev: number };
+  const copy = () => two.evaluate(() => (window as unknown as { copies: Copy[] }).copies.find((c) => c.step === "m1")!);
+  const teammate = (from: string, to: string) =>
+    two.evaluate(([a, b]) => {
+      const c = (window as unknown as { copies: Copy[] }).copies.find((x) => x.step === "m1")!;
+      Object.assign(c, { doc: JSON.parse(JSON.stringify(c.doc).replace(a!, b!)), rev: c.rev + 1 });
+    }, [from, to]);
+  await teammate("Someone will reply within a day.", "Bo rewrote this.");
+  await subject.fill("A new subject");
+  await two.waitForTimeout(2500);
+  const both = await copy();
+  check(both.subject === "A new subject" && JSON.stringify(both.doc).includes("Bo rewrote this."), `a new subject never puts an older design back over a teammate's (${both.subject})`);
+  check((await two.locator("[data-email-in-panel] iframe").evaluate((f) => (f as HTMLIFrameElement).contentDocument?.body.innerText ?? "")).includes("Bo rewrote this."), "and the panel shows their design");
+  // Publish reads the copies: words typed just before it are saved there first.
+  await subject.fill("Typed just now");
+  await two.getByRole("button", { name: "Publish", exact: true }).first().click();
+  await two.getByRole("dialog").waitFor();
+  check((await copy()).subject === "Typed just now", `Publish waits for the words typed just before it (${(await copy()).subject})`);
+  await two.close();
+
   // Workflows' first screen (docs/email-workflows-plan.md): workflows and one-time sends in one table, a rail of
   // folders, the row menu, picking rows, New workflow, then one workflow. Saved meeting workflows (and the Meetings
   // folder that held only them) don't show since Scheduling was removed.

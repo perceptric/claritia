@@ -35,7 +35,7 @@ async function setup() {
 const doc = (n: number) => ({ v: 1, settings: { preheader: "" }, sections: [], n });
 const steps = (...xs: [string, string][]) => JSON.stringify(xs.map(([step, subject], i) => ({ step, subject, preheader: "", doc: doc(i) })));
 type Copy = { id: string; step: string; subject: string; made: boolean; doc: { n: number } };
-const ensure = (s: { ws: string; wf: string; member: string }, body: string) => as(s.member, async (q) => (await q(`select workflow_email_ensure($1, $2, $3::jsonb) r`, [s.ws, s.wf, body]))[0]!.r as Copy[]);
+const ensure = (s: { ws: string; wf: string; member: string }, body: string) => as(s.member, async (q) => (await q(`select workflow_email_ensure($1, $2, $3::jsonb, 0) r`, [s.ws, s.wf, body]))[0]!.r as Copy[]);
 
 test("each email step gets one copy, and calling twice is the same as once", async () => {
   const s = await setup();

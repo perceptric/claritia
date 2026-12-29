@@ -87,7 +87,8 @@ export function WorkflowEditor({
   const edit = useCallback((b: Body, key?: string) => dispatch({ type: "set", body: b, key }), []);
   const sync = useCallback((fn: (b: Body) => Body) => dispatch({ type: "sync", fn }), []);
   // Each email step's editing copy on the Emails canvas (docs/email-unify-plan.md, E3).
-  const mail = useEmailCopies({ sb, ws: ws.id, id, body, sync, readOnly: false });
+  const revRef = useRef(data.wf.draft_revision);
+  const mail = useEmailCopies({ sb, ws: ws.id, id, body, revRef, sync, readOnly: false });
   // Small pictures of the emails on their cards, in the brand kit they use.
   const kits = useQuery(`email_canvas_kits:${ws.id}`, async () => ((await kitsBrandFirst(sb, ws.id, "id, tokens, logo_url, design")).data ?? []) as CanvasKit[]);
   const samples = useMemo(() => sampleData(body), [body]);
@@ -113,7 +114,6 @@ export function WorkflowEditor({
   const n = st.n + nameN;
   const latest = useRef({ body, name, n });
   const savedRef = useRef(0);
-  const revRef = useRef(data.wf.draft_revision);
   const inflight = useRef<Promise<boolean> | null>(null);
   useEffect(() => {
     latest.current = { body, name, n };
@@ -302,8 +302,18 @@ export function WorkflowEditor({
   const form = data.form;
   const formDraft = form?.status === "draft";
   const [turning, setTurning] = useState(false);
+  /** The draft and its emails' copies have both saved. Publish reads the copies. */
+  const saveAll = async (): Promise<boolean> => {
+    if (!(await save())) {
+      setError("Not saved. Try again.");
+      return false;
+    }
+    const ok = await mail.flush().catch(() => null);
+    if (!ok) setError(ok === null ? "The email couldn't be saved. Try again." : "An email changed. Review it and try again.");
+    return !!ok;
+  };
   const turn = async (on: boolean) => {
-    if (!(await save())) return setError("Not saved. Try again.");
+    if (on ? !(await saveAll()) : !(await save())) return on ? undefined : setError("Not saved. Try again.");
     setError("");
     setTurning(true);
     const was = data.wf.status;
@@ -322,7 +332,8 @@ export function WorkflowEditor({
     }
   };
   const openPublish = async () => {
-    if (!(await save())) return setError("Not saved. Try again.");
+    setError("");
+    if (!(await saveAll())) return;
     if (form) {
       setTurning(true);
       try {
@@ -345,12 +356,7 @@ export function WorkflowEditor({
   /** Open the email on the Emails canvas, once the draft and the copy have both saved. */
   const editEmail = async (stepId: string) => {
     setError("");
-    try {
-      if (!(await save())) return setError("Not saved. Try again.");
-      await mail.flush();
-    } catch {
-      return setError("The email couldn't be saved. Try again.");
-    }
+    if (!(await saveAll())) return;
     const c = mail.copies.get(stepId);
     if (!c) return setError("The email is still being linked to the Emails page. Try again in a moment.");
     navigate("emails", `campaigns/group/wf:${id}`, `pick=${c.id}`);
@@ -512,7 +518,7 @@ export function WorkflowEditor({
         ) : null}
         {error || mail.error ? (
           <div className="px-4 pt-3 md:px-6">
-            <ErrorNote message={error || mail.error} onRetry={error ? undefined : mail.relink} onClose={error ? () => setError("") : undefined} />
+            <ErrorNote message={error || mail.error} onRetry={error ? undefined : mail.relink} onClose={error ? () => setError("") : mail.seen} />
           </div>
         ) : null}
 

@@ -2,7 +2,7 @@
 // (docs/email-unify-plan.md, E1 and E2). ?view=audiences renders Emails › Audiences over a fake database;
 // ?view=flow renders a workflow's flow, trigger panel and step panel with a deleted form and a Delay.
 
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useEmailCopies } from "../../src/components/app/workflows/emailCopies.ts";
 import { editorReducer, patchStep, startEditor } from "../../src/components/app/workflows/model.ts";
 import { createRoot } from "react-dom/client";
@@ -106,7 +106,8 @@ function FlowPage() {
   const body = st.body;
   const setBody = (b: Body | ((b: Body) => Body)) => dispatch({ type: "set", body: typeof b === "function" ? b(st.body) : b });
   const sync = useCallback((fn: (b: Body) => Body) => dispatch({ type: "sync", fn }), []);
-  const mail = useEmailCopies({ sb, ws: "ws1", id: "wf1", body, sync, readOnly: false });
+  const revRef = useRef(0);
+  const mail = useEmailCopies({ sb, ws: "ws1", id: "wf1", body, revRef, sync, readOnly: false });
   const [sel, setSel] = useState<string>("trigger");
   useEffect(() => {
     (window as unknown as { body: Body }).body = body;
