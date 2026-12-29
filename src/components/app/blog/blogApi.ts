@@ -46,10 +46,15 @@ async function call<T = Rec>(
   const data = rec(await res.json().catch(() => ({})));
   if (res.ok) return data as T;
   const said = text(data.error).trim();
-  if (said) throw res.status === 409 ? new Conflict(said) : new UserError(said);
+  const { status } = res;
+  if (said)
+    throw Object.assign(
+      status === 409 ? new Conflict(said) : new UserError(said),
+      { status },
+    );
   const ref = newRef();
   console.error(`[error ${ref}]`, method, path, res.status);
-  throw new UserError(`${GENERIC} (Ref ${ref})`);
+  throw Object.assign(new UserError(`${GENERIC} (Ref ${ref})`), { status });
 }
 
 /** A row from /api/blog as the screens use it. */
@@ -72,7 +77,12 @@ export function readPost(v: unknown): Post | null {
     rev: typeof r.rev === "number" ? r.rev : 0,
     published:
       cms && r.published_at
-        ? { cms, url: text(r.url), live: r.live === true }
+        ? {
+            cms,
+            url: text(r.url),
+            live: r.live === true,
+            at: text(r.live_at) || null,
+          }
         : null,
     updated: text(r.updated_at),
   };
@@ -136,12 +146,14 @@ export const publishPost = async (
   id: string,
   cms: CmsKind,
   live: boolean,
+  later: boolean,
 ) =>
   onePost(
     await call(session, "POST", `/api/blog/${id}/publish`, {
       workspaceId: ws,
       cms,
       live,
+      later,
     }),
   );
 

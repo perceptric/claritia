@@ -89,28 +89,18 @@ test("checks the meta description's length", () => {
   assert.equal(metaFit("x".repeat(161)), "long");
 });
 
-test("is scheduled with a future date, published once live in a CMS, else a draft", () => {
-  const live = { cms: "wordpress" as const, url: "x", live: true };
+test("is scheduled only while its CMS waits for the day, published once live there, else a draft", () => {
+  const live = { cms: "wordpress" as const, url: "x", live: true, at: null };
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  const at = "2027-01-01T09:00:00+00:00";
+  assert.equal(statusOf({ published: live }, now), "published");
+  assert.equal(statusOf({ published: { ...live, at } }, now), "scheduled");
   assert.equal(
-    statusOf({ published: live, date: "2026-12-21" }, "2026-12-21"),
+    statusOf({ published: { ...live, at } }, Date.parse(at)),
     "published",
   );
-  assert.equal(
-    statusOf({ published: live, date: "2027-01-01" }, "2026-12-21"),
-    "scheduled",
-  );
-  assert.equal(
-    statusOf({ published: { ...live, live: false }, date: null }, "2026-12-21"),
-    "draft",
-  );
-  assert.equal(
-    statusOf({ published: null, date: "2026-12-28" }, "2026-12-21"),
-    "scheduled",
-  );
-  assert.equal(
-    statusOf({ published: null, date: null }, "2026-12-21"),
-    "draft",
-  );
+  assert.equal(statusOf({ published: { ...live, live: false } }, now), "draft");
+  assert.equal(statusOf({ published: null }, now), "draft");
 });
 
 test("builds the post's address", () => {

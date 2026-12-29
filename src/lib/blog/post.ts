@@ -40,8 +40,15 @@ export type Post = {
   words: number;
   /** Bumped by every save: a save names the rev it started from, so two people never overwrite each other. */
   rev: number;
-  /** Set once the post is in a CMS: which one, its address there, and whether it's live or a draft there. */
-  published: { cms: CmsKind; url: string; live: boolean } | null;
+  /**
+   * Set once the post is in a CMS: which one, its address there, whether it's live or a draft
+   * there, and when it goes live if that was set for later. */
+  published: {
+    cms: CmsKind;
+    url: string;
+    live: boolean;
+    at: string | null;
+  } | null;
   updated: string;
 };
 
@@ -106,14 +113,14 @@ export function metaFit(description: string): "ok" | "short" | "long" {
   return "ok";
 }
 
-/** The state a post shows: Scheduled with a future date, Published once live in a CMS, else Draft. */
+/** The state a post shows: Scheduled while its CMS waits for the day, Published once live there, else Draft. */
 export function statusOf(
-  p: Pick<Post, "published" | "date">,
-  today: string,
+  p: Pick<Post, "published">,
+  now = Date.now(),
 ): PostStatus {
-  if (p.date && p.date > today) return "scheduled";
-  if (p.published?.live) return "published";
-  return "draft";
+  if (!p.published?.live) return "draft";
+  const { at } = p.published;
+  return at && Date.parse(at) > now ? "scheduled" : "published";
 }
 
 /** The post's address on the team's site: the CMS site, its blog path and the slug. */

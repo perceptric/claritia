@@ -24,6 +24,7 @@ import {
   type Post,
   type PostStatus,
 } from "@/lib/blog/post";
+import { makeSaver } from "@/lib/blog/saver";
 import { errorText } from "@/lib/attempt";
 import { FieldName } from "../fieldIcons";
 import { useSiteHint } from "../BrandLook";
@@ -76,7 +77,6 @@ import {
   type ViewProps,
 } from "../ui";
 import {
-  Conflict,
   connectSite,
   createPost,
   deletePost,
@@ -228,8 +228,7 @@ function PostList({
   making: boolean;
 }) {
   const [view, setView] = useState<View>("all");
-  const day = today();
-  const rows = posts.map((p) => ({ p, status: statusOf(p, day) }));
+  const rows = posts.map((p) => ({ p, status: statusOf(p) }));
   const count = (s: PostStatus) => rows.filter((r) => r.status === s).length;
   const shown = view === "all" ? rows : rows.filter((r) => r.status === view);
   const head = (icon: React.ReactNode, label: string) => (
@@ -418,89 +417,73 @@ function PostPage(props: {
 }
 
 /**
- * The post on screen and its saving: each change shows at once, and the server's copy follows in one save at a time,
- * each naming the rev it started from. A save someone beat loads the post again (with a note) and drops ours.
+ * The post on screen and its saving (src/lib/blog/saver.ts): each change shows at once, and the server's copy follows.
+ * A save someone beat loads the post again (with a note) and drops ours.
  */
 function useSaving(first: Post, ctx: Ctx, onSaved: (p: Post) => void) {
   const [post, setPost] = useState(first);
   const [docKey, setDocKey] = useState(0);
-  const rev = useRef(first.rev);
-  const pending = useRef<PostChange>({});
-  const running = useRef<Promise<void> | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saved = useRef(onSaved);
+  const latest = useRef({ ctx, onSaved });
   useEffect(() => {
-    saved.current = onSaved;
+    latest.current = { ctx, onSaved };
   });
-
-  /** The server's copy replaces ours: after Tia writes, a publish or a conflict. */
-  const take = useCallback((p: Post, reload = false) => {
-    rev.current = p.rev;
-    setPost(p);
-    saved.current(p);
-    if (reload) setDocKey((k) => k + 1);
-  }, []);
-
-  const flush = useCallback(async (): Promise<void> => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    while (running.current) await running.current;
-    const change = pending.current;
-    if (!Object.keys(change).length) return;
-    pending.current = {};
-    running.current = (async () => {
-      try {
-        const p = await savePost(
-          ctx.session,
-          ctx.ws,
-          first.id,
-          rev.current,
-          change,
-        );
-        rev.current = p.rev;
+  // eslint-disable-next-line react-hooks/refs -- `latest` is read while saving, not while drawing.
+  const [{ saver, take }] = useState(() => {
+    /** The server's copy replaces ours: after Tia writes, a publish or a conflict. */
+    const take = (p: Post, reload = p.rev !== saver.rev()) => {
+      saver.took(p.rev);
+      setPost(p);
+      latest.current.onSaved(p);
+      if (reload) setDocKey((k) => k + 1);
+    };
+    const saver: ReturnType<typeof makeSaver<Post>> = makeSaver<Post>({
+      rev: first.rev,
+      waitMs: SAVE_MS,
+      send: (change, rev) => {
+        const { session, ws } = latest.current.ctx;
+        return savePost(session, ws, first.id, rev, change);
+      },
+      onSaved: (p) => {
         setPost((cur) => ({
           ...cur,
           rev: p.rev,
           words: p.words,
           updated: p.updated,
         }));
-        saved.current({ ...p });
-      } catch (e) {
-        if (e instanceof Conflict) {
-          pending.current = {};
-          toast({ text: errorText(e) });
-          take(
-            await fetchPost(ctx.session, ctx.ws, first.id).catch(() => post),
-            true,
-          );
-        } else toast({ text: errorText(e), tone: "error" });
-      } finally {
-        running.current = null;
-      }
-    })();
-    await running.current;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx.session, ctx.ws, first.id, take]);
+        latest.current.onSaved(p);
+      },
+      onConflict: async (e) => {
+        toast({ text: errorText(e) });
+        const { session, ws } = latest.current.ctx;
+        const p = await fetchPost(session, ws, first.id).catch(() => null);
+        if (p) take(p, true);
+      },
+      onError: (e) => toast({ text: errorText(e), tone: "error" }),
+    });
+    return { saver, take };
+  });
 
   const change = useCallback(
     (local: Partial<Post>, server: PostChange, now = false) => {
       setPost((cur) => ({ ...cur, ...local }));
-      pending.current = { ...pending.current, ...server };
-      if (timer.current) clearTimeout(timer.current);
-      if (now) void flush();
-      else timer.current = setTimeout(() => void flush(), SAVE_MS);
+      saver.change(server, now);
     },
-    [flush],
+    [saver],
   );
 
-  // Leaving the post saves what's left.
-  useEffect(
-    () => () => {
-      void flush();
-    },
-    [flush],
-  );
-  return { post, docKey, change, flush, take };
+  // Leaving the post saves what's left; closing the tab with something unsaved asks first.
+  useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => {
+      if (saver.unsaved()) e.preventDefault();
+    };
+    saver.open();
+    window.addEventListener("beforeunload", ask);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+      saver.close();
+    };
+  }, [saver]);
+  return { post, docKey, change, flush: saver.flush, take };
 }
 
 function PostEditor({
@@ -526,7 +509,7 @@ function PostEditor({
   const [tia, setTia] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const words = docWords(post.body);
-  const status = statusOf(post, today());
+  const status = statusOf(post);
   const people = useMemo(
     () => ctx.members.map((m) => ({ id: m.id, label: m.label })),
     [ctx.members],
@@ -738,7 +721,9 @@ function PostEditor({
             take(p);
             setPublishing(false);
             toast(
-              p.published?.live
+              p.published?.at
+                ? `Scheduled on ${CMS_NAME[p.published.cms]}`
+                : p.published?.live
                 ? `Published on ${CMS_NAME[p.published.cms]}`
                 : `Saved as a draft in ${CMS_NAME[p.published!.cms]}`,
             );
@@ -993,7 +978,7 @@ function PostTia({
   post: Post;
   ctx: Ctx;
   fresh: boolean;
-  flush: () => Promise<void>;
+  flush: () => Promise<boolean>;
   take: (p: Post, reload?: boolean) => void;
   change: (local: Partial<Post>, server: PostChange, now?: boolean) => void;
   onClose: () => void;
@@ -1336,7 +1321,7 @@ function PublishSheet({
   onSites: (s: CmsSite[]) => void;
   onClose: () => void;
   onDone: (p: Post) => void;
-  flush: () => Promise<void>;
+  flush: () => Promise<boolean>;
 }) {
   const [cms, setCms] = useState<CmsKind | "">(
     post.published?.cms ?? sites[0]?.kind ?? "",
@@ -1362,13 +1347,24 @@ function PublishSheet({
       { ok: words > 0, label: `${words.toLocaleString()} words` },
     ];
   }, [post.title, post.slug, post.description, words]);
+  const isLive = post.published?.cms === cms && statusOf(post) === "published";
+  // Webflow can't be given a day, and a post that's live already stays live.
+  const waits = !!post.date && post.date > day && cms !== "webflow" && !isLive;
   const ready = !!site && !!post.title.trim() && !!post.slug && words > 0;
 
   const go = async () => {
     if (!site) return;
     setBusy(true);
     try {
-      await flush();
+      // Something not saved isn't in what would be published.
+      if (!(await flush())) {
+        toast({
+          text: "Some changes aren't saved yet. Fix them or try again, then publish.",
+          tone: "error",
+        });
+        setBusy(false);
+        return;
+      }
       onDone(
         await publishPost(
           ctx.session,
@@ -1376,6 +1372,7 @@ function PublishSheet({
           post.id,
           site.kind,
           how === "live",
+          waits,
         ),
       );
     } catch (e) {
@@ -1508,9 +1505,10 @@ function PublishSheet({
             options={[
               {
                 value: "live",
-                label:
-                  post.date && post.date > day
-                    ? `Live on ${dayText(post.date)}`
+                label: waits
+                  ? `Live on ${dayText(post.date!)}`
+                  : isLive
+                    ? "Live"
                     : "Live now",
               },
               {
