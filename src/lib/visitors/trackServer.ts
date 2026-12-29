@@ -54,6 +54,8 @@ const BASE_WAIT_MS = 400;
 const TIMEOUT_MS = 8_000;
 const SITE_TTL_MS = 5 * 60_000;
 const MAX_SITES = 5_000;
+/** How long a visit stays open past midnight UTC (the same half hour as site_visit_time and site_visit_link, 267). */
+const VISIT_MS = 30 * 60_000;
 
 const secret = () =>
   process.env.SECRETS_KEY?.trim() || process.env.CRON_SECRET?.trim() || "claritia";
@@ -123,8 +125,14 @@ export async function ipToCompany(
 
 type Site = { id: string; workspace_id: string; domain: string };
 const sites = new Map<string, { site: Site | null; until: number }>();
-/** Only for tests: forget the sites read for keys. */
-export const forgetSites = () => sites.clear();
+/** After a lookup fails, no more until then: a service that's down isn't asked for every visitor. */
+const LOOKUP_PAUSE_MS = 60_000;
+let lookupsPausedUntil = 0;
+/** Only for tests: forget the sites read for keys, and a pause in lookups. */
+export const forgetSites = () => {
+  sites.clear();
+  lookupsPausedUntil = 0;
+};
 
 async function siteOf(db: SupabaseClient, key: string, now: number): Promise<Site | null> {
   const hit = sites.get(key);
@@ -168,14 +176,18 @@ async function companyOf(
   if (c && now - Date.parse(c.checked_at) < CACHE_DAYS * 86_400_000) {
     found = c.domain ? { domain: c.domain, name: c.name } : null;
   } else {
+    if (now < lookupsPausedUntil) return null;
     const took = await db.rpc("site_lookup_take", { p_ws: site.workspace_id, p_max: MONTHLY_LOOKUPS });
     if (took.error || took.data !== true) return null;
     let list: Company[];
     try {
       list = await (deps.lookup ?? ((i, k) => ipToCompany(i, k)))(addr, key);
     } catch (e) {
-      // Already retried: this view is kept with no company, and the next one from that network asks again.
+      // Already retried: this view is kept with no company, its lookup goes back to the month, and the next one from
+      // that network after the pause asks again.
+      lookupsPausedUntil = now + LOOKUP_PAUSE_MS;
       console.error("[visits] lookup:", e instanceof Error ? e.message : e);
+      await db.rpc("site_lookup_give", { p_ws: site.workspace_id });
       return null;
     }
     const top = list[0];
@@ -193,8 +205,18 @@ async function companyOf(
 async function where(db: SupabaseClient, v: Seen, deps: TrackDeps, now: number) {
   if (!isSiteKey(v.key)) return null;
   const site = await siteOf(db, v.key, now);
-  if (!site || !onSite(v.host, site.domain)) return { site, visitor: "" };
-  return { site, visitor: visitorHash(v.ip, v.ua, site.id, dayOf(new Date(now)), deps.secret) };
+  if (!site || !onSite(v.host, site.domain)) return { site, visitor: "", before: null };
+  const today = dayOf(new Date(now));
+  const earlier = dayOf(new Date(now - VISIT_MS));
+  const hashOf = (day: string) => visitorHash(v.ip, v.ua, site.id, day, deps.secret);
+  return { site, visitor: hashOf(today), before: earlier === today ? null : hashOf(earlier) };
+}
+
+/** Whose visit a page's time or fill belongs to: today's, or the one begun before midnight UTC while today has none. */
+async function visitorOf(db: SupabaseClient, w: { site: Site | null; visitor: string; before: string | null }, now: number) {
+  if (!w.before) return w.visitor;
+  const { data } = await db.from("site_visits").select("id").eq("site_id", w.site!.id).eq("day", dayOf(new Date(now))).eq("visitor", w.visitor).maybeSingle();
+  return data ? w.visitor : w.before;
 }
 
 /** One page view. Returns what happened, for tests and logs; the tag always gets the same empty answer. */
@@ -233,7 +255,7 @@ export async function recordTime(db: SupabaseClient, v: Seen & { ms: number }, d
   if (!w?.visitor || !Number.isFinite(v.ms) || v.ms <= 0) return false;
   const { error } = await db.rpc("site_visit_time", {
     p_site: w.site!.id,
-    p_visitor: w.visitor,
+    p_visitor: await visitorOf(db, w, now),
     p_ms: Math.round(v.ms),
   });
   if (error) throw new Error(error.message);
@@ -247,7 +269,7 @@ export async function recordFill(db: SupabaseClient, v: Seen & { submission: str
   if (!w?.visitor || !/^[0-9a-f-]{36}$/.test(v.submission)) return false;
   const { data, error } = await db.rpc("site_visit_link", {
     p_site: w.site!.id,
-    p_visitor: w.visitor,
+    p_visitor: await visitorOf(db, w, now),
     p_submission: v.submission,
   });
   if (error) throw new Error(error.message);
