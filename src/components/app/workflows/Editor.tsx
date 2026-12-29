@@ -21,13 +21,14 @@ import { FlowCanvas } from "./FlowCanvas";
 import { FormFlowPanel } from "./FormSteps";
 import { flowOn, flowWord, setFlow } from "./formFlow";
 import { StepTest } from "./StepTest";
-import { previewHtml, type CanvasKit } from "../emails/canvas/preview";
+import { previewHtml, shownParts, type CanvasKit } from "../emails/canvas/preview";
 import { Checklist } from "./Checklist";
 import { HistoryDrawer, PublishDialog, TryPanel, VersionsDrawer } from "./Panels";
 import { useEmailCopies } from "./emailCopies";
 import { designOf, emailSteps, sameEmail, withFooter } from "@/lib/workflows/stepEmails";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
-import { detailsOf, isTx, sampleOf, txEmails } from "@/lib/workflows/tx";
+import { sampleData } from "@/lib/workflows/sampleData";
+import { detailsOf, isTx, txEmails } from "@/lib/workflows/tx";
 import { CallSheet } from "./CallSheet";
 import { TxTest } from "./TxTest";
 import { draftSync } from "@/lib/workflows/draftSync";
@@ -89,6 +90,7 @@ export function WorkflowEditor({
   const mail = useEmailCopies({ sb, ws: ws.id, id, body, sync, readOnly: false });
   // Small pictures of the emails on their cards, in the brand kit they use.
   const kits = useQuery(`email_canvas_kits:${ws.id}`, async () => ((await kitsBrandFirst(sb, ws.id, "id, tokens, logo_url, design")).data ?? []) as CanvasKit[]);
+  const samples = useMemo(() => sampleData(body), [body]);
   const thumbs = useMemo(() => {
     const out: Record<string, string> = {};
     if (!kits.data) return out;
@@ -97,10 +99,9 @@ export function WorkflowEditor({
     const shown: CanvasKit[] = kits.data.length ? kits.data.map((k) => ({ ...k, brand_name: team })) : [{ id: "", tokens: null, logo_url: null, design: null, brand_name: team }];
     // A transactional email has no footer added, and shows its details as samples.
     const tx = txEmails(body);
-    const sample = Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)]));
-    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = previewHtml(tx.has(s.id) ? { doc: s.email.doc, status: "draft", html: "", sample_data: sample } : { doc: withFooter(s.email.doc), status: "draft", html: "" }, shown);
+    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = tx.has(s.id) ? shownParts(previewHtml({ doc: s.email.doc, status: "draft", html: "", sample_data: samples }, shown), samples) : previewHtml({ doc: withFooter(s.email.doc), status: "draft", html: "" }, shown);
     return out;
-  }, [body, kits.data, ws.name]);
+  }, [body, kits.data, ws.name, samples]);
   // Emails whose words differ from the live version's.
   const changedSinceLive = useMemo(() => {
     if (!data.live) return new Set<string>();
@@ -541,6 +542,7 @@ export function WorkflowEditor({
               form={!!form}
               onMove={(sid, at) => edit(moveStep(body, sid, at))}
               thumbs={thumbs}
+              samples={viewing ? undefined : samples}
             />
             </FlowCanvas>
             </ErrorBoundary>
@@ -583,6 +585,7 @@ export function WorkflowEditor({
                 onEditEmail={mail.copies.has(selStep.id) ? () => void editEmail(selStep.id) : undefined}
                 changedSinceLive={changedSinceLive.has(selStep.id)}
                 kits={kits.data ?? undefined}
+                samples={samples}
                 body={body}
                 form={form}
               />

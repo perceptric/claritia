@@ -9,7 +9,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { sendState } from "@/lib/emails/txWords";
 import { fillData } from "@/lib/workflows/merge";
 import { designOf, type EmailStep } from "@/lib/workflows/stepEmails";
-import { detailsOf, sampleOf } from "@/lib/workflows/tx";
+import { sampleData, testDetails } from "@/lib/workflows/sampleData";
 import type { Body } from "@/lib/workflows/types";
 import type { CanvasKit } from "../emails/canvas/preview";
 import { CARD, Mail } from "../emails/tx/shared";
@@ -28,8 +28,10 @@ export function TxTest({ sb, session, ws, workflowId, body, step, kits, navigate
   const [error, setError] = useState("");
   const [sent, setSent] = useState<Sent[]>([]);
   // This email's own details, not the whole workflow's.
-  const details = useMemo(() => detailsOf({ trigger: body.trigger, tx: body.tx, steps: [{ ...step, tx: true }] }), [body.trigger, body.tx, step]);
-  const data = Object.fromEntries(details.map((d) => [d.key, typed[d.key] ?? sampleOf(d.key)]));
+  const own = useMemo(() => ({ trigger: body.trigger, tx: body.tx, steps: [{ ...step, tx: true }] }), [body.trigger, body.tx, step]);
+  const details = useMemo(() => testDetails(own), [own]);
+  const samples = useMemo(() => sampleData(own), [own]);
+  const data = { ...samples, ...typed };
   const doc = useMemo(() => designOf(step.email), [step.email]);
   const ids = sent.map((s) => s.id);
   const live = useQuery(ids.length ? `tx_test:${ids.join()}` : null, async () => (must(await sb.from("email_messages").select("id, status, skip_reason, error, send_after").eq("workspace_id", ws).in("id", ids)) ?? []) as { id: string; status: string; skip_reason: string | null; error: string | null; send_after: string | null }[]);

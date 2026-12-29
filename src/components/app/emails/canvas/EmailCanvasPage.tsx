@@ -88,7 +88,8 @@ import { typable } from "@/lib/design/email/typing";
 import { cleanBody } from "@/lib/workflows/check";
 import { emailSteps, sameEmail } from "@/lib/workflows/stepEmails";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
-import { detailsOf, sampleOf, txEmails } from "@/lib/workflows/tx";
+import { sampleData } from "@/lib/workflows/sampleData";
+import { sampleOf, txEmails } from "@/lib/workflows/tx";
 import { EmailBuilder } from "../../email/EmailBuilder";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { emailTokens } from "@/lib/design/email/look";
@@ -221,7 +222,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const w = must(await sb.from("workflows").select("draft").eq("id", wfId).maybeSingle()) as { draft: unknown } | null;
     const body = cleanBody(w?.draft);
     const sends = txEmails(body);
-    const sample = { ...Object.fromEntries(MERGE_KEYS.map((k) => [k, sampleOf(k)])), ...Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)])) };
+    const sample = { ...Object.fromEntries(MERGE_KEYS.map((k) => [k, sampleOf(k)])), ...sampleData(body) };
     return found.map((x) => (x.step_id && sends.has(x.step_id) ? { ...x, sample_data: sample } : x));
   }
   const rows = useQuery(`email_canvas:${groupId}`, async () => (await savesDone(), withRevs(sb, ws.id, await loadRows())), { staleMs: 0 });

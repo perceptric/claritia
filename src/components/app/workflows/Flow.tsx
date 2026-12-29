@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import { LATE_REPLY, lateReplies, stepProblems } from "@/lib/workflows/check";
 import { isTx, txEmails } from "@/lib/workflows/tx";
+import { fillData } from "@/lib/workflows/merge";
 import { STEP_TITLE, stepDetail, triggerDetail, triggerTitle, type Names as WordNames } from "@/lib/workflows/explain";
 import { pathsOf, type At, type PathName } from "@/lib/workflows/tree";
 import { STEP_KINDS, STEP_LINE, type Body, type Step, type StepKind } from "@/lib/workflows/types";
@@ -69,6 +70,8 @@ export function Flow(p: {
   onMove?: (id: string, at: At) => void;
   /** A small picture of each email step, by step id. */
   thumbs?: Record<string, string>;
+  /** Made-up values for the details its emails use. */
+  samples?: Record<string, string>;
   counts: Record<string, number>;
   entered: number;
   lit: Set<string> | null;
@@ -150,7 +153,8 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
   const lit = p.lit?.has(s.id);
   // In a form's own workflow its first email is the thank-you, and the rest follow up.
   const title = p.form && s.kind === "email" ? "Follow-up email" : STEP_TITLE[s.kind];
-  const detail = stepDetail(s, p.names);
+  // A transactional email's subject reads as it arrives, with sample details.
+  const detail = p.samples && s.kind === "email" && txEmails(p.body).has(s.id) ? fillData(stepDetail(s, p.names), p.samples) : stepDetail(s, p.names);
   return (
     <div className={`group relative w-[380px] max-w-full ${p.lit && !lit ? "opacity-45" : ""} transition-opacity duration-[320ms]`}>
       <button

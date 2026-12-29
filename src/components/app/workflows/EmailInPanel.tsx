@@ -11,7 +11,7 @@ import { typable, type TypeMode } from "@/lib/design/email/typing";
 import { elements, type EmailDoc } from "@/lib/design/email/doc";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { withFooter } from "@/lib/workflows/stepEmails";
-import { buildDoc, type CanvasKit } from "../emails/canvas/preview";
+import { buildDoc, sampleFilled, shownParts, type CanvasKit } from "../emails/canvas/preview";
 import { useTyping } from "../emails/canvas/useTyping";
 import { Link, Plus, User } from "../../Icons";
 import { Popover } from "../FilterBar";
@@ -26,7 +26,7 @@ export function EmailInPanel({
   kits,
   onChange,
   readOnly,
-  fill = fallbacks,
+  sample,
   fields,
   newField,
   footer = true,
@@ -35,8 +35,8 @@ export function EmailInPanel({
   kits: CanvasKit[];
   onChange: (doc: EmailDoc) => void;
   readOnly: boolean;
-  /** How merge fields show while not typing: their fallback, or sample values. */
-  fill?: (html: string) => string;
+  /** Values the email shows while not typing, with only the parts they call for. Without them, merge fields show their fallback. */
+  sample?: Record<string, string>;
   /** The merge values Insert data offers; a contact's when left out. */
   fields?: { tag: string; label: string }[];
   /** Asks for a new detail the app sends, and answers its tag. */
@@ -65,11 +65,12 @@ export function EmailInPanel({
   });
   const built = useMemo(() => {
     try {
-      return fill(buildDoc(footer ? withFooter(doc) : doc, kits, { marks: true }));
+      const html = buildDoc(footer ? withFooter(doc) : doc, kits, { marks: true });
+      return sample ? shownParts(sampleFilled(html, sample), sample) : fallbacks(html);
     } catch {
       return "";
     }
-  }, [doc, kits, fill, footer]);
+  }, [doc, kits, sample, footer]);
   // While typing the frame keeps its HTML, so the caret stays; it's built again once typing ends.
   const [held, setHeld] = useState<string | null>(null);
   const typing = typer.typing;

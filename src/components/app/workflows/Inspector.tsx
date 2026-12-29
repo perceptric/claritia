@@ -18,6 +18,8 @@ import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { withoutFooter } from "@/lib/workflows/stepEmails";
 import { missingIn, type Seen } from "@/lib/workflows/connect/events";
 import { renamePrompt } from "@/lib/workflows/connect/prompt";
+import { fillData } from "@/lib/workflows/merge";
+import { sampleData } from "@/lib/workflows/sampleData";
 import { detailsOf, isTx, sampleOf, txEmails } from "@/lib/workflows/tx";
 import { segments, STOP_LINE } from "@/lib/texts/words";
 import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
@@ -274,6 +276,7 @@ function Switch({ label, on, onChange, disabled }: { label: string; on: boolean;
 function TxSettings({ body, sent, onChange, readOnly, onApi }: { body: Body; /** The event as the app sent it last. */ sent: Seen | null; onChange: (b: Body, key?: string) => void; readOnly: boolean; onApi?: () => void }) {
   const on = isTx(body);
   const details = detailsOf(body);
+  const samples = sampleData(body);
   const missing = sent ? missingIn({ details, marketing: false }, sent) : [];
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-4">
@@ -285,7 +288,7 @@ function TxSettings({ body, sent, onChange, readOnly, onApi }: { body: Body; /**
             {details.map((d) => (
               <li key={d.key} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2">
                 <code className="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere] text-ink">{d.key}</code>
-                <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-muted">{sampleOf(d.key)}</span>
+                <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-muted">{samples[d.key] || sampleOf(d.key)}</span>
                 {missing.includes(d.key) ? <Badge tone="amber">Not sent yet</Badge> : d.required ? null : <Badge>Optional</Badge>}
               </li>
             ))}
@@ -614,6 +617,8 @@ function StepTemplates({ sb, session, ws, onMade, onClose }: { sb: SupabaseClien
 }
 
 export function StepPanel(p: {
+  /** Made-up values for the details its emails use (sampleData.ts). */
+  samples?: Record<string, string>;
   step: Step;
   names: Names;
   onPatch: (patch: Partial<Step>, key?: string) => void;
@@ -643,6 +648,10 @@ export function StepPanel(p: {
   const tx = txEmails(p.body).has(s.id);
   const probs = stepProblems(s, tx);
   const fields = eventFields(p.body, p.names, tx);
+  // A transactional email reads as it arrives, with sample details; Blanks shows the {{…}} where they go.
+  const samples = tx && p.samples && Object.keys(p.samples).length ? p.samples : null;
+  const [shown, setShown] = useState<"sample" | "blanks">("sample");
+  const subject = samples && s.kind === "email" && shown === "sample" && s.email.subject.includes("{{") ? fillData(s.email.subject, samples) : "";
   const newField = onEvent ? () => newDetail(tx) : undefined;
   const people = [{ value: "owner", label: "Contact owner" }, ...p.names.members.map((m) => ({ value: m.id, label: m.name || m.email }))];
 
@@ -734,10 +743,12 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
               <InsertData disabled={p.readOnly} fields={fields} newField={newField} onInsert={(t) => p.onPatch({ email: { ...s.email, subject: withTag(s.email.subject, t) } } as Partial<Step>)} />
             </div>
             <Input aria-label="Subject" value={s.email.subject} onChange={(e) => p.onPatch({ email: { ...s.email, subject: e.target.value } } as Partial<Step>, "subject")} className="h-9" disabled={p.readOnly} />
+            {subject ? <span className="text-[13px] [overflow-wrap:anywhere] text-muted">{subject}</span> : null}
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex min-h-7 flex-wrap items-center gap-2">
               <FieldName className="flex-1">The email</FieldName>
+              {samples && s.email.doc ? <Segmented<"sample" | "blanks"> size="sm" label="Show details as" value={shown} onChange={setShown} options={[{ value: "sample", label: "Sample" }, { value: "blanks", label: "Blanks" }]} /> : null}
               {p.changedSinceLive ? <Badge tone="violet">Changed since publish</Badge> : null}
               {p.onEditEmail ? (
                 <IconButton label="Open full editor" onClick={p.onEditEmail} className="size-7">
@@ -746,7 +757,7 @@ Properties already sent by your app: ${used.join(", ")}` : ""}`, tx: true });
               ) : null}
             </div>
             {s.email.doc ? (
-              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} fields={fields} newField={newField} footer={!tx} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
+              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} fields={fields} newField={newField} footer={!tx} sample={samples && shown === "sample" ? samples : undefined} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
             ) : (
               <EmailForm email={s.email} onChange={(email, key) => p.onPatch({ email } as Partial<Step>, key)} readOnly={p.readOnly} noSubject />
             )}
