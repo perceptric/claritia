@@ -49,13 +49,11 @@ export type FormJobOpts = { mailer: Mailer | null; base: string; from: string; f
 /** Moves one run of a form's workflow (workflows.ts, moveRun). */
 export type MoveRun = (ws: string, run: string) => Promise<void>;
 
-const show = (v: unknown): string => (Array.isArray(v) ? v.map(String).join(", ") : v === true ? "Yes" : v === false ? "No" : v === null || v === undefined ? "" : String(v)).slice(0, 2000);
-
 /** The answers in the form's order, with their labels; content blocks and hidden fields left out. */
 export function answersOf(body: Form, values: Record<string, unknown>): { label: string; value: string }[] {
   return allFields(body)
     .filter((f) => !["heading", "paragraph", "divider", "image", "hidden"].includes(f.type))
-    .map((f) => ({ label: f.label || f.key, value: (["ranking", "address", "grid", "daterange", "group", "signature"].includes(f.type) ? answerText({ key: f.key, label: f.label, field: f }, values[f.key]) : show(values[f.key])).slice(0, 2000) }))
+    .map((f) => ({ label: f.label || f.key, value: answerText({ key: f.key, label: f.label, field: f }, values[f.key]).slice(0, 2000) }))
     .filter((a) => a.value);
 }
 
