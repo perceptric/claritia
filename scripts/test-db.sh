@@ -15,7 +15,7 @@ for f in supabase/migrations/*.sql; do psql "$URL" -qX -v ON_ERROR_STOP=1 -f "$f
 psql "$URL" -qX -v ON_ERROR_STOP=1 -f tests/db/leaks.sql
 psql "$URL" -qX -v ON_ERROR_STOP=1 -f tests/db/jobs.sql
 # shellcheck disable=SC2086
-PG_URL="$URL" node --test ${PG_TESTS:-tests/pg/*.ts}
+PG_URL="$URL" node --conditions=react-server --test ${PG_TESTS:-tests/pg/*.ts}
 if [ -n "${CHROMIUM_PATH:-}" ]; then
   PG_URL="$URL" node scripts/forms-check.ts
   PG_URL="$URL" node scripts/forms-qa-check.ts
