@@ -25,7 +25,7 @@ export function usePage(key: string, server: DocJson | null, given: Pick<PageIO,
     onSave: (doc: DocJson, _text: string, base: DocJson | null) => drafts.type(key, io, doc, base),
     note: draft?.conflict ? (
       <div role="alert" className="flex min-w-0 flex-wrap items-center gap-2 rounded-[10px] bg-card px-3 py-2 text-[13px] text-body shadow-rest">
-        <span className="min-w-0 flex-1">Someone else changed this. Your version isn&apos;t saved.</span>
+        <span className="min-w-0 flex-1">This page changed elsewhere. Your version isn&apos;t saved.</span>
         <Button size="sm" variant="ghost" onClick={pick(() => drafts.theirs(key, io))}>
           Use theirs
         </Button>
