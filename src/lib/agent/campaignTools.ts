@@ -57,6 +57,7 @@ import {
 import { appendToDoc, docToText, textToDoc } from "../campaigns/project.ts";
 import { dbError } from "../errors.ts";
 import { UserError } from "../errors.ts";
+import { sayTime } from "../teamTime.ts";
 import { SKILL_FILE } from "./skills/format.ts";
 import { systemSkill } from "./skills/system.ts";
 import { suiteCall, suiteKey, SUITE_CONNECT, SUITE_LABEL, type SuiteApp, type SuiteResult } from "./suite.ts";
@@ -72,8 +73,6 @@ const WEEK = 7;
 const DEFAULT_DAYS = 30;
 const QUARTER = 90;
 const RESULT_DAYS = [WEEK, DEFAULT_DAYS, QUARTER];
-/** "2026-11-12T09:00:00.000Z" → "2026-11-12 09:00". */
-const MINUTE_CHARS = 16;
 const WS_PREFIX = 8;
 const BASE36 = 36;
 const LIST_LINES = 40;
@@ -93,7 +92,7 @@ const guard = async <T>(f: () => Promise<T>): Promise<T> => {
 
 const planLine = (p: { name: string; status: string; starts_on: string | null; ends_on: string | null; goal: string; goal_count: number | null; tag: string; id: string }) =>
   `${p.name} (${p.status}${p.starts_on ? `, ${p.starts_on} to ${p.ends_on ?? "?"}` : ""}${p.goal ? `, goal: ${p.goal}${p.goal_count ? ` ${p.goal_count}` : ""}` : ""}, tag ${p.tag || "none"}) ${p.id}`;
-const itemLine = (i: Item) => `- ${KIND_LABEL[i.kind]}: ${i.title} [${i.status}${i.goes_out ? `, ${i.goes_out.slice(0, MINUTE_CHARS).replace("T", " ")}` : ""}${i.channel ? `, ${i.channel}` : ""}${i.app !== "claritia" ? `, in ${SUITE_LABEL[i.app as SuiteApp]}` : ""}${i.made_by === "person" ? ", changed by a person" : ""}] ${i.id}`;
+const itemLine = (i: Item, zone = "UTC") => `- ${KIND_LABEL[i.kind]}: ${i.title} [${i.status}${i.goes_out ? `, ${sayTime(i.goes_out, zone)}` : ""}${i.channel ? `, ${i.channel}` : ""}${i.app !== "claritia" ? `, in ${SUITE_LABEL[i.app as SuiteApp]}` : ""}${i.made_by === "person" ? ", changed by a person" : ""}] ${i.id}`;
 
 // Campaigns as projects (docs/campaigns-notion-plan.md N6): tasks with owners, dates and statuses, comments, docs,
 // views and templates. Tia's changes carry no signed-in user, so the activity shows them as hers.
@@ -342,7 +341,7 @@ const projectTools: Tool<ApiCaller>[] = [
   {
     name: "start_from_template",
     title: "Start from a template",
-    description: "Start a new campaign from a saved template, with its tasks, pieces and docs laid out from a start date. Leave template out to list them.",
+    description: "Start a new campaign from a saved template, with its tasks, pieces and docs laid out from a start date. Your own tasks on it start by themselves: don't do them here too. Leave template out to list them.",
     inputSchema: { type: "object", properties: { template: { type: "string" }, starts_on: { type: "string", description: "YYYY-MM-DD" }, name: { type: "string" } } },
     run: (ctx, a) =>
       guard(async () => {
@@ -385,7 +384,7 @@ const campaignTools: Tool<ApiCaller>[] = [
           planLine(f.plan),
           f.plan.audience.length ? `For: ${f.plan.audience.join(", ")}` : "",
           f.plan.brief ? `Brief:\n${f.plan.brief}` : "No brief yet.",
-          f.items.length ? `Pieces:\n${f.items.map(itemLine).join("\n")}` : "No pieces yet.",
+          f.items.length ? `Pieces:\n${f.items.map((i) => itemLine(i, ctx.zone)).join("\n")}` : "No pieces yet.",
           f.tasks.length ? `Tasks:\n${f.tasks.map(getTaskLine).join("\n")}` : "",
           `Sign-ups: ${f.signups.total}${f.signups.by_source.length ? ` (${f.signups.by_source.map((s) => `${s.source || "direct"}${s.content ? `/${s.content}` : ""} ${s.n}`).join(", ")})` : ""}`,
         ];
@@ -458,7 +457,7 @@ const campaignTools: Tool<ApiCaller>[] = [
         campaign: { type: "string" },
         kind: { type: "string", enum: NEW_ITEM_KINDS.filter((k) => k !== "blog") },
         title: { type: "string" },
-        goes_out: { type: "string", description: "ISO 8601 time with an offset." },
+        goes_out: { type: "string", description: "ISO 8601, in the team's time zone unless it has an offset." },
         channel: { type: "string", description: "Like email, linkedin, x." },
         status: { type: "string", enum: [...ITEM_STATUSES] },
         ref: { type: "string" },
@@ -626,7 +625,7 @@ const socialTools: Tool<ApiCaller>[] = [
         network: { type: "string", description: "The network, like linkedin or x, for the calendar." },
         text: { type: "string", description: "The post, or the thread's first post." },
         thread: { type: "array", items: { type: "string" }, description: "The thread's next posts, in order." },
-        publish_at: { type: "string", description: "When it should go out, ISO 8601 with an offset." },
+        publish_at: { type: "string", description: "When it should go out, ISO 8601, in the team's time zone unless it has an offset." },
       },
       required: ["channel_ids", "text", "publish_at"],
     },
@@ -645,7 +644,7 @@ const socialTools: Tool<ApiCaller>[] = [
   {
     name: "social_change",
     title: "Change a social post",
-    description: "Change a social post that hasn't gone out: its text, thread, channels or time. A draft stays a draft.",
+    description: "Change a social post that hasn't gone out: its text, thread, channels or time. It's a draft after: one that was scheduled needs social_schedule again, which the person confirms.",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string" }, text: { type: "string" }, thread: { type: "array", items: { type: "string" } }, channel_ids: { type: "array", items: { type: "string" } }, publish_at: { type: "string" } },
@@ -653,10 +652,10 @@ const socialTools: Tool<ApiCaller>[] = [
     },
     run: async (ctx, a) => {
       const thread = a.thread === undefined ? undefined : arr(a.thread).filter((t): t is string => typeof t === "string").map((t) => ({ text: t }));
-      const patch = Object.fromEntries(Object.entries({ id: text(a.id), text: a.text, thread, channel_ids: a.channel_ids, publish_at: a.publish_at }).filter(([, v]) => v !== undefined));
+      const patch = Object.fromEntries(Object.entries({ id: text(a.id), text: a.text, thread, channel_ids: a.channel_ids, publish_at: a.publish_at, mode: "draft" }).filter(([, v]) => v !== undefined));
       const r = await onApp(ctx, "capybaroar", "update_post", patch);
-      const i = await movePiece(ctx, "capybaroar", text(a.id), a.publish_at ? { goes_out: a.publish_at } : {}).catch(() => null);
-      return { text: "Changed the post.", data: { post: r.json, ...(i ? { made: [madeItem("Changed", i)] } : {}) } };
+      const i = await movePiece(ctx, "capybaroar", text(a.id), { status: "draft", ...(a.publish_at ? { goes_out: a.publish_at } : {}) }).catch(() => null);
+      return { text: "Changed the post. It's a draft: if it was scheduled, call social_schedule so the person can confirm it again, and tell them it won't go out until they do.", data: { post: r.json, ...(i ? { made: [madeItem("Changed", i)] } : {}) } };
     },
   },
   {
@@ -664,10 +663,16 @@ const socialTools: Tool<ApiCaller>[] = [
     title: "Schedule a social post",
     description: "Schedule a social post to go out at publish_at. The person confirms on a card.",
     inputSchema: { type: "object", properties: { id: { type: "string" }, publish_at: { type: "string" } }, required: ["id", "publish_at"] },
+    confirm: async (ctx, a) => {
+      const time = Date.parse(text(a.publish_at));
+      if (!Number.isFinite(time)) throw new ToolError("Pass publish_at: when it goes out, as an ISO date and time.");
+      const { data } = await ctx.sb.from("campaign_items").select("title").eq("workspace_id", ctx.workspaceId).eq("app", "capybaroar").eq("ref", text(a.id)).limit(1).maybeSingle();
+      return { args: { id: text(a.id), publish_at: new Date(time).toISOString() }, summary: ["Schedule a social post", ...(data ? [(data as { title: string }).title] : []), sayTime(new Date(time).toISOString(), ctx.zone ?? "UTC")].join(" · ") };
+    },
     run: async (ctx, a) => {
       await onApp(ctx, "capybaroar", "update_post", { id: text(a.id), publish_at: text(a.publish_at), mode: "schedule" });
       await movePiece(ctx, "capybaroar", text(a.id), { status: "scheduled", goes_out: a.publish_at }).catch(() => null);
-      return { text: `Scheduled for ${text(a.publish_at)}.` };
+      return { text: `Scheduled for ${sayTime(text(a.publish_at), ctx.zone ?? "UTC")}.` };
     },
   },
   {
