@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import {
   CMS,
+  Gone,
   ghostToken,
   type Conn,
   type PostOut,
@@ -293,21 +294,29 @@ test("WordPress: makes the post with its tags, then updates the same one", async
   assert.equal((seen.at(-1)!.body as { status: string }).status, "draft");
 });
 
-test("WordPress: a post deleted there is made again", async () => {
+test("WordPress: says when the post was deleted there, and finds tags as WordPress spells them", async () => {
   const { f, seen } = fake([
-    [/GET .*tags/, 200, [{ id: 3, name: "content" }]],
+    [/GET .*search=Content/, 200, [{ id: 3, name: "content" }]],
+    [/GET .*search=Q%26A/, 200, [{ id: 4, name: "Q&amp;A" }]],
+    [/GET .*search=R%26D/, 200, []],
+    [/POST .*\/tags$/, 400, { code: "term_exists", data: { term_id: 5 } }],
     [/POST .*\/posts\/9$/, 404, { message: "Invalid post ID." }],
     [/POST .*\/posts$/, 201, { id: 10, link: "https://acme.com/x/" }],
   ]);
-  assert.deepEqual(
-    await CMS.wordpress.publish(
+  const tags = ["Content", "Q&A", "R&D"];
+  await assert.rejects(
+    CMS.wordpress.publish(
       conn("wordpress"),
-      { ...post, remoteId: "9" },
+      { ...post, tags, remoteId: "9" },
       f,
     ),
+    Gone,
+  );
+  assert.deepEqual(
+    await CMS.wordpress.publish(conn("wordpress"), { ...post, tags }, f),
     { id: "10", url: "https://acme.com/x/" },
   );
-  assert.deepEqual((seen.at(-1)!.body as { tags: number[] }).tags, [3]);
+  assert.deepEqual((seen.at(-1)!.body as { tags: number[] }).tags, [3, 4, 5]);
 });
 
 test("says plainly when a CMS refuses the key", async () => {
@@ -396,6 +405,62 @@ test("Webflow: posts to the live items and builds the address", async () => {
     "post-body": "<p>Hi</p>",
     "post-summary": "Three questions.",
   });
+});
+
+test("Webflow: a draft goes live as the same item, and a live one comes down", async () => {
+  const c = conn("webflow", { config: { collectionId: "a".repeat(24) } });
+  const { f, seen } = fake([
+    [/PATCH .*items\/abc$/, 200, { id: "abc" }],
+    [/POST .*items\/publish$/, 202, { publishedItemIds: ["abc"], errors: [] }],
+    [/DELETE .*items\/abc\/live$/, 200, {}],
+  ]);
+  const paths = () =>
+    seen.splice(0).map((s) => `${s.method} ${s.url.split("/items")[1]}`);
+  await CMS.webflow.publish(c, { ...post, remoteId: "abc" }, f);
+  assert.deepEqual(paths(), ["PATCH /abc", "POST /publish"]);
+  await CMS.webflow.publish(
+    c,
+    { ...post, remoteId: "abc", live: false, was: "live" },
+    f,
+  );
+  assert.deepEqual(paths(), ["PATCH /abc", "DELETE /abc/live"]);
+  await assert.rejects(
+    CMS.webflow.publish(c, { ...post, remoteId: "gone" }, f),
+    Gone,
+  );
+});
+
+test("a later day is sent as each CMS takes it", async () => {
+  const at = "2999-03-01T09:00:00Z";
+  const later = { ...post, tags: [], at };
+  const gh = fake([[/posts/, 201, { posts: [{ id: "g1", url: "u" }] }]]);
+  await CMS.ghost.publish(
+    conn("ghost", { secret: `k:${"ab".repeat(8)}` }),
+    later,
+    gh.f,
+  );
+  const sent = (gh.seen[0]!.body as { posts: Record<string, unknown>[] })
+    .posts[0]!;
+  assert.deepEqual([sent.status, sent.published_at], ["scheduled", at]);
+  const sh = fake([
+    [
+      /graphql/,
+      200,
+      { data: { articleCreate: { article: { id: "a1" }, userErrors: [] } } },
+    ],
+  ]);
+  await CMS.shopify.publish(conn("shopify"), later, sh.f);
+  const { article } = (
+    sh.seen[0]!.body as { variables: { article: Record<string, unknown> } }
+  ).variables;
+  assert.equal(article.publishDate, at);
+  assert.ok(!("isPublished" in article));
+  const hs = fake([
+    [/schedule$/, 200, {}],
+    [/posts$/, 201, { id: "h1" }],
+  ]);
+  await CMS.hubspot.publish(conn("hubspot"), later, hs.f);
+  assert.deepEqual(hs.seen.at(-1)!.body, { id: "h1", publishDate: at });
 });
 
 test("Ghost: signs a short-lived admin token", () => {

@@ -61,6 +61,10 @@ class Query {
   lt(c: string, v: unknown) {
     return this.test(c, "< ?", v);
   }
+  is(c: string, v: null) {
+    this.where.push(`${name(c)} is ${v}`);
+    return this;
+  }
   in(c: string, v: unknown[]) {
     return this.test(c, "= any(?)", v);
   }

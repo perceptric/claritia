@@ -8,7 +8,16 @@ import { requireUser, roleIn, type Auth } from "../serverAuth.ts";
 import { serviceClient } from "../serviceClient.ts";
 import { isUuid } from "../uuid.ts";
 import { kitsBrandFirst } from "../brand/workspaceKit.ts";
-import { CMS, CMS_KINDS, type CmsKind, type Conn } from "./cms.ts";
+import {
+  CMS,
+  CMS_KINDS,
+  Gone,
+  Unsure,
+  type CmsKind,
+  type Conn,
+  type PostOut,
+  type Published,
+} from "./cms.ts";
 import { docToHtml } from "./html.ts";
 import { docWords, SLUG_MAX } from "./post.ts";
 import type { Voice } from "./tia.ts";
@@ -62,12 +71,14 @@ export type PostRow = {
   remote_id: string | null;
   url: string | null;
   live: boolean;
+  /** When it goes live there; null for as soon as it was published. */
+  live_at: string | null;
   published_at: string | null;
   created_at: string;
   updated_at: string;
 };
 const LIST_COLS =
-  "id, title, description, slug, tags, authors, publish_date, words, rev, cms, remote_id, url, live, published_at, created_at, updated_at";
+  "id, title, description, slug, tags, authors, publish_date, words, rev, cms, remote_id, url, live, live_at, published_at, created_at, updated_at";
 
 export async function listPosts(db: Db, ws: string): Promise<PostRow[]> {
   const { data, error } = await db
@@ -112,6 +123,7 @@ const SLUG = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 // A date as yyyy-mm-dd: "2026-12-21" matches; "21/12/2026" doesn't.
 // https://regex101.com/?regex=%5E%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%24&testString=2026-12-21
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Characters of JSON. blog_posts_body_check (266) leaves room for the spaces the database adds. */
 const BODY_MAX = 400_000;
 
 /** A patch, checked field by field: what a member may change, in the shape the table keeps. Throws a plain line. */
@@ -392,7 +404,35 @@ export async function disconnect(
 
 // Publishing ------------------------------------------------------------------------------------------------------
 
-/** Send the post to a connected CMS, live or as a draft there, and keep where it went. */
+/** Where a post's id lives, so it's never used on another site. 266_social_blog_ads_fixes.sql names the same ones. */
+const placeOf = (c: Conn) =>
+  (c.kind === "webflow"
+    ? c.config.collectionId
+    : c.kind === "hubspot"
+      ? c.config.blogId
+      : c.site) ?? "";
+/** A first publish whose answer isn't known: where, and the posts with its slug that were there before. */
+type Try = {
+  cms: CmsKind;
+  site: string;
+  slug: string;
+  live: boolean;
+  before: string[];
+};
+/** Longer than a publish takes. */
+const CLAIM_MS = 5 * 60_000;
+/** After a lost answer: the CMS may still be making the post. */
+const SETTLE_MS = 60_000;
+/** A later day's post goes live at this hour (UTC), which is on that day from Hawaii to New Zealand. */
+const LIVE_HOUR = "09:00:00";
+const FREE = "-infinity";
+const soon = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+/**
+ * Send the post to a connected CMS, live or as a draft there, and keep where it went. With `later`, one that isn't live
+ * yet goes live on its publish date; left out, a date after today means later. When an earlier publish lost its
+ * answer, its post is looked for there before another is made.
+ */
 export async function publishPost(
   db: Db,
   ws: string,
@@ -400,47 +440,187 @@ export async function publishPost(
   kind: unknown,
   live: unknown,
   f: typeof fetch = safeFetch,
+  later?: unknown,
 ): Promise<PostRow> {
   if (!CMS_KINDS.includes(kind as CmsKind))
     throw new UserError("Select where to publish.");
-  const post = await getPost(db, ws, id);
-  if (!post.title.trim()) throw new UserError("Add a title first.");
-  if (!post.slug) throw new UserError("Add a slug first.");
-  if (!post.words) throw new UserError("Write the post first.");
+  const first = await getPost(db, ws, id);
+  if (!first.title.trim()) throw new UserError("Add a title first.");
+  if (!first.slug) throw new UserError("Add a slug first.");
+  if (!first.words) throw new UserError("Write the post first.");
   const conn = await sealedConn(db, ws, kind as CmsKind);
   if (!conn) throw new UserError("Connect that CMS first.");
-  // A post moved to another CMS is made there afresh.
-  const remoteId = post.cms === kind ? post.remote_id : null;
-  const out = await CMS[conn.kind].publish(
-    conn,
-    {
-      title: post.title,
-      description: post.description,
-      slug: post.slug,
-      tags: post.tags,
-      html: docToHtml(post.body as never),
-      live: live === true,
-      remoteId,
-    },
-    f,
-  );
-  const { data, error } = await db
-    .from("blog_posts")
-    .update({
-      cms: conn.kind,
-      remote_id: out.id || remoteId,
-      url: out.url ?? post.url,
-      live: live === true,
-      published_at: new Date().toISOString(),
-      publish_date: post.publish_date ?? new Date().toISOString().slice(0, 10),
-      rev: post.rev + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", post.id)
-    .select(`${LIST_COLS}, body`)
-    .single();
-  if (error) throw dbError(error);
-  return data as PostRow;
+  const cms = CMS[conn.kind];
+  const row = () => db.from("blog_posts");
+  const save = async (fields: Record<string, unknown>) => {
+    const { error } = await row()
+      .update(fields)
+      .eq("id", id)
+      .eq("workspace_id", ws);
+    if (error) throw dbError(error);
+  };
+
+  const claim = await row()
+    .update({ publish_until: soon(CLAIM_MS) })
+    .eq("id", id)
+    .eq("workspace_id", ws)
+    .lt("publish_until", new Date().toISOString())
+    .select(`${LIST_COLS}, body, remote_site, publish_try`)
+    .maybeSingle();
+  if (claim.error) throw dbError(claim.error);
+  if (!claim.data)
+    throw new UserError(
+      "This post is still being published. Try again in a minute.",
+    );
+  const post = claim.data as unknown as PostRow & {
+    remote_site: string | null;
+    publish_try: Try | null;
+  };
+  let until = FREE;
+  try {
+    // A Shopify store connected from Landing pages has no blog picked yet.
+    if (kind === "shopify" && !conn.config.blogId) {
+      conn.config = await cms.check(conn, f);
+      const { error } = await db
+        .from("site_connections")
+        .update({ config: conn.config })
+        .eq("workspace_id", ws)
+        .eq("kind", kind);
+      if (error) throw dbError(error);
+    }
+    const site = placeOf(conn);
+    // The post's id counts only on the site it was made on. One from before that was kept (266) counts when the site
+    // has it under this post's slug.
+    const here =
+      post.cms === kind &&
+      !!post.remote_id &&
+      (post.remote_site === site ||
+        (post.remote_site === null &&
+          (await cms.find(conn, post.slug, f)).includes(post.remote_id)));
+    let remoteId = here ? post.remote_id : null;
+    let was: PostOut["was"] = null;
+    if (here && post.live)
+      was =
+        post.live_at && Date.parse(post.live_at) > Date.now() ? "set" : "live";
+    const t = post.publish_try;
+    if (!remoteId && t && t.cms === kind && t.site === site) {
+      const { before, slug, live: asked } = t;
+      const hit = (await cms.find(conn, slug, f)).find(
+        (x) => !before.includes(x),
+      );
+      remoteId = hit ?? null;
+      if (hit && asked && !live) was = "live";
+    }
+
+    const day = post.publish_date;
+    const on = day ? `${day}T${LIVE_HOUR}Z` : "";
+    const at =
+      live === true &&
+      was !== "live" &&
+      on &&
+      (later === undefined
+        ? day! > new Date().toISOString().slice(0, 10)
+        : later === true) &&
+      Date.parse(on) > Date.now()
+        ? on
+        : null;
+    if (at && kind === "webflow")
+      throw new UserError(
+        "Webflow can't schedule posts from here. Change the date to today, or save a draft there.",
+      );
+
+    const send = (to: string | null) =>
+      cms.publish(
+        conn,
+        {
+          title: post.title,
+          description: post.description,
+          slug: post.slug,
+          tags: post.tags,
+          html: docToHtml(post.body as never),
+          live: live === true,
+          remoteId: to,
+          was: to ? was : null,
+          at,
+        },
+        f,
+        async (made) => {
+          until = FREE;
+          await save({
+            cms: kind,
+            remote_id: made,
+            remote_site: site,
+            url: null,
+            live: false,
+            live_at: null,
+            publish_try: null,
+          });
+        },
+      );
+    let out: Published | null = null;
+    if (remoteId)
+      out = await send(remoteId).catch((e) => {
+        if (e instanceof Gone) return null;
+        throw e;
+      });
+    if (!out) {
+      // Made for the first time, or again when it was deleted there.
+      const before = await cms.find(conn, post.slug, f);
+      await save({
+        publish_try: {
+          cms: conn.kind,
+          site,
+          slug: post.slug,
+          live: live === true,
+          before,
+        } satisfies Try,
+      });
+      until = soon(SETTLE_MS);
+      try {
+        out = await send(null);
+      } catch (e) {
+        if (e instanceof UserError && !(e instanceof Unsure)) {
+          until = FREE;
+          await save({ publish_try: null });
+        }
+        throw e;
+      }
+    }
+    until = FREE;
+    const now = new Date().toISOString();
+    if (!day) {
+      // Only while it's still empty: a teammate may have picked one since.
+      const { error } = await row()
+        .update({ publish_date: now.slice(0, 10) })
+        .eq("id", id)
+        .eq("workspace_id", ws)
+        .is("publish_date", null);
+      if (error) throw dbError(error);
+    }
+    // `rev` stays: a publish changes no words, and moving it would let a save made before a teammate's go over theirs.
+    const { data, error } = await row()
+      .update({
+        cms: kind,
+        remote_id: out.id,
+        remote_site: site,
+        url: out.url ?? (here ? post.url : null),
+        live: live === true,
+        live_at: at,
+        published_at: now,
+        publish_try: null,
+        updated_at: now,
+      })
+      .eq("id", id)
+      .eq("workspace_id", ws)
+      .select(`${LIST_COLS}, body`)
+      .single();
+    if (error) throw dbError(error);
+    return data as unknown as PostRow;
+  } finally {
+    await save({ publish_until: until }).catch((e) =>
+      console.error("[blog] a publish wasn't let go", e),
+    );
+  }
 }
 
 // Tia's context ---------------------------------------------------------------------------------------------------

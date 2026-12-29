@@ -27,14 +27,28 @@ export type PostOut = {
   html: string;
   live: boolean;
   remoteId: string | null;
+  /** How the post is there now: live, set to go live later, or neither. */
+  was?: "live" | "set" | null;
+  /** When it goes live there (ISO, in the future); null for now. */
+  at?: string | null;
 };
 export type Published = { id: string; url: string | null };
+/** The CMS didn't say whether it did it: no answer, its own error, or an answer without the post's id. */
+export class Unsure extends UserError {}
+/** The post to update isn't there any more. */
+export class Gone extends UserError {
+  constructor() {
+    super("That post isn't in the CMS any more.");
+  }
+}
 type Fetch = typeof fetch;
 type Obj = Record<string, unknown>;
 
 export const CMS_TIMEOUT_MS = 10_000;
 const SHOPIFY_API = "2025-10";
 const NOT_FOUND = 404;
+const TIMED_OUT = 408;
+const SERVER = 500;
 
 const obj = (v: unknown): Obj =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
@@ -64,7 +78,7 @@ async function call(
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
-    throw new UserError(
+    throw new Unsure(
       `${name} didn't respond. Check the address and try again.`,
     );
   }
@@ -94,13 +108,41 @@ function refused(name: string, r: { status: number; body: Obj }): UserError {
     text(r.body.message) ||
     text(obj((r.body.errors as unknown[] | undefined)?.[0]).message) ||
     text(r.body.error);
-  return new UserError(
+  return new (
+    r.status >= SERVER || r.status === TIMED_OUT ? Unsure : UserError
+  )(
     said
       ? `${name} returned: ${said.replace(/<[^>]+>/g, "").slice(0, 200)}`
       : `${name} answered ${r.status}.`,
   );
 }
 const ok = (s: number) => s >= 200 && s < 300;
+/** The id a CMS answered with. Without one, a page or a cache answered in its place. */
+function idFrom(name: string, v: unknown): string {
+  const id = idOf(v);
+  if (!id)
+    throw new Unsure(
+      `${name} didn't confirm the post. Check the site and try again.`,
+    );
+  return id;
+}
+/** The names a CMS gives a second post with this one: "hello", "hello-1", "hello-2" and on. */
+const SAME_NAME_MAX = 10;
+const slugsOf = (slug: string) => [
+  slug,
+  ...Array.from({ length: SAME_NAME_MAX }, (_, i) => `${slug}-${i + 1}`),
+];
+/** The ids in a CMS's list of posts whose slug (the last part of its path) is one of those. */
+function idsOf(name: string, list: unknown, slug: string, key = "slug") {
+  if (!Array.isArray(list))
+    throw new Unsure(
+      `${name} didn't confirm the post. Check the site and try again.`,
+    );
+  const names = slugsOf(slug);
+  return (list as Obj[])
+    .filter((x) => names.includes(text(x[key]).split("/").at(-1)!))
+    .map((x) => idOf(x.id));
+}
 
 // WordPress: the REST API with a username and an Application Password ---------------------------------------------
 
@@ -109,6 +151,16 @@ const wpUrl = (c: Conn, path: string) =>
 const wpHead = (c: Conn) => ({
   authorization: `Basic ${Buffer.from(`${c.username ?? ""}:${c.secret}`, "utf8").toString("base64")}`,
 });
+
+/** A tag's name as WordPress sends it ("Q&amp;A"), as people type it, in lower case. */
+const plainName = (s: string) =>
+  s
+    .replace(/&#0?39;|&#8217;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;|&#0?38;/g, "&")
+    .toLowerCase();
 
 async function wpTagIds(c: Conn, f: Fetch, tags: string[]): Promise<number[]> {
   const ids: number[] = [];
@@ -121,7 +173,7 @@ async function wpTagIds(c: Conn, f: Fetch, tags: string[]): Promise<number[]> {
     );
     const list = Array.isArray(found.raw) ? (found.raw as Obj[]) : [];
     const hit = list.find(
-      (t) => text(t.name).toLowerCase() === name.toLowerCase(),
+      (t) => plainName(text(t.name)) === name.toLowerCase(),
     );
     if (hit) {
       ids.push(Number(hit.id));
@@ -132,7 +184,12 @@ async function wpTagIds(c: Conn, f: Fetch, tags: string[]): Promise<number[]> {
       headers: wpHead(c),
       json: { name },
     });
-    if (ok(made.status) && made.body.id) ids.push(Number(made.body.id));
+    // One it already has under this slug ("R&D" beside "R-D") is named in the refusal.
+    const id =
+      made.body.code === "term_exists"
+        ? obj(made.body.data).term_id
+        : ok(made.status) && made.body.id;
+    if (id) ids.push(Number(id));
   }
   return ids;
 }
@@ -155,33 +212,53 @@ const wordpress = {
       );
     return {};
   },
+  async find(c: Conn, slug: string, f: Fetch): Promise<string[]> {
+    const r = await call(
+      f,
+      "WordPress",
+      wpUrl(
+        c,
+        `posts?slug=${slugsOf(slug).join(",")}&status=any&context=edit&per_page=100`,
+      ),
+      { headers: wpHead(c) },
+    );
+    if (!ok(r.status)) throw refused("WordPress", r);
+    return idsOf("WordPress", r.raw, slug);
+  },
   async publish(c: Conn, p: PostOut, f: Fetch): Promise<Published> {
-    const body = {
-      title: p.title,
-      slug: p.slug,
-      excerpt: p.description,
-      content: p.html,
-      status: p.live ? "publish" : "draft",
-      tags: await wpTagIds(c, f, p.tags),
-    };
-    const make = () =>
-      call(f, "WordPress", wpUrl(c, "posts"), {
+    // WordPress keeps the date a post was set for, and waits for it again when it's published. So a post that wasn't
+    // live yet gets a date just past.
+    const date =
+      p.live && p.was !== "live" && (p.at || p.remoteId)
+        ? (p.at ?? new Date(Date.now() - 60_000).toISOString())
+        : null;
+    const r = await call(
+      f,
+      "WordPress",
+      wpUrl(
+        c,
+        p.remoteId ? `posts/${encodeURIComponent(p.remoteId)}` : "posts",
+      ),
+      {
         method: "POST",
         headers: wpHead(c),
-        json: body,
-      });
-    let r = p.remoteId
-      ? await call(
-          f,
-          "WordPress",
-          wpUrl(c, `posts/${encodeURIComponent(p.remoteId)}`),
-          { method: "POST", headers: wpHead(c), json: body },
-        )
-      : await make();
-    // A post deleted in WordPress is made again.
-    if (p.remoteId && r.status === NOT_FOUND) r = await make();
+        json: {
+          title: p.title,
+          slug: p.slug,
+          excerpt: p.description,
+          content: p.html,
+          status: !p.live ? "draft" : p.at ? "future" : "publish",
+          ...(date ? { date_gmt: date.slice(0, 19) } : {}),
+          tags: await wpTagIds(c, f, p.tags),
+        },
+      },
+    );
+    if (p.remoteId && r.status === NOT_FOUND) throw new Gone();
     if (!ok(r.status)) throw refused("WordPress", r);
-    return { id: idOf(r.body.id), url: text(r.body.link) || null };
+    return {
+      id: idFrom("WordPress", r.body.id),
+      url: text(r.body.link) || null,
+    };
   },
 };
 
@@ -204,10 +281,14 @@ async function gql<T>(
     },
   );
   if (!ok(r.status)) throw refused("Shopify", r);
-  const errs = r.body.errors as { message?: string }[] | undefined;
+  const errs = r.body.errors as
+    { message?: string; extensions?: { code?: string } }[] | undefined;
   if (errs?.length) {
     const m = errs.map((e) => e.message ?? "").join(" ");
-    throw new UserError(
+    const theirs = errs.some(
+      (e) => e.extensions?.code === "INTERNAL_SERVER_ERROR",
+    );
+    throw new (theirs ? Unsure : UserError)(
       /access|scope/i.test(m)
         ? "This token can't write blog posts. Grant the app the write_content scope."
         : `Shopify returned: ${m.slice(0, 200)}`,
@@ -241,6 +322,14 @@ const shopify = {
       );
     return { blogId: blog.id, host: d.shop?.primaryDomain?.host ?? c.site };
   },
+  async find(c: Conn, slug: string, f: Fetch): Promise<string[]> {
+    const d = await gql<{ articles?: { nodes?: Obj[] } }>(
+      c,
+      f,
+      "query { articles(first: 250, sortKey: ID, reverse: true) { nodes { id handle } } }",
+    );
+    return idsOf("Shopify", d.articles?.nodes, slug, "handle");
+  },
   async publish(c: Conn, p: PostOut, f: Fetch): Promise<Published> {
     const article = {
       title: p.title,
@@ -250,7 +339,8 @@ const shopify = {
         ? `<p>${p.description.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`)}</p>`
         : undefined,
       tags: p.tags,
-      isPublished: p.live,
+      // One to go live later has a date in place of the switch.
+      ...(p.at ? { publishDate: p.at } : { isPublished: p.live }),
     };
     const pick = "article { id handle blog { handle } } userErrors { message }";
     const update = async () =>
@@ -277,18 +367,19 @@ const shopify = {
           },
         )
       ).articleCreate;
-    let out = p.remoteId ? await update() : await create();
+    const out = p.remoteId ? await update() : await create();
     if (
       p.remoteId &&
       !out.article &&
       out.userErrors.some((e) => /not found|does not exist/i.test(e.message))
     )
-      out = await create();
-    if (!out.article)
-      throw new UserError(
-        out.userErrors.map((e) => e.message).join(" ") ||
-          "Shopify didn't save the article.",
-      );
+      throw new Gone();
+    if (!out.article) {
+      const said = out.userErrors.map((e) => e.message).join(" ");
+      throw said
+        ? new UserError(said)
+        : new Unsure("Shopify didn't save the article.");
+    }
     const host = c.config.host || c.site;
     return {
       id: out.article.id,
@@ -303,6 +394,8 @@ const shopify = {
 // Webflow: an item in the blog collection (Data API v2), with the field slugs of Webflow's blog template ----------
 
 const wfHead = (c: Conn) => ({ authorization: `Bearer ${c.secret}` });
+const wfItems = (c: Conn) =>
+  `https://api.webflow.com/v2/collections/${c.config.collectionId}/items`;
 const webflow = {
   async check(c: Conn, f: Fetch): Promise<Record<string, string>> {
     if (!/^[a-f0-9]{24}$/.test(c.config.collectionId ?? ""))
@@ -328,6 +421,24 @@ const webflow = {
       summaryField: has("post-summary") ? "post-summary" : "",
     };
   },
+  async find(c: Conn, slug: string, f: Fetch): Promise<string[]> {
+    // Webflow refuses a second item with the same slug, so only the exact one is looked for.
+    const r = await call(
+      f,
+      "Webflow",
+      `${wfItems(c)}?slug=${encodeURIComponent(slug)}`,
+      { headers: wfHead(c) },
+    );
+    if (!ok(r.status)) throw refused("Webflow", r);
+    const items = r.body.items;
+    return idsOf(
+      "Webflow",
+      Array.isArray(items)
+        ? items.map((x) => ({ id: x.id, slug: obj(x.fieldData).slug }))
+        : items,
+      slug,
+    );
+  },
   async publish(c: Conn, p: PostOut, f: Fetch): Promise<Published> {
     const fieldData: Obj = {
       name: p.title,
@@ -336,18 +447,38 @@ const webflow = {
     };
     if (c.config.summaryField && p.description)
       fieldData[c.config.summaryField] = p.description;
-    const root = `https://api.webflow.com/v2/collections/${c.config.collectionId}/items${p.live ? "/live" : ""}`;
-    const send = (id: string | null) =>
-      call(f, "Webflow", id ? `${root}/${id}` : root, {
-        method: id ? "PATCH" : "POST",
+    const root = wfItems(c);
+    const send = (method: string, path: string, json?: Obj) =>
+      call(f, "Webflow", `${root}${path}`, {
+        method,
         headers: wfHead(c),
-        json: { isDraft: !p.live, fieldData },
+        json,
       });
-    let r = await send(p.remoteId);
-    if (p.remoteId && r.status === NOT_FOUND) r = await send(null);
-    if (!ok(r.status)) throw refused("Webflow", r);
+    const item = { isDraft: !p.live, fieldData };
+    let id = p.remoteId;
+    if (id) {
+      // The item itself, then its live copy: an item that was only a draft has no live copy to update.
+      const r = await send("PATCH", `/${id}`, item);
+      if (r.status === NOT_FOUND) throw new Gone();
+      if (!ok(r.status)) throw refused("Webflow", r);
+      if (p.live) {
+        const live = await send("POST", "/publish", { itemIds: [id] });
+        if (!ok(live.status) || (live.body.errors as [])?.length)
+          throw refused("Webflow", live);
+      } else if (p.was) {
+        const down = await send("DELETE", `/${id}/live`);
+        if (!ok(down.status) && down.status !== NOT_FOUND)
+          throw new UserError(
+            "Webflow keeps this post live. Unpublish it in Webflow, then save the draft here.",
+          );
+      }
+    } else {
+      const r = await send("POST", p.live ? "/live" : "", item);
+      if (!ok(r.status)) throw refused("Webflow", r);
+      id = idFrom("Webflow", r.body.id);
+    }
     return {
-      id: idOf(r.body.id) || (p.remoteId ?? ""),
+      id,
       url:
         p.live && c.site
           ? `https://${c.site}/${c.config.path || "blog"}/${p.slug}`
@@ -378,7 +509,31 @@ const hubspot = {
       );
     return { blogId };
   },
-  async publish(c: Conn, p: PostOut, f: Fetch): Promise<Published> {
+  async find(c: Conn, slug: string, f: Fetch): Promise<string[]> {
+    const r = await call(f, "HubSpot", `${HS}?sort=-createdAt&limit=100`, {
+      headers: hsHead(c),
+    });
+    if (!ok(r.status)) throw refused("HubSpot", r);
+    return idsOf("HubSpot", r.body.results, slug);
+  },
+  async publish(
+    c: Conn,
+    p: PostOut,
+    f: Fetch,
+    onMade?: (id: string) => Promise<void>,
+  ): Promise<Published> {
+    // HubSpot has no call that takes a post down, and a change to its draft leaves the live one up.
+    if (p.was && !p.live) {
+      const now = await call(f, "HubSpot", `${HS}/${p.remoteId}`, {
+        headers: hsHead(c),
+      });
+      if (now.status === NOT_FOUND) throw new Gone();
+      if (!ok(now.status)) throw refused("HubSpot", now);
+      if (now.body.state !== "DRAFT")
+        throw new UserError(
+          "HubSpot keeps this post live. Unpublish it in HubSpot, then save the draft here.",
+        );
+    }
     const body = {
       name: p.title,
       htmlTitle: p.title,
@@ -387,7 +542,6 @@ const hubspot = {
       metaDescription: p.description,
       contentGroupId: c.config.blogId,
     };
-    const made = !p.remoteId;
     const r = p.remoteId
       ? await call(f, "HubSpot", `${HS}/${p.remoteId}/draft`, {
           method: "PATCH",
@@ -399,22 +553,26 @@ const hubspot = {
           headers: hsHead(c),
           json: body,
         });
+    if (p.remoteId && r.status === NOT_FOUND) throw new Gone();
     if (!ok(r.status)) throw refused("HubSpot", r);
-    const id = idOf(r.body.id) || (p.remoteId ?? "");
+    const id = p.remoteId ?? idFrom("HubSpot", r.body.id);
+    if (!p.remoteId) await onMade?.(id);
     if (p.live) {
-      const live = made
-        ? await call(f, "HubSpot", `${HS}/schedule`, {
-            method: "POST",
-            headers: hsHead(c),
-            json: {
-              id,
-              publishDate: new Date(Date.now() + 60_000).toISOString(),
-            },
-          })
-        : await call(f, "HubSpot", `${HS}/${id}/draft/push-live`, {
-            method: "POST",
-            headers: hsHead(c),
-          });
+      const live =
+        p.was !== "live"
+          ? await call(f, "HubSpot", `${HS}/schedule`, {
+              method: "POST",
+              headers: hsHead(c),
+              json: {
+                id,
+                publishDate:
+                  p.at ?? new Date(Date.now() + 60_000).toISOString(),
+              },
+            })
+          : await call(f, "HubSpot", `${HS}/${id}/draft/push-live`, {
+              method: "POST",
+              headers: hsHead(c),
+            });
       if (!ok(live.status)) throw refused("HubSpot", live);
     }
     return { id, url: text(r.body.url) || null };
@@ -464,29 +622,41 @@ const ghost = {
         : refused("Ghost", r);
     return {};
   },
+  async find(c: Conn, slug: string, f: Fetch): Promise<string[]> {
+    const r = await call(
+      f,
+      "Ghost",
+      `https://${c.site}/ghost/api/admin/posts/?filter=${encodeURIComponent(`slug:[${slugsOf(slug).join(",")}]`)}&fields=id,slug&limit=100`,
+      { headers: ghHead(c) },
+    );
+    if (!ok(r.status)) throw refused("Ghost", r);
+    return idsOf("Ghost", r.body.posts, slug);
+  },
   async publish(c: Conn, p: PostOut, f: Fetch): Promise<Published> {
     const root = `https://${c.site}/ghost/api/admin/posts`;
     const post: Obj = {
       title: p.title,
       slug: p.slug,
       html: p.html,
-      status: p.live ? "published" : "draft",
+      status: !p.live ? "draft" : p.at ? "scheduled" : "published",
+      published_at:
+        p.at ??
+        (p.live && p.was === "set" ? new Date().toISOString() : undefined),
       meta_description: p.description || undefined,
       custom_excerpt: p.description ? p.description.slice(0, 300) : undefined,
       tags: p.tags.map((name) => ({ name })),
     };
-    let id = p.remoteId;
+    const id = p.remoteId;
     if (id) {
       // Ghost wants the post's last updated_at with an update, so two editors don't overwrite each other.
       const cur = await call(f, "Ghost", `${root}/${id}/`, {
         headers: ghHead(c),
       });
-      if (cur.status === NOT_FOUND) id = null;
-      else if (!ok(cur.status)) throw refused("Ghost", cur);
-      else
-        post.updated_at = text(
-          obj((cur.body.posts as unknown[] | undefined)?.[0]).updated_at,
-        );
+      if (cur.status === NOT_FOUND) throw new Gone();
+      if (!ok(cur.status)) throw refused("Ghost", cur);
+      post.updated_at = text(
+        obj((cur.body.posts as unknown[] | undefined)?.[0]).updated_at,
+      );
     }
     const r = await call(
       f,
@@ -500,7 +670,7 @@ const ghost = {
     );
     if (!ok(r.status)) throw refused("Ghost", r);
     const g = obj((r.body.posts as unknown[] | undefined)?.[0]);
-    return { id: idOf(g.id), url: text(g.url) || null };
+    return { id: idFrom("Ghost", g.id), url: text(g.url) || null };
   },
 };
 
@@ -508,6 +678,14 @@ export const CMS: Record<
   CmsKind,
   {
     check: (c: Conn, f: Fetch) => Promise<Record<string, string>>;
-    publish: (c: Conn, p: PostOut, f: Fetch) => Promise<Published>;
+    /** The ids of the posts there with this slug, or the one the CMS gives a second post with it. */
+    find: (c: Conn, slug: string, f: Fetch) => Promise<string[]>;
+    /** Makes the post, or updates remoteId (Gone when it isn't there). onMade hears its id before anything else is done to it. */
+    publish: (
+      c: Conn,
+      p: PostOut,
+      f: Fetch,
+      onMade?: (id: string) => Promise<void>,
+    ) => Promise<Published>;
   }
 > = { wordpress, shopify, webflow, hubspot, ghost };

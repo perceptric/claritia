@@ -195,6 +195,8 @@ async function save(
   username: string | null,
   secret: string,
 ): Promise<SiteRow> {
+  // `config` is Blog's (the store's blog and address), and belongs to the site it was read from.
+  const had = await sealedSite(db, ws, kind);
   const { data, error } = await db
     .from("site_connections")
     .upsert(
@@ -204,6 +206,7 @@ async function save(
         site,
         username,
         secret: seal(secret),
+        ...(had && had.site !== site ? { config: {} } : {}),
         created_at: new Date().toISOString(),
       },
       { onConflict: "workspace_id,kind" },
@@ -391,7 +394,7 @@ async function pushToBuilder(
   if (kind === "wordpress")
     return wordpressPublish(
       { site: keys.site, username: keys.username ?? "", password: keys.plain },
-      { title, slug: ctx.page.slug, html, remoteId },
+      { id: ctx.page.id, title, slug: ctx.page.slug, html, remoteId },
       o.fetcher ?? safeFetch,
     );
   return shopifyPublish(
