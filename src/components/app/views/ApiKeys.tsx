@@ -15,7 +15,8 @@ import { Badge, Button, CardHead, Checkbox, ErrorNote, errorText, Field, Input, 
 import { CopyButton } from "../CopyButton";
 import { ToolIntro } from "../ToolIntro";
 
-type ApiKey = { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null; scopes: string[] | null; expires_at: string | null; test: boolean; from_domain: string | null; expired?: boolean };
+type ApiKey = { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null; scopes: string[] | null; expires_at: string | null; test: boolean; from_domain: string | null; created_by: string | null; expired?: boolean };
+type Maker = { user_id: string | null; email: string };
 type Expiry = "never" | "30" | "90" | "365";
 const EXPIRY: { value: Expiry; label: string }[] = [
   { value: "never", label: "Never" },
@@ -151,7 +152,7 @@ function NewKey({ onClose, onMade, sb, session, ws }: { onClose: () => void; onM
 }
 
 /** The list of keys, with what each may do, when it expires and when it was last used. */
-function KeyList({ keys, onRevoke }: { keys: Query<ApiKey[]>; onRevoke: (k: ApiKey) => void }) {
+function KeyList({ keys, team, onRevoke }: { keys: Query<ApiKey[]>; team: Maker[] | null | undefined; onRevoke: (k: ApiKey) => void }) {
   if (keys.error)
     return (
       <div className="p-4">
@@ -163,6 +164,8 @@ function KeyList({ keys, onRevoke }: { keys: Query<ApiKey[]>; onRevoke: (k: ApiK
     <ul className="divide-y divide-line">
       {keys.data.map((k) => {
         const expired = !!k.expired;
+        // Who made it, so a key of someone who left the team stands out.
+        const maker = team && k.created_by ? (team.find((m) => m.user_id === k.created_by)?.email ?? "a removed teammate") : null;
         const access = k.scopes?.length ? (
           <span title={k.scopes.join(", ")}>
             <Badge>
@@ -192,7 +195,7 @@ function KeyList({ keys, onRevoke }: { keys: Query<ApiKey[]>; onRevoke: (k: ApiK
                 {expired ? "Expired" : `Expires ${new Date(k.expires_at).toLocaleDateString()}`}
               </Badge>
             ) : null}
-            <span className="ml-auto text-[12px] text-muted">{k.last_used_at ? `Used ${timeAgo(k.last_used_at)}` : "Never used"}</span>
+            <span className="ml-auto text-[12px] text-muted">{`${maker ? `Made by ${maker}. ` : ""}${k.last_used_at ? `Used ${timeAgo(k.last_used_at)}` : "Never used"}`}</span>
             <Button variant="plain" className="h-7 px-2" onClick={() => onRevoke(k)}>
               Revoke
             </Button>
@@ -208,8 +211,9 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
   const keys = useQuery(
     `api_keys:${ws.id}`,
     async () =>
-      (must(await sb.from("api_keys").select("id, name, prefix, created_at, last_used_at, scopes, expires_at, test, from_domain").eq("workspace_id", ws.id).is("revoked_at", null).order("created_at")) as ApiKey[]).map((k): ApiKey => ({ ...k, expired: !!k.expires_at && Date.parse(k.expires_at) <= Date.now() })),
+      (must(await sb.from("api_keys").select("id, name, prefix, created_at, last_used_at, scopes, expires_at, test, from_domain, created_by").eq("workspace_id", ws.id).is("revoked_at", null).order("created_at")) as ApiKey[]).map((k): ApiKey => ({ ...k, expired: !!k.expires_at && Date.parse(k.expires_at) <= Date.now() })),
   );
+  const team = useQuery(`team:${ws.id}`, async () => must(await sb.rpc("team", { p_ws: ws.id })) as Maker[]);
   const [fresh, setFresh] = useState<{ name: string; key: string } | null>(null);
   const [making, setMaking] = useState(false);
   const [error, setError] = useState("");
@@ -278,7 +282,7 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
           </div>
         </div>
       ) : null}
-      <KeyList keys={keys} onRevoke={revoke} />
+      <KeyList keys={keys} team={team.data} onRevoke={revoke} />
       {error ? (
         <div className="px-5 pb-4">
           <ErrorNote message={error} />

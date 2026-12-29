@@ -51,6 +51,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
     act(async () => {
       if (
         !(await askConfirm(m.pending ? `Cancel the invite for ${m.email}` : `Remove ${m.email}`, {
+          body: m.pending ? undefined : "Their mailbox and connected apps are disconnected. API keys they made keep working until you revoke them in Settings › API keys.",
           ok: m.pending ? "Cancel invite" : "Remove",
           danger: true,
         }))
