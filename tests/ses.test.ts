@@ -58,6 +58,8 @@ test("SES answers: a throttle waits with no try used, anything unclear is never 
   assert.equal(await out(async () => answer(400, { message: "Maximum sending rate exceeded." }, { "x-amzn-errortype": "ThrottlingException:http://x" })), "later");
   assert.equal(await out(async () => answer(400, { __type: "SendingPausedException", message: "paused" })), "later", "a paused account waits, nothing fails");
   assert.equal(await out(async () => answer(400, { __type: "LimitExceededException", message: "daily quota" })), "later");
+  assert.equal(await out(async () => answer(403, { message: "The security token included in the request is invalid." }, { "x-amzn-errortype": "UnrecognizedClientException" })), "later", "our keys were refused: nothing fails");
+  assert.equal(await out(async () => answer(400, { __type: "MessageRejected", message: "Email address is not verified." })), "failed");
   assert.equal(await out(async () => answer(500, { message: "InternalFailure" })), "unknown", "a 5xx may have sent it");
   assert.equal(await out(async () => answer(503, "")), "unknown");
   assert.equal(await out(async () => Promise.reject(new Error("socket hang up"))), "unknown", "no answer may have sent it");

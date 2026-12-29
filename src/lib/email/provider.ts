@@ -21,10 +21,14 @@ export type Outgoing = {
   bulk?: boolean;
 };
 
+/** How long mail waits before the key is tried again. */
+const DENIED_S = 300;
+
 /**
  * A provider's no. later: the provider refused it for now (rate limit) and sent nothing, so it goes back in line
  * without using a try. retry: a server error on a call that's safe to repeat (same idempotency key). unknown: no
- * clear answer, so the email may have gone out and must not be sent again. Anything else failed for good.
+ * clear answer, so the email may have gone out and must not be sent again. denied: it refused the server's own key and
+ * sent nothing, so every email waits for a working one (later). Anything else failed for good.
  */
 export class SendError extends Error {
   status: number;
@@ -34,16 +38,18 @@ export class SendError extends Error {
   unknown: boolean;
   /** The provider said the request itself was bad (a bad address in a batch); worth sending one by one. */
   invalid: boolean;
+  denied?: "Resend" | "SES";
   retryAfterS: number;
-  constructor(message: string, o: { status?: number; code?: string; later?: boolean; retry?: boolean; unknown?: boolean; invalid?: boolean; retryAfterS?: number } = {}) {
+  constructor(message: string, o: { status?: number; code?: string; later?: boolean; retry?: boolean; unknown?: boolean; invalid?: boolean; denied?: "Resend" | "SES"; retryAfterS?: number } = {}) {
     super(message);
     this.status = o.status ?? 0;
     this.code = o.code ?? "";
-    this.later = o.later ?? false;
+    this.later = o.later ?? !!o.denied;
     this.retry = o.retry ?? false;
     this.unknown = o.unknown ?? false;
     this.invalid = o.invalid ?? false;
-    this.retryAfterS = o.retryAfterS ?? 60;
+    this.denied = o.denied;
+    this.retryAfterS = o.retryAfterS ?? (o.denied ? DENIED_S : 60);
   }
 }
 

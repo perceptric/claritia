@@ -117,6 +117,8 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
     if (res.status === 429 || THROTTLED.has(code)) throw new SendError(msg, { status: res.status, code, later: true, retryAfterS: 2 });
     if (WAIT.has(code)) throw new SendError(msg, { status: res.status, code, later: true, retryAfterS: code === "LimitExceededException" ? 600 : 900 });
     if (res.status >= 500) throw new SendError(msg, safe ? { status: res.status, code, retry: true, retryAfterS: 30 } : { status: res.status, code, unknown: true });
+    // AWS answers 403 when our keys are wrong, expired or not allowed to send; an address or domain it refuses is a 400.
+    if (res.status === 401 || res.status === 403) throw new SendError(msg, { status: res.status, code, denied: "SES" });
     throw new SendError(msg, { status: res.status, code, invalid: res.status === 400 });
   }
 

@@ -81,6 +81,8 @@ export function resendClient(o: { apiKey: string; region?: string; fetchFn?: typ
     if (res.status === 429) throw new SendError(msg, { status: 429, code: name, later: true, retryAfterS });
     if (res.status === 409) throw new SendError(msg, { status: 409, code: name, ...(name === "concurrent_idempotent_requests" ? { later: true, retryAfterS: 5 } : { unknown: true }) });
     if (res.status >= 500) throw new SendError(msg, { status: res.status, code: name, retry: true, retryAfterS });
+    // Our key was refused. Resend also answers 403 for one domain that isn't verified, which is that email's own problem.
+    if (res.status === 401 || name === "invalid_api_key") throw new SendError(msg, { status: res.status, code: name, denied: "Resend" });
     throw new SendError(msg, { status: res.status, code: name, invalid: res.status === 422 || res.status === 400 });
   }
 
