@@ -1,11 +1,8 @@
-// The Forms screens in a real browser against the whole app (docs/form-studio.md): the local stack
-// (scripts/local-stack.mjs) and `next dev`, signed in as one test user. Each way in goes from an empty workspace to a
-// live form that takes a fill and makes a contact: Ask (five questions by clicks and keys, opening on Design), a
-// first sentence that skips what it settles, a template, and Start blank with click and drag on the canvas. Then the
-// CRM: a custom field from the table, a rating from the record page, a note and a task. Then the app's
-// structure (docs/unify-plan.md): the four sections, Enrichment,
-// and Routing's tabs from the first screen to Make live, Teams' Deal 20 leads and a company type, Workflows from a
-// blank one to Make live and Try a contact, an email template, and the reports inside their sections.
+// The whole app in a real browser, from a brand-new account to live work: the local stack (scripts/local-stack.mjs)
+// and `next dev`, signed in as one test user. Setting up the team, the sidebar (src/lib/nav.ts), a form from a template
+// and one started blank that go live, take a fill and make a contact, Audiences with those contacts, a workflow from
+// blank to live with a test contact, a one-time email, and where old addresses open. Each screen's own details are in
+// its own check (studio-check.ts, audiences-check.ts, automation-check.ts, templates-check.ts).
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/screens-check.ts
 // scripts/test-db.sh runs it when both are set.
 
@@ -15,7 +12,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import pw from "playwright-core";
-import { checkForm, emptyForm } from "../src/lib/forms/schema.ts";
 
 const failures: string[] = [];
 const check = (ok: boolean, what: string) => {
@@ -75,287 +71,168 @@ page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(base);
 await page.evaluate(([k, v]) => localStorage.setItem(k, v), [st.storageKey, JSON.stringify(st.session)]);
 
-const formId = () => new URL(page.url()).pathname.split("/").pop()!;
-const fill = async (id: string, values: Record<string, string>) => {
-  const p = await browser.newPage();
+const APP_MS = 60_000;
+const SAVE_MS = 30_000;
+const path = () => new URL(page.url()).pathname;
+const main = page.getByRole("main").first();
+const title = (name: string) => page.getByRole("heading", { level: 1, name, exact: true }).waitFor({ timeout: APP_MS });
+const one = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows[0];
+
+/** Fills a live form as a visitor, and waits for the contact it makes. */
+const fill = async (id: string, email: string, values: Record<string, string>) => {
+  // Its own context: a visitor isn't signed in.
+  const visitor = await browser.newContext();
+  const p = await visitor.newPage();
+  p.on("pageerror", (e) => errors.push(`form: ${e.message}`));
   await p.goto(`${base}/f/${id}`);
-  const host = p.locator("claritia-form");
-  await host.locator("form").waitFor({ timeout: 30_000 });
-  for (const [label, v] of Object.entries(values)) await host.getByLabel(new RegExp(`^${label}`)).fill(v);
-  await wait(2200);
-  // Next through the steps, then send; the first send waits on the dev server compiling the route.
-  await until(async () => {
-    if (await host.locator("[role=status]").count()) return true;
-    const b = host.locator("button[type=submit]");
-    if (await b.isEnabled()) await b.click();
-    return false;
-  }, 90_000, "the submission to be accepted");
-  await p.close();
+  for (const [label, v] of Object.entries(values)) await p.getByRole("textbox", { name: new RegExp(`^${label}`) }).fill(v);
+  // A fill sent faster than a person could is held as spam.
+  await wait(3000);
+  await p.getByRole("button", { name: /^Submit/ }).click();
+  // The first send waits on next dev compiling the route.
+  await until(async () => !!(await one(`select 1 from submissions s join contacts c on c.id = s.contact_id where s.form_id = $1 and c.email_clean = $2 and not s.spam`, [id, email])), 90_000, `the submission from ${email} to make a contact`);
+  await visitor.close();
 };
-const publish = async () => {
-  await page.getByRole("button", { name: "Make live" }).click();
+const publishForm = async (name: string) => {
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: "Publish now" }).click();
   // The first publish waits on next dev compiling the publish route.
-  await until(async () => (await db.query(`select status from forms where id = $1`, [formId()])).rows[0]?.status === "live", 60_000, "the form to go live");
+  await until(async () => (await one(`select status from forms where name = $1`, [name]))?.status === "live", APP_MS, `${name} to go live`);
+  return (await one(`select id from forms where name = $1`, [name])).id as string;
 };
-const contactFor = async (email: string) => (await db.query(`select id from contacts where email_clean = $1`, [email])).rows.length === 1;
 
 try {
-  // The app opens on Contacts, with the sidebar's groups; an unknown address lands there too.
+  // A new account sets up its team first, wherever it came in.
   await page.goto(`${base}/nope`);
-  await until(async () => new URL(page.url()).pathname === "/contacts", 60_000, "the app to open on Contacts");
+  await page.getByRole("heading", { name: "Set up your team" }).waitFor({ timeout: APP_MS });
+  await page.getByRole("textbox", { name: "Team name" }).fill("Acme");
+  await page.getByRole("textbox", { name: "Website" }).fill("");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("heading", { name: "Select your tools" }).waitFor({ timeout: APP_MS });
+  const ws = (await one(`select workspace_id from workspace_members limit 1`)).workspace_id as string;
+  check((await one(`select name from workspaces where id = $1`, [ws])).name === "Acme", "setup names the team and goes on to its tools");
+
+  // The rest can be skipped, and looking at the templates opens the app.
+  const step = (h: string) => page.getByRole("heading", { name: h }).waitFor({ timeout: APP_MS });
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await step("Enter your sending domain");
+  await page.getByRole("button", { name: "Set up later" }).click();
+  await step("Choose your first form");
+  await page.getByRole("button", { name: "View all templates" }).click();
+  await title("Templates");
+  check(path() === "/templates/forms", "setup ends in the app, on the form templates");
+
+  // The app opens on Chat; an unknown address lands there too.
+  await page.goto(`${base}/nope`);
+  await title("New chat");
+  check(path() === "/chat", "an unknown address opens Chat");
   const nav = page.getByRole("navigation", { name: "Main" });
-  for (const g of ["CRM", "Automation", "Inbound", "Nurture"]) await nav.getByRole("group", { name: g }).waitFor({ timeout: 60_000 });
-  const gone = await Promise.all(["Pages", "Ads", "Funnel", "Rules"].map((n) => nav.getByRole("link", { name: n, exact: true }).count()));
-  check(gone.every((n) => n === 0), "the app opens on Contacts with CRM, Automation, Inbound and Nurture, and no Pages, Ads or sub-pages in the sidebar");
+  const items = await Promise.all(["Campaigns", "Forms", "Emails", "Identity", "Social", "Blog", "Audiences", "Templates"].map((n) => nav.getByRole("link", { name: n, exact: true }).or(nav.getByRole("button", { name: n, exact: true })).count()));
+  const gone = await Promise.all(["Contacts", "Enrichment", "Routing", "Scheduling", "Ads"].map((n) => nav.getByText(n, { exact: true }).count()));
+  check(items.every((n) => n === 1) && gone.every((n) => n === 0), `the sidebar has its eight parts and none of the removed ones (${items.join()} / ${gone.join()})`);
 
-  // An empty workspace opens Forms on the first screen.
+  // Forms with none yet, then one from a template.
   await page.goto(`${base}/forms`);
-  await page.getByText("What form do you need?").waitFor({ timeout: 60_000 });
+  await page.getByRole("heading", { name: "Create your first form" }).waitFor({ timeout: APP_MS });
   check(true, "an empty workspace opens Forms on the first screen");
-
-  // Ask: five questions by clicks and keys, then the form opens on Design.
-  await page.getByText("What's this form for?").waitFor();
-  await page.keyboard.press("1");
-  await page.getByRole("checkbox", { name: "Phone", exact: true }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("textbox", { name: "Add your own" }).fill("Which CRM do you use?");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Which CRM do you use?" }).waitFor();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Create form" }).click();
-  await page.locator("[data-fid]").first().waitFor({ timeout: 30_000 });
-  check(new URL(page.url()).searchParams.get("tab") === "design", "a new form opens on the Design tab");
-  const asked = (await db.query(`select name, draft from forms where id = $1`, [formId()])).rows[0];
-  const keys = (asked.draft.steps as { fields: { key: string }[] }[]).flatMap((s) => s.fields.map((f) => f.key));
-  check(asked.name === "Demo request" && keys.includes("phone") && keys.includes("q.which_crm_do_you_use") && asked.draft.after.schedule?.tool === "calendly", "Ask builds the form the answers describe");
-  await page.getByRole("tab", { name: "Share", exact: true }).click();
-  await page.getByText("Put it on your site").waitFor({ timeout: 30_000 });
-  check((await page.locator("aside pre").first().textContent())?.includes(`form-id="${formId()}"`) === true, "the embed code names the form");
-  await publish();
-  await fill(formId(), { "Work email": "ann@acme.com", "First name": "Ann", "Last name": "Lee" });
-  check(await contactFor("ann@acme.com").catch(() => false), "a submission on the asked form makes a contact");
-
-  // The name changes in place.
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Pricing demo");
-  await page.keyboard.press("Enter");
-  await until(async () => (await db.query(`select name from forms where id = $1`, [formId()])).rows[0]?.name === "Pricing demo", 15_000, "the new name to save");
+  await page.getByRole("button", { name: "New form" }).click();
+  await page.getByRole("menuitem", { name: "Create with Tia" }).click();
+  await page.getByRole("button", { name: /^Beta program application/ }).click({ timeout: APP_MS });
+  await page.getByRole("button", { name: "Use this template" }).click();
+  await until(async () => /^\/forms\/[0-9a-f-]{36}$/.test(path()), APP_MS, "the template to open as a new form");
+  check(!!(await one(`select 1 from forms where id = $1 and name = 'Beta program application' and status = 'draft'`, [path().split("/")[2]])), "a template opens as a new draft");
+  const name = page.getByRole("textbox", { name: "Form name" });
+  await name.fill("Beta");
+  await name.press("Enter");
+  await until(async () => (await one(`select name from forms where id = $1`, [path().split("/")[2]]))?.name === "Beta", SAVE_MS, "the new name to save");
   check(true, "a form is renamed from its title");
 
-  // A first sentence answers what it can and skips those questions.
+  // Start blank: a question added by click, undone and brought back, then live.
   await page.goto(`${base}/forms/new`);
-  await page.getByRole("textbox", { name: "Describe your form" }).fill("Contact sales form with phone and budget");
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Contact sales", exact: true }).waitFor();
-  check((await page.getByRole("region", { name: "What's this form for?" }).count()) === 0, "a first sentence settles the goal and moves on");
+  await page.getByRole("button", { name: "Start blank" }).click({ timeout: APP_MS });
+  const asked = main.getByRole("textbox", { name: "Full name", exact: true });
+  await page.getByRole("option", { name: "Full name" }).click();
+  await asked.waitFor();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await asked.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Redo" }).click();
+  await asked.waitFor();
+  check(true, "a question is added by click, and Undo and Redo work");
+  await name.fill("Hand built");
+  await name.press("Enter");
+  const blank = await publishForm("Hand built");
+  check(true, "a form started blank goes live");
+  await fill(blank, "bo@acme.com", { "Work email": "bo@acme.com", "Full name": "Bo Lee" });
+  check(true, "a submission on it makes a contact");
+  await page.goto(`${base}/forms`);
+  const row = page.getByRole("row", { name: /Hand built/ }).first();
+  await row.waitFor({ timeout: APP_MS });
+  check((await row.innerText()).includes("Live") && (await page.getByRole("row", { name: /Beta/ }).first().innerText()).includes("Draft"), "Forms lists both, one live and one a draft");
+  await page.goto(`${base}/forms/${blank}?tab=submissions`);
+  await main.getByText("bo@acme.com").first().waitFor({ timeout: APP_MS });
+  check(true, "the form's Submissions shows it");
 
-  // A template.
-  await page.goto(`${base}/forms/new`);
-  await page.getByRole("button", { name: "Start from a template" }).click();
-  await page.getByRole("button", { name: /Webinar/ }).click();
-  await page.locator("[data-fid]").first().waitFor({ timeout: 30_000 });
-  check((await db.query(`select name from forms where id = $1`, [formId()])).rows[0]?.name === "Webinar", "a template opens as a new form");
+  // Audiences: the contact, and who filled a form.
+  await page.goto(`${base}/emails/audiences/everyone`);
+  await page.locator("tr[data-person='bo@acme.com']").waitFor({ timeout: APP_MS });
+  await page.goto(`${base}/emails/audiences/ready/filled`);
+  await page.locator("tr[data-person='bo@acme.com']").waitFor({ timeout: APP_MS });
+  check(true, "Audiences has the contact, in Everyone and in Filled a form");
 
-  // Start blank: click to add, drag onto the canvas, delete by key, undo.
-  await page.goto(`${base}/forms/new`);
-  await page.getByRole("button", { name: "Start blank" }).click();
-  await page.locator("[data-fid]").first().waitFor({ timeout: 30_000 });
-  const tiles = page.locator("aside[aria-label=Elements]");
-  const count = () => page.locator("[data-fid]").count();
-  const n0 = await count();
-  await tiles.getByRole("button", { name: "First name", exact: true }).click();
-  const src = (await tiles.getByRole("button", { name: "Company", exact: true }).boundingBox())!;
-  const dst = (await page.locator("[data-fid]").first().boundingBox())!;
-  await page.mouse.move(src.x + 20, src.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(src.x + 60, src.y + 20, { steps: 5 });
-  await page.mouse.move(dst.x + 100, dst.y + dst.height - 4, { steps: 15 });
-  await page.mouse.up();
-  await wait(500);
-  check((await count()) === n0 + 2, "fields are added by click and by drag");
-  await page.locator("[data-fid]").last().click();
-  await page.keyboard.press("Backspace");
-  await wait(400);
-  check((await count()) === n0 + 1, "Backspace removes the selected field");
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
-  await wait(400);
-  check((await count()) === n0 + 2, "Undo brings it back");
-  await wait(1500);
-  await publish();
-  await fill(formId(), { "Work email": "bo@acme.com", "First name": "Bo" });
-  check(await contactFor("bo@acme.com"), "a submission on the hand-built form makes a contact");
-
-  // The CRM: a field added from the table with colored options, a rating from the record page, a note and a task.
-  const ws = (await db.query(`select workspace_id from workspace_members limit 1`)).rows[0].workspace_id as string;
-  await db.query(`select contacts_upsert($1, 'manual', $2)`, [ws, JSON.stringify([{ email: "dana@acme.com", email_clean: "dana@acme.com", email_class: "work", first_name: "Dana", last_name: "Ray" }])]);
-  await page.goto(`${base}/contacts`);
-  await page.getByText("Dana Ray").first().waitFor({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Add field" }).click();
-  await page.getByPlaceholder(/Budget, Renewal date/).fill("Plan");
-  await page.getByRole("button", { name: /Single choice/ }).click();
-  await page.getByLabel("Option 1").fill("Free");
-  await page.keyboard.press("Enter");
-  await page.getByLabel("Option 2").fill("Pro");
-  await page.getByRole("button", { name: "Add field", exact: true }).last().click();
-  await page.locator("th", { hasText: "Plan" }).waitFor({ timeout: 10_000 });
-  const plan = (await db.query(`select options from fields where workspace_id = $1 and key = 'plan'`, [ws])).rows[0]?.options as { label: string; color?: string }[] | undefined;
-  check(plan?.length === 2 && plan[1].color === "brand", "a field added from the table keeps its colored options and joins the table");
-  await page.getByText("Dana Ray").first().click();
-  await page.getByLabel("New note").fill("Wants a demo next week.");
-  await page.getByRole("button", { name: "Add note" }).click();
-  await page.getByText("Wants a demo next week.").last().waitFor();
-  await page.getByText("Tasks", { exact: true }).first().click();
-  await page.getByLabel("New task").fill("Send the deck");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Mark done" }).first().click();
-  await until(async () => (await db.query(`select done from tasks where title = 'Send the deck'`)).rows[0]?.done === true, 10_000, "the task to be done");
-  check((await db.query(`select count(*)::int n from notes where workspace_id = $1`, [ws])).rows[0].n === 1, "a note and a done task land on the contact");
-  await page.getByRole("button", { name: "Add field" }).last().click();
-  await page.getByPlaceholder(/Budget, Renewal date/).fill("Fit score");
-  await page.getByRole("button", { name: /Rating/ }).click();
-  await page.getByRole("button", { name: "Add field", exact: true }).last().click();
-  await page.getByText("Fit score").first().waitFor({ timeout: 10_000 });
-  check((await db.query(`select type from fields where workspace_id = $1 and key = 'fit_score'`, [ws])).rows[0]?.type === "rating", "a rating field is added from the record page");
-
-  // A live form for the routing fills below.
-  const user = (await db.query(`select user_id from workspace_members where workspace_id = $1 limit 1`, [ws])).rows[0].user_id as string;
-  const made = checkForm({
-    ...emptyForm(),
-    steps: [{ id: "s1", fields: [{ id: "em", key: "email", type: "email", label: "Work email", required: true }, { id: "fn", key: "first_name", type: "text", label: "First name", required: false }] }],
-    spam: { minSeconds: 0, turnstile: false },
-    after: { end: { kind: "message", title: "Thanks" } },
-  });
-  if ("errors" in made) throw new Error(made.errors.join(" "));
-  const bookForm = (await db.query(`insert into forms (workspace_id, name, draft) values ($1, 'Get a demo', $2) returning id`, [ws, made.form])).rows[0].id as string;
-  await db.query(`select form_publish($1, $2, $3)`, [bookForm, user, made.form]);
-
-  // Enrichment opens with its numbers.
-  await page.goto(`${base}/enrichment`);
-  await page.getByText("Fields filled this month").first().waitFor({ timeout: 60_000 });
-  check(true, "Enrichment opens on its numbers");
-
-  // Enrichment's steps in order, and Qualify turned on from Rules.
-  await page.goto(`${base}/enrichment/providers`);
-  await page.getByText("Try an email").first().waitFor({ timeout: 60_000 });
-  const steps = await page.locator("ol li").allInnerTexts();
-  check(["Email validity", "Coresignal", "People Data Labs"].every((n, i) => steps[i]?.includes(n)), "Providers lists the waterfall in order");
-  await page.goto(`${base}/enrichment/rules`);
-  await page.getByRole("switch", { name: "Qualify new leads" }).click();
-  await until(async () => (await db.query(`select "on" from qualify_settings where workspace_id = $1`, [ws])).rows[0]?.on === true, 30_000, "qualify to turn on");
-  check(true, "Qualify turns on from Rules");
-
-  // Routing: a template, Make live, Try a contact, a form fill routed in the send, a held lead let through, History.
-  await page.goto(`${base}/routing`);
-  await page.getByRole("button", { name: /Everyone takes turns/ }).first().click({ timeout: 60_000 });
-  await until(async () => new URL(page.url()).pathname === "/routing/rules", 30_000, "the setup to open on Rules");
-  const publishBtn = page.getByRole("button", { name: "Make live", exact: true }).first();
-  await until(async () => await publishBtn.isEnabled(), 30_000, "the draft to be ready to make live");
-  await publishBtn.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Make live", exact: true }).click({ timeout: 30_000 });
-  await until(async () => (await db.query(`select live_version from routers where workspace_id = $1`, [ws])).rows[0]?.live_version === 1, 30_000, "the router to go live");
-  check(true, "a template goes live");
-  await page.getByRole("button", { name: "Try a contact", exact: true }).first().click();
-  await page.getByRole("textbox", { name: "Email" }).fill("rae@northwind.io");
-  await page.keyboard.press("Enter");
-  await page.getByRole("complementary", { name: "Try a contact" }).getByText("Spam filter").first().waitFor({ timeout: 30_000 });
-  check(true, "Try a contact explains where a lead would go");
-  await page.goto(`${base}/routing`);
-  await page.getByText("Routing is on.").waitFor({ timeout: 60_000 });
-  await page.getByText("Your setup in plain words").waitFor();
-  check(true, "Overview says routing is on and reads the setup back");
-
-  const routedLead = await browser.newPage();
-  routedLead.on("pageerror", (e) => errors.push(`form: ${e.message}`));
-  for (const [em, first] of [["mo@initech.io", "Mo"], ["x@initech.io", "asdf"]] as const) {
-    await routedLead.goto(`${base}/f/${bookForm}`);
-    const h = routedLead.locator("claritia-form");
-    await h.locator("form").waitFor({ timeout: 30_000 });
-    await h.getByLabel(/^Work email/).fill(em);
-    await h.getByLabel(/^First name/).fill(first);
-    await h.locator("button[type=submit]").click();
-    await until(async () => (await db.query(`select 1 from router_runs r join contacts c on c.id = r.contact_id where c.email_clean = $1`, [em])).rows.length === 1, 30_000, `the submission from ${em} to be routed`);
-  }
-  await routedLead.close();
-  const mo = (await db.query(`select c.owner_user_id, r.kind from contacts c join router_runs r on r.contact_id = c.id where c.email_clean = 'mo@initech.io'`)).rows[0];
-  check(mo?.kind === "owner" && mo.owner_user_id === user, "a form submission is routed in the send and the rep owns the lead");
-  const heldRow = (await db.query(`select c.route_status from contacts c where c.email_clean = 'x@initech.io'`)).rows[0];
-  check(heldRow?.route_status === "held", "a fake name is held");
-  await page.goto(`${base}/routing/held`);
-  await page.getByText("x@initech.io").first().waitFor({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Released", exact: true }).first().click();
-  await until(async () => (await db.query(`select owner_user_id from contacts where email_clean = 'x@initech.io'`)).rows[0]?.owner_user_id === user, 30_000, "the held lead to be routed");
-  check(true, "Let through routes a held lead");
-  await page.goto(`${base}/routing/log`);
-  await until(async () => new URL(page.url()).pathname === "/routing/history", 30_000, "the old log address to forward");
-  await page.getByText("mo@initech.io").first().click({ timeout: 30_000 });
-  await page.getByText(/Passed \d checks/).first().waitFor({ timeout: 30_000 });
-  check(true, "History opens a run with its sentences");
-  await page.goto(`${base}/routing/teams`);
-  await page.getByText("Sam Lee").first().waitFor({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Deal 20 leads" }).first().click();
-  await page.getByText("20 of 20 dealt").waitFor({ timeout: 30_000 });
-  check(true, "Teams lists the reps and deals 20 leads");
-  await page.goto(`${base}/routing/company-types`);
-  await page.getByRole("button", { name: "New company type" }).first().click({ timeout: 60_000 });
-  await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Enterprise");
-  await page.getByRole("dialog").getByRole("textbox", { name: "Value" }).fill("1000");
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
-  await until(async () => (await db.query(`select draft->'segments'->0->>'name' n from routers where workspace_id = $1`, [ws])).rows[0]?.n === "Enterprise", 30_000, "the company type to save to the draft");
-  await page.getByText("You have changes that aren't live.").waitFor({ timeout: 30_000 });
-  check(true, "a company type saves to the draft and asks to make it live");
-
-  // Workflows: a blank one with a task goes live; Try a contact reads its path; a saved email template.
-  await page.goto(`${base}/workflows`);
-  await page.getByRole("button", { name: "New workflow" }).first().click({ timeout: 60_000 });
-  await page.getByRole("button", { name: /Start blank/ }).click({ timeout: 30_000 });
-  await until(async () => /^\/workflows\/[0-9a-f-]{36}$/.test(new URL(page.url()).pathname), 30_000, "the new workflow to open");
-  await page.getByRole("button", { name: "Add a step" }).last().click({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Create task", exact: true }).click();
-  await until(async () => (await db.query(`select draft->'steps'->0->>'kind' k from workflows where workspace_id = $1`, [ws])).rows[0]?.k === "task", 30_000, "the task to save to the draft");
+  // Workflows: a new one with a delay goes live, and a contact can be tested through it.
+  await page.goto(`${base}/emails/automations`);
+  await page.getByRole("button", { name: "New workflow" }).first().click({ timeout: APP_MS });
+  const start = page.getByRole("dialog", { name: "Choose a trigger" });
+  await start.getByRole("radio", { name: /^Form submitted/ }).click();
+  await start.getByRole("button", { name: "Continue" }).click();
+  await until(async () => /^\/(emails\/automations|workflows)\/[0-9a-f-]{36}$/.test(path()), SAVE_MS, "the new workflow to open");
+  const wf = path().split("/").pop()!;
+  const live = page.getByRole("button", { name: "Publish", exact: true });
+  await page.getByRole("button", { name: "Add a step" }).last().click({ timeout: APP_MS });
+  await page.getByRole("menuitem", { name: /^Delay/ }).click();
+  await until(async () => (await one(`select draft->'steps'->0->>'kind' k from workflows where id = $1`, [wf]))?.k === "wait", SAVE_MS, "the step to save to the draft");
   check(true, "a step added to a workflow saves to the draft");
-  const wfLive = page.getByRole("button", { name: "Make live", exact: true }).first();
-  await until(async () => await wfLive.isEnabled(), 30_000, "the workflow to be ready to make live");
-  await wfLive.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Make live", exact: true }).click({ timeout: 30_000 });
-  await until(async () => (await db.query(`select status, live_version from workflows where workspace_id = $1`, [ws])).rows[0]?.live_version === 1, 30_000, "the workflow to go live");
+  await live.first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+  await until(async () => (await one(`select live_version v from workflows where id = $1`, [wf]))?.v === 1, SAVE_MS, "the workflow to go live");
   check(true, "a workflow goes live");
-  await page.getByRole("button", { name: "Test", exact: true }).first().click({ timeout: 30_000 });
-  await page.getByRole("textbox", { name: "Find a contact" }).fill("lee");
-  await page.getByRole("dialog", { name: "Test" }).getByRole("button", { name: /Lee/ }).first().click({ timeout: 30_000 });
-  await page.getByRole("dialog", { name: "Test" }).getByText("Task for their rep: Follow up").waitFor({ timeout: 30_000 });
-  check(true, "Try a contact reads the path a contact would take");
-  await page.goto(`${base}/templates`);
-  await page.getByRole("button", { name: "New template" }).first().click({ timeout: 60_000 });
-  await page.getByRole("dialog").getByRole("textbox").fill("Product update");
-  await page.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click();
-  await until(async () => (await db.query(`select count(*)::int n from email_templates where workspace_id = $1 and name = 'Product update'`, [ws])).rows[0]?.n === 1, 30_000, "the template to save");
-  check(true, "an email template saves");
+  await page.getByRole("radio", { name: "Test" }).click();
+  await page.getByRole("textbox", { name: "Test with" }).fill("bo@acme");
+  await page.locator("[data-step-test]").getByRole("button", { name: /Bo/ }).first().click();
+  await page.getByRole("button", { name: /^Delay/ }).first().click();
+  await page.locator("[data-test-result]").getByText(/^Bo.* continues /).waitFor({ timeout: APP_MS });
+  check(true, "Test follows a contact through the workflow");
 
-  // Reports live in their sections: the funnel on Contacts › Overview counts the fills above and opens the contacts
-  // behind a number; speed to lead on Routing › Overview; old Reports and Analytics addresses forward.
-  await page.goto(`${base}/reports`);
-  await until(async () => new URL(page.url()).pathname === "/contacts/overview", 30_000, "Reports to forward to Contacts › Overview");
-  await page.getByRole("list", { name: "Funnel" }).waitFor({ timeout: 60_000 });
-  const submitted = page.getByRole("list", { name: "Funnel" }).getByRole("listitem").filter({ hasText: "Submitted" }).getByRole("button");
-  await submitted.click({ timeout: 30_000 });
-  await page.getByRole("dialog", { name: "Submitted" }).getByText("mo@initech.io").waitFor({ timeout: 30_000 });
-  check(true, "the funnel counts this month's fills and lists the contacts behind a number");
-  await page.keyboard.press("Escape");
-  await page.goto(`${base}/routing`);
-  await page.getByText("To a rep").first().waitFor({ timeout: 60_000 });
-  check(true, "Speed to lead shows on Routing › Overview");
-  await page.goto(`${base}/analytics`);
-  await until(async () => new URL(page.url()).pathname === "/emails", 30_000, "Analytics to forward to Nurture › Emails");
-  await page.goto(`${base}/pages`);
-  await until(async () => new URL(page.url()).pathname === "/contacts", 30_000, "the removed Pages to open Contacts");
-  check(true, "old Analytics and Pages addresses open their new homes");
+  // A one-time email starts in Workflows too.
+  await page.goto(`${base}/emails/automations`);
+  await page.getByRole("button", { name: "New workflow" }).first().click({ timeout: APP_MS });
+  await start.getByRole("radio", { name: /^One-time email/ }).click();
+  await start.getByRole("button", { name: "Start blank" }).click();
+  await until(async () => /^\/emails\/campaigns\/[0-9a-f-]{36}/.test(path()), SAVE_MS, "the new email to open");
+  check((await one(`select count(*)::int n from emails where id = $1 and status = 'draft'`, [path().split("/")[3]])).n === 1, "a one-time email starts as a draft");
+
+  // Old addresses open where their work moved (resolveRoute in src/lib/nav.ts).
+  const moved: [string, string, string][] = [
+    ["contacts", "/emails/audiences", "Audiences"],
+    ["routing", "/emails/automations", "Workflows"],
+    ["scheduling", "/emails/automations", "Workflows"],
+    ["reports", "/emails/automations", "Workflows"],
+    ["analytics", "/emails/analytics", "Performance"],
+    ["visitors", "/identity", "Identity"],
+    ["integrations", "/apps", "Apps"],
+    ["enrichment", "/chat", "New chat"],
+  ];
+  for (const [from, to, h] of moved) {
+    await page.goto(`${base}/${from}`);
+    await title(h);
+    check(path() === to, `/${from} opens ${to} (${path()})`);
+  }
 
   // SHOTS_DIR=<folder> keeps a picture of every section in light and dark, for a person to look over.
   if (process.env.SHOTS_DIR) {
     for (const theme of ["light", "dark"]) {
       await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
-      for (const r of ["contacts", "contacts/overview", "workflows", "routing", "routing/rules", "enrichment", "forms", "visitors", "emails", "segments", "scoring", "settings"]) {
+      for (const r of ["chat", "campaigns", "forms", "emails/automations", "emails/analytics", "emails/domains", "identity", "social", "blog", "emails/audiences", "templates/forms", "apps", "settings"]) {
         await page.goto(`${base}/${r}`);
         await page.locator("h1").first().waitFor({ timeout: 60_000 });
         await page.waitForTimeout(1500);
