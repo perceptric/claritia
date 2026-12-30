@@ -462,3 +462,19 @@ test("one checkout is open at a time, and none for a workspace that pays already
   assert.equal(left().length, 0);
   assert.equal(admin.rows[0]!.plan, "growth", "and its plan is on");
 });
+
+test("a checkout carries the affiliate who sent the workspace, with their code on a monthly plan only", async () => {
+  const base = fakeAdmin();
+  const admin = { ...base, from: (t: string) => (t === "workspace_referrals" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { affiliate: "anna" }, error: null }) }) }) } : base.from(t)) };
+  const stripe = liveStripe({});
+  const asked: Record<string, unknown>[] = [];
+  const create = stripe.checkout.sessions.create;
+  stripe.checkout.sessions.create = (p) => (asked.push(p), create(p));
+  const promotionCodes = { list: async () => ({ data: [{ id: "promo_1", active: true, metadata: { affiliate: "anna" } }] }) };
+  const open = (interval: "month" | "year") => startCheckout({ ...stripe, promotionCodes } as never, admin as never, { ws: "ws1", plan: "growth", interval });
+  await open("month");
+  await open("year");
+  assert.deepEqual(asked.map((p) => [p.discounts, p.allow_promotion_codes]), [[[{ promotion_code: "promo_1" }], undefined], [undefined, true]]);
+  for (const p of asked) assert.equal((p.subscription_data as { metadata: Record<string, string> }).metadata.affiliate, "anna");
+  assert.equal((asked[0]!.subscription_data as { metadata: Record<string, string> }).metadata.workspace_id, "ws1");
+});

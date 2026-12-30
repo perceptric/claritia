@@ -65,6 +65,7 @@ import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
 import { appsId, appsPick } from "@/lib/sources/shelves";
 import { useAppCounts } from "./appCounts";
+import { holdRef, sendRef } from "@/lib/referral";
 import { isUuid } from "@/lib/uuid";
 
 // Each section loads its own code when first opened (or when its sidebar item is hovered), so the app starts small.
@@ -225,6 +226,9 @@ export function ClientApp({
   // The focus ring shows for the keyboard only.
   useEffect(() => watchPointer(document), []);
 
+  // Before anything changes the address.
+  useEffect(holdRef, []);
+
   // ⌘K or Ctrl+K opens the command bar.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -327,6 +331,13 @@ export function ClientApp({
     },
     [ws?.id],
   );
+
+  // An affiliate's link (?via=), kept through sign-in and saved with a new workspace.
+  const token = session?.access_token;
+  const wsId = ws?.id;
+  useEffect(() => {
+    if (token && wsId) void sendRef(token, wsId);
+  }, [token, wsId]);
 
   // Signing out empties the cache, so the next person starts clean.
   useEffect(() => {

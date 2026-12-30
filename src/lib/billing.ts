@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cents, fitPacks, freeUntil, isInterval, isPaidPlan, normPlan, packAdds, packCents, PACKS, planById, type Interval, type PackId, type Packs, type PaidId as Paid, type PlanId } from "./plans.ts";
 import { APP_URL } from "./site.ts";
 import { UserError, dbError } from "./errors.ts";
+import { refOf, withRefCode } from "./referral.ts";
 
 // Billing needs one setting: STRIPE_SECRET_KEY. Prices come from src/lib/plans.ts (docs/pricing.md), and the app makes
 // its own products, webhook and billing page in Stripe the first time they're needed.
@@ -289,6 +290,7 @@ export async function syncSubscription(stripe: Stripe, admin: Admin, id: string)
 export async function startCheckout(stripe: Stripe, admin: Admin, o: { ws: string; email?: string; plan: Paid; interval: Interval; packs?: Packs }): Promise<{ url: string | null } | null> {
   const products = await ensureProducts(stripe);
   const base = appBase();
+  const affiliate = await refOf(admin, o.ws);
   for (let i = 0; i < TRIES; i++) {
     const row = await rowOf(admin, o.ws);
     if (row?.stripe_subscription_id && row.plan !== "trial") return null;
@@ -311,16 +313,17 @@ export async function startCheckout(stripe: Stripe, admin: Admin, o: { ws: strin
         await syncSubscription(stripe, admin, s.id);
         return null;
       }
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+    const start = subscriptionStart(o.ws, o.plan, o.interval, trial?.data ?? null, row.status);
+    const params = {
+      mode: "subscription" as const,
       customer,
       client_reference_id: o.ws,
       line_items: linesFor(products, o.plan, o.interval, o.packs),
-      subscription_data: subscriptionStart(o.ws, o.plan, o.interval, trial?.data ?? null, row.status),
-      allow_promotion_codes: true,
+      subscription_data: { ...start, metadata: { ...start.metadata, ...(affiliate ? { affiliate } : {}) } },
       success_url: `${base}/settings/billing?billing=done`,
       cancel_url: `${base}/settings/billing`,
-    });
+    };
+    const session = await withRefCode(affiliate, o.interval === "month", (code) => stripe.promotionCodes.list({ code, active: true }), (d) => stripe.checkout.sessions.create({ ...params, ...d }));
     if (await saveRow(admin, o.ws, row, {})) return { url: session.url };
     await stripe.checkout.sessions.expire(session.id);
   }

@@ -76,6 +76,17 @@ test("claiming a guest form drops only a workspace with nothing in it", async ()
   assert.equal(await claimWith((ws) => q(`insert into workspace_billing (workspace_id, trial_ends_at, stripe_customer_id) values ($1, now(), $2) on conflict (workspace_id) do update set stripe_customer_id = excluded.stripe_customer_id`, [ws, `cus_${hash()}`])), 1, "a customer at Stripe");
 });
 
+test("a referral alone drops the sign-in's workspace, and goes to the claimed one (268)", async () => {
+  const name = `a${hash().slice(0, 12)}`;
+  assert.equal(await claimWith((ws) => q(`insert into workspace_referrals (workspace_id, affiliate) values ($1, $2)`, [ws, name])), 0);
+  assert.equal((await q(`select count(*)::int n from workspace_referrals r join workspaces w on w.id = r.workspace_id where r.affiliate = $1`, [name]))[0].n, 1);
+});
+
+test("a referral is the server's alone (268)", async () => {
+  const { user } = await workspace();
+  await assert.rejects(as(user, `select * from workspace_referrals`, []), /permission denied/);
+});
+
 // Visits -------------------------------------------------------------------------------------------------------------
 
 test("two people on one address and browser: the visit names neither, for good", async () => {
