@@ -447,7 +447,7 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
           </div>
           <label className="relative flex min-w-0 items-center">
             <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${SETUP_TOOLS.length} tools`} aria-label="Search tools" className="h-10 pl-8" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${SETUP_TOOLS.length} tools`} aria-label="Search tools" className="h-10 pl-8!" />
           </label>
         </div>
         <ul className="max-h-80 min-w-0 overflow-y-auto" aria-label="Tools">

@@ -112,6 +112,9 @@ try {
   const ws = (await one(`select workspace_id from workspace_members limit 1`)).workspace_id as string;
   check((await one(`select name from workspaces where id = $1`, [ws])).name === "Acme", "setup names the team and goes on to its tools");
 
+  const tools = page.getByRole("textbox", { name: "Search tools" });
+  const clear = await tools.evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft) - el.parentElement!.querySelector("svg")!.getBoundingClientRect().right);
+  check(clear > 0, `the tools search has its words clear of its icon (${clear} px)`);
   // The rest can be skipped, and looking at the templates opens the app.
   const step = (h: string) => page.getByRole("heading", { name: h }).waitFor({ timeout: APP_MS });
   await page.getByRole("button", { name: "Skip for now" }).click();
@@ -161,7 +164,18 @@ try {
   await name.fill("Hand built");
   await name.press("Enter");
   const blank = await publishForm("Hand built");
-  check(true, "a form started blank goes live");
+  await wait(1000);
+  check(path() === `/forms/${blank}`, `a form started blank goes live, at its own address (${path()})`);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("option", { name: /^New form/ }).click();
+  await page.getByRole("button", { name: "Start blank" }).waitFor({ timeout: APP_MS });
+  check(path() === "/forms/new", "New form picked from there starts another");
+  await page.goBack();
+  await until(async () => path() === `/forms/${blank}`, APP_MS, "Back to open the form just made");
+  await page.reload();
+  await name.waitFor({ timeout: APP_MS });
+  await wait(3000);
+  check((await name.inputValue()) === "Hand built" && (await asked.count()) === 1, "a reload opens it again");
   await fill(blank, "bo@acme.com", { "Work email": "bo@acme.com", "Full name": "Bo Lee" });
   check(true, "a submission on it makes a contact");
   await page.goto(`${base}/forms`);

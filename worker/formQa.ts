@@ -86,14 +86,17 @@ export async function handleFormQa(sb: SupabaseClient, job: Job, o: QaOpts): Pro
         // A form with a minimum fill time: a visitor takes at least that long.
         if (i === f.body.steps.length - 1) await wait(Math.max(0, f.body.spam.minSeconds * 1000 + 300));
         await page.locator("claritia-form button[type=submit]").click();
-        if (i < f.body.steps.length - 1) await page.locator("claritia-form .st", { hasText: `Step ${i + 2} of` }).waitFor({ timeout: 5000 });
+        if (i < f.body.steps.length - 1) {
+          // The progress line's words (element.ts progress()): on screen, or only for screen readers.
+          await page.locator("claritia-form .st, claritia-form .sr", { hasText: `Page ${i + 2} of` }).first().waitFor({ state: "attached", timeout: 5000 });
+        }
       }
       await page.locator("claritia-form [role=status], claritia-form iframe[title='Book a meeting'], claritia-form .al, claritia-form .er").first().waitFor({ timeout: 20_000 });
       const problem = await page.locator("claritia-form .al, claritia-form .er").allTextContents();
       if (problem.length) throw new Error(problem.join(" "));
-      step("The fill is accepted", true);
+      step("The submission is accepted", true);
     } catch (e) {
-      step("The fill is accepted", false, (e as Error).message);
+      step("The submission is accepted", false, (e as Error).message);
       throw new Error("stop");
     }
     // The fill in Claritia, then each destination.
@@ -104,11 +107,11 @@ export async function handleFormQa(sb: SupabaseClient, job: Job, o: QaOpts): Pro
       if (!p) await wait(o.pollMs ?? 1000);
     }
     if (!p) {
-      step("The fill reached Claritia", false, "No fill arrived within 30 seconds.");
+      step("The submission reached Claritia", false, "No submission arrived within 30 seconds.");
       throw new Error("stop");
     }
     submission = p.submission_id;
-    step("The fill reached Claritia", true);
+    step("The submission reached Claritia", true);
     const done = Date.now() + (o.deliverMs ?? 120_000);
     while (p && p.deliveries.some((d) => OPEN.has(d.status)) && Date.now() < done) {
       await wait(o.pollMs ?? 2000);

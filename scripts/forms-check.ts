@@ -93,7 +93,7 @@ async function handle(req: import("node:http").IncomingMessage, res: import("nod
     // A customer's page on another origin, with Claritia's site script and the old embed line.
     return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>site</title><body>
       <script>window.claritia = function (kind, email) { window.relay = [kind, email]; };</script>
-      <h1>Get the guide</h1><script src="${app}/f/embed.js" data-claritia-form="${embed}" async></script></body>`);
+      <h1>Get the guide</h1><script src="${app}/f/embed.js" data-claritia-form="${embed}"${u.searchParams.has("inline") ? "" : " data-claritia-iframe"} async></script></body>`);
   }
   const m = /^\/api\/forms\/([0-9a-f-]{36})(\/submit|\/seen)?$/.exec(u.pathname);
   if (m && !m[2]) {
@@ -260,7 +260,7 @@ try {
   await host.getByLabel(/^Work email/).fill("li@buyer.com");
   await host.getByLabel(/^Full name/).fill("Li Wu");
   await host.getByLabel(/^Company/).fill("Buyer");
-  await host.getByLabel(/^What do you need/).fill("Seats for the team");
+  await host.getByLabel(/^How we can help/).fill("Seats for the team");
   await host.evaluate((el) => {
     // A visitor who edits the page: the total they send is ignored.
     const o = el.shadowRoot?.querySelector("output");
@@ -299,8 +299,12 @@ try {
   await page.waitForTimeout(800);
   check((await fills(capHubspot)) === 1, "a captured HubSpot form lands once from its submit callback");
 
-  // The old embed: a page on another origin frames /f/<id>, which now holds <claritia-form>.
+  // The old embed draws the form in the page. With data-claritia-iframe, a page on another origin frames /f/<id>, which
+  // now holds <claritia-form>.
   const ids = async (form: string) => (await q(`select v.body from forms f join form_versions v on v.form_id = f.id and v.version = f.version where f.id = $1`, [form]))[0].body.steps[0].fields[0].id as string;
+  await page.goto(`${base}/?embed=${framedMsg}&inline=1`);
+  await page.locator("claritia-form form").waitFor({ timeout: 10_000 });
+  check((await page.locator("iframe[data-claritia-frame]").count()) === 0, "the old embed draws the form in the page, with no frame");
   await page.goto(`${base}/?embed=${framedMsg}&utm_source=news&gclid=g1`);
   const frame = page.frameLocator("iframe[data-claritia-frame]");
   await frame.locator("claritia-form form").waitFor({ timeout: 10_000 });
