@@ -56,6 +56,16 @@ How people get into Claritia, and the setup it needs.
 6. The teammate signs in with the invited email and opens the team's workspace. Someone in more than one workspace
    switches from the workspace name at the top of the sidebar; the pick is kept on that computer.
 
+## Affiliate links
+
+A link with `?via=anna` keeps the affiliate's name in a cookie for a day (`src/lib/referral.ts`). The first workspace the
+person owns saves it (`/api/referral`, `workspace_referrals`, 268); a workspace over 7 days old can't be referred, and
+the first name stays. Checkout writes it on the Stripe subscription as `affiliate`, where the affiliate hub reads it, and
+a monthly plan opens with that affiliate's code filled in: an active Stripe promotion code named like the affiliate, in
+capitals, with `affiliate` in its metadata. A missing table, name or code never stops a sign-up or a checkout.
+
+Running cost: about $0 a month at Beta (50 teams) and Growth (500 teams).
+
 ## Build it in your brand
 
 Every form, email and workflow template on tryclaritia.com has a box for the visitor's website. It opens the app at the
