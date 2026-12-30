@@ -18,7 +18,7 @@ import { readLines as readStream } from "../../streamLines";
 import { dropFirstAsk, firstAsk } from "@/lib/studio/firstAsk";
 import { askConfirm, tell } from "../../Dialogs";
 import { lockLine, planFor } from "@/lib/plans";
-import { planHas } from "../../PlanLock";
+import { planHas, readPlan } from "../../PlanLock";
 import { workspacePeople } from "../../shared";
 import { UserError } from "@/lib/errors";
 
@@ -29,6 +29,13 @@ const readLines = (res: Response, onLine: (l: Line) => void) => readStream<Line>
 
 const KIT_COLS = "id, name, source_url, scan_status, logo_url, logo_svg";
 type Chat = Awaited<ReturnType<StudioApi["chats"]>>[number];
+const CHAT_COLS = "id, name, state, brand_kit_id, form_id, updated_at, body, forms(name, updated_at)";
+type ChatRow = { id: string; name: string; state: Chat["state"]; brand_kit_id: string | null; form_id: string | null; updated_at: string; body: Chat["body"]; forms: { name: string; updated_at: string } | null };
+/** A form renamed on its page after its chat was saved: the chat shows the form's name. */
+const chatOf = (r: ChatRow): Chat => ({ id: r.id, name: r.forms?.name && r.forms.updated_at > r.updated_at ? r.forms.name : r.name, state: r.state, brandId: r.brand_kit_id ?? "", formId: r.form_id ?? "", updatedAt: r.updated_at, body: r.body });
+const THREAD_COLS = "id, title, created_by, messages, updated_at";
+type ThreadRow = { id: string; title: string; created_by: string | null; messages: unknown; updated_at: string };
+const MOST_THREADS = 100;
 const read = <T,>(k: string, d: T): T => {
   try {
     const v = localStorage.getItem(k);
@@ -51,10 +58,10 @@ const hostOf = (u: string | null | undefined) => {
 };
 
 /**
- * `formId`: a studio form to open in its chat. `chatId`: one chat. `fresh`: New form, a new chat. The page's header
+ * `formId`: a studio form to open in its chat (`noChat` when it has none yet). `chatId`: one chat. `fresh`: New form, a new chat. The page's header
  * (FormHeader) shows the state from `onState` and publishes through `controlRef`.
  */
-export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onPublish, onOwnAi, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onPublish?: () => void; onOwnAi?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
+export function Studio({ sb, session, ws, navigate, formId = "", noChat = false, chatId = "", fresh = false, text = "", onState, onPublish, onOwnAi, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; noChat?: boolean; chatId?: string; fresh?: boolean; text?: string; onPublish?: () => void; onOwnAi?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
   const hostRef = useRef<HTMLDivElement>(null);
   // The session changes as its token refreshes; the studio always calls with the newest.
   const sessionRef = useRef(session);
@@ -83,6 +90,8 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
     const profileKey = (id: string) => `clr-studio-profile:${id}`;
     // Before 112 the chats live in this browser; the browser copy stays as a backup after.
     let local = false;
+    // The first form's chats with Tia, read with it (formChat), for its first threads().
+    let early: { chatId: string; rows: ThreadRow[] } | null = null;
     const localChats = () => read<Chat[]>(LOCAL, []);
     // Who started each chat about a form, by name (their profile name, else their email's first part).
     let names: Promise<Map<string, string>> | null = null;
@@ -97,7 +106,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
 
     const api: StudioApi = {
       company: ws.name,
-      start: { formId, chatId, fresh, text, ask: formId ? firstAsk(formId) : "" },
+      start: { formId, noChat, chatId, fresh, text, ask: formId ? firstAsk(formId) : "" },
       asked: () => dropFirstAsk(formId),
       onState: (st) => stateRef.current?.(st),
       brands: async () => {
@@ -112,8 +121,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       },
       // Signatures and payments are on Growth and up (docs/pricing.md): Add field marks the fields; publishing holds them.
       planLocks: async () => {
-        const r = await sb.rpc("plan_status", { p_ws: ws.id });
-        const plan = r.error ? null : ((r.data as { plan?: string } | null)?.plan ?? "trial");
+        const plan = await readPlan(sb, ws.id).catch(() => null);
         const out: Record<string, { plan: string; line: string }> = {};
         for (const [type, f] of [["signature", "signatures"], ["payment", "form_payments"]] as const) if (!planHas(plan, f)) out[type] = { plan: planFor(f).name, line: lockLine(f) };
         return out;
@@ -132,17 +140,16 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       },
       chat: async (id) => {
         if (!local) {
-          const res = await sb.from("form_chats").select("id, name, state, brand_kit_id, form_id, updated_at, body").eq("id", id).maybeSingle();
-          const r = res.data as { id: string; name: string; state: Chat["state"]; brand_kit_id: string | null; form_id: string | null; updated_at: string; body: Chat["body"] } | null;
-          if (r && r.form_id) {
-            // The form changed on its page after this chat (a new name in the header): the chat
-            // shows it as it is now.
-            const f = (await sb.from("forms").select("name, updated_at").eq("id", r.form_id).maybeSingle()).data as { name?: string; updated_at: string } | null;
-            if (f?.name && f.updated_at > r.updated_at) r.name = f.name;
-          }
-          if (r) return { id: r.id, name: r.name, state: r.state, brandId: r.brand_kit_id ?? "", formId: r.form_id ?? "", updatedAt: r.updated_at, body: r.body };
+          const r = (await sb.from("form_chats").select(CHAT_COLS).eq("id", id).maybeSingle()).data as ChatRow | null;
+          if (r) return chatOf(r);
         }
         return localChats().find((c) => c.id === id) ?? null;
+      },
+      formChat: async (id) => {
+        const r = (await sb.from("form_chats").select(`${CHAT_COLS}, studio_threads(${THREAD_COLS})`).eq("form_id", id).order("updated_at", { referencedTable: "studio_threads", ascending: false }).limit(MOST_THREADS, { referencedTable: "studio_threads" }).maybeSingle()).data as (ChatRow & { studio_threads: ThreadRow[] }) | null;
+        if (!r) return null;
+        early = { chatId: r.id, rows: r.studio_threads };
+        return chatOf(r);
       },
       fromForm: async (id) => {
         const row = must(await sb.from("forms").select("id, name, status, draft, brand_kit_id").eq("id", id).maybeSingle()) as { id: string; name: string; status: string; draft: { page?: { html: string; css: string; brand: string; after?: Record<string, unknown> } } | null; brand_kit_id: string | null } | null;
@@ -152,7 +159,10 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const style = styleOf(pg.brand);
         if (row.brand_kit_id && pg.brand && !style && !read<string>(cssKey(row.brand_kit_id), "")) write(cssKey(row.brand_kit_id), pg.brand);
         const look = style ? { style, styleCss: freshStyle(pg.brand) } : {};
-        return { id: crypto.randomUUID(), name: row.name, state: row.status === "live" ? "live" : "draft", brandId: row.brand_kit_id ?? "", formId: row.id, brandCss: style ? "" : pg.brand, body: { ...look, html: pg.html, css: pg.css, after: { kind: "thanks", url: "", meeting: "", routes: [], ...(pg.after ?? {}) }, turns: [], log: [] } };
+        // A new chat has no threads to read.
+        const chatId = crypto.randomUUID();
+        early = { chatId, rows: [] };
+        return { id: chatId, name: row.name, state: row.status === "live" ? "live" : "draft", brandId: row.brand_kit_id ?? "", formId: row.id, brandCss: style ? "" : pg.brand, body: { ...look, html: pg.html, css: pg.css, after: { kind: "thanks", url: "", meeting: "", routes: [], ...(pg.after ?? {}) }, turns: [], log: [] } };
       },
       saveChat: async (c) => {
         keepLocal(c);
@@ -177,11 +187,16 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       },
       // A form's chats with Tia (166), newest first. Null before 166: the Studio keeps them with the form.
       threads: async (chatId) => {
-        const res = await sb.from("studio_threads").select("id, title, created_by, messages, updated_at").eq("form_chat_id", chatId).order("updated_at", { ascending: false }).limit(100);
-        if (res.error) return null;
-        const who = await nameMap();
+        let rows = early?.chatId === chatId ? early.rows : null;
+        early = null;
+        if (!rows) {
+          const res = await sb.from("studio_threads").select(THREAD_COLS).eq("form_chat_id", chatId).order("updated_at", { ascending: false }).limit(MOST_THREADS);
+          if (res.error) return null;
+          rows = (res.data ?? []) as ThreadRow[];
+        }
         const me = sessionRef.current.user.id;
-        return ((res.data ?? []) as { id: string; title: string; created_by: string | null; messages: unknown; updated_at: string }[]).map((r) => ({
+        const who = rows.some((r) => r.created_by && r.created_by !== me) ? await nameMap() : new Map<string, string>();
+        return rows.map((r) => ({
           id: r.id,
           title: r.title,
           mine: r.created_by === me,

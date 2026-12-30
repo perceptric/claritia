@@ -23,7 +23,8 @@ import { brandHtml, useTemplateBrand, type TemplateBrand } from "../emails/templ
 import { FormPreview } from "../forms/shared";
 import { ScaledMail } from "../ScaledMail";
 import { Select } from "../Select";
-import { formsChanged, useBrandKits } from "../templates/formParts";
+import { useBrandKits } from "../templates/formParts";
+import { formsChanged } from "../templates/formsChanged";
 import { Button, ErrorNote, errorText, Input, invalidate, postJson, useQuery, type ViewProps } from "../ui";
 import { Choice, SELECT, Wizard } from "../Wizard";
 import { loadNames } from "./data";

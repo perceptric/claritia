@@ -82,7 +82,8 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void,
   const flows = data.data?.flows ?? null;
   const tx = data.data?.tx ?? [];
   const counted = [...(flows ?? []), ...tx].map((r) => r.id).join(",");
-  const stats = useQuery(counted ? `workflows_stats:${ws.id}:${counted}` : null, () => loadStats(sb, ws.id, flows ?? [], tx), { staleMs: STATS_STALE_MS });
+  // One open workflow shows none of the list's numbers.
+  const stats = useQuery(counted && !isUuid(id) ? `workflows_stats:${ws.id}:${counted}` : null, () => loadStats(sb, ws.id, flows ?? [], tx), { staleMs: STATS_STALE_MS });
 
   // One workflow, at full width.
   if (isUuid(id)) {

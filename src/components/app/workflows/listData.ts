@@ -8,14 +8,15 @@ import { cleanBody, removedTrigger } from "@/lib/workflows/check";
 import { triggerTitle } from "@/lib/workflows/explain";
 import { startingItems } from "@/lib/workflows/templates";
 import { isTx } from "@/lib/workflows/tx";
-import type { Step, Trigger } from "@/lib/workflows/types";
+import type { Trigger } from "@/lib/workflows/types";
 import { must } from "../ui";
 import { dayWords } from "../emails/ListBar";
+import { emailCount } from "./emailCount";
 import type { TxEmail } from "../emails/tx/shared";
 import { isQuiet, type Seen } from "@/lib/workflows/connect/events";
 
 export type FlowStatus = "draft" | "live" | "paused";
-export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; draft: unknown; updated_at: string; live_version?: number | null; /** The form it belongs to (234), and that form's state. */ form_id?: string | null; forms?: { status: string } | null };
+export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; /** Its trigger and the shape of its steps (workflow_rows, 270). */ draft: unknown; updated_at: string; live_version?: number | null; /** The form it belongs to (234), and that form's state. */ form_id?: string | null; forms?: { status: string } | null };
 export type SendRow = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; send_at: string | null; sent: number; opened: number; clicked: number };
 export type FolderRow = { id: string; name: string; position: number };
 export type TxRowItem = TxEmail & { folder_id?: string | null };
@@ -58,32 +59,26 @@ const IN_TAB: Record<ListTab, (s: string) => boolean> = {
 };
 export const inTab = (tab: ListTab, status: string) => IN_TAB[tab](status);
 
-const FLOW_COLS = "id, name, status, folder_id, meeting_kind, draft, updated_at, live_version, form_id, forms(status)";
-
-/** Every step, the ones inside branches, splits and waits included. */
-const allSteps = (steps: Step[]): Step[] =>
-  steps.flatMap((s) => {
-    if (s.kind === "branch" || s.kind === "wait_until") return [s, ...allSteps(s.yes), ...allSteps(s.no)];
-    if (s.kind === "split") return [s, ...allSteps(s.a), ...allSteps(s.b)];
-    return [s];
-  });
-
-/** How many emails a workflow sends. */
-export const emailCount = (draft: unknown) => allSteps(cleanBody(draft).steps).filter((s) => s.kind === "email" || s.kind === "reply" || s.kind === "team").length;
-
 export async function loadList(sb: SupabaseClient, ws: string): Promise<ListData> {
-  // Folders from the old groups the first time (100) and the two starting form drafts (119). Each call that fails
-  // leaves what's there.
-  const started = await sb.rpc("workflow_folders_start", { p_ws: ws });
-  if (!started.error) await sb.rpc("workflow_defaults", { p_ws: ws, p_items: startingItems() });
-  const [flows, sends, sendFolders, folders, tx, seen] = await Promise.all([
-    sb.from("workflows").select(FLOW_COLS).eq("workspace_id", ws).order("created_at"),
+  const readFlows = () => sb.rpc("workflow_rows", { p_ws: ws });
+  const readFolders = () => sb.from("workflow_folders").select("id, name, position").eq("workspace_id", ws).order("position");
+  const [firstFlows, sends, sendFolders, firstFolders, tx, seen, space] = await Promise.all([
+    readFlows(),
     sb.rpc("email_campaigns", { p_ws: ws }),
     sb.from("emails").select("id, folder_id").eq("workspace_id", ws).eq("kind", "broadcast"),
-    sb.from("workflow_folders").select("id, name, position").eq("workspace_id", ws).order("position"),
+    readFolders(),
     sb.rpc("transactional_overview", { p_ws: ws }),
     sb.rpc("app_events_list", { p_ws: ws }),
+    sb.from("workspaces").select("workflow_defaults_at").eq("id", ws).maybeSingle(),
   ]);
+  let [flows, folders] = [firstFlows, firstFolders];
+  // Folders from the old groups the first time (100) and the two starting form drafts (119), then the list again. Each
+  // call that fails leaves what's there.
+  if (!folders.data?.length || !space.data?.workflow_defaults_at) {
+    const started = await sb.rpc("workflow_folders_start", { p_ws: ws });
+    if (!started.error) await sb.rpc("workflow_defaults", { p_ws: ws, p_items: startingItems() });
+    [flows, folders] = await Promise.all([readFlows(), readFolders()]);
+  }
   const placed = (sendFolders.data ?? []) as { id: string; folder_id: string | null }[];
   return withoutMeetings({
     flows: (must(flows) ?? []) as unknown as FlowRow[],

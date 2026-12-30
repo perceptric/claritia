@@ -90,7 +90,7 @@ async function setup() {
   await msg(mails[1]!, ben);
   await msg(mails[0]!, cy, { open: ago(OPENED_LONG_AGO) });
   const form = (await one<{ id: string }>(`insert into forms (workspace_id, name) values ($1, 'Demo request') returning id`, [ws])).id;
-  await q(`insert into form_submissions (workspace_id, form_id, contact_id, answers) values ($1, $2, $3, '{}')`, [ws, form, ana]);
+  await q(`insert into submissions (workspace_id, form_id, form_version, contact_id, idem_key) values ($1, $2, 1, $3, 'fill-' || gen_random_uuid())`, [ws, form, ana]);
   const type = (await one<{ id: string }>(`insert into meeting_types (workspace_id, slug, name, kind, settings) values ($1, $2, 'Intro call', 'one', '{}') returning id`, [ws, `intro-${tag}`])).id;
   await q(
     `insert into meetings (workspace_id, type_id, hosts, contact_id, guest_email, start_at, end_at, block_start, block_end, source, token_hash, status)

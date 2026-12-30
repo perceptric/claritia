@@ -49,3 +49,22 @@ test("no screen reaches server-only code", () => {
   for (const f of files(join(ROOT, "src/components/app"))) if (/^\s*["']use client["']/.test(readFileSync(f, "utf8"))) walk(f, []);
   assert.deepEqual(bad, []);
 });
+
+test("every Emails page loads without the form templates", () => {
+  // 397 KB gzip of templates once came along with a workflow's setup. What opens later (import(), next/dynamic) is fine.
+  const heavy = join(ROOT, "src/lib/forms/gallery/catalog.ts");
+  const from = new Map<string, string>();
+  const todo = [join(ROOT, "src/components/app/emails/EmailsView.tsx")];
+  const seen = new Set(todo);
+  for (let file = todo.pop(); file; file = todo.pop())
+    for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
+      const next = m[1] ? resolveImport(file, m[1]) : null;
+      if (!next || seen.has(next)) continue;
+      seen.add(next);
+      from.set(next, file);
+      todo.push(next);
+    }
+  const chain: string[] = [];
+  if (seen.has(heavy)) for (let f: string | undefined = heavy; f; f = from.get(f)) chain.unshift(relative(ROOT, f));
+  assert.equal(chain.join(" > "), "");
+});

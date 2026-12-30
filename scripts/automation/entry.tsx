@@ -51,6 +51,7 @@ const rpc = async (fn: string, a: Row) => {
     return { data: a.p_id, error: null };
   }
   if (fn === "email_campaigns") return { data: homeSends, error: null };
+  if (fn === "workflow_rows") return { data: view === "home" ? homeRows : [], error: null };
   return { data: null, error: null };
 };
 // ?view=home: Workflows' first screen, a Meetings folder of saved meeting workflows (left out since Scheduling was

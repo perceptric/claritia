@@ -670,7 +670,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {(tab === "build" || tab === "logic") && isStudio ? (
-          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} onOwnAi={() => setOwnAi(true)} controlRef={control} />
+          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} noChat={data.chatState === null} onState={onStudio} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} onOwnAi={() => setOwnAi(true)} controlRef={control} />
         ) : tab === "submissions" ? (
           <Submissions key={subsView} total={data.subs} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} onShare={(way) => (setShareWay(way), pickTab("share"))} onJunk={() => (setSub("junk"), pickTab("settings"))} />
         ) : tab === "share" ? (

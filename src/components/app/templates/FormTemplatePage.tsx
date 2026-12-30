@@ -22,7 +22,8 @@ import { FormPreview } from "../forms/shared";
 import { Select } from "../Select";
 import { Button, ErrorNote, errorText, Field, IconButton, postJson, Segmented, type ViewProps } from "../ui";
 import { SELECT, Wizard } from "../Wizard";
-import { formsChanged, PagesSwitch, useBrandKits } from "./formParts";
+import { PagesSwitch, useBrandKits } from "./formParts";
+import { formsChanged } from "./formsChanged";
 
 /** The looks: a style (its id), a brand kit (its id), or plain. */
 type Look = { kind: "style"; id: string } | { kind: "kit"; id: string } | { kind: "plain" };
