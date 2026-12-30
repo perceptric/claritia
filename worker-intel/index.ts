@@ -5,10 +5,11 @@
 // Deliveries need SECRETS_KEY (credentials are sealed with it) and each tool's <PREFIX>_CLIENT_ID and _CLIENT_SECRET to
 // refresh sign-ins. Sending needs RESEND_API_KEY (the API for emails and domains, SMTP for raw system mail),
 // RESEND_REGION for new domains (default us-east-1), SECRETS_KEY (link tokens) and APP_URL when the app isn't at
-// https://app.tryclaritia.com. The router's alerts use the raw mailer and a Slack webhook sealed with SECRETS_KEY.
+// https://app.tryclaritia.com. A form's Describe your need needs ANTHROPIC_API_KEY. The router's alerts use the raw mailer and a Slack webhook sealed with SECRETS_KEY.
 
 import { createServer } from "node:http";
 import { hostname } from "node:os";
+import Anthropic from "@anthropic-ai/sdk";
 import pg from "pg";
 import { startLoops, Wake } from "../src/lib/jobs.ts";
 import { linkBase } from "../src/lib/email/render.ts";
@@ -18,6 +19,7 @@ import { mailerFromEnv, systemFrom } from "./jobs/mailer.ts";
 import { moveRun, workflowNow, workflowRun } from "./jobs/workflows.ts";
 import { routeJob, routerAlert, routerSla } from "./jobs/router.ts";
 import { formNotify, formResume } from "./jobs/forms.ts";
+import { formSort, sortModel } from "./jobs/formSort.ts";
 import { deliver, deliverHeld } from "./jobs/deliver.ts";
 import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
@@ -63,6 +65,9 @@ const { resend, ses, onSes, sender, batcher } = sendersFromEnv();
 const mail = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
 // What a workflow's steps need. A form's emails go from its workflow the way they always did (234).
 const flow = { secret: process.env.SECRETS_KEY, base: linkBase(), mail: { mailer: mail.mailer, base: mail.base, from: mail.from, batcher } };
+// Haiku, for a form's Describe your need (269).
+const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
+const anthropic = anthropicKey ? new Anthropic({ apiKey: anthropicKey, maxRetries: 1, timeout: 45_000 }) : null;
 const handlers = {
   workflow_run: workflowRun(rpc, flow),
   // What a transactional workflow does after its first emails, one run a job (233).
@@ -97,6 +102,8 @@ const handlers = {
   sending_note: sendingNote(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   form_notify: formNotify(rpc, { ...flow.mail, move: moveRun(rpc, flow) }),
   form_resume: formResume(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
+  // Describe your need: contact fields filled from a long answer (269).
+  form_sort: formSort(rpc, sortModel(anthropic)),
   route: routeJob(rpc),
   router_alert: routerAlert(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
   router_sla: routerSla(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
@@ -120,7 +127,7 @@ const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1, campaig
 const reserved = Math.max(0, Math.min(Number(process.env.URGENT_LOOPS ?? 2), loops - 1));
 
 health({ ok: true, worker, kinds: Object.keys(handlers), loops, reserved });
-log("intel started", { worker, loops, reserved, secrets: !!process.env.SECRETS_KEY, resend: !!resend, ses: !!ses });
+log("intel started", { worker, loops, reserved, secrets: !!process.env.SECRETS_KEY, ai: !!anthropic, resend: !!resend, ses: !!ses });
 
 // enqueue_job NOTIFYs claritia_jobs when a job is ready now; idle loops wake at once. Without it (a pooler that drops
 // LISTEN, or while reconnecting) they look every second.

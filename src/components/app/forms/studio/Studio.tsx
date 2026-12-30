@@ -169,6 +169,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const b = (await sb.from("form_chats").select("body").eq("id", id).maybeSingle()).data as { body: { html?: string; css?: string; outside?: string } } | null;
         return b?.body.html ? { html: b.body.html, css: b.body.css ?? "", at: b.body.outside ?? at } : null;
       },
+      choiceFields: async () => must(await sb.from("fields").select("key, label").eq("workspace_id", ws.id).eq("object", "contact").eq("type", "select").order("position")) as { key: string; label: string }[],
       ownAi: () => partsRef.current.onOwnAi?.(),
       deleteChat: async (id) => {
         write(LOCAL, localChats().filter((x) => x.id !== id));

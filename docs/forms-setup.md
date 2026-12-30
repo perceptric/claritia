@@ -59,3 +59,8 @@ Bookings tie back to fills through the Calendly and Cal.com sources that already
 | HubSpot Meetings and SavvyCal embed parameters | Build |
 | Pipedrive person search, Attio assert by email, Close lead query syntax on real accounts | Build |
 | Turnstile keys for `app.tryclaritia.com` | Founder |
+
+## Describe your need
+
+`claritia-intel` needs `ANTHROPIC_API_KEY`, the same key the web app uses. Without it, answers are saved and no contact
+fields are filled (`docs/smart-form-fields.md`).

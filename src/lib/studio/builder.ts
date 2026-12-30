@@ -4,6 +4,7 @@
 // script share it. Browser and server.
 
 import { SMS_WORDING } from "../texts/words.ts";
+import { SORT_CHARS } from "../forms/schema.ts";
 import { splitIf } from "./showIf.ts";
 
 export type QType =
@@ -17,13 +18,15 @@ export type QType =
   | "multiselect" | "longlist" | "dependent" | "toggle" | "semantic" | "faces" | "thumbs" | "sum"
   | "availability" | "camera" | "crop" | "draw" | "record" | "quiz" | "score" | "calc"
   | "section" | "group" | "table" | "review" | "progress" | "video"
-  | "location" | "map" | "products";
+  | "location" | "map" | "products"
+  // docs/smart-form-fields.md
+  | "need" | "tools";
 
 /** What the Add list shows, in groups. */
 export const QGROUPS: [string, [QType, string][]][] = [
-  ["Contact", [["short", "Short answer"], ["long", "Long answer"], ["email", "Email"], ["phone", "Phone number"], ["name", "Full name"], ["company", "Company"], ["jobtitle", "Job title"], ["website", "Website"], ["social", "Social profile"], ["address", "Address"], ["country", "Country"], ["language", "Language"], ["timezone", "Time zone"], ["birthday", "Date of birth"]]],
+  ["Contact", [["short", "Short answer"], ["long", "Long answer"], ["need", "Describe your need"], ["email", "Email"], ["phone", "Phone number"], ["name", "Full name"], ["company", "Company"], ["jobtitle", "Job title"], ["website", "Website"], ["social", "Social profile"], ["address", "Address"], ["country", "Country"], ["language", "Language"], ["timezone", "Time zone"], ["birthday", "Date of birth"]]],
   ["Text", [["pattern", "Formatted text"], ["rich", "Rich text"]]],
-  ["Choices", [["choice", "Single choice"], ["checks", "Multiple choice"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes or no"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
+  ["Choices", [["choice", "Single choice"], ["checks", "Multiple choice"], ["dropdown", "Dropdown"], ["multiselect", "Multi-select dropdown"], ["tools", "Current tools"], ["longlist", "Searchable list"], ["dependent", "Dependent dropdown"], ["yesno", "Yes or no"], ["toggle", "Toggle"], ["ranking", "Ranking"], ["matrix", "Matrix"], ["likert", "Likert scale"], ["agree", "Agreement"], ["smsconsent", "Text consent"]]],
   ["Ratings", [["rating", "Rating"], ["scale", "Opinion scale"], ["nps", "Net Promoter Score"], ["faces", "Emoji scale"], ["thumbs", "Thumbs up or down"], ["semantic", "Semantic scale"], ["sum", "Point allocation"]]],
   ["Numbers and payments", [["number", "Number"], ["unit", "Number with unit"], ["slider", "Slider"], ["range", "Range slider"], ["currency", "Currency"], ["percent", "Percentage"], ["amount", "Amount picker"], ["products", "Product picker"], ["payment", "Payment"]]],
   ["Date and time", [["date", "Date"], ["time", "Time"], ["datetime", "Date and time"], ["month", "Month"], ["daterange", "Date range"], ["duration", "Duration"], ["availability", "Availability grid"]]],
@@ -50,6 +53,7 @@ const LABEL: Record<QType, string> = {
   crop: "Upload a profile image", draw: "Drawing", record: "Record your response", quiz: "Question 1", score: "Your score", calc: "Total",
   section: "Section", group: "Attendees", table: "Complete the table", review: "", progress: "", video: "Video",
   location: "Your location", map: "Select a location on the map", products: "Choose your products",
+  need: "What do you need help with?", tools: "Which tools do you use today?",
   heading: "Section heading", text: "Add a short description for this section.", divider: "",
 };
 /** The name a new question's answer goes under, before it's made unique. */
@@ -64,6 +68,7 @@ const BASE: Record<QType, string> = {
   toggle: "updates", semantic: "ease", faces: "mood", thumbs: "helpful", sum: "points", availability: "availability", camera: "photo",
   crop: "photo", draw: "drawing", record: "recording", quiz: "q1", score: "score", calc: "total", section: "", group: "guests", table: "table",
   review: "", progress: "", video: "video", location: "location", map: "pin", products: "products",
+  need: "need", tools: "tools",
   heading: "", text: "", divider: "",
 };
 /** The contact field a new question saves to, when the page has none yet. */
@@ -102,6 +107,8 @@ export function timeZoneOptions(): string[] {
     return ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Australia/Sydney"];
   }
 }
+/** What Current tools starts with. */
+export const STARTER_TOOLS = ["HubSpot", "Salesforce", "Pipedrive", "Zoho", "Attio", "Marketo", "Mailchimp", "Klaviyo", "Brevo", "Intercom", "Zendesk", "Slack", "Notion", "Airtable", "Zapier", "Google Analytics", "Mixpanel", "Amplitude", "PostHog", "Segment", "Typeform", "Calendly", "Webflow", "WordPress"];
 const pipeList = (xs: string[]) => xs.map((x) => x.replace(/\|/g, "/")).join("|");
 
 export function questionHtml(type: QType, name: string, o: { save?: string; options?: string[]; parent?: string } = {}): string {
@@ -164,6 +171,8 @@ export function questionHtml(type: QType, name: string, o: { save?: string; opti
       return block("list", ` data-cl-options="${esc(pipeList(o.options ?? ["Option 1", "Option 2", "Option 3"]))}"`);
     case "multiselect":
       return block("list", ` data-cl-multi data-cl-options="${esc(pipeList(o.options ?? ["Option 1", "Option 2", "Option 3"]))}"`);
+    case "tools":
+      return block("list", ` data-cl-multi data-cl-tiles data-cl-options="${esc(pipeList(o.options ?? STARTER_TOOLS))}"`);
     case "dependent": {
       // The list it follows comes first: each of its answers has its own options below.
       const parent = o.parent ?? `${name}_parent`;
@@ -235,6 +244,8 @@ Category B=&gt;Option 3|Option 4"`)}`;
       return `<div class="q">${lab}<input class="field" id="${id}" name="${name}" type="number" inputmode="numeric">${err}</div>`;
     case "long":
       return `<div class="q">${lab}<textarea class="field" id="${id}" name="${name}" rows="4"></textarea>${err}</div>`;
+    case "need":
+      return `<div class="q">${lab}<textarea class="field" id="${id}" name="${name}" rows="5" maxlength="${SORT_CHARS}" data-cl-sort></textarea>${err}</div>`;
     case "dropdown":
       return `<div class="q">${lab}<select class="field" id="${id}" name="${name}"><option value="">Choose one</option>${["Option 1", "Option 2", "Option 3"].map((x) => `<option value="${x}">${x}</option>`).join("")}</select>${err}</div>`;
     case "choice":

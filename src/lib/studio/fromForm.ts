@@ -177,7 +177,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
       return `<div class="q"${show}>${label}${help}<input class="field" id="${id}" name="${n}" type="${t}"${ph}${mm}${req}${cid}${save}${work}>${err}</div>`;
     }
     case "textarea":
-      return `<div class="q"${show}>${label}${help}<textarea class="field" id="${id}" name="${n}" rows="4"${ph}${req}${cid}${save}></textarea>${err}</div>`;
+      return `<div class="q"${show}>${label}${help}<textarea class="field" id="${id}" name="${n}" rows="4"${ph}${req}${cid}${save}${f.sort?.length ? ` data-cl-sort="${f.sort.join(" ")}"` : ""}></textarea>${err}</div>`;
     case "phone":
       return block("phone");
     case "date":
@@ -235,6 +235,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     }
     case "choice":
     case "multi": {
+      if (f.ui === "tiles") return block("list", ` data-cl-multi data-cl-tiles data-cl-options="${esc(listItems(opts.filter((o) => !o.none)))}"`);
       const t = f.type === "choice" ? "radio" : "checkbox";
       const items = opts.map((o, i) => `<label class="choice"><input type="${t}" name="${n}" value="${esc(o.value)}"${i === 0 ? `${req}${cid} data-cl-label="${esc(f.label)}"` : ""}${score(o)}${o.none && t === "checkbox" ? " data-cl-none" : ""}> ${esc(o.label || o.value)}</label>`);
       const quiz = ctx.shape.kind === "quiz" && opts.some((o) => o.score !== undefined);

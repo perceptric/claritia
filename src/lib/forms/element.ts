@@ -1994,6 +1994,7 @@ export class ClaritiaForm extends Base {
       options: optionsFor(f, this.answers, this.ctx),
       upload: (b, n) => this.upload(f, b, n),
       mapToken: this.data?.map,
+      base: this.base,
       redraw: () => this.render(),
       pen: (down) => this.setPen(down),
     });

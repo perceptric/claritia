@@ -6,7 +6,7 @@
 import { track, trackInfo } from "./track.ts";
 import { ONE_CSS, oneKeys, pickers, PICK_CSS, splitOne } from "../studio/pageParts.ts";
 import { face, FACE_NAMES, QUESTION_CSS, THUMB } from "./faces.ts";
-import { ADDRESS_PARTS, type Choice, type Field } from "./schema.ts";
+import { ADDRESS_PARTS, OTHER, type Choice, type Field } from "./schema.ts";
 
 type El = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, string | boolean | undefined>, ...kids: (Node | string | null | false)[]) => HTMLElementTagNameMap[K];
 
@@ -23,6 +23,8 @@ export type XCtx = {
   upload(file: Blob, name: string): Promise<string | null>;
   /** The map service's public key, when it's set up. */
   mapToken?: string;
+  /** Where the form script came from, for the tool logos. */
+  base: string;
   /** Draw the form again (a widget that changed its own shape). */
   redraw(): void;
   /** The pen is down on a canvas, or up again: the form waits to draw itself until it's up. */
@@ -35,6 +37,7 @@ export const EXTRAS_CSS = `${QUESTION_CSS}
 .xcrop{position:relative;width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;touch-action:none;cursor:grab;background:#0001}.xcrop img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;pointer-events:none;max-width:none}
 .xcv{width:100%;height:220px;border:1px dashed currentColor;border-radius:8px;touch-action:none;background:#fff}.xvid{width:100%;max-height:260px;border-radius:8px;background:#000}
 .xg{position:relative;height:28px}.xg input{position:absolute;inset:0;width:100%;pointer-events:none;background:none;-webkit-appearance:none;appearance:none}.xg input::-webkit-slider-thumb{pointer-events:auto}.xg input::-moz-range-thumb{pointer-events:auto}
+.xtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.xtl{display:flex;align-items:center;gap:9px;min-height:44px;box-sizing:border-box;padding:8px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 50%,transparent);cursor:pointer}.xtl[hidden]{display:none}.xtl:has(:checked){box-shadow:inset 0 0 0 2px currentColor}.xtl input{margin:0;flex:none}.xtl span{min-width:0;overflow-wrap:anywhere}.xtl i{flex:none;width:20px;height:20px;font-style:normal;font-weight:600;line-height:20px;text-align:center}.xtl svg{display:block;width:20px;height:20px;fill:currentColor}
 .xd{display:flex;gap:10px;max-width:320px}.xd>div{flex:2;min-width:0}.xd>.xy{flex:3}.xd label{display:block;font-size:.85em;opacity:.8;margin-bottom:4px}.xd .in{width:100%;box-sizing:border-box}`;
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -65,6 +68,8 @@ function draw(c: XCtx): HTMLElement {
       return rich(c);
     case "dropdown":
       return multiDrop(c);
+    case "tiles":
+      return tiles(c);
     case "draw":
       return drawing(c);
     case "location":
@@ -402,6 +407,88 @@ function multiDrop(c: XCtx): HTMLElement {
   if (opts.length > 8) pop.append(q);
   pop.append(list, done);
   return el("div", { class: "xr" }, btn, pop);
+}
+
+/** Tiles shown before a search. */
+const TILES = 12;
+type Logos = Record<string, string>;
+const logosOf = () => (window as unknown as { __clrLogos?: Logos }).__clrLogos;
+let logosAsked: Promise<Logos> | null = null;
+/** The tool logos (logos.ts), a file of their own, asked for once. Without them each tile keeps its first letter. */
+const logos = (base: string) =>
+  (logosAsked ??= new Promise((ok) => {
+    const had = logosOf();
+    if (had) return ok(had);
+    const s = document.createElement("script");
+    s.src = `${base}/forms/logos.js`;
+    s.onload = s.onerror = () => ok(logosOf() ?? {});
+    document.head.append(s);
+  }));
+
+/** The tools someone uses, as tiles with their logos: a search past the first 12, "Other" and "None of these". */
+function tiles(c: XCtx): HTMLElement {
+  const { el } = c;
+  const value = Array.isArray(c.value) ? (c.value as string[]) : [];
+  const own = value.find((v) => v.startsWith(OTHER));
+  const picked = new Set(value.filter((v) => v !== own));
+  const none = c.options.find((o) => o.none);
+  const tools = c.options.filter((o) => o !== none);
+  const words = el("input", { class: "in", type: "text", maxlength: "200", placeholder: "Your other tools", "aria-label": "Your other tools", value: own?.slice(OTHER.length) ?? "", hidden: own === undefined }) as HTMLInputElement;
+  const send = () => c.set([...picked, ...(!words.hidden && words.value.trim() ? [OTHER + words.value.trim()] : [])], true);
+  const tile = (name: string, on: boolean, flip: (on: boolean) => void, mark?: HTMLElement) => {
+    const box = el("input", { type: "checkbox" }) as HTMLInputElement;
+    box.checked = on;
+    box.addEventListener("change", () => {
+      flip(box.checked);
+      send();
+    });
+    return { box, node: el("label", { class: "xtl" }, box, mark ?? null, el("span", { text: name })) };
+  };
+  const list = tools.map((o) => {
+    const mark = el("i", { "aria-hidden": "true", text: o.label.charAt(0).toUpperCase() });
+    void logos(c.base).then((all) => {
+      const d = all[o.label.toLowerCase()];
+      if (!d) return;
+      mark.innerHTML = '<svg viewBox="0 0 24 24"><path/></svg>';
+      mark.querySelector("path")!.setAttribute("d", d);
+    });
+    const t = tile(o.label, picked.has(o.value), (on) => {
+      if (!on) return void picked.delete(o.value);
+      picked.add(o.value);
+      clearNone();
+    }, mark);
+    return { ...t, name: o.label.toLowerCase() };
+  });
+  const other = tile("Other", own !== undefined, (on) => {
+    words.hidden = !on;
+    if (!on) return;
+    clearNone();
+    words.focus();
+  });
+  const no = none && tile(none.label, picked.has(none.value), (on) => {
+    picked.clear();
+    if (!on) return;
+    picked.add(none.value);
+    words.hidden = true;
+    for (const t of [...list, other]) t.box.checked = false;
+  });
+  function clearNone() {
+    if (!none || !no) return;
+    picked.delete(none.value);
+    no.box.checked = false;
+  }
+  words.addEventListener("change", send);
+  const q = el("input", { class: "in", type: "search", placeholder: "Search tools", "aria-label": "Search tools", autocomplete: "off" }) as HTMLInputElement;
+  const show = () => {
+    const want = q.value.trim().toLowerCase();
+    list.forEach((t, i) => (t.node.hidden = !(t.box.checked || (want ? t.name.includes(want) : i < TILES))));
+  };
+  q.addEventListener("input", show);
+  // Enter in either box stays on the question; it never sends the form.
+  for (const i of [q, words]) i.addEventListener("keydown", (e) => e.key === "Enter" && e.preventDefault());
+  show();
+  const grid = el("div", { class: "xtg" }, ...list.map((t) => t.node), other.node, no?.node ?? null);
+  return el("div", { class: "xr", role: "group", "aria-labelledby": `${c.id}-l`, id: c.id, tabindex: "-1", "aria-invalid": c.common["aria-invalid"], "aria-describedby": c.common["aria-describedby"] }, tools.length > TILES ? q : null, grid, words);
 }
 
 /** A drawing on a canvas, kept as a picture once a line is finished. */

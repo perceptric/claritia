@@ -5,7 +5,7 @@
 import { FREE_TOP } from "../email/freeTop.ts";
 import { clip } from "../text.ts";
 import { COUNTRY_CODES } from "./countries.ts";
-import { ADDRESS_PARTS, allFields, FILE_ANSWER, isChoice, isContent, nextStep, numberOf, optionsFor, visibility, withCalcs, type Choice, type Field, type FieldKey, type Form, type RunCtx } from "./schema.ts";
+import { ADDRESS_PARTS, allFields, FILE_ANSWER, isChoice, isContent, nextStep, numberOf, optionsFor, OTHER, visibility, withCalcs, type Choice, type Field, type FieldKey, type Form, type RunCtx } from "./schema.ts";
 
 export type Answers = Record<string, unknown>;
 /** One clean answer: a value, a list, or for an address, a grid, a date range or group rows, words by part. */
@@ -47,8 +47,7 @@ export function cleanWebsite(raw: string): string | null {
   }
 }
 
-/** An "Other" answer: the visitor's own words after the prefix. */
-export const OTHER = "Other: ";
+export { OTHER };
 const isOther = (f: Field, v: string) => !!f.other && v.startsWith(OTHER) && v.length > OTHER.length && v.length <= OTHER.length + 200;
 
 function one(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: string } {

@@ -10,7 +10,7 @@ import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { checkAnswers } from "../src/lib/forms/values.ts";
 import { questionHtml, type QType } from "../src/lib/studio/builder.ts";
 import { pageForm } from "../src/lib/studio/page.ts";
-import { buildExtras, buildForms } from "./build-forms.mts";
+import { buildExtras, buildForms, buildLogos } from "./build-forms.mts";
 
 const failures: string[] = [];
 const check = (ok: boolean, what: string) => {
@@ -33,7 +33,7 @@ const html = `<div class="page"><form>
 <div class="q"><label class="label" for="q_email">Email</label><input class="field" id="q_email" name="email" type="email" data-cl-save="email" data-cl-verify required><p class="error" data-cl-error-for="email"></p></div>
 ${q("faces", "mood")}${q("thumbs", "helpful")}${q("sum", "points")}${q("range", "budget")}${q("table", "table")}${q("availability", "avail")}
 ${q("products", "products")}<div class="q"><div data-cl-field="payment" data-cl-name="pay" data-cl-label="Total due" data-cl-from="products" data-cl-currency="USD" id="pay"></div></div>
-${q("amount", "gift")}${q("duration", "duration")}${q("rich", "details")}${q("multiselect", "picks", { options: ["Red", "Green", "Blue"] })}
+${q("amount", "gift")}${q("duration", "duration")}${q("rich", "details")}${q("multiselect", "picks", { options: ["Red", "Green", "Blue"] })}${q("tools", "tools")}${q("need", "need")}
 ${q("longlist", "city", { options: Array.from({ length: 1200 }, (_, i) => `City ${i + 1}`) })}${q("dependent", "sub", { parent: "category" })}${q("group", "guests")}
 ${q("draw", "drawing")}${q("location", "where")}${q("video", "clip").replace('data-cl-src=""', 'data-cl-src="https://youtu.be/dQw4w9WgXcQ"')}
 ${q("toggle", "updates")}${q("unit", "weight")}${q("pattern", "zip")}${q("agree", "terms")}
@@ -54,6 +54,8 @@ const timed = ready(
 
 const x1 = await buildExtras();
 const formsJs = await buildForms(x1);
+const logosJs = await buildLogos();
+let logosUp = true;
 const sent: Record<string, unknown>[] = [];
 let x1Hits = 0;
 let uploads = 0;
@@ -72,6 +74,7 @@ const server = createServer((req, res) => {
     if (x1Hits++ === 0) return res.writeHead(500).end();
     return res.writeHead(200, { "content-type": "text/javascript" }).end(x1);
   }
+  if (u.startsWith("/forms/logos.js")) return logosUp ? res.writeHead(200, { "content-type": "text/javascript" }).end(logosJs) : res.writeHead(500).end();
   if (/\/upload$/.test(u)) {
     // The first upload fails with a server error: it's sent again.
     req.resume();
@@ -147,6 +150,23 @@ try {
   await f.locator(".xr textarea").press("Tab");
   // Multi-select dropdown.
   await f.locator("button[aria-haspopup=listbox]", { hasText: "Choose…" }).first().click();
+  // Current tools: 12 tiles and a search, each with its name; None clears the rest and the rest clear None.
+  const tool = (name: string) => f.locator(".xtl", { has: page.getByText(name, { exact: true }) });
+  await tool("HubSpot").locator("svg").waitFor({ timeout: 8000 });
+  check((await f.locator(".xtl:visible").count()) === 14 && (await tool("Webflow").isHidden()), "12 tools show, with Other and None of these");
+  check((await tool("Salesforce").locator("i").textContent()) === "S" && (await tool("Salesforce").locator("svg").count()) === 0, "a tool without a logo shows its first letter");
+  await tool("None of these").click();
+  await tool("HubSpot").click();
+  check(!(await tool("None of these").locator("input").isChecked()), "a tool clears None of these");
+  await f.locator("input[aria-label='Search tools']").fill("webf");
+  await tool("Webflow").click();
+  await f.locator("input[aria-label='Search tools']").press("Enter");
+  await f.locator("input[aria-label='Search tools']").fill("");
+  check(sent.length === 0 && (await tool("Webflow").isVisible()), "a tool found by search stays on screen, and Enter doesn't send the form");
+  await tool("Other").click();
+  await f.locator("input[aria-label='Your other tools']").fill("Basecamp");
+  await f.locator("#q_need").fill("We need help this week");
+  if (shots) await f.locator(".xtg").screenshot({ path: `${shots}/tools.png` });
   await f.locator(".xpop label", { hasText: "Red" }).click();
   await f.locator(".xpop label", { hasText: "Blue" }).click();
   await f.locator(".xpop button", { hasText: "Done" }).click();
@@ -234,12 +254,23 @@ try {
     check(JSON.stringify(a[id("products")]) === JSON.stringify({ "Product A": "2" }), `products: ${JSON.stringify(a[id("products")])}`);
     check(a[id("gift")] === "25" && a[id("duration")] === "90", `amount ${a[id("gift")]}, duration ${a[id("duration")]} minutes`);
     check(JSON.stringify(a[id("picks")]) === JSON.stringify(["Red", "Blue"]) && a[id("city")] === "City 1150" && a[id("sub")] === "Option 3", "the lists send their picks");
+    check(JSON.stringify(a[id("tools")]) === JSON.stringify(["HubSpot", "Webflow", "Other: Basecamp"]), `the tools send their picks: ${JSON.stringify(a[id("tools")])}`);
     check((a[id("addr")] as Record<string, string>)?.city === "San Francisco", "the address sends its parts");
     check(typeof a[id("drawing")] === "string" && String(a[id("drawing")]).startsWith("up_"), "the drawing sends its upload");
     // The server's own check takes every answer as sent.
     const r = checkAnswers(fieldsForm, a, { today: day(0) });
     check(!Object.keys(r.errors).length, `the server's check takes the answers${Object.keys(r.errors).length ? `: ${JSON.stringify(r.errors)}` : ""}`);
   }
+
+  // The logos can't load: every tile keeps its first letter and still answers.
+  logosUp = false;
+  await page.goto(`${origin}/${FIELDS}`);
+  await tool("HubSpot").click();
+  check((await tool("HubSpot").locator("i").textContent()) === "H" && (await tool("HubSpot").locator("input").isChecked()), "without the logos a tile shows its letter and works");
+  await page.setViewportSize({ width: 360, height: 800 });
+  check(await f.locator(".xtg").evaluate((g) => g.scrollWidth <= g.clientWidth), "the tiles fit a phone");
+  if (shots) await f.locator(".xtg").screenshot({ path: `${shots}/tools-phone.png` });
+  await page.setViewportSize({ width: 1000, height: 900 });
 
   // A page timer moves on by itself.
   await page.goto(`${origin}/${TIMED}`);

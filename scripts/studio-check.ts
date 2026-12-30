@@ -19,7 +19,7 @@ import pw from "playwright-core";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { pageForm, type PageAfter } from "../src/lib/studio/page.ts";
 import { servedForm } from "../src/lib/studio/guard.ts";
-import { buildExtras, buildForms } from "./build-forms.mts";
+import { buildExtras, buildForms, buildLogos } from "./build-forms.mts";
 import { BAD_CSS, BAD_HTML } from "./studio/badForm.ts";
 
 const BAD_ID = "99999999-9999-4999-8999-999999999999";
@@ -37,6 +37,7 @@ const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
 const x1Js = await buildExtras();
 const formsJs = await buildForms(x1Js);
+const logosJs = await buildLogos();
 // The live form: the published body comes from the studio's Publish (set below), answers are kept.
 let live: Form | null = null;
 const sends: { answers: Record<string, unknown> }[] = [];
@@ -47,6 +48,7 @@ const server = createServer((req, res) => {
   const json = (o: unknown) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(o));
   if (req.url === "/forms/v1.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end(formsJs);
   if (req.url?.startsWith("/forms/x1.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(x1Js);
+  if (req.url?.startsWith("/forms/logos.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(logosJs);
   if (req.url === `/live`) return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html><head><meta charset="utf-8"><script src="/forms/v1.js"></script></head><body style="margin:0"><claritia-form form-id="${LIVE_ID}" host="http://localhost:${(server.address() as { port: number }).port}"></claritia-form></body></html>`);
   if (req.url === `/api/forms/${LIVE_ID}`) return json({ id: LIVE_ID, version: 1, status: "live", body: live ? servedForm(live) : live, tokens: {}, logo_url: "https://cdn.example/logo.svg" });
   if (req.url === `/api/forms/${LIVE_ID}/submit`) return void body().then((b) => (sends.push(JSON.parse(b)), json({ id: "s1" })));
@@ -66,7 +68,7 @@ try {
   p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errors.push((e.stack ?? e.message).split("\n").slice(0, 5).join(" ")));
   await p.goto(`http://localhost:${port}/`);
-  const $ = (sel: string) => p.locator(`#studio ${sel}`);
+  const $ = (sel: string, o?: { hasText: string }) => p.locator(`#studio ${sel}`, o);
   const sh = (fn: string) => p.evaluate(fn);
   const calls = () => p.evaluate(() => (window as unknown as { calls: { mode: string; body: unknown }[] }).calls);
   const idle = () => p.waitForFunction(() => !document.querySelector("#studio")!.shadowRoot!.querySelector(".msg.ai .tia.working"), null, { timeout: 15000 });
@@ -1070,8 +1072,19 @@ try {
   await addField();
   check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Text,Contact,Choices,Numbers and dates,Files", "Add a question opens on the common types in five groups");
   await $("#addAll").click();
-  check((await $("#addList [data-add]").count()) === 75, "the Add list has 75 fields");
+  check((await $("#addList [data-add]").count()) === 77, "the Add list has 77 fields");
   await p.keyboard.press("Escape");
+  // Current tools and Describe your need (docs/smart-form-fields.md): named for what they are, and a long answer picks up
+  // to three contact fields.
+  await addType("tools");
+  check((await form.locator("[data-cl-tiles] .xtl").count()) === 26 && ((await $("#panel").textContent()) ?? "").includes("Current tools"), "Current tools draws its tiles and is named in the panel");
+  await addType("need");
+  const filled = $("#panel .sec", { hasText: "Filled by Tia" });
+  for (const f of ["Urgency", "Team", "Size", "Use case"]) await filled.locator(`button[aria-label='${f}']`).click();
+  check((await form.locator("textarea[data-cl-sort]").getAttribute("data-cl-sort")) === "urgency team size" && (await filled.locator("[aria-checked='true']").count()) === 3, "a long answer fills up to three contact fields");
+  if (shots) await p.screenshot({ path: `${shots}/need.png` });
+  for (let i = 0; i < 6; i++) await p.locator("#undo").click();
+  check((await form.locator("[data-cl-tiles], [data-cl-sort]").count()) === 0, "undo takes both questions back");
   await addType("nps");
   await addType("website");
   await addType("matrix");

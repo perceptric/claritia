@@ -20,16 +20,20 @@ const LIMIT = 46 * 1024;
 // The second part (src/lib/forms/extras.ts, x1.js): the fields that need more than an input (docs/fields-plan.md),
 // loaded only on forms that have one. 16.5 KB once the newsletter v4 changes to the shared form code went in.
 const X_LIMIT = 16.5 * 1024;
+// The tool logos (src/lib/forms/logos.ts), loaded only by a Current tools question.
+const LOGOS_LIMIT = 16 * 1024;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = process.argv.includes("--dev") ? join(root, ".forms") : join(root, ".next", "static", "forms");
 
 const hashOf = (code: Uint8Array) => createHash("sha256").update(code).digest("hex").slice(0, 12);
 
-/** The second part, x1.js. */
-export async function buildExtras(): Promise<Uint8Array> {
-  const res = await build({ entryPoints: [join(root, "src", "lib", "forms", "extras.ts")], bundle: true, minify: true, format: "iife", target: "es2020", legalComments: "none", write: false });
+const buildPart = async (file: string): Promise<Uint8Array> => {
+  const res = await build({ entryPoints: [join(root, "src", "lib", "forms", file)], bundle: true, minify: true, format: "iife", target: "es2020", legalComments: "none", write: false });
   return res.outputFiles[0].contents;
-}
+};
+/** The second part, x1.js, and the tool logos. */
+export const buildExtras = () => buildPart("extras.ts");
+export const buildLogos = () => buildPart("logos.ts");
 
 export async function buildForms(x1?: Uint8Array): Promise<Uint8Array> {
   const x = x1 ?? (await buildExtras());
@@ -49,14 +53,21 @@ export async function buildForms(x1?: Uint8Array): Promise<Uint8Array> {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const x1 = await buildExtras();
   const code = await buildForms(x1);
+  const logos = await buildLogos();
+  const lgz = gzipSync(logos, { level: 9 }).length;
   const gz = gzipSync(code, { level: 9 }).length;
   const xgz = gzipSync(x1, { level: 9 }).length;
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "v1.js"), code);
   writeFileSync(join(out, "x1.js"), x1);
-  console.log(`forms v1.js ${code.length} bytes, ${gz} gzipped (limit ${LIMIT}); x1.js ${x1.length} bytes, ${xgz} gzipped (limit ${X_LIMIT})`);
+  writeFileSync(join(out, "logos.js"), logos);
+  console.log(`forms v1.js ${code.length} bytes, ${gz} gzipped (limit ${LIMIT}); x1.js ${x1.length} bytes, ${xgz} gzipped (limit ${X_LIMIT}); logos.js ${lgz} gzipped (limit ${LOGOS_LIMIT})`);
   if (gz > LIMIT) {
     console.error(`forms v1.js is ${gz - LIMIT} bytes over the ${LIMIT} byte limit.`);
+    process.exit(1);
+  }
+  if (lgz > LOGOS_LIMIT) {
+    console.error(`forms logos.js is ${lgz - LOGOS_LIMIT} bytes over the ${LOGOS_LIMIT} byte limit.`);
     process.exit(1);
   }
   if (xgz > X_LIMIT) {
