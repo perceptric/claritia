@@ -1,6 +1,6 @@
 // Email round 3, E1 and E2, in a real browser (docs/email-unify-plan.md; scripts/emails/entry.tsx): the import panel's
-// padding and checkbox, Audiences' column of views, columns, sorting, editing in place, the Columns menu, the
-// nomatch search and Add person; the
+// padding and checkbox, Everyone's columns, sorting, editing in place, the Columns menu, the nomatch search and Add
+// contact (the table of audiences is in audiences-check.ts); the
 // automation editor's deleted-form trigger, problems in words on the cards, the Delay's number fields and time picker.
 //   node scripts/emails-check.ts   (SHOTS=<dir> saves screenshots)
 
@@ -32,6 +32,8 @@ await new Promise<void>((r) => server.listen(0, r));
 const base = `http://localhost:${(server.address() as { port: number }).port}`;
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium" });
 const shots = process.env.SHOTS;
+/** The one list in scripts/emails/entry.tsx. */
+const LIST = "11111111-1111-4111-8111-111111111111";
 type Call = { fn: string; body: Record<string, unknown> };
 
 try {
@@ -43,9 +45,8 @@ try {
   await p.goto(`${base}/?view=audiences`);
   await p.locator("tr[data-person]").first().waitFor();
   const heads = await p.locator("thead th").allInnerTexts();
-  check(["Name", "Status", "Tags", "Source", "Added"].every((h) => heads.some((x) => x.trim().startsWith(h))), `the table has the demo's columns (${heads.map((h) => h.trim()).filter(Boolean).join(", ")})`);
+  check(["Contact", "Status", "Added"].every((h) => heads.some((x) => x.trim().startsWith(h))), `the table opens with its columns (${heads.map((h) => h.trim()).filter(Boolean).join(", ")})`);
   check((await p.locator('input[type="checkbox"]').count()) === 0, "no browser checkboxes on the page");
-  check((await p.getByRole("navigation", { name: "Views" }).getByRole("button", { name: /Test/ }).count()) === 1, "lists sit in the column of views");
   // Columns menu.
   await p.getByRole("button", { name: "Columns" }).click();
   await p.getByRole("checkbox", { name: "Phone" }).click();
@@ -59,9 +60,9 @@ try {
   await p.locator("tr[data-person]").first().waitFor();
   check((await p.locator("thead th").allInnerTexts()).some((h) => h.trim().startsWith("Title")), "the columns selected are kept after a reload");
   // Sorting.
-  await p.locator("thead button", { hasText: "Name" }).click();
+  await p.locator("thead button", { hasText: "Contact" }).click();
   await p.waitForTimeout(200);
-  const names = await p.locator("tbody tr td:nth-child(2) button").allInnerTexts();
+  const names = await p.locator("tr[data-person]").evaluateAll((rows) => rows.map((r) => r.querySelector("td button:not([role=checkbox])")?.textContent ?? ""));
   check(names.join(",") === "Ana Diaz,Lee Park,Ortiz", `Name sorts A to Z by first name with empty last (${names.join(",")})`);
   const sorted = (await calls()).filter((c) => c.fn === "audience_people").at(-1)!;
   check(sorted.body.p_sort === "first" && sorted.body.p_desc === false, "the sort goes to the database");
@@ -83,7 +84,7 @@ try {
   check((await p.locator("tr[data-person]").count()) === 1, "search finds a person by phone");
   await p.getByLabel("Search contacts").fill("nobody-matches-this");
   await p.getByText("No matches", { exact: true }).waitFor();
-  check((await p.getByText("No one in Everyone fits these filters.").count()) === 1, "a search with no results says no one fits");
+  check((await p.locator("tr[data-person]").count()) === 0, "a search with no results says so");
   if (shots) await p.screenshot({ path: `${shots}/emails-audiences-nomatch.png` });
   await p.getByRole("button", { name: "Clear filters" }).click();
   // Add person.
@@ -104,6 +105,7 @@ try {
   check((await p.locator('tr[data-person="mai@lotus.vn"]').count()) === 1, "the new person shows in the table");
   // Edit sheet from the email.
   await p.locator('tr[data-person="ana@northwind.io"] td button', { hasText: "Ana Diaz" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Edit" }).click();
   await p.getByRole("dialog").getByLabel("Country").fill("1x");
   await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   check((await p.getByRole("dialog").getByRole("alert").innerText()).includes("two-letter"), "a country that isn't a code says so");
@@ -111,8 +113,9 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/emails-audiences.png` });
 
   // Import panel: padding and its checkbox.
-  await p.getByRole("navigation", { name: "Views" }).getByRole("button", { name: /Test/ }).click();
-  await p.getByRole("button", { name: "Import", exact: true }).click();
+  await p.goto(`${base}/?view=audiences&page=audiences/list/${LIST}`);
+  await p.getByRole("button", { name: "Add contacts" }).click();
+  await p.getByRole("menuitem", { name: "Import CSV" }).click();
   const imSheet = p.getByRole("dialog");
   // Measured once the panel has finished sliding in.
   await p.waitForTimeout(600);

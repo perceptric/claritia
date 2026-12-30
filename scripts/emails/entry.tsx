@@ -1,5 +1,6 @@
 // Emails' Audiences and the automation editor's panels on a stand-in page, for scripts/emails-check.ts
-// (docs/email-unify-plan.md, E1 and E2). ?view=audiences renders Emails › Audiences over a fake database;
+// (docs/email-unify-plan.md, E1 and E2). ?view=audiences renders Emails › Audiences › Everyone over a fake database,
+// or the page in ?page=;
 // ?view=flow renders a workflow's flow, trigger panel and step panel with a deleted form and a Delay.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -43,6 +44,8 @@ const rpc = async (fn: string, a: Row) => {
     return { data: c.id, error: null };
   }
   if (fn === "audience_count") return { data: contacts.length, error: null };
+  if (fn === "audiences_overview") return { data: { everyone: contacts.length, folders: [], segments: [], lists: lists.map((l) => ({ id: l.id, name: l.name, folder_id: null, people: l.members, ads: [], updated_at: "2026-11-10T10:00:00Z" })) }, error: null };
+  if (fn === "audience_stats") return { data: { people: contacts.length, subscribed: 2, new_30: 1, new_before: 1, unsubscribed: 0, unsubscribed_30: 0 }, error: null };
   if (fn === "lists_overview") return { data: lists, error: null };
   if (fn === "audience_people") {
     const q = String(a.p_q ?? "").toLowerCase();
@@ -57,6 +60,10 @@ const rpc = async (fn: string, a: Row) => {
       return String(p).localeCompare(String(q2)) * (a.p_desc ? -1 : 1);
     });
     return { data: rows.map((r) => ({ ...r })), error: null };
+  }
+  if (fn === "audience_person") {
+    const c = contacts.find((x) => x.id === a.p_contact)!;
+    return { data: { ...c, stars: null, received: 0, opened: 0, clicked: 0, forms: 0, meetings: 0, tags: [], activity: [] }, error: null };
   }
   if (fn === "audience_person_update") {
     const c = contacts.find((x) => x.id === a.p_id)!;
@@ -138,6 +145,6 @@ createRoot(document.getElementById("root")!).render(
   <>
     <DialogHost />
     <ToastHost />
-    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>{qs.get("view") === "flow" ? <FlowPage /> : <EmailsView {...props} id="audiences" />}</div>
+    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>{qs.get("view") === "flow" ? <FlowPage /> : <EmailsView {...props} id={qs.get("page") ?? "audiences/everyone"} />}</div>
   </>,
 );
