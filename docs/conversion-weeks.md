@@ -312,7 +312,7 @@ What shipped and what's left: the plan's Part 21b (custom objects) and Part 21d.
 
 ## Week 15. Forms and landing pages
 
-**Database: `039_pages.sql`** with `forms`, `form_fields`, `submissions`, `pages`, `page_versions`, `page_domains`.
+**Database: `039_forms.sql`** (built: `forms`, `form_submissions`, see `docs/form-fields.md`), then `pages`, `page_versions`, `page_domains`.
 
 **Code:** form renderer (embed script and in-page block), consent block by region, Turnstile, progressive fields; page sections and blocks; `collect` serves pages by host with HTTPS (certificates through Fly, check); AI page draft from Brand Brain facts (Sonnet); Funnel QA check on publish and daily (existing runner).
 

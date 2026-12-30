@@ -363,7 +363,7 @@ type Detail = {
   visits: { id: string; started_at: string; pageviews: number; engaged_s: number; referrer_host: string | null; pages: string[] }[];
 };
 
-const EVENT_LABEL: Record<string, string> = { "contact.created": "Added" };
+const EVENT_LABEL: Record<string, string> = { "contact.created": "Added", "form.submitted": "Filled a form" };
 
 function ContactPage({ sb, ws, session, id, navigate, back: backRoute = "contacts" }: ViewProps & { back?: "contacts" | "leads" }) {
   const detail = useLoad(async () => must(await sb.rpc("contact_detail", { p_id: id })) as Detail, id);

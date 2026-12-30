@@ -9,6 +9,8 @@ import { hostname } from "node:os";
 import pg from "pg";
 import { jobLoop } from "../src/lib/jobs.ts";
 import { enrichCompany, identityChanged, ipLookup } from "./jobs/company.ts";
+import { claudeSorter } from "../src/lib/forms/sort.ts";
+import { formSort } from "./jobs/forms.ts";
 import { accountAlert, scoreAccount, sweepSignals } from "./jobs/signals.ts";
 import { importFile, importUndo, pruneImportFiles } from "./jobs/imports.ts";
 import { segmentRefresh } from "./jobs/segments.ts";
@@ -47,6 +49,8 @@ const handlers = {
   crm_push: crmPush(pool, rpc),
   source_hook: sourceHook(pool, rpc),
   segment_refresh: segmentRefresh(rpc),
+  // Without the key these wait in the queue, so nothing written in the meantime is missed.
+  ...(process.env.ANTHROPIC_API_KEY ? { form_sort: formSort(pool, claudeSorter({ apiKey: process.env.ANTHROPIC_API_KEY })) } : {}),
 };
 const stop = new AbortController();
 const worker = `intel-${hostname()}-${process.pid}`;

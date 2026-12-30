@@ -912,6 +912,28 @@ select pg_temp.check((select name from segments where id = '5e000000-0000-0000-0
 select set_config('request.jwt.claim.sub', '', false);
 delete from jobs;
 
+-- Forms (039): Ben builds and reads only Acme's; submits, AI picks and the AI cache are server only.
+insert into forms (id, workspace_id, name, status, fields) values
+  ('f0000000-0000-0000-0000-0000000000a1', '11111111-0000-0000-0000-000000000000', 'Acme demo', 'live', '[{"key":"email","label":"Email"}]'),
+  ('f0000000-0000-0000-0000-0000000000c1', '22222222-0000-0000-0000-000000000000', 'Cat demo', 'live', '[{"key":"email","label":"Email"}]');
+insert into form_submissions (id, workspace_id, form_id, answers) values
+  ('f1000000-0000-0000-0000-0000000000c1', '22222222-0000-0000-0000-000000000000', 'f0000000-0000-0000-0000-0000000000c1', '[]');
+select pg_temp.as_user('b0000000-0000-0000-0000-000000000000');
+set role authenticated;
+select pg_temp.check((select count(*) from forms) = 1, 'Ben sees Cat''s forms');
+select pg_temp.check((select count(*) from form_submissions) = 0, 'Ben sees what people sent Cat');
+select pg_temp.fails($$select * from form_sort_cache$$, 'Ben reads the AI cache');
+select pg_temp.fails($$insert into forms (workspace_id, name, fields) values ('11111111-0000-0000-0000-000000000000', 'x', '[]')$$, 'Ben writes a form directly');
+select pg_temp.fails($$select form_save('22222222-0000-0000-0000-000000000000', null, 'x', 'live', '[{"key":"email","label":"Email"}]', 'Send', 'Thanks', null)$$, 'Ben saves a form in Cat''s workspace');
+select pg_temp.fails($$select form_save('11111111-0000-0000-0000-000000000000', 'f0000000-0000-0000-0000-0000000000c1', 'mine', 'live', '[{"key":"email","label":"Email"}]', 'Send', 'Thanks', null)$$, 'Ben takes over Cat''s form');
+select pg_temp.fails($$select form_save('11111111-0000-0000-0000-000000000000', null, 'x', 'live', '[]', 'Send', 'Thanks', null)$$, 'a form without an email question is saved');
+select pg_temp.fails($$select form_delete('f0000000-0000-0000-0000-0000000000c1')$$, 'Ben deletes Cat''s form');
+select pg_temp.fails($$select form_submit('f0000000-0000-0000-0000-0000000000a1', gen_random_uuid(), '{"email_clean":"x@x.com"}', '[]', null, true)$$, 'Ben submits past the server');
+select pg_temp.fails($$select form_sorted('f1000000-0000-0000-0000-0000000000c1', '{}')$$, 'Ben writes AI picks');
+select pg_temp.check((select form_save('11111111-0000-0000-0000-000000000000', null, 'Ben''s', 'draft', '[{"key":"email","label":"Email"}]', 'Send', 'Thanks', '')) is not null, 'Ben can''t make a form');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 -- Cloud minutes: once Acme has used its 2,000, nobody there can start a run.
 insert into runs (workspace_id, project_id, test_name, test_version, environment_name, base_url, lock, status, duration_ms)
 values ('11111111-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'long', 1, 'staging', 'https://x.com', '', 'passed', 2000 * 60000);

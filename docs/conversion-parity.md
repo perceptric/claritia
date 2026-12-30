@@ -272,7 +272,7 @@ Custom fields made during mapping get a type (text, number, date, yes/no, pick l
 | Country and region | ISO codes from names and codes (week 1), US states and Canadian provinces to their codes |
 | Names | Trimmed; ALL CAPS and all lower case fixed to Name Case; "Doe, Jane" split right |
 | Title | Seniority (C-level, VP, Director, Manager, Individual) and department (Marketing, Sales, Engineering, Product, Finance, HR, Operations, Other) by rules first, Haiku for the rest, cached by title |
-| Company | Domain from work email or website; Coresignal enrichment for new domains (existing `enrich_company` job) |
+| Company | Domain from work email or website; Coresignal enrichment for new domains (existing `enrich_company` job). Form signups never start it. |
 | Duplicates inside the file | Merged, later rows winning (week 1) |
 
 ### 4.8 Lists, history and objects
@@ -622,7 +622,8 @@ The 14-week plan's `crm_connections` and `crm_links` become `sources` and `sourc
 | `036_objects.sql` | 8 | `objects`, `object_fields`, `object_rows`, `object_links`, `account_events`, `warehouse_queries` |
 | `037_email.sql` | 9 | `sending_domains`, `templates`, `emails`, `email_messages`, `send_limits`, `brand_kits`, `email_stats` |
 | `038_workflows.sql` | 11 | `workflows`, `workflow_nodes`, `workflow_edges`, `enrollments`, `node_runs`; `approvals` gains kinds |
-| `039_pages.sql` | 15 | `forms`, `form_fields`, `submissions`, `pages`, `page_versions`, `page_domains` |
+| `039_forms.sql` | 15 | `forms`, `form_submissions` (built, `docs/form-fields.md`) |
+| `039_pages.sql` | 15 | `pages`, `page_versions`, `page_domains` |
 | `040_scoring.sql` | 16 | `score_models`, `routing_rules`, `rep_capacity`, `handoffs`, `sla_timers` |
 | `041_abm.sql` | 17 | `account_lists`, `account_list_members`, `buying_roles` |
 | `042_ads.sql` | 18 | `ad_accounts`, `audiences`, `audience_members`, `ad_spend`, `conversions_out` |

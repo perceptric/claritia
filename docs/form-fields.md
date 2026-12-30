@@ -1,6 +1,6 @@
 # Smart form fields
 
-**Status:** draft for review. Nothing here is built.
+**Status:** forms, Describe your need and Current tools are built (`039_forms.sql`, `src/lib/forms/`, the Forms screen). Meeting slot waits for Week 16 routing. What's left is in Part 9.
 **Builds on:** Week 15 (forms and landing pages) and Week 16 (scoring and routing) in `docs/conversion-weeks.md`.
 
 Three form fields that help turn a visitor into a booked meeting:
@@ -25,9 +25,10 @@ These are new **inputs**, and the saved **field types** stay the same. Each inpu
 | `tools` | One Pick many field on the contact |
 | `slot` | A row in `bookings` |
 
-Changes to the planned tables:
+How it's stored:
 
-- `form_fields` (planned for `039_pages.sql`) gets `input text` and `config jsonb`. Ordinary fields use the input that matches their type.
+- `forms` keeps its questions as a list in one column, `fields`, so there's no separate `form_fields` table. A question can carry `tiles` (show a Pick many field as tool tiles) or `sort` (the fields AI fills).
+- `form_submissions` holds what people sent. Erasing a contact erases their responses too.
 - `bookings` is new: workspace, contact, submission, owner, start, end, time zone, provider, provider's id, status. It ships with the slot field.
 
 ## 2. Rules for all three
@@ -46,7 +47,7 @@ Changes to the planned tables:
 **Flow**
 1. The visitor writes up to 2,000 characters.
 2. On submit, the exact text is saved.
-3. An `ai_classify` job sends Haiku the text and the allowed options.
+3. A `form_sort` job on `claritia-intel` sends Haiku the text and the allowed options.
 4. Each result is saved with source "AI", so people can see where it came from.
 
 **Rules**
@@ -54,12 +55,12 @@ Changes to the planned tables:
 - A value set by a person, CRM or form is never replaced. AI is already last in the source order.
 - The visitor's text is treated as data. Instructions written inside it have no effect beyond choosing an allowed option.
 - Email addresses and phone numbers are masked before the text goes to Haiku.
-- The same text with the same options replays from the step cache.
+- The same text with the same options replays from `form_sort_cache`, which holds a hash and never the text.
 - If AI hasn't finished in 10 seconds, routing goes ahead without it.
 
 ## 4. Current tools
 
-**Setup:** the marketer picks a Pick many field and chooses tools from a starter list, or adds their own name and logo. The limit is 100, which matches the current options limit.
+**Setup:** the marketer picks a Pick many field and starts from a list of 24 tools, which they can change in Settings › Fields. The limit is 100, which matches the current options limit.
 
 **Flow**
 1. The form shows up to 12 tools as tiles, with search for the rest.
@@ -68,10 +69,9 @@ Changes to the planned tables:
 
 **Rules**
 - Each tool has a fixed key, so renaming "HubSpot" keeps old answers.
-- A tool can be marked as a competitor for use in segments and scoring.
 - Answers live on the contact, since one visitor's answer shouldn't change the company record.
 - Every tile shows the tool's name, so nobody has to know the logo.
-- Logos are served by us. That way, visitors' browsers don't contact other companies.
+- Logos ship inside the form (Simple Icons, CC0). That way, visitors' browsers don't contact other companies. A tool without a free logo, such as Salesforce or Slack, shows its first letter.
 
 ## 5. Meeting slot
 
@@ -102,8 +102,8 @@ Changes to the planned tables:
 
 | Step | Work | When |
 |---|---|---|
-| 1 | `input` and `config` on form fields, then Current tools | Week 15 |
-| 2 | Describe your need | Week 15, after `ai_classify` (Week 14) |
+| 1 | Forms and Current tools | Built |
+| 2 | Describe your need | Built |
 | 3 | Meeting slot | After Week 16 routing |
 
 ## 7. Tests
@@ -131,3 +131,17 @@ Changes to the planned tables:
 | **Total** | **About $4** | **About $38** | |
 
 The volume is a guess until we have real forms. Haiku prices come from `docs/conversion-parity.md`.
+
+Haiku's own thinking adds some output tokens on top of the 120, so compare this with the first real bill (check).
+
+## 9. Turning it on, and what's left
+
+**To turn it on:**
+1. Run `supabase/migrations/039_forms.sql` before the web app deploys, because the Forms screen reads its tables.
+2. Set `ANTHROPIC_API_KEY` on `claritia-intel` (Fly), then deploy it. Until then forms still work, and AI sorting waits in the queue.
+
+**Left to build:**
+- Meeting slot (Part 5)
+- The 100 hand-labeled answers that check AI's accuracy (Part 7). It hasn't been measured with the real model yet.
+- Turnstile spam checks. Today there's a hidden trap field, a limit per network and per form, and disposable emails are refused.
+- Consent wording by region, and skipping questions we already know the answer to
