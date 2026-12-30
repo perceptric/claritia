@@ -1,7 +1,7 @@
 "use client";
 
-// What the Forms section's pages share: the card's picture, the fonts of every style, one page or multi-page, the
-// workspace's brands, and what to refresh once a form is made.
+// What the Forms section's pages share: the card's picture, the fonts of every style, one page or multi-page, and the
+// workspace's brands.
 
 import { useEffect, useMemo, useState } from "react";
 import { cardCss, cardHtml, CARD_FONTS } from "@/lib/forms/gallery/card";
@@ -11,7 +11,7 @@ import { fontsUrl } from "@/lib/forms/gallery/themes";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { kitCss } from "@/lib/studio/kitCss";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
-import { invalidate, Segmented, type ViewProps } from "../ui";
+import { Segmented, type ViewProps } from "../ui";
 
 /** Every style's fonts and the cards' rules, once, so each card shows its style. */
 export function CardStyles() {
@@ -58,12 +58,4 @@ export function useBrandKits(sb: ViewProps["sb"], ws: string) {
     };
   }, [sb, ws]);
   return kits;
-}
-
-/** A form was made: the lists that count or show it read again. */
-export function formsChanged(ws: string) {
-  invalidate(`forms:${ws}:home`);
-  invalidate(`form_names:${ws}`);
-  invalidate("app_counts");
-  invalidate(`workflows:${ws}`);
 }

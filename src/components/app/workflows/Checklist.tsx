@@ -20,7 +20,7 @@ import type { Body } from "@/lib/workflows/types";
 import { Check } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
 import { BoxIcon, FieldName } from "../fieldIcons";
-import { formsChanged } from "../templates/formParts";
+import { formsChanged } from "../templates/formsChanged";
 import { Button, ErrorNote, errorText, Input, must, postJson, useQuery } from "../ui";
 import type { Names } from "./model";
 

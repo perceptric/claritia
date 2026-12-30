@@ -11,7 +11,8 @@ import { ChevronRight } from "../../Icons";
 import { OwnAiButton } from "../forms/OwnAi";
 import { Button, ErrorNote, errorText, postJson, type ViewProps } from "../ui";
 import { Wizard } from "../Wizard";
-import { formsChanged, FormThumb } from "./formParts";
+import { FormThumb } from "./formParts";
+import { formsChanged } from "./formsChanged";
 
 export function KitPage({ k, forms, pages, ws, session, navigate, onClose, onPick }: ViewProps & { k: Kit; forms: FormTemplate[]; pages: PagesMode; onClose: () => void; onPick: (t: FormTemplate) => void }) {
   const [busy, setBusy] = useState(false);

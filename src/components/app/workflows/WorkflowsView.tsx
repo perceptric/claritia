@@ -5,6 +5,7 @@
 // setup, ?style=<id> in that style; docs/b2b-workflows.md) or a starting point (?template=<key> opens that one; ?folder=<id> files it in that folder; ?form=<id>
 // starts a form template on that form).
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { OWN_LOOK } from "@/lib/brandStart";
 import { isTheme } from "@/lib/forms/gallery/themes";
@@ -16,9 +17,11 @@ import { Branch, Clock, FormIcon, ListIcon, Mail } from "../../Icons";
 import { ErrorNote, errorText, Loading, Page, Spinner, type ViewProps } from "../ui";
 import { ConnectApp } from "./ConnectApp";
 import { WorkflowsHome } from "./Home";
-import { RecipeSetup } from "./RecipeSetup";
 import { isUuid } from "@/lib/uuid";
 import { dbError } from "@/lib/errors";
+
+// Loaded when a workflow is picked: the form templates it reads stay out of every Emails page.
+const RecipeSetup = dynamic(() => import("./RecipeSetup").then((m) => m.RecipeSetup), { ssr: false });
 
 export function WorkflowsView(p: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
   if (p.id === "new") return <NewPage {...p} />;

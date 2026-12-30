@@ -946,6 +946,8 @@ export type StudioApi = {
   chats(): Promise<StudioChat[]>;
   /** One chat with its body. */
   chat(id: string): Promise<StudioChat | null>;
+  /** A form's own chat with its body, or null when it has none. */
+  formChat?(formId: string): Promise<StudioChat | null>;
   /** A published form that has no chat yet, as a chat (the forms from the Studio's first version). */
   fromForm(formId: string): Promise<StudioChat | null>;
   saveChat(c: StudioChat): Promise<"stale" | void>;
@@ -987,7 +989,7 @@ export type StudioApi = {
   onState?(s: StudioState): void;
   /** Where to start: a published form's chat, one chat, a new chat (New form), or the last one. */
   /** text: words to put in the message box of a new chat, unsent (the gallery's Describe your form). */
-  start: { formId?: string; chatId?: string; fresh?: boolean; text?: string; /** Asked on the template's page: sent to Tia as the form opens. */ ask?: string };
+  start: { formId?: string; /** The form has no chat yet, so its page is read at once. */ noChat?: boolean; chatId?: string; fresh?: boolean; text?: string; /** Asked on the template's page: sent to Tia as the form opens. */ ask?: string };
   /** The first request is on its way to Tia, or in her box: not to be sent again. */
   asked?(): void;
 };
@@ -4716,7 +4718,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   setDevice("desk");
   brandUi();
   (async () => {
-    const [bs, cs] = await Promise.all([api.brands().catch(() => []), api.chats().catch(() => [])]);
+    // Side by side: the brands, the list of chats, and the form's own chat, or its page when it has no chat yet.
+    const { formId, noChat } = api.start;
+    const [bs, cs, own, made] = await Promise.all([
+      api.brands().catch(() => []),
+      api.chats().catch(() => []),
+      formId && !noChat ? api.formChat?.(formId).catch(() => null) : null,
+      formId && noChat ? api.fromForm(formId).catch(() => null) : null,
+    ]);
     if (!alive) return;
     // Each brand's text colors read on its backgrounds, brands read before this rule too (readable.ts).
     brands = bs.map((b) => ({ ...b, css: b.css ? readableCssText(b.css) : b.css, lookErr: "" }));
@@ -4726,8 +4735,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     let first = null;
     if (api.start.formId) {
       first = chats.find((c) => c.formId === api.start.formId) || null;
+      if (first && own?.id === first.id) Object.assign(first, { name: own.name, body: own.body });
       if (!first) {
-        first = await api.fromForm(api.start.formId).catch(() => null);
+        first = made || await api.fromForm(api.start.formId).catch(() => null);
         if (first) {
           chats.unshift(first);
           const b = brands.find((x) => x.id === first.brandId);

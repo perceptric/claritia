@@ -117,7 +117,7 @@ test("settings save only on drafts, only known keys, and only team members get a
 test("a rule picks exactly its people; a retried send adds nobody and no second copy", async () => {
   const s = await setup();
   const form = (await one<{ id: string }>(`insert into forms (workspace_id, name) values ($1, 'Workshop') returning id`, [s.ws])).id;
-  await q(`insert into form_submissions (workspace_id, form_id, contact_id, answers) values ($1, $2, $3, '{}')`, [s.ws, form, s.kim]);
+  await q(`insert into submissions (workspace_id, form_id, form_version, contact_id, idem_key) values ($1, $2, 1, $3, 'fill-' || gen_random_uuid())`, [s.ws, form, s.kim]);
   const seg = await as<{ id: string }>(s.owner, `select audience_segment_save($1, null, 'VIPs', $2) id`, [s.ws, { groups: [{ match: "all", conds: [{ kind: "tag", op: "is", tag: s.vip }] }] }]);
   // In the VIPs segment but not lee (by tag), or filled the Workshop form; never anyone on Staff.
   const rule = {

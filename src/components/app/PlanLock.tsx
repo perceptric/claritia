@@ -10,15 +10,22 @@ import { lockedPeeks, peekOf, peekWords } from "@/lib/planPeeks";
 import { allows, lockLine, planById, planFor, type Feature, type PlanId } from "@/lib/plans";
 import { Lock, X } from "../Icons";
 import { Drawing } from "./Drawing";
-import { Button, must, useQuery, type ViewProps } from "./ui";
+import { Button, cached, must, useQuery, type ViewProps } from "./ui";
+
+const PLAN_STALE_MS = 60_000;
+const planKey = (ws: string) => `workspace_plan:${ws}`;
+const fetchPlan = async (sb: SupabaseClient, ws: string) => (must(await sb.rpc("plan_status", { p_ws: ws })) as { plan?: string } | null)?.plan ?? "trial";
 
 /**
  * The workspace's plan id, "free" once a trial has ended. A failed read stays unread (null), so nothing shows as
  * locked by mistake; the server holds every lock anyway.
  */
 export function usePlan(sb: SupabaseClient, ws: string) {
-  return useQuery(`workspace_plan:${ws}`, async () => (must(await sb.rpc("plan_status", { p_ws: ws })) as { plan?: string } | null)?.plan ?? "trial", { staleMs: 60_000 });
+  return useQuery(planKey(ws), () => fetchPlan(sb, ws), { staleMs: PLAN_STALE_MS });
 }
+
+/** The same plan, read outside a component. */
+export const readPlan = (sb: SupabaseClient, ws: string) => cached(planKey(ws), () => fetchPlan(sb, ws), PLAN_STALE_MS);
 
 /** Whether the plan has the feature. Until the plan is read it does: nothing locks by mistake while it loads. */
 export const planHas = (plan: string | null | undefined, f: Feature | null): boolean => !f || plan === null || plan === undefined || allows(plan, f);
