@@ -5,7 +5,7 @@
 // The same code runs in the browser and on the server: no DOM, a small tokenizer.
 
 import { cleanCalendar } from "./calendar.ts";
-import { CONTACT_KEYS, DEFAULT_CONSENT, LIMITS, type FieldKey, type FieldType } from "../forms/schema.ts";
+import { CONTACT_KEYS, DEFAULT_CONSENT, LIMITS, sortKeys, type FieldKey, type FieldType } from "../forms/schema.ts";
 
 /**
  * What happens after the send: the thank-you, or a redirect to `url`. A page saved with a booking ending (scheduling
@@ -40,6 +40,8 @@ export type PageQuestion = {
   work?: true;
   /** data-cl-verify on an email input: a code is sent to it before the form sends. */
   verify?: true;
+  /** data-cl-sort on a long answer: the contact fields Tia fills from it. */
+  sort?: string[];
   /** data-cl-key: where the answer saves (q.<name> on the submission, f.<field> on the contact), kept from a form made before. */
   key?: string;
   /** The show-ifs around it and on it: it shows while all of them hold. */
@@ -96,6 +98,8 @@ export type Block = {
   source?: { from: "param" | "page" | "referrer" | "static"; name?: string; value?: string };
   /** list: many picks; the answer it follows (by name) and its options for each of that answer's. */
   multi?: true;
+  /** list: many picks as tiles with each tool's logo, "Other" and "None of these". */
+  tiles?: true;
   by?: string;
   map?: Record<string, ListItem[]>;
   /** products: each one's price, in order. amount: the amounts offered. */
@@ -135,7 +139,9 @@ const BLOCK_TYPE: Partial<Record<Block["type"], (b: Block) => string>> = {
   birth: () => "date",
 };
 const BLOCK_UI: Partial<Record<Block["type"], string>> = { amount: "amounts", duration: "duration", rich: "rich", draw: "draw", location: "location", map: "map", record: "record", crop: "crop", birth: "birth" };
-const listUi = (b: Block) => (b.type === "list" && b.multi ? "dropdown" : undefined);
+/** The choice every tool list ends with. */
+const NONE = "None of these";
+const listUi = (b: Block) => (b.type === "list" && b.multi ? (b.tiles ? "tiles" : "dropdown") : undefined);
 
 /** A list written "Value::Label|Other", or just "Label|Other" when the value is the label. */
 function readList(raw: string | undefined, max = 100): ListItem[] {
@@ -175,7 +181,8 @@ function readBlock(attrs: Record<string, string>): Block | null {
   }
   if (type === "list") {
     b.options = readList(attrs["data-cl-options"], 10000);
-    if ("data-cl-multi" in attrs) b.multi = true;
+    if ("data-cl-multi" in attrs || "data-cl-tiles" in attrs) b.multi = true;
+    if ("data-cl-tiles" in attrs) b.tiles = true;
   }
   if (type === "list" && /^[A-Za-z][\w-]{0,60}$/.test(attrs["data-cl-by"] ?? "")) {
     b.by = attrs["data-cl-by"];
@@ -390,7 +397,7 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       const save = SAVE.has(attrs["data-cl-save"] ?? "") ? attrs["data-cl-save"] : undefined;
       const fixed = FIELD_ID.test(attrs["data-cl-id"] ?? "") ? attrs["data-cl-id"] : undefined;
       const key = SAVED_KEY.test(attrs["data-cl-key"] ?? "") ? attrs["data-cl-key"] : undefined;
-      q = { name, id: "", type, label: "", labelFrom: "name", required: false, ...(save ? { save } : {}), ...(fixed ? { fixed } : {}), ...(key ? { key } : {}), ...(attrs["data-cl-check"] === "work_email" ? { work: true as const } : {}), ...("data-cl-verify" in attrs ? { verify: true as const } : {}), options: [] };
+      q = { name, id: "", type, label: "", labelFrom: "name", required: false, ...(save ? { save } : {}), ...(fixed ? { fixed } : {}), ...(key ? { key } : {}), ...(attrs["data-cl-check"] === "work_email" ? { work: true as const } : {}), ...("data-cl-verify" in attrs ? { verify: true as const } : {}), ...(type === "textarea" && attrs["data-cl-sort"] ? { sort: sortKeys(attrs["data-cl-sort"].split(/\s+/)) } : {}), options: [] };
       byName.set(name, q);
       qs.push(q);
     } else if ((q.type === "checkbox" || q.type === "multi") && type === "checkbox") q.type = "multi";
@@ -684,6 +691,8 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
       ...(b?.type === "file" || b?.type === "record" || b?.type === "crop" ? { file: { maxMb: b.maxMb ?? 10, kinds: b.kinds ?? ["pdf", "image", "office"], ...(b.capture ? { capture: true } : {}) } } : {}),
       ...(b && (BLOCK_UI[b.type] ?? listUi(b)) ? { ui: BLOCK_UI[b.type] ?? listUi(b) } : {}),
       ...(b?.type === "list" || b?.type === "sum" ? { options: b.options ?? [] } : {}),
+      ...(b?.tiles ? { options: [...(b.options ?? []).filter((o) => o.value !== NONE).slice(0, LIMITS.options - 1), { value: NONE, label: NONE, none: true }], other: true } : {}),
+      ...(type === "textarea" && q.sort?.length ? { sort: q.sort } : {}),
       ...(b?.type === "list" && b.by ? { optionsBy: { field: byName(b.by) ?? b.by, map: b.map ?? {} } } : {}),
       ...(b?.type === "products" ? { options: (b.options ?? []).map((o, i) => ({ ...o, score: b.prices?.[i] ?? 0 })), currency: b.currency ?? "USD" } : {}),
       ...(b?.type === "sum" ? { total: b.total ?? 100 } : {}),

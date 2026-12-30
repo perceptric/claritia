@@ -1,6 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
-import { checkForm, DEFAULT_CONSENT, emptyForm } from "../../../../lib/forms/schema";
+import { checkForm, DEFAULT_CONSENT, emptyForm, SORT_MAX } from "../../../../lib/forms/schema";
 import { userMessage } from "../../../../lib/errors";
 import { LIVE_CSS } from "../../../../lib/forms/element";
 import { EXTRAS_CSS } from "../../../../lib/forms/extras";
@@ -927,6 +927,8 @@ export type StudioApi = {
   /** The company the workspace is for. */
   company?: string;
   brands(): Promise<StudioBrand[]>;
+  /** The workspace's single choice contact fields, which a Describe your need question fills. */
+  choiceFields?(): Promise<{ key: string; label: string }[]>;
   /** What the plan doesn't have (docs/pricing.md): Add field's types ("signature", "payment") → its plan's name and line. */
   planLocks?(): Promise<Record<string, { plan: string; line: string }>>;
   /** preview: the home page with its scripts out, for a frame that runs nothing; shot: its share picture. */
@@ -1823,9 +1825,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function iconOf(q) {
     const c = controlOf(q);
     if (!c) return "short";
+    if (c.hasAttribute("data-cl-tiles")) return "tools";
     if (c.hasAttribute("data-cl-field")) { const t = c.getAttribute("data-cl-field"); return BLOCK_ICON[t] || t; }
     if (c.tagName === "SELECT") return "dropdown";
-    if (c.tagName === "TEXTAREA") return "long";
+    if (c.tagName === "TEXTAREA") return c.hasAttribute("data-cl-sort") ? "need" : "long";
     const many = q.querySelectorAll(`[name="${CSS.escape(nameIn(c))}"]`).length > 1;
     if (c.type === "checkbox") return many ? "checks" : "agree";
     return INPUT_ICON[c.type] || (c.getAttribute("data-cl-save") === "name" ? "name" : "short");
@@ -2095,7 +2098,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   };
   function blockSettings(p, bl) {
     const type = bl.getAttribute("data-cl-field"), name = bl.getAttribute("data-cl-name") || "";
-    const B = h("div", { class: "sec" }, h("h4", { text: BLOCK_NAMES[type] || "Block" }));
+    const B = h("div", { class: "sec" }, h("h4", { text: bl.hasAttribute("data-cl-tiles") ? "Current tools" : BLOCK_NAMES[type] || "Block" }));
     const txt = (label, attr, ph) => { const i = h("input", { class: "in", value: bl.getAttribute(attr) || "", placeholder: ph || "", "aria-label": label }); i.addEventListener("change", () => { const v = i.value.trim(); if (attr === "data-cl-name" && !/^[A-Za-z][\w-]{0,60}$/.test(v)) return; snap(); if (attr === "data-cl-name" && body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; } v ? bl.setAttribute(attr, v) : bl.removeAttribute(attr); commit(); }); return h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), i); };
     B.append(txt("Label", "data-cl-label"), txt("Field key", "data-cl-name"));
     const req = bl.hasAttribute("data-cl-required");
@@ -2212,7 +2215,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // ── The no-code builder (docs/studio-v2-plan.md, Part 9): Add, "/", drag onto the form, change type, jumps, answers
   // in text and the Form tab. Questions are written in the page's own classes (src/lib/studio/builder.ts).
-  const TI = (t) => P[{ phone: "qphone", text: "qtext", name: "qname", social: "link", language: "globe", timezone: "time", pattern: "short", rich: "long", multiselect: "checks", longlist: "search", dependent: "dropdown", faces: "face", thumbs: "thumb", semantic: "scale", sum: "pie", unit: "number", range: "slider", amount: "currency", products: "cart", duration: "time", availability: "cal", record: "mic", draw: "brush", location: "pin", map: "mapi", quiz: "quizi", score: "nps", group: "dup", table: "grid", meeting: "cal", member: "qname", video: "play" }[t] || t] || P.plus;
+  const TI = (t) => P[{ phone: "qphone", text: "qtext", name: "qname", social: "link", language: "globe", timezone: "time", pattern: "short", rich: "long", multiselect: "checks", longlist: "search", dependent: "dropdown", faces: "face", thumbs: "thumb", semantic: "scale", sum: "pie", unit: "number", range: "slider", amount: "currency", products: "cart", duration: "time", availability: "cal", record: "mic", draw: "brush", location: "pin", map: "mapi", quiz: "quizi", score: "nps", group: "dup", table: "grid", meeting: "cal", member: "qname", video: "play", tools: "grid", need: "long" }[t] || t] || P.plus;
   const CONTROLS = "input[name]:not([type=hidden]):not([type=submit]),textarea[name],select[name],[data-cl-field][data-cl-name]";
   const nameIn = (el) => el.getAttribute("name") || el.getAttribute("data-cl-name") || "";
   const namesIn = (el) => new Set([...(el.matches?.(CONTROLS) ? [el] : []), ...el.querySelectorAll(CONTROLS)].map(nameIn).filter(Boolean));
@@ -2260,9 +2263,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!el || el === src || el.matches?.(CONTROLS) || namesIn(el).size !== 1) return "";
     const c = el.querySelector(CONTROLS);
     if (!c || qOf(c) !== el) return "";
+    if (c.hasAttribute("data-cl-tiles")) return "Current tools";
     if (c.hasAttribute("data-cl-field")) return BLOCK_NAMES[c.getAttribute("data-cl-field")] || "Block";
     if (c.tagName === "SELECT") return "Dropdown";
-    if (c.tagName === "TEXTAREA") return "Long answer";
+    if (c.tagName === "TEXTAREA") return c.hasAttribute("data-cl-sort") ? "Describe your need" : "Long answer";
     const n = el.querySelectorAll(`[name="${CSS.escape(nameIn(c))}"]`).length;
     return { radio: "Choice", checkbox: n > 1 ? "Checkboxes" : "Agreement", email: "Email", tel: "Phone", number: "Number", date: "Date", time: "Time", url: "Website", range: "Slider", month: "Month", "datetime-local": "Date and time", color: "Color picker" }[c.type] || "Short answer";
   }
@@ -2697,6 +2701,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     Q.append(h("div", { class: "row2" }, h("span", { class: "slbl", html: SVG(P.star, 14) }, "Required"), h("button", { type: "button", class: "sw", role: "switch", "aria-checked": String(req), "aria-label": "Required", onclick: () => { snap(); group.forEach((g) => g.removeAttribute("required")); if (!req) group[0].setAttribute("required", ""); commit(); } })));
     p.append(Q);
     if (!lone && ["radio", "checkbox", "select"].includes(kind)) optionsSec(p, input, q);
+    if (kind === "textarea" && input.hasAttribute("data-cl-sort")) sortSec(p, input);
     // Show only if: the pick's display condition, in words.
     const own = pickTarget.getAttribute(pickTarget.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if") || "";
     const helpEl = q.querySelector(".help");
@@ -2808,6 +2813,25 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     S2.append(t, h("p", { class: "hint0", text: "One per line" }));
     p.append(S2);
   }
+  /** Describe your need: the contact fields Tia fills from the answer, up to three. */
+  let choiceFields = null;
+  function sortSec(p, input) {
+    const S2 = sec("Filled by Tia");
+    p.append(S2);
+    if (!choiceFields) {
+      void (api.choiceFields?.() ?? Promise.resolve([])).then((xs) => { if (!alive) return; choiceFields = xs; panel(); }).catch(() => S2.append(h("p", { class: "hint0", text: "Contact fields couldn't be loaded" })));
+      return;
+    }
+    const known = choiceFields.map((f) => f.key);
+    // A field deleted since is dropped with the next change.
+    const on = (input.getAttribute("data-cl-sort") || "").split(/\s+/).filter((k) => known.includes(k));
+    for (const f of choiceFields)
+      S2.append(swRow(f.label, on.includes(f.key), (yes) => {
+        if (yes && on.length >= SORT_MAX) return toast(`Up to ${SORT_MAX} fields`);
+        input.setAttribute("data-cl-sort", (yes ? [...on, f.key] : on.filter((k) => k !== f.key)).join(" "));
+      }));
+    if (!choiceFields.length) S2.append(h("p", { class: "hint0", text: "Add a choice field in Settings › Fields" }));
+  }
   /** A dependent dropdown: the list it follows, and its options for each of that list's answers. */
   function mapSec(p, bl) {
     const by = bl.getAttribute("data-cl-by") || "";
@@ -2882,7 +2906,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       M.append(row("Payment provider", pick(VIA.find(([v]) => v === via)?.[1] || "Stripe", VIA.map(([v, t]) => [t, () => { snap(); v ? bl.setAttribute("data-cl-pay-with", v) : bl.removeAttribute("data-cl-pay-with"); commit(); }, v === via]))));
       p.append(M);
     }
-    if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Selections"); M2.append(swRow("Allow multiple", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
+    if (type === "list" && bl.hasAttribute("data-cl-tiles")) bulkSec(p, bl, "data-cl-options", "Tools");
+    else if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Selections"); M2.append(swRow("Allow multiple", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
     if (type === "list" && bl.hasAttribute("data-cl-by")) mapSec(p, bl);
     if (type === "sum") { listSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Points"); M2.append(textRow("Total", bl.getAttribute("data-cl-total"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? bl.setAttribute("data-cl-total", v) : null), "100")); p.append(M2); }
     if (type === "range") { const M2 = sec("Range"); for (const [a, t, ph] of [["data-cl-min", "Min value", "0"], ["data-cl-max", "Max value", "100"], ["data-cl-every", "Step", "1"]]) M2.append(textRow(t, bl.getAttribute(a), (v) => (/^-?\d+(\.\d+)?$/.test(v) ? bl.setAttribute(a, v) : null), ph)); p.append(M2); }

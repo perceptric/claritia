@@ -19,6 +19,7 @@ const api: StudioApi = {
   start: {},
   asked: () => void calls.push({ mode: "asked", body: api.start.formId }),
   // Brands confirmed in this run, as the workspace keeps them (oldest first), so a form opened again finds them.
+  choiceFields: async () => ["Urgency", "Team", "Size", "Use case"].map((label) => ({ key: label.toLowerCase().replace(" ", "_"), label })),
   brands: async () => {
     await wait(400);
     return kits.map((k) => ({ ...k }));

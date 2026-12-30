@@ -226,13 +226,24 @@ export type Field = {
   verify?: true;
   /** Address: suggestions as it's typed, when the map service is set up. */
   auto?: true;
+  /** Long answer: the single choice contact fields Tia fills from it, by key (src/lib/forms/sort.ts). */
+  sort?: string[];
   /** Products: the currency of their prices (each product's price is its option's score). */
   currency?: string;
 };
 
-export type FieldUi = "dropdown" | "duration" | "amounts" | "rich" | "draw" | "location" | "map" | "record" | "crop" | "birth";
+/** An "Other" answer: the visitor's own words after the prefix. */
+export const OTHER = "Other: ";
+
+/** The most contact fields one long answer fills, and how much of it is read. */
+export const SORT_MAX = 3;
+export const SORT_CHARS = 2000;
+const SORT_KEY = /^[a-z][a-z0-9_]{0,59}$/;
+export const sortKeys = (xs: unknown[]): string[] => [...new Set(xs.filter((k): k is string => typeof k === "string" && SORT_KEY.test(k)))].slice(0, SORT_MAX);
+
+export type FieldUi = "dropdown" | "tiles" | "duration" | "amounts" | "rich" | "draw" | "location" | "map" | "record" | "crop" | "birth";
 /** The ways each type can be drawn. */
-export const UI_FOR: Partial<Record<FieldType, FieldUi[]>> = { multi: ["dropdown"], number: ["duration", "amounts"], textarea: ["rich"], signature: ["draw"], text: ["location", "map"], file: ["record", "crop"], date: ["birth"] };
+export const UI_FOR: Partial<Record<FieldType, FieldUi[]>> = { multi: ["dropdown", "tiles"], number: ["duration", "amounts"], textarea: ["rich"], signature: ["draw"], text: ["location", "map"], file: ["record", "crop"], date: ["birth"] };
 
 /**
  * What a result block shows. metric: one calc. meter: a calc out of max. summary: the listed calcs as lines, the last
@@ -871,6 +882,10 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       }
       const ui = typeof fo.ui === "string" && UI_FOR[type]?.includes(fo.ui as FieldUi) ? (fo.ui as FieldUi) : undefined;
       if (ui) f.ui = ui;
+      if (type === "textarea" && Array.isArray(fo.sort)) {
+        const keys = sortKeys(fo.sort);
+        if (keys.length) f.sort = keys;
+      }
       if (ui === "record" && !f.file?.kinds.some((k) => k === "audio" || k === "video")) errors.push(`${name}: a recording requires audio or video.`);
       if (ui === "amounts") {
         const list = (Array.isArray(fo.amounts) ? fo.amounts : []).map(Number).filter((n) => Number.isFinite(n) && n > 0 && n <= 1_000_000);
@@ -1266,10 +1281,23 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
 /** Settings the owner still has to set; the form can't be published until there are none. */
 export const unsetConstants = (form: Pick<Form, "constants">): Constant[] => (form.constants ?? []).filter((c) => c.value === null);
 
+/** The contact fields a long answer fills are the team's own, so visitors never see their names. */
+function withoutSort<T extends Pick<Form, "steps"> & { page?: Page }>(form: T): T {
+  // Matches the attribute as cleanPage writes it, name and value: data-cl-sort="urgency team".
+  const clean = (html: string) => html.replace(/ data-cl-sort(="[^"]*")?/g, "");
+  const { page } = form;
+  return {
+    ...form,
+    steps: form.steps.map((st) => ({ ...st, fields: st.fields.map((x) => (x.sort ? { ...x, sort: undefined } : x)) })),
+    ...(page ? { page: { ...page, html: clean(page.html), ...(page.langs ? { langs: Object.fromEntries(Object.entries(page.langs).map(([k, v]) => [k, clean(v)])) } : {}) } } : {}),
+  };
+}
+
 /** The form as the browser gets it: private settings have no value and secret scores are gone, so both stay on the server. */
-export function publicForm<T extends Pick<Form, "constants" | "steps"> & { track?: Track }>(raw: T): T {
+export function publicForm<T extends Pick<Form, "constants" | "steps"> & { track?: Track; page?: Page }>(raw: T): T {
   // The Google Ads account and action the server uploads to stay on the server.
-  const form = raw.track?.upload ? { ...raw, track: Object.fromEntries(Object.entries(raw.track).filter(([k]) => k !== "upload")) as Track } : raw;
+  const shown = raw.track?.upload ? { ...raw, track: Object.fromEntries(Object.entries(raw.track).filter(([k]) => k !== "upload")) as Track } : raw;
+  const form = shown.steps.some((st) => st.fields.some((x) => x.sort)) ? withoutSort(shown) : shown;
   const secret = form.steps.some((st) => st.fields.some((x) => x.secret));
   if (!form.constants?.some((c) => c.private) && !secret) return form;
   return {
