@@ -20,7 +20,7 @@ const check = (ok: boolean, what: string) => {
 const root = new URL("..", import.meta.url).pathname;
 // Studio.tsx imports "./studio" (studio.ts beside it); esbuild would pick Studio.tsx itself by a case-blind match.
 const exactStudio = { name: "exact-studio", setup(b: { onResolve: (o: { filter: RegExp }, f: (a: { importer: string }) => { path: string } | undefined) => void }) { b.onResolve({ filter: /^\.\/studio$/ }, (a) => (a.importer.endsWith("/studio/Studio.tsx") ? { path: `${root}src/components/app/forms/studio/studio.ts` } : undefined)); } };
-const bundle = await build({ entryPoints: [`${root}scripts/share/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error", plugins: [exactStudio] });
+const bundle = await build({ entryPoints: [`${root}scripts/share/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" }, logLevel: "error", plugins: [exactStudio] });
 const js = bundle.outputFiles[0]!.contents;
 const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;

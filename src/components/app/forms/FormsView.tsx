@@ -16,6 +16,7 @@ import { askConfirm, tell } from "../Dialogs";
 import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, must, postJson, setLeaveGuard, useQuery, type ViewProps } from "../ui";
 import { useLiveBody } from "../shared";
 import { Wizard } from "../Wizard";
+import { NAVIGATE_EVENT } from "../wizardStack";
 import { BrowserPicture } from "../WizardPictures";
 import { Plug } from "../../Icons";
 import { FormHome } from "./FormHome";
@@ -41,9 +42,10 @@ import { sameJson } from "@/lib/sameJson";
 import { UserError } from "@/lib/errors";
 
 export function FormsView(props: ViewProps) {
+  const [fresh, setFresh] = useState(0);
   // New form is Form Studio (docs/forms-chat-plan.md): chat with Tia on the left, the live form on the right.
   if (props.id === "studio") return <StudioPage key={`studio:${chatParam()}`} {...props} />;
-  if (props.id === "new") return <StudioPage key="new" {...props} fresh />;
+  if (props.id === "new") return <StudioPage key={`new:${fresh}`} {...props} fresh onAgain={() => setFresh((n) => n + 1)} />;
   // Old folder pages (folders are gone) open the forms list.
   if (props.id.startsWith("folder:")) return <FormHome key={props.id} {...props} />;
   if (props.id && props.id !== "overview") return <FormPage key={props.id} {...props} />;
@@ -103,8 +105,8 @@ function useFoldedSidebar() {
  * Form Studio before its form exists (New form, or a chat picked from the Studio): the same header, with the tabs
  * once the chat has a form. Its tabs open the form's own page.
  */
-function StudioPage(props: ViewProps & { fresh?: boolean }) {
-  const { navigate } = props;
+function StudioPage(props: ViewProps & { fresh?: boolean; onAgain?: () => void }) {
+  const { navigate, onAgain } = props;
   const [st, setSt] = useState<StudioState | null>(null);
   const control = useRef<StudioControl | null>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
@@ -115,6 +117,17 @@ function StudioPage(props: ViewProps & { fresh?: boolean }) {
   const [ownAi, setOwnAi] = useState(false);
   // ?ask=<words>: the gallery's Describe your form, put in the message box of the new chat.
   const [ask] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("ask") ?? "")));
+  // Once New form has made its form, the address is the form's own, so a reload opens it. Only the address changes: the
+  // Studio stays as it is, with its undo steps. New form picked again from here (the app still has this page open) starts another.
+  const made = props.fresh ? st?.formId : "";
+  useEffect(() => {
+    if (!made) return;
+    const atNew = () => window.location.pathname === "/forms/new";
+    if (atNew()) window.history.replaceState(null, "", `/forms/${made}`);
+    const again = () => { if (atNew()) onAgain?.(); };
+    window.addEventListener(NAVIGATE_EVENT, again);
+    return () => window.removeEventListener(NAVIGATE_EVENT, again);
+  }, [made, onAgain]);
   const pill: HeaderState = !st || st.state === "new" || st.state === "draft" ? "draft" : st.state === "changed" ? "changed" : "live";
   const go = (t: FormTab) => {
     if (t === "build" || t === "logic") control.current?.logic(t === "logic");

@@ -193,6 +193,11 @@ try {
   await page.goto(`${origin}/${SKIPS}`);
   await past();
   await f.locator("input").first().waitFor();
+  // They're on its last page, which is shown here without answering the ones before.
+  await f.evaluate((host) => {
+    const steps = [...(host as HTMLElement).shadowRoot!.querySelectorAll<HTMLElement>("[data-cl-step]")];
+    for (const s of steps) s.hidden = !s.querySelector(".q.half");
+  });
   const pair = await f.evaluate((host) => [...(host as HTMLElement).shadowRoot!.querySelectorAll(".q.half")].filter((x) => x.getClientRects().length && !x.closest(".who")).slice(0, 2).map((n) => Math.round(n.getBoundingClientRect().top)));
   check(pair.length === 2 && pair[0] === pair[1], `half-width fields share a row (${pair})`);
   await page.goto(`${origin}/${GROVE}`);
