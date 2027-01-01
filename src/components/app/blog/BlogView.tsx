@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadTeam, teamKey } from "@/lib/campaigns/client";
-import { CHAT_MODEL, type TiaModel } from "@/lib/ai/chatModel";
+import { TIA_MODEL, type TiaModel } from "@/lib/ai/chatModel";
 import { applyEdit, type Edit as TiaEdit } from "@/lib/blog/edits";
 import {
   CMS_KINDS,
@@ -986,7 +986,7 @@ function PostTia({
   const brand = ctx.brand || "your brand";
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
-  const [model, setModel] = useState<TiaModel>(CHAT_MODEL);
+  const [model, setModel] = useState<TiaModel>(TIA_MODEL);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);

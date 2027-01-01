@@ -44,6 +44,16 @@ and `supabase/migrations/259_free_plan.sql`. The website (`claritia-site`: `/pri
 Tests: `tests/billing.test.ts` (old prices, extras, and a seat price that equals a pack's), `tests/planLocks.test.ts`,
 `tests/pg/plans.pg.ts`, `tests/pg/planLocks.pg.ts`, `tests/pg/sendLimits.pg.ts`.
 
+### Credits by model (January 2027)
+
+One credit used to buy a step on any model, though Opus costs about 40 times what Haiku does. In Tia's chat and the Blog,
+where the person picks the model, a step now uses 1 credit on Haiku (the default), 2 on Sonnet and 4 on Opus, times what
+that step costs (a blog post is 2, so 4 on Sonnet). A Campaigns task Tia does in the background runs on Sonnet, so it uses
+2 a step. Every other tool keeps its credits. `TIA_MODELS` in `src/lib/ai/chatModel.ts`, `tests/planCredits.test.ts`.
+
+The $0.0015 a credit below holds for Haiku. Sonnet and Opus cost about $0.007 to $0.017 a credit ("check"), so a team that
+spends every credit on them has a thinner margin than this table shows.
+
 ### Margin, used to the limit
 
 | Cost a team a month | Free | Growth | Pro | Scale |

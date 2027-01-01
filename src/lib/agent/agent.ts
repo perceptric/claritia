@@ -169,7 +169,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
       const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
         const res = await call({ system, tools: defs, messages, cacheChat: true });
         return { result: { content: res.content, stop: res.stop_reason }, model: id, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" && !CUT_STOPS.has(res.stop_reason) };
-      });
+      }, id);
       usage = addUsage(usage, step.usage);
       const { content, stop } = step.result as { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null };
       if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage, made, skill: used };

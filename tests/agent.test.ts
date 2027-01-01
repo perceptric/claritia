@@ -120,11 +120,12 @@ test("an unknown tool and a failing tool come back as errors Tia can read", asyn
 });
 
 test("the model picked in the chat box keeps its own cache: switching models asks again", async () => {
-  const { tiaModelOf, CHAT_MODEL } = await import("../src/lib/ai/chatModel.ts");
+  const { tiaModelOf, TIA_MODEL } = await import("../src/lib/ai/chatModel.ts");
   assert.equal(tiaModelOf("claude-opus-5-5"), "claude-opus-5-5");
   assert.equal(tiaModelOf("claude-haiku-5-5"), "claude-haiku-5-5");
-  assert.equal(tiaModelOf("gpt-5"), CHAT_MODEL);
-  assert.equal(tiaModelOf(undefined), CHAT_MODEL);
+  assert.equal(tiaModelOf("gpt-5"), TIA_MODEL);
+  assert.equal(tiaModelOf(undefined), TIA_MODEL);
+  assert.equal(TIA_MODEL, "claude-haiku-5-5");
   const m = scripted([reply([text("Hello.")], "end_turn")]);
   const rpc = memoryRpc();
   const t = tools();

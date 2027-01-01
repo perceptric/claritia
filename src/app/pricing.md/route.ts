@@ -29,7 +29,7 @@ ${row("Team members", (p) => (isPaidPlan(p.id) ? "Unlimited" : "1"))} Unlimited 
 - Past a plan's emails, sending waits for the next month. Every form submission is saved; on Free, the ones past the limit show once you pick a paid plan.
 - Slack, Google Sheets and most other tools connect on every plan. CRM sync, payments and signatures on forms, and forms without the Claritia badge start on Growth.
 ${PACKS.map((k) => `- ${amount(k.adds)} more ${k.what} a month: ${PAID.map((id) => `${money(k.monthly[id])} on ${planById(id).name}`).join(", ")}.`).join("\n")}
-- An AI credit is one thing Tia does for you: a small change is 1 credit, a whole new form is 10.
+- An AI credit is one thing Tia does for you: a small change is 1 credit, a whole new form is 10. In Tia's chat each step is 1 credit on Haiku (the default), 2 on Sonnet and 4 on Opus.
 - Billed monthly, or yearly at 20% off. Change or cancel any time from Settings › Billing.
 - Questions: ${CONTACT_EMAIL}.
 

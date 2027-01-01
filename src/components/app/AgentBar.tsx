@@ -11,7 +11,7 @@ import { dockHere } from "@/lib/agent/chats";
 import type { FormSpec, FormValues } from "@/lib/agent/chatForm";
 import { madeIn, workOf, worksIn, type Made } from "@/lib/agent/made";
 import {
-  CHAT_MODEL,
+  TIA_MODEL,
   TIA_MODELS,
   tiaModelOf,
   type TiaModel,
@@ -245,7 +245,7 @@ export function useTiaChat({
     () => null,
   );
   const model: TiaModel =
-    picked ?? (stored === null ? CHAT_MODEL : tiaModelOf(stored));
+    picked ?? (stored === null ? TIA_MODEL : tiaModelOf(stored));
   const [file, setFile] = useState<TiaFile | null>(null);
   // The page goes with each question unless its chip is taken off the box.
   const [withPage, setWithPage] = useState(true);
@@ -880,7 +880,7 @@ export function TiaInput({
   const ready = !!t.text.trim() && !t.busy;
   // Only a page about one thing (a campaign, a form) shows as a chip.
   const showPage = !!t.page.id && !!t.page.title && t.withPage;
-  const picked = TIA_MODELS.find((m) => m.id === t.model) ?? TIA_MODELS[1];
+  const picked = TIA_MODELS.find((m) => m.id === t.model) ?? TIA_MODELS[2];
   const textSize = size === "lg" ? "text-[14px]" : "text-[14px]";
   const sendLook = ready
     ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand"

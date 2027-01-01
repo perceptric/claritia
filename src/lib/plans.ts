@@ -165,7 +165,8 @@ export const cents = (plan: Plan, interval: Interval): number => (interval === "
 export const packCents = (pack: Pack, plan: PaidId, interval: Interval): number => pack.monthly[plan] * (interval === "year" ? 12 : 1) * 100;
 
 /**
- * AI credits for one uncached Tia step a person asked for, by kind (src/lib/ai/cache.ts). A small change is 1; building
+ * AI credits for one uncached Tia step a person asked for, by kind (src/lib/ai/cache.ts). In the chat and the Blog, where
+ * the person picks the model, Sonnet uses twice these and Opus four times (src/lib/ai/chatModel.ts). A small change is 1; building
  * a whole new form is about 10 (brief 1, plan 1, build 8). A step replayed from the cache is free, and so is work no
  * one asked for in the moment (reading a brand, matching templates while someone types).
  */

@@ -107,3 +107,16 @@ test("submissions past Free's cap are hidden this month, and show from the 1st",
   assert.equal(hiddenFill({ ...fill, over_cap: false }, now), false);
   assert.equal(maskFill({ ...fill, over_cap: false }, now).values.email, "a@b.co");
 });
+
+test("a picked model uses its own credits: Haiku 1, Sonnet 2, Opus 4, and they come back when it fails", async () => {
+  for (const [model, n] of [["claude-haiku-5-5", 1], ["claude-sonnet-5-5", 2], ["claude-opus-5-5", 4]] as const) {
+    resetMissing();
+    const { db, rpc } = fakeDb(10);
+    await cachedStep(rpc, "ws", "agent_chat", model, async () => ({ result: 1, model, usage }), model);
+    assert.equal(db.used, n, model);
+    await assert.rejects(() => cachedStep(rpc, "ws", "agent_chat", `${model} fails`, async () => Promise.reject(new Error("busy")), model), /busy/);
+    assert.equal(db.used, n, `${model}: given back`);
+  }
+  const { rpc } = fakeDb(3);
+  await assert.rejects(() => cachedStep(rpc, "ws", "agent_chat", "x", async () => ({ result: 1, model: "claude-opus-5-5", usage }), "claude-opus-5-5"), (e) => e instanceof OutOfCredits && /Select Haiku/.test(e.message));
+});
