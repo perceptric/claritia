@@ -26,6 +26,9 @@ export type ApiCaller = {
   keyPrefix?: string;
   /** The campaign Tia is working on, when she is (pieceLink.ts). */
   campaignId?: string;
+  /** The signed-in person in a chat with Tia: their own connection, so row security decides what her people and records
+   * tools reach (docs/tia-data-plan.md). Never set for a key or a background task. */
+  person?: { sb: SupabaseClient; role: string };
   /** The zone Tia reads and says times in (teamTime.ts). */
   zone?: string;
 };

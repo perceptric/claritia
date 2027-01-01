@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dockHere } from "@/lib/agent/chats";
+import type { FormSpec, FormValues } from "@/lib/agent/chatForm";
 import { madeIn, workOf, worksIn, type Made } from "@/lib/agent/made";
 import {
   CHAT_MODEL,
@@ -29,6 +30,7 @@ import {
   X,
 } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
+import { ChatForm } from "./ChatForm";
 import { HueTile } from "./Hue";
 import { Reply } from "./Markdown";
 import { Select } from "./Select";
@@ -63,7 +65,7 @@ type Chat = {
   id: string;
   title: string;
   messages: Msg[];
-  pending: { token: string; summary: string } | null;
+  pending: { token: string; summary: string; form?: FormSpec } | null;
   planId?: string | null;
 };
 
@@ -166,6 +168,14 @@ function madeChanged(ws: string, made: Made[]) {
       cache.renew(`email_canvas:em:${work.id}`);
     }
   }
+}
+
+/** What a saved form, a Confirm or Tia's own change to people can touch: their lists read again when they're on screen. */
+const RECORD_KEYS = /^(?:audience\w*|lists|forms|form_names|workflows_home|email_campaigns|campaign_plans|landing_pages):/;
+const PEOPLE = new Set(["Contact", "Contacts", "List", "Tag", "Field", "Segment"]);
+function recordsChanged(ws: string) {
+  invalidate((key) => RECORD_KEYS.test(key) && key.includes(ws));
+  invalidate("app_counts");
 }
 
 /** The questions after which Tia names a chat for its goal: once answered, and again when the goal is clearer. */
@@ -293,6 +303,7 @@ export function useTiaChat({
         ...(newest ? { work: { href: newest.href, by: "tia" } } : {}),
       });
       madeChanged(ws.id, made);
+      if (kind === "confirm" || made.some((m) => PEOPLE.has(m.kind))) recordsChanged(ws.id);
       if (r.planId) setMadePlan(r.planId);
       chatsChanged();
       const asked = r.chat?.messages.filter((m) => m.role === "user").length;
@@ -333,6 +344,10 @@ export function useTiaChat({
     );
     if (!ok) setText(message);
     else setFile(null);
+  };
+  /** Sends the form waiting in the chat; one that couldn't be saved stays as it was filled in. */
+  const submit = async (values: FormValues) => {
+    await post({ submit: chat!.pending!.token, values, model, ...(withPage ? { page: about } : {}) }, "confirm");
   };
   const fresh = () =>
     set({ chat: null, error: "", loaded: true, skill: null, work: null });
@@ -380,6 +395,7 @@ export function useTiaChat({
     setError,
     post,
     ask,
+    submit,
     fresh,
     open,
     madePlan,
@@ -575,9 +591,11 @@ export function TiaThread({
   const end = useRef<HTMLDivElement>(null);
   // The newest message in view; an empty chat (a new chat's start screen, its ideas) stays where it is.
   const said = t.messages.length > 0 || t.busy;
+  const form = !!t.chat?.pending?.form;
   useEffect(() => {
-    if (said) end.current?.scrollIntoView({ block: "end" });
-  }, [t.chat, t.busy, said]);
+    // A form brings itself into view (ChatForm.tsx).
+    if (said && !form) end.current?.scrollIntoView({ block: "end" });
+  }, [t.chat, t.busy, said, form]);
   const big = size === "lg";
   return (
     <>
@@ -640,7 +658,19 @@ export function TiaThread({
           ))}
         </div>
       )}
-      {t.chat?.pending && big ? (
+      {t.chat?.pending?.form ? (
+        <ChatForm
+          key={t.chat.pending.token}
+          form={t.chat.pending.form}
+          big={big}
+          busy={t.busy === "confirm"}
+          disabled={!!t.busy}
+          onSend={(values) => void t.submit(values)}
+          error={t.error}
+          onError={t.setError}
+          onCancel={() => void t.post({ cancel: t.chat!.pending!.token }, "confirm")}
+        />
+      ) : t.chat?.pending && big ? (
         <section
           aria-label="Confirm"
           className="mt-4 ml-9 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest"
@@ -705,7 +735,7 @@ export function TiaThread({
         </section>
       ) : null}
       <ErrorNote
-        message={t.error}
+        message={form ? "" : t.error}
         onClose={() => t.setError("")}
         className="mt-3"
       />

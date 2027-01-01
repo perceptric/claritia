@@ -15,6 +15,7 @@ import { ChatView } from "../../src/components/app/ChatView";
 import { DialogHost } from "../../src/components/app/Dialogs";
 import { PageLookProvider } from "../../src/components/app/Hue";
 import { Chat } from "../../src/components/Icons";
+import type { FormSpec } from "../../src/lib/agent/chatForm";
 import { Sidebar } from "../../src/components/app/Sidebar";
 
 type Body = Record<string, unknown> & { page?: { route: string; id: string; title: string } };
@@ -55,13 +56,29 @@ const sb = {
 } as unknown as SupabaseClient;
 
 type Msg = { role: string; text: string; made?: object[]; skill?: object };
-type Chat = { id: string; title: string; messages: Msg[]; pending: { token: string; summary: string } | null };
+type Chat = { id: string; title: string; messages: Msg[]; pending: { token: string; summary: string; form?: FormSpec } | null };
 const formMade = (verb: string) => ({ verb, kind: "Form", name: "Book a Demo", href: `/forms/${F}` });
 const skill = { key: "system:build-a-lead-form", title: "Build a lead form" };
 let chat: Chat | null = search.get("old")
   ? { id: CHAT, title: "Getting started with forms", pending: null, messages: [{ role: "user", text: "Can you cook a form? Book a Demo form?" }, { role: "assistant", skill, text: `I made the Book a Demo form as a draft, and it isn't live yet.\n\nYou can see it here: https://app.tryclaritia.com/forms/${F}\n\nWant me to publish it?` }] }
   : null;
+const personForm: FormSpec = {
+  title: "Add contact",
+  ok: "Add contact",
+  fields: [
+    { key: "email", label: "Email", type: "email", required: true },
+    { key: "first_name", label: "First name", type: "text", value: "Ana" },
+    { key: "last_name", label: "Last name", type: "text" },
+    { key: "phone", label: "Phone", type: "phone" },
+    { key: "f.plan", label: "Plan", type: "select", options: [{ value: "pro", label: "Pro" }, { value: "free", label: "Free" }] },
+    { key: "f.renews", label: "Renewal date", type: "date", value: "2027-03-31" },
+    { key: "f.topics", label: "Topics", type: "multi_select", options: [{ value: "a", label: "Baking" }, { value: "b", label: "Catering" }], value: ["a"] },
+    { key: "f.notes", label: "Notes", type: "long_text" },
+    { key: "consent", label: "This contact consented to receive email", type: "checkbox" },
+  ],
+};
 function answer(message: string): Msg {
+  if (/add a person/i.test(message)) return { role: "assistant", text: "Fill in what you know about Ana, and I'll add her to Audiences." };
   if (/green/.test(message)) {
     db.forms![0]!.draft = draft("Reserve my demo");
     return { role: "assistant", text: "Done. The button now says \"Reserve my demo\".", made: [formMade("Changed")] };
@@ -85,9 +102,13 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       if (body.confirm) {
         db.forms![0]!.status = "live";
         chat = { ...chat!, pending: null, messages: [...said, { role: "assistant", text: "Book a Demo is live (version 1).", made: [formMade("Published")] }] };
+      } else if (body.submit) {
+        chat = { ...chat!, pending: null, messages: [...said, { role: "assistant", text: "Added Ana (ana@acme.com).", made: [{ verb: "Made", kind: "Contact", name: "Ana", href: "/emails/audiences/everyone" }] }] };
+      } else if (body.cancel) {
+        chat = { ...chat!, pending: null, messages: [...said, { role: "assistant", text: "Canceled. Nothing was changed." }] };
       } else {
         const message = String(body.message);
-        chat = { id: CHAT, title: "Book a Demo form", pending: /publish/i.test(message) ? { token: "t", summary: "Publish a form · form: Book a Demo" } : null, messages: [...said, { role: "user", text: message }, answer(message)] };
+        chat = { id: CHAT, title: "Book a Demo form", pending: /add a person/i.test(message) ? { token: "f", summary: "Add contact", form: personForm } : /publish/i.test(message) ? { token: "t", summary: "Publish a form · form: Book a Demo" } : null, messages: [...said, { role: "user", text: message }, answer(message)] };
       }
       out = { chat };
     }
