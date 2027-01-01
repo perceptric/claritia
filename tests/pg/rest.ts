@@ -32,6 +32,12 @@ export function jwt(sub: string) {
   return `${h}.${createHmac("sha256", SECRET).update(h).digest("base64url")}`;
 }
 
+/** Whose token a request carries; null for the server's own key. */
+const subOf = (h?: string) => {
+  const body = h?.replace("Bearer ", "").split(".")[1];
+  return body ? (JSON.parse(Buffer.from(body, "base64url").toString()) as { sub: string }).sub : null;
+};
+
 const name = (s: string) => `"${s.replace(/"/g, "")}"`;
 /** "pending->>token" or a plain column. */
 const col = (s: string) => {
@@ -84,7 +90,7 @@ async function table(c: pg.PoolClient, method: string, t: string, params: URLSea
   const back = ` returning ${cols(params.get("select"))}`;
   if (method === "GET") {
     const w = where(params, vals);
-    return (await c.query(`select ${cols(params.get("select"))} from ${name(t)}${w}${order(params.get("order"))}${params.get("limit") ? ` limit ${Number(params.get("limit"))}` : ""}`, vals)).rows;
+    return (await c.query(`select ${cols(params.get("select"))} from ${name(t)}${w}${order(params.get("order"))}${params.get("limit") ? ` limit ${Number(params.get("limit"))}` : ""}${params.get("offset") ? ` offset ${Number(params.get("offset"))}` : ""}`, vals)).rows;
   }
   if (method === "DELETE") return (await c.query(`delete from ${name(t)}${where(params, vals)}${back}`, vals)).rows;
   const given = JSON.parse(body);
@@ -113,7 +119,16 @@ const rest = http.createServer(async (req, res) => {
   const c = await pool.connect();
   try {
     await c.query("begin");
+    // A signed-in person's token acts as them, with row security, as PostgREST does; the server's key passes it by.
+    const sub = subOf(req.headers.authorization);
+    if (sub) await c.query(`select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true), set_config('role', 'authenticated', true)`, [sub, JSON.stringify({ sub, role: "authenticated" })]);
     const path = u.pathname.replace("/rest/v1/", "");
+    if (req.method === "HEAD") {
+      const vals: unknown[] = [];
+      const [{ n }] = (await c.query(`select count(*)::int n from ${name(path)}${where(u.searchParams, vals)}`, vals)).rows;
+      await c.query("commit");
+      return void res.writeHead(200, { "content-range": `*/${n}` }).end();
+    }
     const out = path.startsWith("rpc/") ? await rpc(c, path.slice(4), body) : await table(c, req.method!, path, u.searchParams.has("upsert") ? new URLSearchParams([...u.searchParams]) : u.searchParams, body);
     await c.query("commit");
     if (path.startsWith("rpc/")) return send(200, out ?? null);

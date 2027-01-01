@@ -29,6 +29,10 @@ Since December 26, 2026 she never covers what's on the page (`src/components/app
 - **Social's Inbox**: a conversation has a reply box at its foot, so hers gives way and Ask Tia sits in the page's header. A reply half written stays when she opens.
 - **Notes at the bottom** ("Marked done", Undo) sit above whatever is at the foot: anything marked `data-foot` (her box, a reply box, a sticky toolbar). Mark any new one.
 
+### People, records and forms
+
+In a chat Tia reads and changes the workspace's own data as the signed-in person, and asks for details with a form drawn under her reply (`ChatForm.tsx`, `submit` on `/api/agent`). The tools, their rules and their cost are in `docs/tia-data-plan.md`.
+
 ## 3. What Tia made
 
 Asked for a form, Tia used to answer with a raw address: only the campaign tools said what they had made. Since December 25, 2026 every form and email she makes, changes, publishes or schedules comes back with the reply (`made`, `src/lib/agent/made.ts`), and the chat shows it.
