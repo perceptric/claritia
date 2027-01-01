@@ -117,6 +117,7 @@ export async function POST(request: Request) {
         "blog_write",
         hashKey(model, "blog-write-1", notes, voice),
         () => ask(apiKey, model, system, writeMessage(notes), WRITE_SCHEMA),
+        model,
       );
       const d = readDraft(r.result);
       if (!d) return bad("Tia couldn't write the post. Try again.", BAD_GATEWAY);
@@ -151,6 +152,7 @@ export async function POST(request: Request) {
         "blog_edit",
         hashKey(model, "blog-edit-1", said, p, voice),
         () => ask(apiKey, model, system, editMessage(said, p), EDIT_SCHEMA),
+        model,
       );
       return Response.json(readEdits(r.result));
     }
