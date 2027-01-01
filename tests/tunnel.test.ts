@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
+import { WebSocket } from "ws";
 // @ts-expect-error Plain JavaScript modules.
 import { createRelay, mayTunnel } from "../relay/relay.mjs";
 // @ts-expect-error Plain JavaScript modules.
@@ -126,4 +127,42 @@ test("only a live key with full access opens a tunnel: it gets what test runs ty
   const full = { key_id: "k", workspace_id: "w", scopes: null, expired: false, test: false };
   assert.equal(mayTunnel(full), true);
   for (const k of [undefined, { ...full, scopes: ["emails:send"] }, { ...full, test: true }, { ...full, expired: true }]) assert.equal(mayTunnel(k), false);
+});
+
+test("a bad address, a message that's too big or a broken frame never stops the relay", { timeout: 10_000 }, async () => {
+  const quiet = (ws: WebSocket) => new Promise<void>((r) => ws.on("close", () => r()).on("error", () => r()));
+  const opened = (ws: WebSocket) => new Promise<void>((r) => ws.once("open", () => r()));
+  const thrown: unknown[] = [];
+  const keep = (e: unknown) => void thrown.push(e);
+  process.on("uncaughtException", keep);
+  try {
+    // Before anyone signs in.
+    await quiet(new WebSocket(`${relayUrl}//`));
+    for (const path of ["/provide", "/consume"]) {
+      const big = new WebSocket(`${relayUrl}${path}`);
+      const gone = quiet(big);
+      await opened(big);
+      big.send("x".repeat(1024 * 1024 + 1));
+      await gone;
+    }
+    // After: a frame with no stream id, and JSON that isn't an object.
+    const hello = (ws: WebSocket) => new Promise<{ tunnel: string }>((r) => ws.once("message", (m) => r(JSON.parse(String(m)))));
+    const provider = new WebSocket(`${relayUrl}/provide`);
+    await opened(provider);
+    provider.send(JSON.stringify({ t: "auth", key: KEY, ports: [appPort] }));
+    const { tunnel } = await hello(provider);
+    const consumer = new WebSocket(`${relayUrl}/consume`);
+    await opened(consumer);
+    consumer.send(JSON.stringify({ t: "auth", secret: SECRET, tunnel }));
+    await hello(consumer);
+    for (const ws of [provider, consumer]) for (const bad of [Buffer.from([1]), "null", "7"]) ws.send(bad);
+    await new Promise((r) => setTimeout(r, 100));
+    consumer.close();
+    provider.close();
+    const health = await fetch(`${relayUrl.replace("ws:", "http:")}/health`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(thrown, []);
+  } finally {
+    process.off("uncaughtException", keep);
+  }
 });

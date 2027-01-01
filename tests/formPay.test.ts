@@ -69,7 +69,7 @@ test("checkout opens once per submission on the team's account, and a resend get
 });
 
 test("the webhook marks a submission paid only for its own workspace's account, and a late expiry never unpays it", async () => {
-  let payment: Record<string, unknown> = { status: "open" };
+  let payment: Record<string, unknown> = { status: "open", account: "acct_1", session: "cs_1" };
   const rpc: Rpc = async (fn, args) => {
     if (fn === "submission_payment") payment = { ...payment, ...(args.p_patch as object) };
     return { data: payment, error: null };
@@ -85,6 +85,21 @@ test("the webhook marks a submission paid only for its own workspace's account, 
   assert.equal(payment.intent, "pi_1");
   assert.equal(await handleFormPayEvent(rpc, ev("checkout.session.expired"), accountOf), "skipped");
   assert.equal(payment.status, "paid");
+});
+
+test("another team's checkout that names this submission never touches its payment", async () => {
+  const [mine, sid] = ["0192f3a1-0000-7000-8000-0000000000cc", "0192f3a1-0000-7000-8000-0000000000bb"];
+  // The attacker's own workspace and Stripe account, with the victim's submission in the metadata.
+  const ev = (type: string, id = "cs_theirs") => ({ type, account: "acct_theirs", data: { object: { id, payment_status: "paid", amount_total: 1, metadata: { submission_id: sid, workspace_id: mine } } } });
+  for (const stored of [{ status: "open", account: "acct_1", session: "cs_1", amount: 50000 }, { status: "open", account: "acct_theirs", session: "cs_1", amount: 50000 }, null]) {
+    let payment: Record<string, unknown> | null = stored;
+    const rpc: Rpc = async (_fn, args) => {
+      if (Object.keys(args.p_patch as object).length) payment = { ...payment, ...(args.p_patch as object) };
+      return { data: payment, error: null };
+    };
+    for (const type of ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired"]) assert.equal(await handleFormPayEvent(rpc, ev(type), async () => "acct_theirs"), "skipped");
+    assert.deepEqual(payment, stored);
+  }
 });
 
 test("the PDF copy: a real PDF with every answer, wrapped, and a signature image", () => {
@@ -146,7 +161,7 @@ test("a payment a page's show-if hides is never asked for", () => {
 test("what Stripe took is what's kept: a coupon for part of the price, or for all of it", async () => {
   const [ws, sid] = ["0192f3a1-0000-7000-8000-0000000000aa", "0192f3a1-0000-7000-8000-0000000000bb"];
   for (const [payment_status, amount_total] of [["paid", 5000], ["no_payment_required", 0], ["paid", undefined]] as const) {
-    let payment: Record<string, unknown> = { status: "open", amount: 10000 };
+    let payment: Record<string, unknown> = { status: "open", amount: 10000, account: "acct_1", session: "cs_1" };
     const rpc: Rpc = async (_fn, args) => ({ data: (payment = { ...payment, ...(args.p_patch as object) }), error: null });
     const e = { type: "checkout.session.completed", account: "acct_1", data: { object: { id: "cs_1", payment_status, amount_total, metadata: { submission_id: sid, workspace_id: ws } } } };
     assert.equal(await handleFormPayEvent(rpc, e, async () => "acct_1"), "paid");

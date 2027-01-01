@@ -1,5 +1,7 @@
 // Reading test emails: the text of a mail, and the code or link a step asks for.
 
+import { matches } from "./matches.ts";
+
 export type InboxMail = { subject: string; text: string; html: string; receivedAt: string };
 
 /** Text of an email, with tags taken out of the HTML when there's no plain text. */
@@ -32,7 +34,7 @@ export function extractLink(m: InboxMail, pattern?: RegExp): string | null {
   for (const h of m.html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) links.push(h[1]!.replace(/&amp;/g, "&"));
   for (const t of mailText(m).matchAll(/https?:\/\/[^\s<>"')\]]+/g)) links.push(t[0]);
   const web = links.filter((l) => /^https?:\/\//i.test(l));
-  if (pattern) return web.find((l) => pattern.test(l)) ?? null;
+  if (pattern) return web.find((l) => matches(pattern, l)) ?? null;
   const useful = web.filter((l) => !/unsubscribe|preferences|privacy|terms/i.test(l));
   return useful.find((l) => /verify|confirm|activate|magic|login|log-in|sign-?in|reset|token|auth|invite/i.test(l)) ?? useful[0] ?? null;
 }

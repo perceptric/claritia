@@ -8,6 +8,7 @@ import { isUuid } from "../uuid.ts";
 import { buildForSend } from "./server.ts";
 import { UserError } from "../errors.ts";
 import { hostIsPrivate } from "../privateNet.ts";
+import { readUpTo } from "../readUpTo.ts";
 import type { ApiErrorType, FieldError, RateAnswer } from "../api/errors.ts";
 import { base64Bytes, LIMITS, parseSend, type TxAttachmentIn, type TxSendInput } from "./txInput.ts";
 
@@ -108,9 +109,9 @@ async function fetchFile(a: TxAttachmentIn, room: number, f: typeof fetch, i: nu
     throw new TxError("Couldn't fetch an attachment.", BAD, undefined, { code: "attachment_fetch_failed", errors: [{ field, message: "No response within 10 seconds." }] });
   }
   if (res.status < HTTP_OK_MIN || res.status > HTTP_OK_MAX) throw new TxError("Couldn't fetch an attachment.", BAD, undefined, { code: "attachment_fetch_failed", errors: [{ field, message: `Answered ${res.status}.` }] });
-  const bytes = Buffer.from(await res.arrayBuffer());
-  if (bytes.length > room) throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field, message: "Too large." }] });
-  return { filename: a.filename, type: a.type ?? res.headers.get("content-type")?.split(";")[0]?.trim() ?? null, content: bytes.toString("base64") };
+  const { bytes, cut } = await readUpTo(res, room);
+  if (cut) throw new TxError("Attachments can be up to 10 MB in all.", BAD, undefined, { code: "attachments_too_large", errors: [{ field, message: "Too large." }] });
+  return { filename: a.filename, type: a.type ?? res.headers.get("content-type")?.split(";")[0]?.trim() ?? null, content: Buffer.from(bytes).toString("base64") };
 }
 
 /** The files to keep until the send, and what stays on the send after (names and sizes). */

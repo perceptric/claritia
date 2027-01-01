@@ -274,9 +274,9 @@ export async function POST(request: Request) {
     const name = String(b.name ?? "").trim().slice(0, 120) || "New form";
     // The form check, again on the server (docs/studio-v2-plan.md 6.5): no broken form goes live.
     const kitIn = typeof b.kitId === "string" && isUuid(b.kitId) ? b.kitId : "";
-    const prof = kitIn ? ((await db.from("brand_kits").select("studio_profile").eq("id", kitIn).eq("workspace_id", ws).maybeSingle()).data as { studio_profile?: unknown } | null) : null;
+    const kitRow = kitIn ? ((await db.from("brand_kits").select("studio_profile").eq("id", kitIn).eq("workspace_id", ws).maybeSingle()).data as { studio_profile?: unknown } | null) : null;
     const langs = b.langs && typeof b.langs === "object" ? (Object.fromEntries(Object.entries(b.langs as Record<string, unknown>).filter(([, v]) => typeof v === "string").slice(0, 6)) as Record<string, string>) : {};
-    const issues = checkStudioPage({ html, after, industry: readProfile(prof?.studio_profile)?.industry ?? null, langs });
+    const issues = checkStudioPage({ html, after, industry: readProfile(kitRow?.studio_profile)?.industry ?? null, langs });
     const errs = errorsIn(issues);
     if (errs.length) return Response.json({ error: errs[0]!.text, issues: errs }, { status: 400 });
     // A question keeps its field id when it's renamed or Tia writes the page again: the ids the form had last time.
@@ -291,7 +291,7 @@ export async function POST(request: Request) {
     const ctx = await cleaningCtx(db, ws);
     const r = checkForm(draft, { custom: ctx.custom });
     if ("errors" in r) return bad(r.errors[0]!, 400);
-    const kitId = typeof b.kitId === "string" && isUuid(b.kitId) ? b.kitId : null;
+    const kitId = kitRow ? kitIn : null;
     const formId = typeof b.formId === "string" && isUuid(b.formId) ? b.formId : "";
     if (formId) {
       const { data: had } = await db.from("forms").select("id, draft_rev").eq("id", formId).eq("workspace_id", ws).maybeSingle();

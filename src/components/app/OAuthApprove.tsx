@@ -10,7 +10,7 @@ import { Button, ErrorNote, errorText, postJson, type Workspace } from "./ui";
 
 // The approve screen an app's sign-in opens (/oauth/authorize, src/lib/oauth/clients.ts): Zapier, Make or
 // Activepieces, or an MCP app like ChatGPT or Claude (which names itself, so its return address shows too), asks to
-// use this workspace's forms, bookings and workflows. Allow sends the person back with a
+// use this workspace. Its key has full access (oauth_key_make), so the screen says so. Allow sends the person back with a
 // one-time code; Cancel sends them back with access_denied.
 
 type Client = { id: string; name: string; domain: string; public?: boolean };
@@ -49,7 +49,7 @@ export function OAuthApprove({ session, ws }: { session: Session; ws: Workspace 
       >
         <WizardScreen
           title={client ? `Connect ${client.name}` : error ? "This app can't be connected" : "Connect app"}
-          sub={client ? `${client.name} will have access to ${ws.name}: forms, submissions, bookings and workflows.` : undefined}
+          sub={client ? `${client.name} will have full access to ${ws.name}: everything you can see and change, including contacts and sending emails.` : undefined}
           foot={
             error && !client ? undefined : (
             <>

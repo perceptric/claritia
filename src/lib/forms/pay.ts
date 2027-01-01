@@ -98,9 +98,9 @@ export async function startFormCheckout(
 type Obj = { id: string; metadata?: Record<string, string> | null; payment_intent?: string | { id: string } | null; payment_status?: string; amount_total?: number | null };
 
 /**
- * A checkout event for a form's submission, already fetched back from Stripe on `account` (so it's real). Only a
- * submission of a workspace whose connected account is that account counts, or, once the team has disconnected
- * Stripe, a submission whose own checkout session was opened on it (a payment made as the team disconnected counts).
+ * A checkout event for a form's submission, already fetched back from Stripe on `account` (so it's real). It counts only
+ * for the submission whose own checkout session was opened on that account, and never when the workspace has since
+ * connected another account (a payment made as the team disconnected Stripe counts).
  */
 export async function handleFormPayEvent(rpc: Rpc, e: { type: string; account?: string | null; data: { object: Obj } }, accountOf: (ws: string) => Promise<string | null>): Promise<"paid" | "closed" | "skipped"> {
   const obj = e.data.object;
@@ -109,12 +109,13 @@ export async function handleFormPayEvent(rpc: Rpc, e: { type: string; account?: 
   if (!sid || !ws || !isUuid(sid) || !isUuid(ws)) return "skipped";
   if (!e.account) return "skipped";
   const current = await accountOf(ws);
-  if (current !== e.account) {
-    if (current) return "skipped";
-    const { data } = await rpc("submission_payment", { p_sid: sid, p_patch: {} });
-    const p = data as { account?: string; session?: string } | null;
-    if (p?.account !== e.account || p?.session !== obj.id) return "skipped";
-  }
+  if (current && current !== e.account) return "skipped";
+  // The metadata is the account owner's to write, so it proves nothing about whose submission this is. Only the checkout
+  // we opened for this submission, on the account we opened it on, counts.
+  const { data, error: unread } = await rpc("submission_payment", { p_sid: sid, p_patch: {} });
+  if (unread) throw dbError(unread);
+  const stored = data as { account?: string; session?: string; status?: string } | null;
+  if (stored?.account !== e.account || stored.session !== obj.id) return "skipped";
   // A coupon for the whole price asks for no payment: it's settled, at 0.
   const paid = (e.type === "checkout.session.completed" && (obj.payment_status === "paid" || obj.payment_status === "no_payment_required")) || e.type === "checkout.session.async_payment_succeeded";
   const intent = typeof obj.payment_intent === "string" ? obj.payment_intent : (obj.payment_intent?.id ?? null);
@@ -125,8 +126,7 @@ export async function handleFormPayEvent(rpc: Rpc, e: { type: string; account?: 
   }
   if (e.type === "checkout.session.expired" || e.type === "checkout.session.async_payment_failed") {
     // A payment that went through is never marked unpaid by a late event.
-    const { data } = await rpc("submission_payment", { p_sid: sid, p_patch: {} });
-    if ((data as { status?: string } | null)?.status === "paid") return "skipped";
+    if (stored.status === "paid") return "skipped";
     const { error } = await rpc("submission_payment", { p_sid: sid, p_patch: { status: e.type === "checkout.session.expired" ? "expired" : "failed" } });
     if (error) throw dbError(error);
     return "closed";

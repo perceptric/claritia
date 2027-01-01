@@ -25,6 +25,16 @@ const sameSecret = (a, b) => {
   return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
 };
 
+/** A text frame's message, or null for anything that isn't a JSON object. */
+const readText = (raw) => {
+  try {
+    const m = JSON.parse(String(raw));
+    return m && typeof m === "object" ? m : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Whether a key (api_key_check's row) may open a tunnel. A tunnel gets the workspace's test traffic, sign-ins included,
  * so it takes a live key with full access, as /api/v1/runs does (requireFullKey in src/lib/apiAuth.ts).
@@ -50,19 +60,17 @@ export function createRelay(deps) {
   const wss = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
 
   wss.on("connection", (ws, req) => {
-    const path = new URL(req.url ?? "/", "http://x").pathname;
+    // ws closes the socket itself after a protocol error (a message over maxPayload, a bad frame). Unheard, the error
+    // would stop the whole relay, and anyone can send one before signing in.
+    ws.on("error", (e) => log("socket error:", e.message));
+    const path = (req.url ?? "/").split("?")[0];
     // Live editing on the email canvas has its own module (collab.mjs).
     if (path === "/collab" && deps.collab) return deps.collab.accept(ws);
     if (path !== "/provide" && path !== "/consume") return ws.close(4404, "Unknown path");
     const timer = setTimeout(() => ws.close(4401, "No auth"), AUTH_MS);
     ws.once("message", async (raw, isBinary) => {
       clearTimeout(timer);
-      let msg;
-      try {
-        msg = isBinary ? null : JSON.parse(String(raw));
-      } catch {
-        msg = null;
-      }
+      const msg = isBinary ? null : readText(raw);
       if (!msg || msg.t !== "auth") return ws.close(4401, "Send auth first");
       try {
         if (path === "/provide") await provide(ws, msg);
@@ -92,16 +100,13 @@ export function createRelay(deps) {
       // From the developer's machine: replies and data for a consumer's stream.
       if (isBinary) {
         const buf = Buffer.from(raw);
+        if (buf.length < 4) return;
         const target = p.streams.get(buf.readUInt32BE(0));
         if (target && target.consumer.readyState === 1) target.consumer.send(frame(target.local, buf.subarray(4)));
         return;
       }
-      let m;
-      try {
-        m = JSON.parse(String(raw));
-      } catch {
-        return;
-      }
+      const m = readText(raw);
+      if (!m) return;
       const target = p.streams.get(m.s);
       if (!target) return;
       if (target.consumer.readyState === 1) target.consumer.send(JSON.stringify({ ...m, s: target.local }));
@@ -126,16 +131,13 @@ export function createRelay(deps) {
     ws.on("message", (raw, isBinary) => {
       if (isBinary) {
         const buf = Buffer.from(raw);
+        if (buf.length < 4) return;
         const g = mine.get(buf.readUInt32BE(0));
         if (g !== undefined && p.ws.readyState === 1) p.ws.send(frame(g, buf.subarray(4)));
         return;
       }
-      let m;
-      try {
-        m = JSON.parse(String(raw));
-      } catch {
-        return;
-      }
+      const m = readText(raw);
+      if (!m) return;
       if (m.t === "open") {
         if (mine.size >= MAX_STREAMS) return ws.send(JSON.stringify({ t: "fail", s: m.s, message: "Too many open streams." }));
         if (!p.ports.includes(Number(m.port))) return ws.send(JSON.stringify({ t: "fail", s: m.s, message: `Port ${m.port} isn't shared by the tunnel. It shares ${p.ports.join(", ")}.` }));

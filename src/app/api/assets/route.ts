@@ -20,10 +20,11 @@ export async function POST(request: Request) {
   if (len > MAX_ASSET_BYTES + 100_000) return bad("Images can be up to 5 MB.", 413);
   const form = await request.formData().catch(() => null);
   const ws = form?.get("workspaceId");
+  // Before anything is fetched for it.
+  if (!(await isMember(auth, ws))) return bad("Workspace not found.", 404);
   const from = form?.get("url");
   const fetched = typeof from === "string" && from.startsWith("https://") && !form?.get("file") ? await pictureFile(from) : null;
   const file = fetched ? new Blob([new Uint8Array(fetched.bytes)], { type: fetched.type }) : form?.get("file");
-  if (!(await isMember(auth, ws))) return bad("Workspace not found.", 404);
   if (!(file instanceof Blob) || !file.size) return bad("Select an image.");
   if (file.size > MAX_ASSET_BYTES) return bad("Images can be up to 5 MB.", 413);
   const raw = new Uint8Array(await file.arrayBuffer());

@@ -3,6 +3,7 @@
 // the job loses its lease. A Composio connection (src/lib/sources/composio.ts) sends the same calls through Composio's
 // proxy, which signs them; everything else here (retries, backoff, the gap, time limits, error words) is the same.
 
+import { readUpTo } from "../readUpTo.ts";
 import { safeFetch } from "../safeFetch.ts";
 import { composioFetch } from "./composio.ts";
 import { OAUTH, OauthError, oauthRefresh } from "./oauth.ts";
@@ -35,6 +36,8 @@ const BACKOFF_S = [1, 5, 30];
 // is put back in line for then (worker-intel/jobs/sources.ts) and a person's request answers at once.
 const MAX_429_SLEEP_S = 5;
 const CALL_TIMEOUT_MS = 15_000;
+/** The most one answer may hold: a page of a few thousand records is a few MB, and some addresses are the team's own. */
+const MAX_ANSWER = 64_000_000;
 /** How long to wait for another job renewing the same sign-in: longer than its claim lasts (source_refresh_claim). */
 const RENEW_TRIES = 35;
 const RENEW_WAIT_MS = 1000;
@@ -143,10 +146,12 @@ export function makeCtx(o: CtxOpts): Ctx {
         await sleep((Number.isFinite(after) && after > 0 ? Math.min(after, 60) : BACKOFF_S[attempt]) * 1000);
         continue;
       }
-      const text = await res.text().catch((e) => {
+      const got = await readUpTo(res, MAX_ANSWER).catch((e) => {
         if (once && !o.signal?.aborted) throw new Unclear("The tool stopped answering; trying again later.");
         throw e;
       });
+      if (got.cut) throw new Error("The tool sent back more than Claritia can read.");
+      const text = new TextDecoder().decode(got.bytes);
       let data: unknown = null;
       try {
         data = text ? JSON.parse(text) : null;

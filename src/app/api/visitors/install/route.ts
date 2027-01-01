@@ -6,6 +6,8 @@ import { bad, fail } from "@/lib/http";
 import { developerMail } from "@/lib/visitors/developerMail";
 import { devAddress } from "@/lib/pages/developerEmail";
 import { bodyOf, workspaceContext } from "@/lib/pages/siteServer";
+import { signState } from "@/lib/sources/oauth";
+import { tieTo } from "@/lib/sources/oauthTie";
 import {
   hasTag,
   PLATFORMS,
@@ -94,7 +96,9 @@ export async function POST(request: Request) {
     if (b.action === "connect") {
       const route = readRoute(b.route);
       if (!route) return bad("Select how Tia adds it.");
-      return Response.json({ url: await connectUrl(route, c.ws) });
+      const { tied, headers } = tieTo(request);
+      const state = signState({ ws: c.ws, user: who, kind: route, tied });
+      return Response.json({ url: await connectUrl(route, c.ws, state) }, { headers });
     }
 
     if (b.action === "feed") {

@@ -1122,13 +1122,16 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // ── The form's source tree ────────────────────────────────────────────────────────────────────────────
   let src = document.createElement("div");
   let kSeq = 0;
-  const DROP = "script,iframe,frame,frameset,object,embed,link,meta,base,noscript,template,portal";
+  // Never on a published page either (DROP in src/lib/studio/page.ts). svg, math and style also read differently the
+  // second time they're parsed, which is how a script gets past a check of the first.
+  const DROP = "script,iframe,frame,frameset,object,embed,link,meta,base,noscript,template,portal,svg,math,style,title,xmp,plaintext,noembed,noframes";
   function clean(html) {
     const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
     doc.body.querySelectorAll(DROP).forEach((n) => n.remove());
     doc.body.querySelectorAll("*").forEach((el) => {
       for (const a of [...el.attributes]) {
-        const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+        // The browser skips line breaks, tabs and other control characters when it reads an address.
+        const n = a.name.toLowerCase(), v = a.value.replace(/[\x00-\x20]/g, "").toLowerCase();
         if (n.startsWith("on") || n === "action" || n === "formaction" || n === "srcdoc" || (["href", "src", "xlink:href", "poster"].includes(n) && (/^(javascript|vbscript):/.test(v) || (v.startsWith("data:") && !v.startsWith("data:image/"))))) el.removeAttribute(a.name);
       }
       if (el.tagName === "FORM") el.setAttribute("novalidate", "");
@@ -1174,6 +1177,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const host = $("host");
   const root = host.attachShadow({ mode: "open" });
   const BASE = PAGE_BASE;
+  /** Styles as text, so nothing in them is ever read as markup. */
+  const styleTag = (css) => { const st = document.createElement("style"); st.textContent = css; return st; };
   /** The page's styles as every form wears them: Claritia's base, the brand's, the form's own, and the guard last. */
   const pageCss = (brand, form) => `${BASE}\n/* brand */\n${cssFor(guardCss(brand || ""))}\n/* form */\n${cssFor(guardCss(form || ""))}\n/* questions */\n${EXTRAS_CSS}\n/* guard */\n${guardSheet(brand || "", form || "")}`;
   let stepAt = 0, done = false, coverOn = true;
@@ -1186,12 +1191,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     host.hidden = !has;
     root.innerHTML = "";
     if (!has) { $("stepBar").hidden = true; $("stepDock").hidden = !cur || S.mode === "code" || S.mode === "preview"; chromeUi(); if (cur) { emptyUi(); void tplLoad(); } runCheck(); return overlay(); }
-    const st = document.createElement("style");
-    st.textContent = pageCss(PK ? PK.brand : brandOf(cur)?.css || S.hold, PK ? PK.css : body().css);
+    const st = styleTag(pageCss(PK ? PK.brand : brandOf(cur)?.css || S.hold, PK ? PK.css : body().css));
     const wrap = h("div", { class: S.mode === "edit" ? "cl-root cl-edit" : "cl-root" });
     // Another language shows as written (Preview only; Edit and Code work on the form's own language).
     const other = S.mode !== "edit" && S.lang && body().langs?.[S.lang];
-    if (other) wrap.innerHTML = clean(other).innerHTML;
+    if (other) wrap.append(...clean(other).childNodes);
     else wrap.append(...[...src.cloneNode(true).childNodes]);
     const lang = other ? S.lang : mainLang();
     if (lang) { wrap.setAttribute("lang", lang); wrap.setAttribute("dir", isRtl(lang) ? "rtl" : "ltr"); }
@@ -3983,7 +3987,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       $("layer").append(box);
       const r = box.attachShadow({ mode: "open" });
       // Measured at rest: a page sliding in would read as wider than it is.
-      r.innerHTML = `<style>${css}</style><style>${AT_REST}</style><div class="cl-root"${lang ? ` lang="${lang}" dir="${isRtl(lang) ? "rtl" : "ltr"}"` : ""}>${html}</div>`;
+      // Cleaned and added as parts, never as markup: the page and its styles can come from a teammate or an AI.
+      const page = h("div", { class: "cl-root", ...(lang ? { lang, dir: isRtl(lang) ? "rtl" : "ltr" } : {}) });
+      page.append(...clean(html).childNodes);
+      r.append(styleTag(css), styleTag(AT_REST), page);
       // Every step, condition and the thank-you at once, so each is measured.
       r.querySelectorAll("[hidden]").forEach((e) => e.removeAttribute("hidden"));
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
@@ -4385,7 +4392,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const host = h("div", { style: "position:fixed;left:-9999px;top:0;width:480px;visibility:hidden;pointer-events:none", "aria-hidden": "true" });
     document.body.append(host);
     const root = host.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${String(css).replace(/:root\b/g, ":host")}</style><div class="page"><h1 class="heading">Aa</h1><p class="text">Aa</p><input class="field"><button class="btn" type="button">Aa</button></div>`;
+    root.innerHTML = '<div class="page"><h1 class="heading">Aa</h1><p class="text">Aa</p><input class="field"><button class="btn" type="button">Aa</button></div>';
+    root.prepend(styleTag(String(css).replace(/:root\b/g, ":host")));
     const cs = (sel) => getComputedStyle(root.querySelector(sel));
     const clear = (c) => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
     const pg = cs(".page"), hd = cs(".heading"), tx = cs(".text"), fd = cs(".field"), bt = cs(".btn");

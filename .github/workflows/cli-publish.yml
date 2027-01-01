@@ -11,8 +11,8 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,18 +21,19 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: node --conditions=react-server --test tests/cli.test.ts
+      # The token is here alone, so no package installed above can read it.
       - name: Publish if this version is new
-        if: env.NPM_TOKEN != ''
         working-directory: cli
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::notice::Add the NPM_TOKEN repository secret to publish the CLI to npm."
+            exit 0
+          fi
           version=$(node -p "require('./package.json').version")
           if npm view "claritia@$version" version >/dev/null 2>&1; then
             echo "claritia@$version is already on npm."
           else
             npm publish --access public
           fi
-      - name: No npm token yet
-        if: env.NPM_TOKEN == ''
-        run: echo "::notice::Add the NPM_TOKEN repository secret to publish the CLI to npm."

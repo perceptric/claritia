@@ -123,7 +123,9 @@ async function openMysql(ctx: Ctx): Promise<Db> {
     ssl: ctx.local && ctx.secret("ssl") === "disable" ? undefined : { rejectUnauthorized: ctx.secret("ssl") !== "require" },
     connectTimeout: 10_000,
   });
-  return { query: async (sql, values) => (await conn.query({ sql, values, timeout: TIMEOUT_MS }))[0] as Record<string, unknown>[], end: () => conn.end().catch(() => {}) };
+  // With values, the server takes them apart from the SQL (execute), whatever quoting its settings expect.
+  const run = (sql: string, values?: unknown[]) => (values ? conn.execute({ sql, values: values as string[], timeout: TIMEOUT_MS }) : conn.query({ sql, timeout: TIMEOUT_MS }));
+  return { query: async (sql, values) => (await run(sql, values))[0] as Record<string, unknown>[], end: () => conn.end().catch(() => {}) };
 }
 
 /** Opens the connection; tests swap in their own. */

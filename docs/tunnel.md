@@ -38,7 +38,7 @@ browser (runner) → runner intercepts localhost requests → relay (Fly) → de
 2. `fly apps create claritia-relay`, then
    set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `RELAY_SECRET=<secret>` on `claritia-relay` on the VPS.
    The deploy workflow deploys it with the app and the runner.
-3. On the runner: `fly secrets set --app claritia-runner RELAY_URL=wss://claritia-relay.fly.dev RELAY_SECRET=<secret>`.
+3. On the runner: `fly secrets set --app claritia-runner RELAY_URL=wss://relay.tryclaritia.com RELAY_SECRET=<secret>`.
 
 ## Running cost
 

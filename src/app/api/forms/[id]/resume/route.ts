@@ -2,7 +2,9 @@ import { randomBytes } from "node:crypto";
 import { allowed, clientIp, cors, json, loadPublic } from "@/lib/forms/server";
 import { enqueueJob } from "@/lib/jobs";
 import { serviceClient } from "@/lib/serviceClient";
+import { resumePage } from "@/lib/forms/resumePage";
 import { savedStep } from "@/lib/forms/savedStep";
+import { overLimit, resumeLimits } from "@/lib/forms/sendLimits";
 import { isUuid } from "@/lib/uuid";
 import { parseObject } from "@/lib/body";
 
@@ -33,14 +35,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // Only answers to this form's own questions are kept.
   const ids = new Set(f.body.steps.flatMap((s) => s.fields.map((x) => x.id)));
   const kept = Object.fromEntries(Object.entries(answers).filter(([k]) => ids.has(k)));
-  let page: string | null = null;
-  try {
-    const u = typeof b.page === "string" ? new URL(b.page) : null;
-    if (u && /^https?:$/.test(u.protocol)) {
-      u.searchParams.delete("clr_resume");
-      page = u.href.slice(0, 1000);
-    }
-  } catch {}
+  const wait = await overLimit(resumeLimits({ form: id, to: email.toLowerCase(), headers: request.headers }));
+  if (wait) return json({ error: "Too many save attempts. Try again later." }, 429, { "Retry-After": String(wait) });
+  const page = await resumePage(db, f, b.page);
   // A studio page keeps its pages in its HTML; the form checks the number again when it opens.
   const step = savedStep(b.step, f.body);
   const token = randomBytes(24).toString("base64url");

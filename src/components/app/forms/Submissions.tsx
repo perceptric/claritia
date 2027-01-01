@@ -6,6 +6,7 @@
 // first answer it shows the ways to get one.
 
 import { useEffect, useMemo, useState } from "react";
+import { toCsv } from "@/lib/contacts/csv";
 import { channelLabel } from "@/lib/share/channels";
 import { answerText, cleanFilters, csvHead, csvRow, fillColumns, fromFor, RANGES, type Column } from "@/lib/forms/results";
 import { allFields, type Form } from "@/lib/forms/schema";
@@ -243,8 +244,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     }, "Your download will begin shortly.");
   const exportPicked = () => {
     const cols = allCols;
-    const lines = [...csvHead(cols), ...picked.map((s) => csvRow(cols, s))].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","));
-    download(new Blob([lines.join("\n")], { type: "text/csv" }), "answers.csv");
+    download(new Blob(["\ufeff" + toCsv([...csvHead(cols), ...picked.map((s) => csvRow(cols, s))])], { type: "text/csv" }), "answers.csv");
     note.show("Downloaded");
   };
   // The columns change at once; they go back if the save fails.

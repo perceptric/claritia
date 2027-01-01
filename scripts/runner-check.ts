@@ -51,6 +51,24 @@ check(isPrivateAddress("10.1.2.3") && isPrivateAddress("127.0.0.1") && isPrivate
 check(!isPrivateAddress("8.8.8.8") && !isPrivateAddress("2606:4700::1111"), "public addresses are allowed");
 check(maskSecrets(`pw=${PASSWORD}`, { P: PASSWORD }) === "pw=••••", "secrets are masked in text");
 
+// 0. waitForURL with a pattern, already there and after a click; a pattern that never ends fails its step, not the runner.
+{
+  const long = "a".repeat(60);
+  const { res, final } = await run(
+    `  // step 1: Sign in and wait for the page
+  await page.goto('/login');
+  await page.waitForURL(/login$/);
+  await page.getByLabel('Email').fill('${long}!');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL(/dashboard\\?u=a+/);
+  // step 2: check: The greeting
+  await expect(page.locator('#hello')).toHaveText(/^Welcome, (a+)+$/);`,
+    [1, 2],
+  );
+  check(final(1)?.status === "passed", `waitForURL takes a pattern (${final(1)?.error ?? "ok"})`);
+  check(res.status === "failed" && /takes too long/.test(final(2)?.error ?? ""), `a pattern that never ends is stopped and named (${final(2)?.error ?? ""})`);
+}
+
 // 1. A passing login that uses secrets, plus a step with no code yet.
 {
   const { res, final } = await run(

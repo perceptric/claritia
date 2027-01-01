@@ -29,6 +29,9 @@ export const guestIpHash = (ip: string) => createHash("sha256").update(`guest-fo
 // What a form made without an account may never ask: sign-ins, cards, bank details and the like.
 const RISKY = /\b(pass ?words?|passcodes?|pins?|pin codes?|cvv|cvc|security codes?|card numbers?|credit cards?|debit cards?|expiry date|expiration date|routing numbers?|bank accounts?|account numbers?|iban|sort codes?|social security|ssn|seed phrases?|recovery phrases?|private keys?|2fa|one[- ]time (?:codes?|passwords?)|verification codes?|log ?in|sign ?in|user ?names?)\b/i;
 
+// ' data-cl-verify' and ' data-cl-verify="1"' match; ' data-cl-verifyx' doesn't.
+const VERIFY = /\sdata-cl-verify(?![\w-])(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi;
+
 /** Why a form made without an account is refused, or null. */
 export function guestRisk(html: string, questions: Pick<PageQuestion, "label" | "name" | "type">[]): string | null {
   if (/<input\b[^>]*\btype\s*=\s*["']?password/i.test(html)) return "Forms made without an account can't ask for a password.";
@@ -72,7 +75,8 @@ export function guestForm(p: { name: string; template?: string; html?: string; c
       return { error: publicMessage(e) };
     }
   } else if (p.html && p.html.trim()) {
-    const made = pageForm({ html: p.html, css: p.css ?? "", brand: styleCssById(style ?? "paper"), after: { kind: "thanks" }, title: p.name });
+    // No codes: a form anyone can make would send emails and texts to anyone.
+    const made = pageForm({ html: p.html.replace(VERIFY, ""), css: p.css ?? "", brand: styleCssById(style ?? "paper"), after: { kind: "thanks" }, title: p.name });
     if (!made.questions.length) return { error: "The page has no questions to send." };
     // Checked on the page as written, before cleaning changes its inputs, and on each question's own name.
     const risk = guestRisk(p.html, made.questions);

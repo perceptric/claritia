@@ -6,13 +6,7 @@ import { fetchText } from "../brand/fetchSite.ts";
 import { dbError, UserError } from "../errors.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { siteKeys } from "../pages/siteServer.ts";
-import {
-  composioBase,
-  composioFetch,
-  composioHeaders,
-  composioKey,
-  type ComposioTool,
-} from "../sources/composio.ts";
+import { composioFetch, composioKey } from "../sources/composio.ts";
 import { authConfigFor } from "../sources/composioConnect.ts";
 import {
   detect,
@@ -23,6 +17,12 @@ import {
   type Platform,
   type Route,
 } from "./install.ts";
+import {
+  accountFor,
+  composio,
+  INSTALL_TOOLS,
+  viaComposio,
+} from "./installAccounts.ts";
 import {
   githubPlan,
   githubRun,
@@ -41,60 +41,12 @@ import {
 
 type Db = SupabaseClient;
 
-/** The tools Tia signs in to through Composio. Tag Manager needs our own Google app on Composio (check). */
-export const INSTALL_TOOLS: Record<
-  Extract<Route, "github" | "webflow" | "gtm">,
-  ComposioTool
-> = {
-  github: { toolkit: "github", scheme: "OAUTH2", managed: true },
-  // Its managed app must ask for custom_code:write (check); if not, our own Webflow app in COMPOSIO_AUTH_CONFIG_WEBFLOW.
-  webflow: { toolkit: "webflow", scheme: "OAUTH2", managed: true },
-  gtm: { toolkit: "googletagmanager", scheme: "OAUTH2", managed: false },
-};
-const viaComposio = (r: Route): r is keyof typeof INSTALL_TOOLS =>
-  r in INSTALL_TOOLS;
-
-async function composio<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${composioBase()}${path}`, {
-    ...init,
-    headers: composioHeaders(),
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = (await res.json().catch(() => null)) as T & {
-    error?: { message?: string };
-  };
-  if (!res.ok)
-    throw new UserError(
-      res.status === 401
-        ? "Composio rejected the server's key."
-        : `Composio: ${body?.error?.message ?? res.status}`.slice(0, 200),
-    );
-  return body;
-}
-
-/** The workspace's working sign-in for a tool, or null. Composio's user is the workspace, as for Apps. */
-async function accountFor(
-  r: keyof typeof INSTALL_TOOLS,
-  ws: string,
-): Promise<string | null> {
-  if (!composioKey()) return null;
-  const q = new URLSearchParams({
-    user_ids: ws,
-    toolkit_slugs: INSTALL_TOOLS[r].toolkit,
-    statuses: "ACTIVE",
-    limit: "5",
-  });
-  const d = await composio<{ items?: { id: string; status?: string }[] }>(
-    `/api/v3.1/connected_accounts?${q}`,
-  );
-  return d.items?.find((a) => !a.status || a.status === "ACTIVE")?.id ?? null;
-}
-
 async function toolFetch(
+  db: Db,
   r: keyof typeof INSTALL_TOOLS,
   ws: string,
 ): Promise<typeof fetch> {
-  const account = await accountFor(r, ws);
+  const account = await accountFor(db, r, ws);
   if (!account)
     throw new UserError(
       `Connect ${r === "gtm" ? "Tag Manager" : r === "github" ? "GitHub" : "Webflow"} first.`,
@@ -102,8 +54,8 @@ async function toolFetch(
   return composioFetch({ account, user: ws });
 }
 
-/** Composio's sign-in page for the tool, coming back to the wizard. */
-export async function connectUrl(r: Route, ws: string): Promise<string> {
+/** Composio's sign-in page for the tool, coming back to the wizard with the signed state of who started it. */
+export async function connectUrl(r: Route, ws: string, state: string): Promise<string> {
   if (!viaComposio(r)) throw new UserError("Connect it in Apps.");
   if (!composioKey())
     throw new UserError("Sign-ins aren't available on this server yet.");
@@ -115,7 +67,7 @@ export async function connectUrl(r: Route, ws: string): Promise<string> {
       body: JSON.stringify({
         auth_config_id,
         user_id: ws,
-        callback_url: `${appBase()}/api/visitors/install/back?route=${r}`,
+        callback_url: `${appBase()}/api/visitors/install/back?${new URLSearchParams({ state })}`,
       }),
     },
   );
@@ -130,9 +82,9 @@ export async function connections(
   ws: string,
 ): Promise<Record<Route, boolean>> {
   const [github, webflow, gtm, shopify, wordpress] = await Promise.all([
-    accountFor("github", ws).catch(() => null),
-    accountFor("webflow", ws).catch(() => null),
-    accountFor("gtm", ws).catch(() => null),
+    accountFor(db, "github", ws).catch(() => null),
+    accountFor(db, "webflow", ws).catch(() => null),
+    accountFor(db, "gtm", ws).catch(() => null),
     siteKeys(db, ws, "shopify"),
     siteKeys(db, ws, "wordpress"),
   ]);
@@ -265,7 +217,7 @@ export async function plan(
   repo?: string | null,
 ): Promise<Plan> {
   if (r === "github") {
-    const p = await githubPlan(await toolFetch("github", ws), {
+    const p = await githubPlan(await toolFetch(db, "github", ws), {
       domain,
       key,
       repo,
@@ -292,7 +244,7 @@ export async function plan(
     };
   }
   if (r === "webflow") {
-    const p = await webflowPlan(await toolFetch("webflow", ws), { domain });
+    const p = await webflowPlan(await toolFetch(db, "webflow", ws), { domain });
     if (p.kind === "missing")
       return {
         route: r,
@@ -308,7 +260,7 @@ export async function plan(
   }
   if (r === "gtm") {
     const container = await containerOf(domain);
-    const p = await gtmPlan(await toolFetch("gtm", ws), { container });
+    const p = await gtmPlan(await toolFetch(db, "gtm", ws), { container });
     if (p.kind === "missing")
       return {
         route: r,
@@ -361,7 +313,7 @@ export async function run(
   repo?: string | null,
 ): Promise<Done> {
   if (r === "github") {
-    const p = await githubPlan(await toolFetch("github", ws), {
+    const p = await githubPlan(await toolFetch(db, "github", ws), {
       domain,
       key,
       repo,
@@ -369,7 +321,7 @@ export async function run(
     if (p.kind === "already")
       return { route: r, live: false, label: `${p.repo} already has the tag` };
     if (p.kind !== "change") throw new UserError("Select the repository first.");
-    const pr = await githubRun(await toolFetch("github", ws), p, {
+    const pr = await githubRun(await toolFetch(db, "github", ws), p, {
       site: domain,
       key,
     });
@@ -381,7 +333,7 @@ export async function run(
     };
   }
   if (r === "webflow") {
-    const f = await toolFetch("webflow", ws);
+    const f = await toolFetch(db, "webflow", ws);
     const p = await webflowPlan(f, { domain });
     if (p.kind === "missing")
       throw new UserError(`None of your Webflow sites is ${domain}.`);
@@ -389,7 +341,7 @@ export async function run(
     return { route: r, live: true };
   }
   if (r === "gtm") {
-    const f = await toolFetch("gtm", ws);
+    const f = await toolFetch(db, "gtm", ws);
     const p = await gtmPlan(f, { container: await containerOf(domain) });
     if (p.kind === "missing")
       throw new UserError("This Google account can't see that container.");

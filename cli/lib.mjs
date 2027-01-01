@@ -4,7 +4,7 @@
 import { appendFile } from "node:fs/promises";
 import { runTunnel } from "./tunnel.mjs";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 export const EXIT = { passed: 0, failed: 1, setup: 2, usage: 3, timeout: 4 };
 
@@ -29,7 +29,7 @@ Run options
 Environment
   CLARITIA_API_KEY             Your API key, from Settings → API keys
   CLARITIA_URL                 The app's address (default https://app.tryclaritia.com)
-  CLARITIA_RELAY               The tunnel relay (default wss://claritia-relay.fly.dev)
+  CLARITIA_RELAY               The tunnel relay (default wss://relay.tryclaritia.com)
 
 Exit codes
   0 every test passed   1 a test failed   2 a test couldn't run (setup)
@@ -197,7 +197,7 @@ export async function main(argv, env = process.env, io = {}) {
       const stop = () => ac.abort();
       if (!io.signal) process.once("SIGINT", stop);
       io.signal?.addEventListener("abort", stop, { once: true });
-      return runTunnel({ key, relay: env.CLARITIA_RELAY?.trim() || "wss://claritia-relay.fly.dev", ports, out, err, signal: ac.signal, onOpen: io.onTunnel });
+      return runTunnel({ key, relay: env.CLARITIA_RELAY?.trim() || "wss://relay.tryclaritia.com", ports, out, err, signal: ac.signal, onOpen: io.onTunnel });
     }
 
     if (opts.command === "projects") {

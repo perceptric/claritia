@@ -4,6 +4,7 @@ import { bad, formsCaller } from "@/lib/hooks/v1";
 import { logged } from "@/lib/api/log";
 import { apiError, jsonBody, keyed } from "@/lib/api/v1";
 import { allowed } from "@/lib/forms/server";
+import { safeFetch } from "@/lib/safeFetch";
 import { fromDb, readFiles } from "@/lib/emails/transactional";
 import { txFail } from "@/lib/emails/txApi";
 import { checkEvent, eventRefusal, type EventProblem } from "@/lib/workflows/apiEvents";
@@ -59,7 +60,7 @@ async function post(request: Request) {
   if ("code" in e) return refuse(e);
   const x = e.extras;
   try {
-    const { files, meta } = await readFiles(x.attachments, fetch);
+    const { files, meta } = await readFiles(x.attachments, safeFetch);
     const { data, error } = await c.sb.rpc(e.consent ? "api_event_consented" : "api_event_send", {
       p_ws: c.workspaceId, p_name: e.event, p_email: e.email, p_props: e.properties, p_fields: e.fields, p_add: e.addContact, p_key: e.key,
       p_opts: {

@@ -1,4 +1,5 @@
 import { kept, twilioRequest, twiml } from "@/lib/texts/hooks";
+import { speaksFor } from "@/lib/texts/senders";
 import { keywordOf } from "@/lib/texts/words";
 
 // Replies to a sending number (docs/integrations-plan.md, Next step 3). STOP and the other stop words stop texts
@@ -15,7 +16,8 @@ export async function POST(request: Request) {
   const k = keywordOf(r.params.Body ?? "");
   if (k === "stop" || k === "start") {
     // Both the number and its Messaging Service, so the send's check finds it whichever it sent with.
-    for (const s of new Set([sender, to].filter(Boolean)))
+    // A team's own Twilio answers only for the numbers it sends from here, never another team's or every number ("*").
+    for (const s of speaksFor([sender, to], r.senders))
       if (!(await kept(`A ${k} reply`, () => r.db.rpc("text_optout", { p_sender: s, p_phone: from, p_stop: k === "stop" })))) return new Response("Try again.", { status: 503 });
     return twiml();
   }

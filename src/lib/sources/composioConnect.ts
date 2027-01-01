@@ -86,8 +86,8 @@ export type ConnectedAccount = {
  * The connected account once it's ACTIVE: right after the person comes back it can still be finishing, so it's
  * asked again a few times. Anything else (failed, expired, another workspace's or another tool's) is refused.
  */
-export async function activeAccount(kind: string, ws: string, id: string, o: Net & { sleep?: (ms: number) => Promise<void>; tries?: number } = {}): Promise<ConnectedAccount> {
-  const t = COMPOSIO_TOOLS[kind];
+export async function activeAccount(tool: string | ComposioTool, ws: string, id: string, o: Net & { sleep?: (ms: number) => Promise<void>; tries?: number } = {}): Promise<ConnectedAccount> {
+  const t = typeof tool === "string" ? COMPOSIO_TOOLS[tool] : tool;
   if (!t || !/^[A-Za-z0-9_-]{4,100}$/.test(id)) throw new UserError("Could not connect.");
   const sleep = o.sleep ?? ((ms: number) => sleepFor(ms));
   // The way back names the account in its query, which anyone can change: it counts only if it's this workspace's

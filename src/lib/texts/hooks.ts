@@ -3,7 +3,8 @@ import { unseal } from "../seal.ts";
 import { serviceClient } from "../serviceClient.ts";
 import type { Creds } from "../sources/types.ts";
 import { APP_URL } from "../site.ts";
-import { signatureOk } from "./twilio.ts";
+import { sendersOf } from "./senders.ts";
+import { signatureOk, twilioFromKeys } from "./twilio.ts";
 
 // Twilio's webhooks (docs/integrations-plan.md, Next step 3): the form fields, checked against the signature with the
 // auth token of the account they came from, Claritia's own or a team's connected Twilio.
@@ -16,12 +17,16 @@ function urlsOf(request: Request): string[] {
   return [...new Set([`${APP_URL}${u.pathname}${u.search}`, `${proto}://${host}${u.pathname}${u.search}`])];
 }
 
-export async function twilioRequest(request: Request): Promise<{ params: Record<string, string>; db: NonNullable<ReturnType<typeof serviceClient>> } | null> {
+/** `senders`: the ones a team's own Twilio sends from here, which are all it may speak for; null for Claritia's account. */
+type FromTwilio = { params: Record<string, string>; db: NonNullable<ReturnType<typeof serviceClient>>; senders: string[] | null };
+
+export async function twilioRequest(request: Request): Promise<FromTwilio | null> {
   const params = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")));
   const db = serviceClient();
   if (!db) return null;
   const account = params.AccountSid ?? "";
   let token: string | null = null;
+  let senders: string[] | null = null;
   if (account && account === process.env.TWILIO_ACCOUNT_SID?.trim()) token = process.env.TWILIO_AUTH_TOKEN?.trim() || null;
   else if (/^AC[0-9a-f]{32}$/.test(account)) {
     const { data } = await db.rpc("text_source_for", { p_account: account });
@@ -29,7 +34,9 @@ export async function twilioRequest(request: Request): Promise<{ params: Record<
     if (sealed) {
       try {
         const c = JSON.parse(unseal(sealed)) as Creds;
-        token = c.type === "key" ? c.values.auth_token?.trim() || null : null;
+        const own = c.type === "key" ? twilioFromKeys((k) => c.values[k] ?? "") : null;
+        token = own?.token ?? null;
+        senders = sendersOf(own);
       } catch {
         token = null;
       }
@@ -37,7 +44,7 @@ export async function twilioRequest(request: Request): Promise<{ params: Record<
   }
   if (!token) return null;
   const sig = request.headers.get("x-twilio-signature");
-  return urlsOf(request).some((url) => signatureOk(token!, url, params, sig)) ? { params, db } : null;
+  return urlsOf(request).some((url) => signatureOk(token!, url, params, sig)) ? { params, db, senders } : null;
 }
 
 /**

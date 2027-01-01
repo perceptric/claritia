@@ -12,6 +12,7 @@ import { guardContext, type TunnelClient } from "./tunnel.ts";
 import type { Writer } from "./writer.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { anyDigits, codeNearWords, extractLink, type InboxMail } from "./mail.ts";
+import { matches, SlowPattern } from "./matches.ts";
 import { maskSecrets, scrubTrace } from "./secrets.ts";
 
 export type StepStatus = "running" | "passed" | "failed" | "skipped";
@@ -190,6 +191,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
         last = r.actual;
         if (r.pass !== not) return;
       } catch (e) {
+        if (e instanceof SlowPattern) throw e;
         last = shortError(e);
       }
       if (Date.now() > deadline) throw new Error(`Expected ${not ? "not " : ""}${describe}. Got: ${last || "nothing"}`);
@@ -199,7 +201,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
 
   const textMatch = (actual: string, want: unknown, contains: boolean) => {
     const norm = actual.replace(/\s+/g, " ").trim();
-    if (want instanceof RegExp) return want.test(norm);
+    if (want instanceof RegExp) return matches(want, norm);
     const w = String(want).replace(/\s+/g, " ").trim();
     return contains ? norm.includes(w) : norm === w;
   };
@@ -207,7 +209,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
   const perform = async (p: Page, a: Action) => {
     if (a.type === "inbox") {
       const pattern = a.pattern ? new RegExp(a.pattern.source, a.pattern.flags) : undefined;
-      await waitForMail(a.tag, pattern ? `a subject matching ${pattern}` : "anything", (m) => (!pattern || pattern.test(m.subject) ? true : null));
+      await waitForMail(a.tag, pattern ? `a subject matching ${pattern}` : "anything", (m) => (!pattern || matches(pattern, m.subject) ? true : null));
       return;
     }
     if (a.type === "page") {
@@ -217,7 +219,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
           await p.goto(absolute(String(args[0])), { waitUntil: "load" });
           return;
         case "waitForURL":
-          await p.waitForURL(args[0] instanceof RegExp ? args[0] : absolute(String(args[0])));
+          await p.waitForURL(args[0] instanceof RegExp ? ((re) => (u: URL) => matches(re, u.href))(args[0]) : absolute(String(args[0])));
           return;
         case "waitForTimeout":
           await p.waitForTimeout(Number(args[0]));
@@ -259,13 +261,13 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
         await poll(`the address to be ${want}`, a.not, async () => {
           const url = p.url();
           const u = new URL(url);
-          const pass = want instanceof RegExp ? want.test(url) : url === String(want) || url === absolute(String(want)) || u.pathname + u.search === String(want);
+          const pass = want instanceof RegExp ? matches(want, url) : url === String(want) || url === absolute(String(want)) || u.pathname + u.search === String(want);
           return { pass, actual: url };
         });
       } else {
         await poll(`the title to be ${want}`, a.not, async () => {
           const title = await p.title();
-          return { pass: want instanceof RegExp ? want.test(title) : title === String(want), actual: title };
+          return { pass: want instanceof RegExp ? matches(want, title) : title === String(want), actual: title };
         });
       }
       return;
@@ -300,7 +302,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
       case "toHaveValue":
         return poll(`${what} to have value ${JSON.stringify(String(args[0]))}`, a.not, async () => {
           const v = await loc.inputValue({ timeout: 1000 });
-          return yes(args[0] instanceof RegExp ? args[0].test(v) : v === String(args[0]), JSON.stringify(v.slice(0, 120)));
+          return yes(args[0] instanceof RegExp ? matches(args[0], v) : v === String(args[0]), JSON.stringify(v.slice(0, 120)));
         });
       case "toHaveCount":
         return poll(`${what} to match ${args[0]} elements`, a.not, async () => {
@@ -310,7 +312,7 @@ export async function executeRun(input: RunInput, hooks: Hooks): Promise<RunResu
       case "toHaveAttribute":
         return poll(`${what} to have attribute ${String(args[0])}`, a.not, async () => {
           const v = await loc.getAttribute(String(args[0]), { timeout: 1000 });
-          const pass = args.length === 1 ? v !== null : args[1] instanceof RegExp ? v !== null && args[1].test(v) : v === String(args[1]);
+          const pass = args.length === 1 ? v !== null : args[1] instanceof RegExp ? v !== null && matches(args[1], v) : v === String(args[1]);
           return yes(pass, v === null ? "no attribute" : JSON.stringify(v));
         });
     }

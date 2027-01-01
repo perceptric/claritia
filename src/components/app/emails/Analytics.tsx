@@ -7,6 +7,7 @@
 // tests, and opens from bots and scanners don't count.
 
 import { useState } from "react";
+import { toCsv } from "@/lib/contacts/csv";
 import { cardsOf, num, RATES_FROM, startOf, type Counts, type Period, type Tone } from "@/lib/emails/performance";
 import { entryOf } from "@/lib/sources/catalog";
 import { CalendarIcon, Code, Download, FormIcon, Layers, Plug, Upload, User } from "../../Icons";
@@ -246,9 +247,7 @@ function Sources({ rows }: { rows: { key: string; name: string; icon: React.Reac
 
 /** The report as a CSV file: the numbers, contacts by day, every email and where contacts came from. */
 function exportCsv(a: Analytics, label: string, emails: Awaited<ReturnType<typeof everyEmail>>) {
-  // Doubles every quote, as CSV wants: 'say "hi"' becomes 'say ""hi""'; text without quotes stays as it is.
-  const cell = (v: string | number) => (typeof v === "number" ? String(v) : `"${v.replace(/"/g, '""')}"`);
-  const line = (...vs: (string | number)[]) => vs.map(cell).join(",");
+  const line = (...vs: (string | number)[]) => vs;
   const rows = [
     line("Period", label),
     line("Number", "This period", "Previous period"),
@@ -260,17 +259,17 @@ function exportCsv(a: Analytics, label: string, emails: Awaited<ReturnType<typeo
     line("Clicks tracked", a.now.clickable, a.before.clickable),
     line("Clicked", a.now.clicked, a.before.clicked),
     line("Unsubscribed", a.now.unsubscribed, a.before.unsubscribed),
-    "",
+    [],
     line("Day", "Contacts"),
     ...a.growth.series.map((p) => line(p.d.slice(0, "yyyy-mm-dd".length), p.n)),
-    "",
+    [],
     line("Email", "Type", "Sent", "Delivered", "Opens tracked", "Opened", "Clicks tracked", "Clicked"),
     ...emails.map((e) => line(e.name, e.kind, e.sent, e.delivered, e.tracked, e.opened, e.clickable, e.clicked)),
-    "",
+    [],
     line("Source", "Contacts"),
     ...a.sources.map((s) => line(sourceName(s.source), s.n)),
   ];
-  const url = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv" }));
   const link = document.createElement("a");
   link.href = url;
   // Each run of spaces becomes one dash: "30 days" gives "30-days"; "7days" stays as it is.

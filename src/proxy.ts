@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appShellPath } from "./lib/appPaths";
 import { hostKind, linkPath, plainHost } from "./lib/domains/hosts";
 import { domainSlug } from "./lib/domains/resolve";
+import { pageHeaders } from "./lib/pageHeaders";
 
 // One app on two domains: the app on app.tryclaritia.com, and on tryclaritia.com only the embed guide and booking
 // pages (the marketing site itself is static, perceptric/claritia-site). A workspace's own
@@ -45,8 +46,9 @@ export async function proxy(request: NextRequest) {
   if (host === APP && (pathname === "/" || pathname === "/start")) return NextResponse.redirect(`https://${APP}/chat${search}`, 307);
   // A form's own page (/forms/<id>) would be caught by the form script's route: show the app there instead.
   const shell = appShellPath(pathname);
-  if (shell) return NextResponse.rewrite(new URL(`${shell}${search}`, request.url));
-  return NextResponse.next();
+  const res = shell ? NextResponse.rewrite(new URL(`${shell}${search}`, request.url)) : NextResponse.next();
+  for (const [k, v] of Object.entries(pageHeaders(pathname, host === APP))) res.headers.set(k, v);
+  return res;
 }
 
 // Next.js files and icons answer on any host.

@@ -7,6 +7,7 @@ import { fetchHome, fetchText, quickFrom } from "../brand/fetchSite.ts";
 import { stylesheets } from "../brand/quick.ts";
 import { googleFontSheets, pageSource, type PageSource } from "../brand/sourceSkin.ts";
 import { hostIsPrivate } from "../privateNet.ts";
+import { readUpTo } from "../readUpTo.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Reading a brand from its website for Form Studio (docs/forms-chat-plan.md, Part 4). `readSite` is the quick look the
@@ -59,8 +60,8 @@ export async function pictureFile(url: string): Promise<{ type: string; bytes: U
       if (!res.ok) throw new Error(String(res.status));
       const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
       if (!/^image\/(png|jpeg|webp|gif|svg\+xml|x-icon|vnd\.microsoft\.icon)$/.test(type)) return null;
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (!bytes.length || bytes.length > MAX_LOGO) return null;
+      const { bytes, cut } = await readUpTo(res, MAX_LOGO);
+      if (!bytes.length || cut) return null;
       if (type === "image/svg+xml") {
         const svg = inTime(() => cleanSvg(new TextDecoder().decode(bytes)));
         return svg ? { type, bytes: new TextEncoder().encode(svg) } : null;

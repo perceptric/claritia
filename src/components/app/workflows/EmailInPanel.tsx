@@ -146,6 +146,7 @@ export function EmailInPanel({
               else frames.current.delete("panel");
             }}
             title="The email"
+            sandbox="allow-same-origin"
             srcDoc={html}
             onLoad={(e) => onLoad(e.currentTarget)}
             className="absolute top-0 left-0 origin-top-left border-0 bg-white"
