@@ -15,10 +15,11 @@ export type ToolDetail = {
 /** Receives events only: the product's own account stays out of reach. */
 const receives = (name: string, what: string): string[] => [`Claritia receives only the ${what} that ${name} sends.`, `Claritia has no other access to your ${name} account.`];
 
-/** A CRM that stores contacts and assigns owners. */
+/** A CRM that stores contacts. Most take the name, email, phone and job title alone; HubSpot, Salesforce and Omniscient
+ * take any answer too (CRM_VENDORS in properties.ts). Only HubSpot and Salesforce list their users. */
 const crm = (name: string, about: string, useCases: string[], more: string[] = []): ToolDetail => ({
   about,
-  permissions: [`Create contacts in ${name}.`, `Update existing contacts in ${name}, matched by email.`, `View ${name} users for lead assignment.`, ...more],
+  permissions: [`Create contacts in ${name}.`, `Update existing contacts in ${name}, matched by email.`, ...more],
   useCases,
 });
 
@@ -36,11 +37,11 @@ const auth = (name: string, about: string, what = "new users"): ToolDetail => ({
   useCases: ["Add every new user of your app to a list.", "Start a welcome series when a user signs up.", "Compare weekly sign-ups with email performance."],
 });
 
-/** A form tool whose submissions come in through a webhook. */
-const formTool = (name: string, about: string): ToolDetail => ({
+/** A form tool whose submissions come in through a webhook: each one saves a contact, and nothing else starts from it. */
+const formTool = (name: string, about: string, more: string): ToolDetail => ({
   about,
   permissions: receives(name, "submissions"),
-  useCases: [`Receive every ${name} submission in Claritia.`, `Send ${name} leads to your CRM, lists and workflows.`, "Follow up with respondents by email."],
+  useCases: [`Save everyone who submits a ${name} form as a contact.`, "Find respondents in Audiences.", more],
 });
 
 /** A work tool that gets one item for each submission. */
@@ -120,39 +121,39 @@ const DETAILS: Record<string, ToolDetail> = {
   hubspot: crm(
     "HubSpot",
     "HubSpot is a CRM platform for marketing, sales and customer service teams.",
-    ["Create a HubSpot contact from every demo request, with name, email, phone and job title.", "Update one contact record when the same person submits multiple forms.", "Add new leads to a HubSpot list to start your follow-up emails.", "Set the contact owner in HubSpot from Claritia routing."],
-    ["View HubSpot lists and add contacts to them.", "Create the contact fields that Claritia populates."],
+    ["Create a HubSpot contact from every demo request, with name, email, phone and job title.", "Map custom questions to HubSpot fields.", "Update one contact record when the same person submits multiple forms.", "Add new leads to a HubSpot list to start your follow-up emails.", "Set the contact owner in HubSpot from Claritia routing."],
+    ["View HubSpot users for lead assignment.", "View HubSpot lists and add contacts to them.", "Create the contact fields that Claritia populates."],
   ),
   salesforce: crm("Salesforce", "Salesforce is a CRM platform for managing leads, contacts, accounts and opportunities.", [
     "Create a lead or contact in Salesforce from every form submission.",
     "Update existing records to prevent duplicates.",
     "Set the record owner in Salesforce from Claritia routing.",
     "Map custom questions to Salesforce fields.",
-  ]),
+  ], ["View Salesforce users for lead assignment.", "Read leads, contacts and accounts when sync is on."]),
   omniscient: crm("Omniscient", "Omniscient is a CRM with deal rooms, shared workspaces for sellers and buyers. It is built by the team behind Claritia.", [
     "Create an Omniscient contact from every new lead.",
-    "View email opens and clicks on the contact record.",
+    "Map custom questions to Omniscient fields.",
     "Update existing contacts when a visitor returns.",
   ]),
   pipedrive: crm("Pipedrive", "Pipedrive is a sales CRM built around a visual deal pipeline.", [
     "Create a person in Pipedrive from every form submission.",
     "Update existing records to prevent duplicates.",
-    "Map form questions to Pipedrive fields.",
+    "Include the name, email, phone and job title of each lead.",
   ]),
   attio: crm("Attio", "Attio is a customizable CRM built around your own data model.", [
     "Create a person record in Attio from every form submission.",
     "Update existing records when a contact returns.",
-    "Map custom questions to Attio attributes.",
+    "Include the name, email, phone and job title of each person.",
   ]),
   close: crm("Close", "Close is a sales CRM with built-in calling, email and SMS.", [
     "Create a lead in Close from every form submission.",
-    "Update existing leads with the latest responses.",
-    "Review form responses before the first call.",
+    "Update existing contacts to prevent duplicates.",
+    "Call new leads from Close with the phone number they entered.",
   ]),
   zoho: crm("Zoho CRM", "Zoho CRM is a platform for managing leads, contacts and deals.", [
     "Create a lead in Zoho CRM from every form submission.",
     "Update existing records to prevent duplicates.",
-    "Map custom questions to Zoho fields.",
+    "Include the name, email, phone and job title of each lead.",
   ]),
   dynamics: crm("Dynamics 365", "Microsoft Dynamics 365 is Microsoft's CRM for sales and customer service.", [
     "Create a contact in Dynamics 365 from every form submission.",
@@ -191,12 +192,12 @@ const DETAILS: Record<string, ToolDetail> = {
   ]),
   klaviyo: emailTool("Klaviyo", "Klaviyo is an email and SMS marketing platform for online stores.", [
     "Add form sign-ups to a Klaviyo list to start your welcome series.",
-    "Include quiz responses to personalize product emails.",
+    "Include the name, phone and job title of each subscriber.",
     "Update existing subscribers to prevent duplicates.",
   ]),
   activecampaign: emailTool("ActiveCampaign", "ActiveCampaign is an email marketing and automation platform.", [
     "Add form sign-ups to a list to start your automations.",
-    "Update existing contacts with the latest responses.",
+    "Update existing contacts to prevent duplicates.",
     "Assign each form to a separate list.",
   ]),
   brevo: emailTool("Brevo", "Brevo is an email, SMS and chat marketing platform, formerly Sendinblue.", [
@@ -315,9 +316,9 @@ const DETAILS: Record<string, ToolDetail> = {
     permissions: ["Send text messages from your Twilio number.", "Receive replies, including STOP requests.", "View the delivery status of each message."],
     useCases: ["Send a text message from a workflow.", "Text new leads after they submit a form.", "Honor opt-outs automatically when a contact replies STOP."],
   },
-  typeform: formTool("Typeform", "Typeform is a form builder for conversational forms, surveys and quizzes."),
-  tally: formTool("Tally", "Tally is a form builder with a document-style editor."),
-  webflow: formTool("Webflow", "Webflow is a visual website builder with built-in forms."),
+  typeform: formTool("Typeform", "Typeform is a form builder for conversational forms, surveys and quizzes.", "Import a Typeform from its link to send follow-up emails and sync to other tools."),
+  tally: formTool("Tally", "Tally is a form builder with a document-style editor.", "Import a Tally form from its link to send follow-up emails and sync to other tools."),
+  webflow: formTool("Webflow", "Webflow is a visual website builder with built-in forms.", "Embed a Claritia form in Webflow to send follow-up emails and sync to other tools."),
   stripe_pay: payments("Stripe", "Stripe is an online payments platform. Payments are deposited to your Stripe account.", [
     "Collect a deposit or fee when a form is submitted.",
     "Receive funds directly in your Stripe account.",
