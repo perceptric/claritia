@@ -4,6 +4,7 @@
 import { UserError } from "./errors.ts";
 import { publicMessage } from "./http.ts";
 import type { Scope } from "./apiScopes.ts";
+import type { FormSpec } from "./agent/chatForm.ts";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -22,8 +23,13 @@ export type Tool<C> = {
   openWorld?: boolean;
   /** The API key scope that covers it. Without one, only a key with full access may use it (keyRefusal, apiAuth.ts). */
   scope?: Scope;
-  /** For Tia's Confirm card: the call pinned to exactly what it will change, and the card's words. Throws when it can't be done. */
-  confirm?: (ctx: C, args: Record<string, unknown>) => Promise<{ args: Record<string, unknown>; summary: string }>;
+  /** For Tia's Confirm card: the call pinned to exactly what it will change, and the card's words. Throws when it can't be
+   * done; null when this one needs no card. */
+  confirm?: (ctx: C, args: Record<string, unknown>) => Promise<{ args: Record<string, unknown>; summary: string } | null>;
+  /** Waits for a Confirm card that any member may press. Sends and publishing are for owners (CONFIRM_TOOLS, agent.ts). */
+  memberConfirm?: boolean;
+  /** Answers with a form the person fills in, in place of running; `run` then gets what they said as `answers`. */
+  form?: (ctx: C, args: Record<string, unknown>) => Promise<{ args: Record<string, unknown>; form: FormSpec }>;
   run: (ctx: C, args: Record<string, unknown>) => Promise<ToolResult>;
 };
 

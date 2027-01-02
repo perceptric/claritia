@@ -1,7 +1,8 @@
 // Ask Tia (docs/audienceful-gaps-plan.md G10): the agent bar on every page. Tia uses the same tools as the MCP server
 // (forms, routing and emails), acting for the signed-in person with their role. Every model call goes through the
 // step cache, so a chat replayed with the same data never calls the model again. A tool that sends, schedules or
-// publishes is never run by the model: it becomes a Confirm card, and only the card's token runs it (agentConfirm).
+// publishes is never run by the model: it becomes a Confirm card, and only the card's token runs it (agentConfirm). A
+// tool can also answer with a form for the person to fill in (docs/tia-data-plan.md Part 4, readSubmit).
 
 import { randomBytes } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -12,6 +13,7 @@ import type { Rpc } from "../jobs.ts";
 import { publicMessage } from "../http.ts";
 import type { Tool } from "../mcpProtocol.ts";
 import { timesIn } from "../teamTime.ts";
+import { answersText, readAnswers, type FormSpec } from "./chatForm.ts";
 import { mergeMade, type Made } from "./made.ts";
 import { DEEP_FLOOR, modelFor, skillHash, skillPrompt, type Skill } from "./skills/format.ts";
 
@@ -25,11 +27,15 @@ const MAX_TEXT = 4000;
 const MAX_ASK = 44_000;
 const MAX_RESULT = 8000;
 const TOKEN_BYTES = 12;
+/** The tool whose form's answers go back to Tia as the person's message, for her to carry on with. */
+export const ASK_TOOL = "ask_details";
+const OWNERS_ONLY = "Only a workspace owner can send, schedule or publish.";
+const NOT_WAITING = "That action isn't waiting any more.";
 
 export type { Made };
 /** `turn` ties a question to its answer, so a turn saved while it runs is saved over by its end (agent_chat_turn, 265). */
 export type AgentMsg = { role: "user" | "assistant"; text: string; turn?: string; made?: Made[]; skill?: { key: string; title: string } };
-export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
+export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string; /** Filled in by the person, in place of a Confirm. */ form?: FormSpec };
 export type PageCtx = { route: string; id?: string; title?: string };
 /**
  * `shared`: instructions that are the same for every workspace (the skills catalog), kept with SYSTEM in one cached block.
@@ -109,6 +115,14 @@ export function toolDefs(tools: Tool<ApiCaller>[]): Anthropic.Beta.BetaTool[] {
   }));
 }
 
+/** A tool's answer as Tia reads it. One too long ends at a whole line and says so, so part is never taken for all. */
+export function clip(t: string): string {
+  if (t.length <= MAX_RESULT) return t;
+  const end = t.lastIndexOf("\n", MAX_RESULT);
+  const kept = t.slice(0, end > MAX_RESULT / 2 ? end : MAX_RESULT);
+  return `${kept}\n[Cut here: this is ${kept.length.toLocaleString("en-US")} of ${t.length.toLocaleString("en-US")} characters. The rest isn't shown. Ask for less at a time.]`;
+}
+
 /** One line for the Confirm card: the tool and what it was given. */
 export function summaryOf(tool: Tool<ApiCaller>, args: Record<string, unknown>): string {
   const parts = Object.entries(args)
@@ -155,7 +169,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
       const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
         const res = await call({ system, tools: defs, messages, cacheChat: true });
         return { result: { content: res.content, stop: res.stop_reason }, model: id, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" && !CUT_STOPS.has(res.stop_reason) };
-      });
+      }, id);
       usage = addUsage(usage, step.usage);
       const { content, stop } = step.result as { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null };
       if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage, made, skill: used };
@@ -182,21 +196,26 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
         results.push({ type: "tool_result", tool_use_id: c.id, content: `No tool called ${c.name}.`, is_error: true });
         continue;
       }
-      if (CONFIRM_TOOLS.has(tool.name)) {
-        // Never run here. An owner gets a Confirm card; anyone else is told no.
-        if (d.role !== "owner") {
-          results.push({ type: "tool_result", tool_use_id: c.id, content: "Only a workspace owner can send, schedule or publish. Tell the person to ask an owner.", is_error: true });
+      if (CONFIRM_TOOLS.has(tool.name) || tool.memberConfirm || tool.form) {
+        // Never run here. The person gets a Confirm card or a form; a member is told no to what's for owners.
+        if (CONFIRM_TOOLS.has(tool.name) && d.role !== "owner") {
+          results.push({ type: "tool_result", tool_use_id: c.id, content: `${OWNERS_ONLY} Tell the person to ask an owner.`, is_error: true });
           continue;
         }
-        let card = { args, summary: summaryOf(tool, args) };
+        let card: Omit<Pending, "token" | "tool"> | null = { args, summary: summaryOf(tool, args) };
         try {
-          if (tool.confirm) card = await tool.confirm(d.ctx, args);
+          if (tool.form) {
+            const f = await tool.form(d.ctx, args);
+            card = { ...f, summary: f.form.title };
+          } else if (tool.confirm) card = (await tool.confirm(d.ctx, args)) ?? (CONFIRM_TOOLS.has(tool.name) ? card : null);
         } catch (e) {
           results.push({ type: "tool_result", tool_use_id: c.id, content: publicMessage(e).slice(0, MAX_RESULT), is_error: true });
           continue;
         }
-        const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, ...card };
-        return { reply: said.join("\n\n"), pending, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
+        if (card) {
+          const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, ...card };
+          return { reply: said.join("\n\n"), pending, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used };
+        }
       }
       const keep = tool.readOnly ? undefined : d.onTool;
       now.doing = c.id;
@@ -219,7 +238,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
             }
           }
         }
-        results.push({ type: "tool_result", tool_use_id: c.id, content: r.text.slice(0, MAX_RESULT), ...(r.isError ? { is_error: true } : {}) });
+        results.push({ type: "tool_result", tool_use_id: c.id, content: clip(r.text), ...(r.isError ? { is_error: true } : {}) });
       } catch (e) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: publicMessage(e).slice(0, MAX_RESULT), is_error: true });
       }
@@ -232,16 +251,34 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   return { reply: [...said, TOO_MANY].join("\n\n"), pending: null, ran, usage, made: mergeMade(made).slice(0, MAX_MADE), skill: used, cut: true };
 }
 
-/** The person pressed Confirm: run the action the card holds, if the token is the one Tia gave. */
-export async function agentConfirm(d: AgentDeps, pending: Pending | null, token: string): Promise<{ reply: string; ok: boolean; made?: Made[] }> {
-  if (!pending || !token || pending.token !== token) return { reply: "That action isn't waiting any more.", ok: false };
-  if (d.role !== "owner") return { reply: "Only a workspace owner can send, schedule or publish.", ok: false };
-  const tool = d.tools.find((t) => t.name === pending.tool);
-  if (!tool || !CONFIRM_TOOLS.has(tool.name)) return { reply: "That action isn't waiting any more.", ok: false };
+type Done = { reply: string; ok: boolean; made?: Made[] };
+async function runCard(d: AgentDeps, tool: Tool<ApiCaller>, args: Record<string, unknown>): Promise<Done> {
   try {
-    const r = await tool.run(d.ctx, pending.args);
+    const r = await tool.run(d.ctx, args);
     return { reply: r.text, ok: !r.isError, made: r.isError ? [] : mergeMade(madeOf(r.data)) };
   } catch (e) {
     return { reply: publicMessage(e), ok: false };
   }
+}
+
+/** The person pressed Confirm: run the action the card holds, if the token is the one Tia gave. */
+export async function agentConfirm(d: AgentDeps, pending: Pending | null, token: string): Promise<Done> {
+  if (!pending || !token || pending.token !== token || pending.form) return { reply: NOT_WAITING, ok: false };
+  const tool = d.tools.find((t) => t.name === pending.tool);
+  if (!tool?.memberConfirm && d.role !== "owner") return { reply: OWNERS_ONLY, ok: false };
+  if (!tool || !(CONFIRM_TOOLS.has(tool.name) || tool.memberConfirm)) return { reply: NOT_WAITING, ok: false };
+  return runCard(d, tool, pending.args);
+}
+
+/**
+ * The person sent a form: its answers are checked against the form the chat kept, then saved by its tool, or said to
+ * Tia as their message (`say`) when the form was hers (ask_details).
+ */
+export function readSubmit(d: AgentDeps, pending: Pending, raw: unknown): { error: string } | { say: string } | { save: () => Promise<Done> } {
+  const tool = d.tools.find((t) => t.name === pending.tool);
+  if (!pending.form || !tool?.form) return { error: NOT_WAITING };
+  const read = readAnswers(pending.form, raw);
+  if ("error" in read) return read;
+  if (tool.name === ASK_TOOL) return { say: answersText(pending.form, read.values) };
+  return { save: () => runCard(d, tool, { ...pending.args, answers: read.values }) };
 }

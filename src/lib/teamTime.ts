@@ -16,7 +16,8 @@ const TIMES = new Set(["send_at", "publish_at", "goes_out"]);
 /** A date, or a date and time, with no offset. */
 const BARE = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?)?$/;
 
-const instant = (v: string, tz: string) => {
+/** A time with no offset, read in `tz`. Anything else comes back as it is. */
+export const instant = (v: string, tz: string) => {
   const [, day, time] = BARE.exec(v.trim()) ?? [];
   if (!day || Number.isNaN(Date.parse(`${day}T${time ?? "00:00"}Z`))) return v;
   return new Date(at(day, time ?? "00:00", tz)).toISOString();

@@ -10,7 +10,7 @@ the relay, the command-line tool, the deploy and the packages. This is what was 
 | A team's Stripe account could mark another team's form payment as paid. A payment now counts only for the checkout we opened for that submission. | `src/lib/forms/pay.ts` | `tests/formPay.test.ts` |
 | A script hidden in a form's page or styles ran for the teammate who opened it in Form Studio. Pages are cleaned and added as parts, styles as text. | `studio.ts` | `scripts/studio-safety-check.ts` |
 | Anyone could stop the relay (live editing, SMTP, tunnels) with one bad message, before signing in. | `relay/relay.mjs` | `tests/tunnel.test.ts` |
-| A sign-in link sent to somebody else could join their GitHub, Webflow or Tag Manager to the sender's workspace. | `src/lib/visitors/installAccounts.ts`, 271 | `tests/installAccounts.test.ts` |
+| A sign-in link sent to somebody else could join their GitHub, Webflow or Tag Manager to the sender's workspace. | `src/lib/visitors/installAccounts.ts`, 272 | `tests/installAccounts.test.ts` |
 | Codes by email and text had limits for a minute only, so a form could flood a person or run up the text bill. | `src/lib/forms/sendLimits.ts` | `tests/formSendLimits.test.ts` |
 | The "Save and finish later" email could carry a link to any site. It keeps only the team's own sites. | `src/lib/forms/resumePage.ts` | `tests/formSendLimits.test.ts` |
 | A test's own pattern could hold up the runner for every team. | `worker/matches.ts` | `tests/runnerMatches.test.ts` |
@@ -32,7 +32,7 @@ signatures, app sign-in (PKCE), the guard on private addresses, saved keys (AES-
 
 - `relay.tryclaritia.com` needs a DNS record and a certificate before `npx claritia tunnel` works.
 - `SMS_CODES_A_DAY` (1,000 by default) is the most text codes a day. In Twilio, turn on only the countries you text.
-- Identity's GitHub, Webflow and Tag Manager sign-ins are connected once more after 271.
+- Identity's GitHub, Webflow and Tag Manager sign-ins are connected once more after 272.
 
 ## Not covered
 

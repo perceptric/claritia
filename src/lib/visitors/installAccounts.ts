@@ -11,7 +11,7 @@ import { activeAccount, dropAccount } from "../sources/composioConnect.ts";
 import type { Route } from "./install.ts";
 
 // The sign-ins Composio holds for Identity's setup (GitHub, Webflow, Tag Manager), and which one is the workspace's
-// (install_accounts, 271).
+// (install_accounts, 272).
 
 type Db = SupabaseClient;
 

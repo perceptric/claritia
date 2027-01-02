@@ -4,6 +4,8 @@ import { isMember } from "@/lib/contacts/server";
 import {
   agentConfirm,
   agentTurn,
+  CONFIRM_TOOLS,
+  readSubmit,
   type AgentDeps,
   type AgentMsg,
   type PageCtx,
@@ -11,7 +13,7 @@ import {
   type TurnOut,
   type TurnState,
 } from "@/lib/agent/agent";
-import { agentTools } from "@/lib/agent/tools";
+import { agentTools, CHAT_RULES, CHAT_TOOLS } from "@/lib/agent/tools";
 import type { Topic } from "@/lib/agent/chats";
 import { businessContext } from "@/lib/business/server";
 import { memoryLines } from "@/lib/agent/campaignTools";
@@ -45,6 +47,9 @@ import { mergeMade } from "@/lib/agent/made";
 //     chat.pending (a Confirm card) and doesn't run.
 //   POST { workspaceId, chatId, confirm: token } → { chat }: runs the waiting action when the token matches.
 //   POST { workspaceId, chatId, cancel: token } → { chat }: drops it.
+//   POST { workspaceId, chatId, submit: token, values } → { chat }: the form waiting in chat.pending.form, filled in. Its
+//     answers are checked against the form the chat kept, then saved, or given to Tia, who carries on (docs/tia-data-plan.md
+//     Part 4). One that doesn't fit answers { error } and the form stays.
 //   POST { workspaceId, fresh: true } → { chat: null }: the next message starts a new chat.
 // A campaign's Tia panel passes planId (216): its chats are kept apart from the Ask Tia ones, and Tia is told which
 // campaign it's about. Each reply keeps what Tia made (`made`), shown under it; a form or an email also opens beside
@@ -69,7 +74,7 @@ const shown = (c: Chat | null) =>
         title: c.title,
         messages: c.messages,
         pending: c.pending
-          ? { token: c.pending.token, summary: c.pending.summary }
+          ? { token: c.pending.token, summary: c.pending.summary, ...(c.pending.form ? { form: c.pending.form } : {}) }
           : null,
         planId: c.plan_id ?? null,
       }
@@ -348,6 +353,8 @@ export async function POST(request: Request) {
     page?: unknown;
     confirm?: unknown;
     cancel?: unknown;
+    submit?: unknown;
+    values?: unknown;
     fresh?: unknown;
     model?: unknown;
     file?: unknown;
@@ -387,7 +394,7 @@ export async function POST(request: Request) {
     teamZone(db, ws),
   ]);
   const zone = team === "UTC" && typeof b.zone === "string" && validZone(b.zone) ? b.zone : team;
-  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id, zone, ...(plan ? { campaignId: plan } : {}) };
+  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id, person: { sb: auth.sb, role }, zone, ...(plan ? { campaignId: plan } : {}) };
   const modelId = tiaModelOf(b.model);
   const deps: AgentDeps = {
     model: claudeChat(modelId),
@@ -395,7 +402,7 @@ export async function POST(request: Request) {
     rpc: (fn, args) => db.rpc(fn, args),
     ctx,
     role,
-    tools: agentTools(connected),
+    tools: [...agentTools(connected), ...CHAT_TOOLS],
     modelOf: (id) => claudeChat(tiaModelOf(id)),
   };
   // A skill picked in the box (docs/tia-skills-plan.md Part 3.1): found here by its key, never taken from the client.
@@ -444,6 +451,10 @@ export async function POST(request: Request) {
     if (error) throw error;
     return (data ?? []).length > 0;
   };
+  /** Puts a form back that couldn't be saved or answered, so what the person typed isn't lost. */
+  const putBack = async (card: Pending) => {
+    await db.from("agent_chats").update({ pending: card }).eq("id", chat!.id).is("pending", null);
+  };
   /** The chat as it is now, for a tab whose card is gone. */
   const gone = async (id: string) => {
     const { data } = await db.from("agent_chats").select(COLS).eq("id", id).maybeSingle();
@@ -451,16 +462,19 @@ export async function POST(request: Request) {
     return Response.json({ chat: c && { ...c, messages: [...c.messages, { role: "assistant", text: NOT_WAITING }] } });
   };
 
+  // Tia's own form, taken and waiting for her answer: put back when she can't give one.
+  let taken: Pending | null = null;
   try {
     if (typeof b.confirm === "string" || typeof b.cancel === "string") {
       if (!chat) return bad("Chat not found.", 404);
       if (typeof b.cancel === "string") {
+        const sends = !!chat.pending && CONFIRM_TOOLS.has(chat.pending.tool);
         if (!(await take(b.cancel))) return gone(chat.id);
         return Response.json({
           chat: shown(
             await save({
               messages: [
-                { role: "assistant", text: "Canceled. Nothing was sent." },
+                { role: "assistant", text: `Canceled. Nothing was ${sends ? "sent" : "changed"}.` },
               ],
               pending: null,
             }),
@@ -480,10 +494,28 @@ export async function POST(request: Request) {
         ),
       });
     }
-    const message = typeof b.message === "string" ? b.message.trim() : "";
+    let message = typeof b.message === "string" ? b.message.trim() : "";
+    if (typeof b.submit === "string") {
+      const card = chat?.pending;
+      if (!chat) return bad("Chat not found.", 404);
+      if (!card?.form || card.token !== b.submit) return gone(chat.id);
+      const sent = readSubmit(deps, card, b.values);
+      if ("error" in sent) return bad(sent.error);
+      if (!(await take(card.token))) return gone(chat.id);
+      if ("save" in sent) {
+        const r = await sent.save();
+        if (!r.ok) {
+          await putBack(card);
+          return bad(r.reply);
+        }
+        return Response.json({ chat: shown(await save({ messages: [{ role: "assistant", text: r.reply, ...(r.made?.length ? { made: r.made } : {}) }], pending: null })) });
+      }
+      taken = card;
+      message = sent.say;
+    }
     if (!message) return bad("Enter a message.");
     const history = chat?.messages ?? [];
-    deps.shared = catalogText(SYSTEM_SKILLS, connected);
+    deps.shared = `${CHAT_RULES}\n\n${catalogText(SYSTEM_SKILLS, connected)}`;
     deps.extra = await extraFor(ctx, connected, plan);
     const file = fileOf(b.file);
     // The file's words go to Tia with this question only; the chat keeps its name.
@@ -535,6 +567,7 @@ export async function POST(request: Request) {
       ...(madePlan ? { planId: madePlan } : {}),
     });
   } catch (e) {
+    if (taken) await putBack(taken);
     return bad(publicMessage(e), 502);
   }
 }

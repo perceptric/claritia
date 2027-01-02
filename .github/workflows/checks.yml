@@ -29,7 +29,7 @@ jobs:
 
   # Rules the database holds: who can see what, the jobs queue, and that a person's first workspace is made once even
   # when several tabs sign in together (239_made_once.sql), that one failing step leaves the rest of the minute's work alone
-  # (252_steps_alone.sql), and that a form's submissions are saved once. Built from every migration, so a later one can't undo them.
+  # (252_steps_alone.sql), that a form's submissions are saved once, and that Tia stays in her team's data. Built from every migration, so a later one can't undo them.
   database:
     runs-on: ubuntu-latest
     services:
@@ -49,4 +49,4 @@ jobs:
       - run: npm run test:db
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-          PG_TESTS: tests/pg/madeOnce.pg.ts tests/pg/stepsAlone.pg.ts tests/pg/forms.pg.ts tests/pg/formSort.pg.ts tests/pg/txApps.pg.ts
+          PG_TESTS: tests/pg/madeOnce.pg.ts tests/pg/stepsAlone.pg.ts tests/pg/forms.pg.ts tests/pg/formSort.pg.ts tests/pg/txApps.pg.ts tests/pg/tiaData.pg.ts

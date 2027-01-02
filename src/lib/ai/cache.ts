@@ -5,14 +5,16 @@
 import { createHash } from "node:crypto";
 import { call, type Rpc } from "../jobs.ts";
 import { creditCost } from "../plans.ts";
+import { modelCredits } from "./chatModel.ts";
 import { isMissingFunction, rpcOr } from "../rpcCompat.ts";
 import { UserError, dbError } from "../errors.ts";
 
 /** The month's AI credits are used up (docs/pricing.md). Routes show its message as it is. */
 export class OutOfCredits extends UserError {
   status = 402;
-  constructor() {
-    super("Your AI credits are used up. Choose a plan in Settings › Billing for more.");
+  /** `short`: the step needs more than one, so a few may be left. */
+  constructor(short = false) {
+    super(short ? "There aren't enough AI credits left for this. Select Haiku, or choose a plan in Settings › Billing for more." : "Your AI credits are used up. Choose a plan in Settings › Billing for more.");
     this.name = "OutOfCredits";
   }
 }
@@ -21,14 +23,14 @@ export class OutOfCredits extends UserError {
  * Take a step's AI credits before the model is called. A step that costs nothing, or a database without the plans
  * migration (120) yet, goes ahead. Any other failure to read the count refuses, so no unpaid call slips through.
  */
-async function takeCredits(rpc: Rpc, ws: string, n: number): Promise<void> {
+async function takeCredits(rpc: Rpc, ws: string, n: number, short: boolean): Promise<void> {
   if (n <= 0) return;
   const { data, error } = await rpc("ai_credit_take", { p_ws: ws, p_n: n });
   if (error) {
     if (isMissingFunction(error.message, "ai_credit_take")) return;
     throw new Error(`ai_credit_take: ${error.message}`);
   }
-  if (data !== true) throw new OutOfCredits();
+  if (data !== true) throw new OutOfCredits(short);
 }
 
 export type Usage = { input: number; output: number; cache_read: number; cache_write: number; searches?: number };
@@ -68,7 +70,8 @@ export function hashKey(...parts: unknown[]): string {
 
 /**
  * Run an AI step through the cache. `run` calls the model and returns what to keep; it only runs on a miss. A step
- * whose answer shouldn't be reused (it failed or asked a question back) returns `keep: false`.
+ * whose answer shouldn't be reused (it failed or asked a question back) returns `keep: false`. `picked`: the model, for
+ * a step where the person picks it, which then uses that model's credits.
  */
 export async function cachedStep<T>(
   rpc: Rpc,
@@ -76,6 +79,7 @@ export async function cachedStep<T>(
   kind: string,
   key: string,
   run: () => Promise<{ result: T; model: string; usage: Usage; keep?: boolean }>,
+  picked?: string,
 ): Promise<{ result: T; cached: boolean; usage: Usage; cost: number }> {
   // A hit is read and logged in one call (ai_cache_hit, 088); before that migration, the read then the log.
   const got = await rpcOr<T | null>(rpc, "ai_cache_hit", { p_ws: ws, p_kind: kind, p_key: key }, async () => {
@@ -86,8 +90,9 @@ export async function cachedStep<T>(
   if (got.error) throw new Error(`ai_cache_get: ${got.error.message}`);
   const hit = got.data;
   if (hit !== null && hit !== undefined) return { result: hit, cached: true, usage: { input: 0, output: 0, cache_read: 0, cache_write: 0 }, cost: 0 };
-  const credits = creditCost(kind);
-  await takeCredits(rpc, ws, credits);
+  const times = picked ? modelCredits(picked) : 1;
+  const credits = creditCost(kind) * times;
+  await takeCredits(rpc, ws, credits, times > 1);
   let r: Awaited<ReturnType<typeof run>>;
   try {
     r = await run();
